@@ -1,59 +1,62 @@
 # hirevine design system
 
-hirevine is stock **shadcn/ui** (new-york style, Neutral base) with a blue primary, a small secondary palette, borderless cards and Montserrat headings. Dark mode is the default. Use shadcn components, shadcn blocks and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
+hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn: an orange primary, a navy secondary, Outfit for all text, borderless cards and a small secondary palette. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
+
+The design aim is a minimal, clean product that doesn't give up any function: fewer panels, fewer decorations, everything a person needs still one step away.
 
 Brand matters (logo, voice, India-first copy) are in the companion *hirevine brand kit*.
 
 ## 1. What differs from shadcn
 
-1. **Primary is blue.** `primary` is #3B82F6 (Tailwind blue-500) in light and a slightly lifted #4F8EF7 in dark, with white `primary-foreground`. `ring` is #60A5FA (blue-400). Everything else is shadcn's Neutral base colour, unchanged.
-2. **Dark is the default theme.** The app opens in shadcn's dark Neutral. People switch between Light, Dark and System from the theme options in the user menu (the sidebar footer in the app).
-3. **Secondary palette.** Six soft colour pairs from Tailwind's palette for status and categories: `success` (emerald), `warning` (amber), `info` (sky), `violet`, `teal`, `rose`. Each is a background token plus a `-foreground` token for text on it. Charts use blue, teal, violet, amber and rose.
-4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, a soft two-layer shadow.
-5. **Fonts are Montserrat and Inter.** Montserrat (`--font-heading`) for headings, buttons, tabs, labels and nav; Inter (`--font-sans`) for body and component text; Geist Mono for code and IDs.
-6. **Logo and voice** are hirevine's own (see the hirevine brand kit).
-
-That's all. Radius (`radius` 0.625rem), spacing and every other component style are shadcn and Tailwind defaults.
+1. **Astro Vista colours.** `primary` is orange #DF6035 (`oklch(0.642 0.1691 38.5815)`) with white text in both themes; `secondary` is navy #2F4B79; `ring` is #E05D38. Light mode is a cool grey page (#E8EBED) with white cards; dark mode is near-black (#1A1A1A) with slightly lifted cards. Full values for both themes are in `tokens.css`.
+2. **Dark is the default theme.** People switch between Light, Dark and System from the theme options in the user menu (the sidebar footer in the app).
+3. **Secondary palette.** Soft colour pairs for status and categories: `success` (emerald), `warning` (amber), `info` (sky), `violet`, `teal`, `rose`. Each is a background token plus a `-foreground` token for text on it.
+4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, Astro Vista's soft shadow.
+5. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
+6. **Radius is 0.5rem** (Astro Vista), so buttons and inputs are 6px, cards and panes 12px.
+7. **Note cards** for callouts, colour-coded by meaning (section 7, Note), and **full-height app panes** for candidate screens (section 7, AppPane).
+8. **Logo and voice** are hirevine's own (see the hirevine brand kit).
 
 ## 2. Colour
 
 - Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours.
-- Blue means "act here": the main button, links, the selected checkbox, focus rings. Keep one `default` (blue) button per screen.
-- Sidebar nav items stay in `sidebar-foreground` (white in dark). The active item is marked with the `sidebar-accent` background, never with blue text.
+- Orange means "act here": the main button, links, the selected checkbox, focus rings, progress. Keep one `default` (orange) button per screen.
+- Sidebar nav items stay in `sidebar-foreground`; the active item gets the `sidebar-accent` background, never orange text.
 - **Status** uses the secondary palette on badges: `success` for good outcomes, `warning` for things that need attention soon, `info` for scheduled or in-progress, `destructive` for errors and final rejections. Always add a Lucide icon and a word, so colour is never the only signal.
-- **Categories** use `violet` (anything AI-generated), `teal` (take-home and assessment stages) and `rose` (interview stages). Keep a stage's colour the same everywhere: badge, pipeline column dot, chart series. `rose` is never used for errors.
-- Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons; buttons stay shadcn's variants.
-- Charts use `chart-1` to `chart-5`: blue, teal, violet, amber, rose.
-- Dark mode is shadcn's dark Neutral and is the default (`next-themes` with `defaultTheme="dark"`). The theme options (Light, Dark, System) live in the user menu.
-- Contrast: white on `primary` is 3.7:1 (light) and 3.2:1 (dark). That passes the 3:1 bar for bold UI text, so button labels (14px medium Montserrat) are fine, but never put body copy on `primary`. `muted-foreground` is 4.7:1 on `background` but only 4.35:1 on `muted` in light mode (a shadcn default), so don't put body text in `muted-foreground` on `muted`.
+- **Notes follow the same colours.** A note that warns is amber, good news is green, an explanation is blue, an AI notice is violet, a blocker is red. The icon sits in the note's heading.
+- **Categories** use `violet` (anything AI-generated), `teal` (take-home and assessment stages) and `rose` (interview stages). `rose` is never used for errors.
+- Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons.
+- **Charts** use `chart-1` to `chart-5`: slate blue, orange, red-orange, amber, navy. The series in focus is orange (`chart-2`); comparison series are slate blue.
+- Contrast: white on `primary` is about 3.6:1, fine for medium-weight button labels, never for body copy.
+- Dark mode is the default (`next-themes` with `defaultTheme="dark"`). The theme options (Light, Dark, System) live in the user menu.
 
 ### Colour tokens
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--background` | `oklch(1 0 0)` | `oklch(0.145 0 0)` | Page background (shadcn neutral). |
-| `--foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Default text on background, card and popover. |
-| `--card` | `oklch(1 0 0)` | `oklch(0.205 0 0)` | Card surface. |
-| `--card-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Text on card. |
-| `--popover` | `oklch(1 0 0)` | `oklch(0.205 0 0)` | Menus, popovers, command palette. |
-| `--popover-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Text on popover. |
-| `--primary` | `#3b82f6` | `#4f8ef7` | hirevine blue (Tailwind blue-500 in light, a slightly lifted #4F8EF7 in dark). Default buttons, active states, links. The main change from shadcn neutral. |
-| `--primary-foreground` | `#ffffff` | `#ffffff` | Text on primary: white (3.7:1 light, 3.2:1 dark). Meets the 3:1 large/bold UI text bar; button labels are 14px medium Montserrat, so keep them short and never put body copy on primary. |
-| `--secondary` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Secondary buttons and badges, user chat bubbles. |
-| `--secondary-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` | Text on secondary. |
-| `--muted` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Muted backgrounds: tabs list, skeletons, code. |
-| `--muted-foreground` | `oklch(0.556 0 0)` | `oklch(0.708 0 0)` | Secondary text on background and card (4.7:1 light, 7.1:1 dark). shadcn default; only 4.35:1 on muted in light, so keep body copy off muted. |
-| `--accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Hover state of ghost buttons, menu items, rows. |
-| `--accent-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` | Text on accent. |
-| `--destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` | Destructive buttons, errors, invalid fields. |
-| `--border` | `oklch(0.922 0 0)` | `#ffffff1a` | Borders and dividers. |
-| `--input` | `oklch(0.922 0 0)` | `#ffffff26` | Input borders (shadcn default). |
-| `--ring` | `#60a5fa` | `#60a5fa` | Focus ring (blue-400), used as ring-ring/50 at 3px per shadcn. |
-| `--chart-1` | `#3b82f6` | `#4f8ef7` | Chart series 1 (blue-500): the role or candidate in focus. |
-| `--chart-2` | `#14b8a6` | `#14b8a6` | Chart series 2 (teal-500). |
-| `--chart-3` | `#8b5cf6` | `#8b5cf6` | Chart series 3 (violet-500). |
-| `--chart-4` | `#f59e0b` | `#f59e0b` | Chart series 4 (amber-500). |
-| `--chart-5` | `#f43f5e` | `#f43f5e` | Chart series 5 (rose-500). |
+| `--background` | `oklch(0.9383 0.0042 236.4993)` | `oklch(0.2178 0 0)` | Page background. Astro Vista: cool grey #E8EBED in light, near-black #1A1A1A in dark. |
+| `--foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Default text on background, card and popover. |
+| `--card` | `oklch(1 0 0)` | `oklch(0.2435 0 0)` | Card and app pane surface (white on grey in light). |
+| `--card-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on card. |
+| `--popover` | `oklch(1 0 0)` | `oklch(0.2435 0 0)` | Menus, popovers, command palette. |
+| `--popover-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on popover. |
+| `--primary` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | hirevine orange #DF6035 (Astro Vista). Default buttons, active states, links, progress, chart series 2. |
+| `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary. Keep labels short; never body copy on primary. |
+| `--secondary` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. Secondary buttons, user chat bubbles. |
+| `--secondary-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on secondary. |
+| `--muted` | `oklch(0.9846 0.0017 247.8389)` | `oklch(0.285 0 0)` | Muted backgrounds: tabs list, skeletons, code, empty progress. |
+| `--muted-foreground` | `oklch(0.49 0.0234 264.3637)` | `oklch(0.66 0 0)` | Secondary text. |
+| `--accent` | `oklch(0.9119 0.0222 243.8174)` | `oklch(0.338 0.0589 267.5867)` | Hover state of ghost buttons, menu items, rows (blue-grey). |
+| `--accent-foreground` | `oklch(0.3791 0.1378 265.5222)` | `oklch(0.8823 0.0571 254.1284)` | Text on accent. |
+| `--destructive` | `oklch(0.54 0.2078 25.3313)` | `oklch(0.65 0.2078 25.3313)` | Destructive buttons, errors, invalid fields. |
+| `--border` | `oklch(0.8452 0 0)` | `oklch(0.329 0 0)` | Borders and dividers. |
+| `--input` | `oklch(0.85 0.0029 264.542)` | `oklch(0.34 0 0)` | Input borders. |
+| `--ring` | `oklch(0.6397 0.172 36.4421)` | `oklch(0.6397 0.172 36.4421)` | Focus ring #E05D38, used as ring-ring/50 at 3px. |
+| `--chart-1` | `oklch(0.6693 0.0706 248.923)` | `oklch(0.7124 0.0606 248.6896)` | Chart series 1: slate blue. Comparison or baseline series. |
+| `--chart-2` | `oklch(0.6678 0.1546 41.62)` | `oklch(0.6678 0.1546 41.62)` | Chart series 2: orange. The series in focus. |
+| `--chart-3` | `oklch(0.5957 0.1807 19.9763)` | `oklch(0.5957 0.1807 19.9763)` | Chart series 3: red-orange. |
+| `--chart-4` | `oklch(0.7859 0.1342 83.6986)` | `oklch(0.7859 0.1342 83.6986)` | Chart series 4: amber. |
+| `--chart-5` | `oklch(0.4227 0.0732 267.3899)` | `oklch(0.4227 0.0732 267.3899)` | Chart series 5: navy. |
 | `--success` | `#d1fae5` | `#022c22` | Positive status: Advanced, Offer accepted, Passed. Background of the badge, chip or avatar (emerald-100 light, emerald-950 dark). |
 | `--success-foreground` | `#047857` | `#6ee7b7` | Text and icons on success (emerald-700 light, emerald-300 dark; 4.5:1 or better). |
 | `--warning` | `#fef3c7` | `#451a03` | Needs attention: Due soon, SLA at risk, Low confidence. Background of the badge, chip or avatar (amber-100 light, amber-950 dark). |
@@ -66,44 +69,46 @@ That's all. Radius (`radius` 0.625rem), spacing and every other component style 
 | `--teal-foreground` | `#0f766e` | `#5eead4` | Text and icons on teal (teal-700 light, teal-300 dark; 4.5:1 or better). |
 | `--rose` | `#ffe4e6` | `#4c0519` | Category colour: interview stages, referral source tags. Not for errors (use destructive). Background of the badge, chip or avatar (rose-100 light, rose-950 dark). |
 | `--rose-foreground` | `#be123c` | `#fda4af` | Text and icons on rose (rose-700 light, rose-300 dark; 4.5:1 or better). |
-| `--sidebar` | `oklch(0.985 0 0)` | `oklch(0.205 0 0)` | Sidebar background. |
-| `--sidebar-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Sidebar text, including nav items. The active item uses sidebar-accent, never blue text. |
-| `--sidebar-primary` | `#3b82f6` | `#4f8ef7` | Primary elements in the sidebar: the New listing button and the plan meter. |
-| `--sidebar-primary-foreground` | `#ffffff` | `#ffffff` | Text on sidebar-primary. |
-| `--sidebar-accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Hovered and active nav item. |
-| `--sidebar-accent-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` | Text on sidebar-accent. |
-| `--sidebar-border` | `oklch(0.922 0 0)` | `#ffffff1a` | Sidebar border. |
-| `--sidebar-ring` | `#60a5fa` | `#60a5fa` | Focus ring in the sidebar. |
+| `--sidebar` | `oklch(0.903 0.0046 258.3257)` | `oklch(0.2393 0 0)` | Sidebar background. |
+| `--sidebar-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Sidebar text, including nav items. Active item uses sidebar-accent, never orange text. |
+| `--sidebar-primary` | `oklch(0.56 0.16 38)` | `oklch(0.6397 0.172 36.4421)` | New listing button and plan meter in the sidebar. |
+| `--sidebar-primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | Text on sidebar-primary. |
+| `--sidebar-accent` | `oklch(0.845 0.025 250)` | `oklch(0.321 0.045 267.5867)` | Hovered and active nav item. |
+| `--sidebar-accent-foreground` | `oklch(0.3791 0.1378 265.5222)` | `oklch(0.8823 0.0571 254.1284)` | Text on sidebar-accent. |
+| `--sidebar-border` | `oklch(0.9276 0.0058 264.5313)` | `oklch(0.329 0 0)` | Sidebar border. |
+| `--sidebar-ring` | `oklch(0.6397 0.172 36.4421)` | `oklch(0.6397 0.172 36.4421)` | Focus ring in the sidebar. |
 
 ## 3. Typography
 
-- **Montserrat** (`--font-heading`) for headings, buttons, tabs, form labels, nav items and big numbers. **Inter** (`--font-sans`) for body text, table cells, inputs and descriptions. **Geist Mono** for code and IDs. Use `tabular-nums` for columns of numbers.
-- Use shadcn's typography recipes, with Montserrat on headings: `h1` text-4xl bold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`.
-- Marketing heroes go up to 64px Montserrat bold with -0.04em tracking.
+- Outfit (`--font-heading` and `--font-sans`) for everything: headings, body, buttons, tabs, labels, nav and big numbers. Fira Code (`--font-mono`) for code, IDs and assessment answers. Use `tabular-nums` for columns of numbers.
+- shadcn's typography recipes: `h1` text-4xl bold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`. Marketing headlines go up to 80px bold with tight tracking.
 - Sentence case for titles, buttons, tabs and menu items.
 
-| Style | Font | Size / line height | Weight | Tracking | Use |
+| Style | Font | Size / line | Weight | Tracking | Use |
 | --- | --- | --- | --- | --- | --- |
-| `h1` | Montserrat | 36px / 40px | 700 | -0.025em | shadcn h1: text-4xl font-bold tracking-tight in Montserrat (marketing heroes go to 64px). One per page. |
-| `h2` | Montserrat | 30px / 36px | 600 | -0.025em | shadcn h2: text-3xl font-semibold tracking-tight. Page titles. |
-| `h3` | Montserrat | 24px / 32px | 600 | -0.025em | shadcn h3: text-2xl font-semibold tracking-tight. Sections. |
-| `h4` | Montserrat | 20px / 28px | 600 | -0.025em | shadcn h4: text-xl font-semibold tracking-tight. Sub-sections, dialog titles use text-lg. |
-| `lead` | Inter | 20px / 28px | 400 | 0 | shadcn lead: text-xl text-muted-foreground. Intro under a page or hero title. |
-| `p` | Inter | 16px / 28px | 400 | 0 | shadcn p: leading-7. Long-form text and AI responses. |
-| `text-sm` | Inter | 14px / 20px | 400 | 0 | Default component text (buttons, inputs, tables, menus). |
-| `small` | Inter | 14px / 14px | 500 | 0 | shadcn small / Label: text-sm font-medium leading-none. |
-| `text-xs` | Inter | 12px / 16px | 500 | 0 | Badges, timestamps, chart axes. |
-| `code` | Geist Mono | 14px / 20px | 400 | 0 | shadcn inline code (font-mono text-sm, bg-muted, rounded) and take-home code. |
+| `h1` | Outfit | 36px / 40px | 700 | -0.025em | shadcn h1: text-4xl font-bold tracking-tight in Outfit (marketing heroes go to 64px). One per page. |
+| `h2` | Outfit | 30px / 36px | 600 | -0.025em | shadcn h2: text-3xl font-semibold tracking-tight. Page titles. |
+| `h3` | Outfit | 24px / 32px | 600 | -0.025em | shadcn h3: text-2xl font-semibold tracking-tight. Sections. |
+| `h4` | Outfit | 20px / 28px | 600 | -0.025em | shadcn h4: text-xl font-semibold tracking-tight. Sub-sections, dialog titles use text-lg. |
+| `lead` | Outfit | 20px / 28px | 400 | 0 | shadcn lead: text-xl text-muted-foreground. Intro under a page or hero title. |
+| `p` | Outfit | 16px / 28px | 400 | 0 | shadcn p: leading-7. Long-form text and AI responses. |
+| `text-sm` | Outfit | 14px / 20px | 400 | 0 | Default component text (buttons, inputs, tables, menus). |
+| `small` | Outfit | 14px / 14px | 500 | 0 | shadcn small / Label: text-sm font-medium leading-none. |
+| `text-xs` | Outfit | 12px / 16px | 500 | 0 | Badges, timestamps, chart axes. |
+| `code` | Fira Code | 14px / 20px | 400 | 0 | shadcn inline code (font-mono text-sm, bg-muted, rounded) and take-home code. |
 
-Font stacks: `--font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif`; `--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif`; `--font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`.
+Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `--font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif`; `--font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace`.
 
-## 4. Spacing, radius, shadows
+## 4. Layout, spacing, radius, shadows
 
 - Tailwind spacing scale; borderless cards (`shadow-card`) use shadcn's `p-6`/`gap-6`.
-- **No max-width on app pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile. Marketing pages use the same 32px/16px gutters.
-- **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action (config panels, mobile bottom bars) stay pinned.
-- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Mobile (640px and below): the sidebar becomes a sheet behind the menu button, candidate pages get a bottom tab bar, and toolbar buttons with an icon drop their label.
-- Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-02` for sign-in (full-screen split). See section 6, Setup.
+- **No max-width on recruiter pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile.
+- **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action stay pinned.
+- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the height under the top bar: head, scrolling body (centred at 860px), pinned footer with the main action. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
+- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Mobile (640px and below): the sidebar becomes a sheet, candidate pages get a bottom tab bar, panes go edge to edge, and toolbar buttons with an icon drop their label.
+- **Lists:** search sits on the left of the toolbar, filters and export on the right; stage tabs above a list stretch to full width.
+- The candidate job board has no filter side panel in the MVP (it is out of scope for now): search, location and sort only.
+- Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-02` for sign-in. See section 6, Setup.
 - Candidate-facing pages must work at 360px wide on a mid-range Android phone over 4G.
 
 | Spacing | Value | Use |
@@ -120,24 +125,30 @@ Font stacks: `--font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif
 
 | Radius | Value | Use |
 | --- | --- | --- |
-| `radius` | 0.625rem | shadcn base --radius (10px). |
-| `radius-sm` | 6px | calc(var(--radius) - 4px): badges, checkboxes. |
-| `radius-md` | 8px | calc(var(--radius) - 2px): buttons, inputs, menu items. |
-| `radius-lg` | 10px | var(--radius): tabs list, popovers. |
-| `radius-xl` | 14px | calc(var(--radius) + 4px): cards, dialogs, prompt input. |
+| `radius` | 0.5rem | Astro Vista base --radius (8px). |
+| `radius-sm` | 4px | calc(var(--radius) - 4px): badges, checkboxes. |
+| `radius-md` | 6px | calc(var(--radius) - 2px): buttons, inputs, menu items. |
+| `radius-lg` | 8px | var(--radius): tabs list, popovers, note cards. |
+| `radius-xl` | 12px | calc(var(--radius) + 4px): cards, app panes, dialogs, prompt input. |
 
 | Shadow | Light | Dark | Use |
 | --- | --- | --- | --- |
 | `shadow-xs` | `0 1px 2px 0 rgba(0,0,0,0.05)` | `0 1px 2px 0 rgba(0,0,0,0.05)` | Inputs, outline buttons (Tailwind default). |
 | `shadow-sm` | `0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)` | `0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)` | Cards (Tailwind default). |
-| `shadow-card` | `0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.06)` | `0 1px 2px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3)` | Borderless cards (hirevine replaces Card's border + shadow-sm with this). |
+| `shadow-card` | `0px 1px 3px 0px hsl(0 0% 10.2% / 0.1), 0px 1px 2px -1px hsl(0 0% 10.2% / 0.1)` | `0px 1px 3px 0px hsl(0 0% 0% / 0.35), 0px 1px 2px -1px hsl(0 0% 0% / 0.3)` | Borderless cards (hirevine replaces Card's border + shadow-sm with this). |
 | `shadow-md` | `0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)` | `0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)` | Popovers, dropdowns (Tailwind default). |
 | `shadow-lg` | `0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)` | `0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)` | Dialogs, sheets (Tailwind default). |
 
-## 5. Icons
+## 5. Icons, look and motion
 
 - Lucide (`lucide-react`), shadcn's default, at its default 16px in controls.
 - AI-generated things are marked with `Sparkles` and a word ("AI summary", "AI screened"). No emoji in product text.
+
+- Minimal and clean, without losing function. Remove panels and decoration before removing information.
+- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups.
+- **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
+- Motion is quiet: content fades up as it enters, product frames tilt in, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
+- Cards have no borders; use space and the card shadow to group things.
 
 ## 6. Setup
 
@@ -152,27 +163,39 @@ Put `components/ui`, `components/ai-elements` and `globals.css` in a shared pack
 
 ### globals.css
 
-Keep everything `shadcn init` generates for Neutral. Change only these lines, in both `:root` and `.dark`:
+Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy its `:root` and `.dark` blocks over the ones `shadcn init` generated. The values hirevine uses are below (the full set for both themes is in `project/tokens.css`).
 
 ```css
 :root {
-  --primary: #3b82f6;                 /* blue-500 */
-  --primary-foreground: #ffffff;
-  --ring: #60a5fa;                    /* blue-400 */
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #60a5fa;
-  --font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --background: oklch(0.9383 0.0042 236.4993);   /* #E8EBED */
+  --foreground: oklch(0.3211 0 0);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.642 0.1691 38.5815);         /* #DF6035 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.4138 0.0846 259.8759);     /* #2F4B79 */
+  --secondary-foreground: oklch(1 0 0);
+  --accent: oklch(0.9119 0.0222 243.8174);
+  --ring: oklch(0.6397 0.172 36.4421);            /* #E05D38 */
+  --chart-1: oklch(0.6693 0.0706 248.923);
+  --chart-2: oklch(0.6678 0.1546 41.62);
+  --chart-3: oklch(0.5957 0.1807 19.9763);
+  --chart-4: oklch(0.7859 0.1342 83.6986);
+  --chart-5: oklch(0.4227 0.0732 267.3899);
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, monospace;
+  --radius: 0.5rem;
 }
 .dark {
-  --primary: #4f8ef7;                 /* lifted blue for dark surfaces */
-  --primary-foreground: #ffffff;
-  --ring: #60a5fa;
-  --sidebar-primary: #4f8ef7;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #60a5fa;
-  --chart-1: #4f8ef7;
+  --background: oklch(0.2178 0 0);               /* #1A1A1A */
+  --foreground: oklch(0.9219 0 0);
+  --card: oklch(0.2435 0 0);
+  --primary: oklch(0.642 0.1691 38.5815);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.3743 0.0726 258.5213);
+  --accent: oklch(0.338 0.0589 267.5867);
+  --border: oklch(0.329 0 0);
+  --ring: oklch(0.6397 0.172 36.4421);
 }
 @theme inline {
   --font-heading: var(--font-heading);
@@ -181,7 +204,7 @@ Keep everything `shadcn init` generates for Neutral. Change only these lines, in
 
 Set `defaultTheme="dark"` on next-themes' `ThemeProvider` (`enableSystem` stays on so System works).
 
-Then add hirevine's secondary palette and card shadow (hex values for both themes are in `project/tokens.css`):
+Then add hirevine's secondary palette (used by badges and notes) and the card shadow:
 
 ```css
 :root {
@@ -191,8 +214,7 @@ Then add hirevine's secondary palette and card shadow (hex values for both theme
   --violet:  #ede9fe; --violet-foreground:  #6d28d9;
   --teal:    #ccfbf1; --teal-foreground:    #0f766e;
   --rose:    #ffe4e6; --rose-foreground:    #be123c;
-  --chart-1: #3b82f6; --chart-2: #14b8a6; --chart-3: #8b5cf6; --chart-4: #f59e0b; --chart-5: #f43f5e;
-  --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-card: 0px 1px 3px 0px hsl(0 0% 10.2% / 0.1), 0px 1px 2px -1px hsl(0 0% 10.2% / 0.1);
 }
 .dark {
   --success: #022c22; --success-foreground: #6ee7b7;
@@ -201,7 +223,7 @@ Then add hirevine's secondary palette and card shadow (hex values for both theme
   --violet:  #2e1065; --violet-foreground:  #c4b5fd;
   --teal:    #042f2e; --teal-foreground:    #5eead4;
   --rose:    #4c0519; --rose-foreground:    #fda4af;
-  --shadow-card: 0 1px 2px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-card: 0px 1px 3px 0px hsl(0 0% 0% / 0.35), 0px 1px 2px -1px hsl(0 0% 0% / 0.3);
 }
 @theme inline {
   --color-success: var(--success); --color-success-foreground: var(--success-foreground);
@@ -210,34 +232,37 @@ Then add hirevine's secondary palette and card shadow (hex values for both theme
 }
 ```
 
-### Two component edits
+### Three component edits
 
 - `card.tsx`: replace `border shadow-sm` with `shadow-card` in the `Card` root.
 - `badge.tsx`: add `success`, `warning`, `info`, `violet`, `teal`, `rose` variants, each `bg-{name} text-{name}-foreground`.
+- `alert.tsx`: add `warning`, `success`, `info`, `violet` and `danger` variants for notes (`bg-{name} text-{name}-foreground border-current/20`), and render the icon inside `AlertTitle` instead of in the grid column.
 
 (Applying `font-heading` to headings and buttons is a class on the element, not a restyle.)
 
 ### Fonts
 
-- Next.js: `next/font/google` with `Montserrat` (variable `--font-heading`) and `Inter` (variable `--font-sans`), and `GeistMono` from `geist/font/mono`.
-- Vite: `npm i @fontsource-variable/montserrat @fontsource-variable/inter geist` and import them once in the shell, or use the copies in the design system's `fonts/` with the `@font-face` rules in `tokens.css`.
-- Apply `font-heading` to `h1`–`h4`, `Button`, `TabsTrigger`, `Label`, sidebar menu buttons and stat numbers.
+- Next.js: `next/font/google` with `Outfit` (variables `--font-sans` and `--font-heading`) and `Fira_Code` (variable `--font-mono`).
+- Vite: `npm i @fontsource-variable/outfit @fontsource-variable/fira-code` and import them once in the shell, or use the copies in the design system's `fonts/` with the `@font-face` rules in `tokens.css`.
 
 ### Components and blocks
 
-Install stock components and don't restyle them beyond the two edits above. If a component needs a change, change its props or composition, not its classes.
+Install stock components and don't restyle them beyond the three edits above. If a component needs a change, change its props or composition, not its classes.
 
 | Surface | Start from |
 | --- | --- |
 | App shell | `sidebar-07` |
 | Recruiter home | `dashboard-01` |
 | Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile) |
-| Marketing landing | A hero only: headline and two row links, "For hiring teams" and "For jobseekers" |
-| Hiring teams and jobseekers pages | Text-first sections: hero, one product frame, labelled rows (how it works, points, results, pricing, FAQ), closing line |
+| Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
+| Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
 | New listing | AI Elements chat; the pipeline canvas opens as a right panel (desktop), a `Dialog` (tablet) or a bottom `Drawer` (mobile) |
 | Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
-| Candidate list | Data Table recipe (`table` + TanStack) |
+| Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
+| Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
+| Callouts | `alert` with the note variants (see *Note*) |
+| Analytics | shadcn charts (`chart`): area, radial, bar (horizontal and histogram with a reference line), radar, line, pie (donut) |
 | Forms and settings | `form`, `input`, `select`, `textarea`, `switch` |
 | Confirmations | `alert-dialog` |
 | Notifications | `sonner` |
@@ -247,7 +272,7 @@ Install stock components and don't restyle them beyond the two edits above. If a
 
 | hirevine surface | Components |
 | --- | --- |
-| JD-to-pipeline assistant, "Ask about this candidate" | `conversation`, `message`, `prompt-input`, `suggestion` |
+| JD-to-pipeline assistant, "Ask about this candidate" | `conversation`, `message`, `prompt-input` (no suggestion chips under the input) |
 | Why a score was given | `reasoning`, `inline-citation`, `sources` |
 | Generating stages, rubrics, questions | `tool`, `task`, `plan` |
 | Approving AI actions before anything goes to a candidate | `confirmation` |
@@ -255,6 +280,7 @@ Install stock components and don't restyle them beyond the two edits above. If a
 | Voice interview transcript | `conversation` + `message` |
 
 Use the components' default styles. Install only what each surface needs: `npx ai-elements@latest add conversation message prompt-input`.
+
 
 ## 7. Components
 
@@ -264,7 +290,7 @@ Stock shadcn `Button`; no custom variants.
 
 **Install:** `npx shadcn@latest add button`
 
-- `default` (blue) for the one main action on a screen. Use `outline` or `secondary` for the rest, `ghost` for toolbar and icon buttons, `link` for inline navigation, `destructive` for reject or delete (always behind a confirmation dialog).
+- `default` (orange) for the one main action on a screen. Use `outline` or `secondary` for the rest, `ghost` for toolbar and icon buttons, `link` for inline navigation, `destructive` for reject or delete (always behind a confirmation dialog).
 - Sizes `default` (36px), `sm` (32px) in tables and toolbars, `icon` for icon-only buttons (add `aria-label`).
 - Labels start with a verb, in sentence case: "Advance to interview", "Send invite". Bulk actions include the count.
 - Consumer provides: `variant`, `size`, `children`, `asChild` for links, `disabled`.
@@ -277,7 +303,7 @@ shadcn `Badge` with its four variants plus six hirevine colour variants from the
 
 - **Status:** `success` (Advanced, Offer accepted), `warning` (Due soon, SLA at risk), `info` (Scheduled, Invited), `destructive` (errors, final rejection). Always with an icon and a word, so colour is never the only signal.
 - **Categories:** `violet` marks AI-generated items, `teal` take-home and assessment stages, `rose` interview stages. Use the same colour for a stage everywhere (badge, column dot, chart).
-- `default` (blue) only for "New" and counts that need attention; `outline` and `secondary` for plain labels.
+- `default` (orange) only for "New" and counts that need attention; `outline` and `secondary` for plain labels.
 - Candidate-facing copy says "Not moving forward", never "Rejected".
 - Consumer provides: `variant`, optional icon, 1–3 words.
 
@@ -381,15 +407,15 @@ Light, Dark and System as a radio group inside the sidebar footer's user menu (`
 
 ### Message
 
-AI Elements `Conversation`, `Message`, `MessageResponse`, `MessageActions`, `Suggestion` and `InlineCitation`, with their default styles.
+AI Elements `Conversation`, `Message`, `MessageResponse`, `MessageActions` and `InlineCitation`, with their default styles.
 
-**Install:** `npx ai-elements@latest add conversation message suggestion inline-citation`
+**Install:** `npx ai-elements@latest add conversation message inline-citation`
 
 - Used for the JD-to-pipeline assistant and "Ask about this candidate".
 - Keep the defaults: user messages in a `secondary` bubble on the right, assistant messages as plain text.
 - Every claim about a candidate cites its source (take-home question, transcript timestamp, résumé section).
 - The assistant must never infer age, gender, caste, religion or college tier.
-- Consumer provides: `messages` and `status` from the AI SDK's `useChat`, citation targets, suggestions.
+- Consumer provides: `messages` and `status` from the AI SDK's `useChat`, citation targets.
 
 ### PromptInput
 
@@ -411,3 +437,36 @@ AI Elements `Reasoning` and `Tool` (plus `Task` for step lists), with their defa
 - Tool status uses the component's built-in badges (pending, running, completed, error).
 - When generation finishes, the result (stages, rubric, questions) appears in a `Card` with Accept and Edit actions. Nothing is applied without the recruiter.
 - Consumer provides: reasoning text and streaming state, tool parts from the AI SDK message.
+
+### Note
+
+A colour-coded callout for information that sits above or inside a screen: deadlines, warnings, confirmations, AI notices. Built on shadcn `Alert` (`AlertTitle`, `AlertDescription`) with hirevine's status colours.
+
+**Install:** `npx shadcn@latest add alert`, then add `warning`, `success`, `info`, `violet` and `danger` variants (`bg-{name} text-{name}-foreground border-current/20`).
+
+- **The colour says what kind of note it is.** `warning` (amber) for anything that needs attention or is due, `success` (emerald) for good news, `info` (sky) for neutral explanations, `violet` for AI notices, `danger` for something that blocks progress. Never pick a colour for decoration.
+- **The icon is part of the heading,** on the same line as the title, not in a separate column. Lucide at 16px: `TriangleAlert`, `Check`, `Info`, `Sparkles`, `CircleX`.
+- One optional action on the right, as an outline button in the note's own colour. On mobile the action wraps below the text.
+- Use a note instead of a side card for things like due dates and next steps: put it at the top of the screen it belongs to.
+- Consumer provides: variant, icon, title, optional description, optional action.
+
+### AppPane
+
+The full-height screen frame for the candidate app, so the site feels like an application rather than a page. Composed from shadcn `Card` parts; no new component.
+
+- **Head:** back link, title and one line of meta, plus any step indicator.
+- **Body:** scrolls on its own. Content is centred at 860px max on wide screens.
+- **Foot:** pinned at the bottom with the main action last (Apply, Submit, Start interview), and a short hint on the left.
+- The pane fills the height below the top bar on every screen size. On mobile it goes edge to edge with no radius or shadow.
+- No side cards next to the pane. Supporting information goes in a `Note` at the top of the body. The one exception is the online assessment, which keeps a question grid beside the question pane on desktop.
+- Used by: listing detail, apply, take-home, online assessment, interview check, outcomes and notifications.
+
+### Charts
+
+shadcn charts (`npx shadcn@latest add chart`, built on Recharts) with their default styles and the `chart-1` to `chart-5` colours.
+
+- **Area** with a tooltip for volume over time (applications per day, with a Daily/Weekly toggle).
+- **Radial** for a single percentage (AI agreement), with the breakdown as a legend below.
+- **Horizontal bar** for the pipeline funnel; **bar histogram** with a reference line for score distributions (bars at or above the pass mark in orange).
+- **Radar** for rubric averages; **line** for days in each stage; **pie (donut)** for applicant sources.
+- One idea per chart. Legends under the plot, tooltips on hover, a table view for the fairness check.

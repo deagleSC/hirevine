@@ -4,45 +4,47 @@ hirevine helps Indian companies hire for the work, not the résumé: a job descr
 
 ## 1. Logo
 
-- The mark is a white sprout (a stem with two leaves) on a blue (#3B82F6, the light `primary`) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
-- The wordmark is "hirevine" in lowercase, set in a geometric sans at semibold with tight tracking and outlined to paths, so it doesn't depend on any installed font. In product UI, where the name is live text next to the mark, set it in Montserrat Bold. Always lowercase, one word.
+- The mark is a white sprout (a stem with two leaves) on an orange (#DF6035, the primary) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
+- The wordmark is "hirevine" in lowercase, set in Outfit SemiBold and outlined to paths, so it doesn't depend on any installed font. In product UI, where the name is live text next to the mark, set it in Outfit Bold. Always lowercase, one word.
 - Lockups: `hirevine-lockup.svg` on light backgrounds, `hirevine-lockup-reversed.svg` on dark. Minimum sizes: mark 16px, lockup 96px wide. Leave clear space of about a quarter of the mark's width.
 - Don't recolour, outline, stretch or add effects to the logo.
 - This is a first-pass direction; have a designer refine it before printing anything.
 
 ### Files
 
-First-pass direction: a sprout in a blue rounded square, with "hirevine" in lowercase outlined to paths. Have a designer refine it before print.
-
-- `hirevine-mark.svg`: app icon and favicon. White sprout on blue (#3B82F6). The tile is the same blue in both themes, so the mark doesn't shift between light and dark.
-- `hirevine-mark-ink.svg`: single-colour version, light sprout on near-black (#0A0A0A).
-- `hirevine-sprout.svg`: the sprout alone in blue. For loaders and the AI avatar only, never as the logo.
-- `hirevine-lockup.svg`: mark + wordmark with near-black text (#0A0A0A), for light backgrounds.
+- `hirevine-mark.svg`: app icon and favicon. White sprout on orange (#DF6035). The tile is the same orange in both themes, so the mark doesn't shift between light and dark.
+- `hirevine-mark-ink.svg`: single-colour version, light sprout on near-black (#1A1A1A).
+- `hirevine-sprout.svg`: the sprout alone in orange. For loaders and the AI avatar only, never as the logo.
+- `hirevine-lockup.svg`: mark + wordmark with near-black text (#1A1A1A), for light backgrounds.
 - `hirevine-lockup-reversed.svg`: same with light text (#FAFAFA), for dark backgrounds.
-- `hirevine-wordmark.svg`: wordmark alone in near-black (#0A0A0A).
+- `hirevine-wordmark.svg`: wordmark alone in near-black (#1A1A1A).
 
 Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that matches the background.
 
 ## 2. Brand colour
 
-- **hirevine blue** #3B82F6 (Tailwind blue-500) is the primary colour: logo tile, main buttons, links. On dark surfaces the UI lifts it slightly to #4F8EF7 so it reads at the same strength; the logo stays #3B82F6. #60A5FA (blue-400) is used for focus rings.
-- Text on blue is white.
-- **Neutrals** are shadcn's Neutral greys. hirevine is **dark first**: near-black #0A0A0A backgrounds, #171717 cards and white text, with a light theme (white backgrounds, near-black text) one click away in the user menu. Secondary text is #A1A1A1 in dark and #737373 in light.
-- **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Hex values are in the design system's colour table.
-- Charts and illustration use blue, teal, violet, amber and rose, in that order.
+hirevine uses the **Astro Vista** theme from tweakcn.
+
+- **hirevine orange** #DF6035 is the primary colour: logo tile, main buttons, links, progress. It is the same in light and dark. #E05D38 is used for focus rings.
+- Text on orange is white.
+- **Navy** #2F4B79 is the secondary colour, for secondary buttons and the candidate's own chat bubbles.
+- **Neutrals.** hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away in the user menu.
+- **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Notes use the same colours by meaning. Hex values are in the design system's colour table.
+- Charts use slate blue, orange, red-orange, amber and navy, in that order. The series in focus is orange.
 
 ## 3. Typography
 
-- **Montserrat** for headlines, buttons, tabs, labels and navigation: geometric, confident and friendly. Bold with tight tracking for big headlines (-0.04em on marketing heroes), semibold for app headings.
-- **Inter** for body text, tables and forms: neutral and easy to read at small sizes.
-- **Geist Mono** for code, scores and IDs.
-- All three are open-source (SIL OFL).
+- **Outfit** for everything: headlines, body text, buttons, tables and forms. Geometric, friendly and easy to read at small sizes. Bold with tight tracking for big headlines (-0.04em on marketing heroes), semibold for app headings.
+- **Fira Code** for code, IDs and assessment answers.
+- Both are open-source (SIL OFL).
 - Sentence case everywhere. No all-caps labels.
 
 ## 4. Look and motion
 
-- Minimal and text-first. Marketing pages are a headline, a short line and plain row links, not gradients, glows, pills or icon tiles. One real product frame per page is enough.
-- Motion is quiet: content fades up as it enters, the hero caret blinks, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
+- **Minimal and clean, without losing function.** Remove panels and decoration before removing information. The candidate site should feel like an application: one full-height pane per screen, with the main action pinned at the bottom.
+- **Tagline:** "Hiring that shows its work." with the line "AI does the screening. People make every decision. Every applicant hears back with reasons."
+- **Marketing pages.** The landing page is a two-column hero: tagline and two row links on the left, an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button, an "outcomes sent" toast). The hiring teams and jobseekers pages show real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups. No gradients behind text, glows or icon tiles.
+- Motion is quiet: content fades up as it enters, product frames tilt into place, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
 - Cards have no borders; use space and the card shadow to group things.
 
 ## 5. Iconography
