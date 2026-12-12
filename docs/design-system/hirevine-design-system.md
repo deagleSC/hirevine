@@ -1,16 +1,17 @@
 # hirevine design system
 
-hirevine is stock **shadcn/ui** (new-york style, Neutral base) with a blue primary, a small secondary palette and borderless cards. Use shadcn components, shadcn blocks and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
+hirevine is stock **shadcn/ui** (new-york style, Neutral base) with a blue primary, a small secondary palette, borderless cards and Montserrat headings. Dark mode is the default. Use shadcn components, shadcn blocks and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
 
 Brand matters (logo, voice, India-first copy) are in the companion *hirevine brand kit*.
 
 ## 1. What differs from shadcn
 
-1. **Primary is blue.** `primary` is #2563EB (Tailwind blue-600, the light value of shadcn's Blue theme) with `primary-foreground` #EFF6FF. `ring` and the charts use the blue scale around #3B82F6. Everything else is shadcn's Neutral base colour, unchanged.
-2. **Secondary palette.** Six soft colour pairs from Tailwind's palette for status and categories: `success` (emerald), `warning` (amber), `info` (sky), `violet`, `teal`, `rose`. Each is a background token plus a `-foreground` token for text on it. Charts use blue, teal, violet, amber and rose.
-3. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, a soft two-layer shadow.
-4. **Font is Geist** (and Geist Mono), which is what `create-next-app` and the shadcn templates already use.
-5. **Logo and voice** are hirevine's own (see the hirevine brand kit).
+1. **Primary is blue.** `primary` is #3B82F6 (Tailwind blue-500) in light and a slightly lifted #4F8EF7 in dark, with white `primary-foreground`. `ring` is #60A5FA (blue-400). Everything else is shadcn's Neutral base colour, unchanged.
+2. **Dark is the default theme.** The app opens in shadcn's dark Neutral. People switch between Light, Dark and System from the theme options in the user menu (the sidebar footer in the app).
+3. **Secondary palette.** Six soft colour pairs from Tailwind's palette for status and categories: `success` (emerald), `warning` (amber), `info` (sky), `violet`, `teal`, `rose`. Each is a background token plus a `-foreground` token for text on it. Charts use blue, teal, violet, amber and rose.
+4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, a soft two-layer shadow.
+5. **Fonts are Montserrat and Inter.** Montserrat (`--font-heading`) for headings, buttons, tabs, labels and nav; Inter (`--font-sans`) for body and component text; Geist Mono for code and IDs.
+6. **Logo and voice** are hirevine's own (see the hirevine brand kit).
 
 That's all. Radius (`radius` 0.625rem), spacing and every other component style are shadcn and Tailwind defaults.
 
@@ -18,12 +19,13 @@ That's all. Radius (`radius` 0.625rem), spacing and every other component style 
 
 - Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours.
 - Blue means "act here": the main button, links, the selected checkbox, focus rings. Keep one `default` (blue) button per screen.
+- Sidebar nav items stay in `sidebar-foreground` (white in dark). The active item is marked with the `sidebar-accent` background, never with blue text.
 - **Status** uses the secondary palette on badges: `success` for good outcomes, `warning` for things that need attention soon, `info` for scheduled or in-progress, `destructive` for errors and final rejections. Always add a Lucide icon and a word, so colour is never the only signal.
 - **Categories** use `violet` (anything AI-generated), `teal` (take-home and assessment stages) and `rose` (interview stages). Keep a stage's colour the same everywhere: badge, pipeline column dot, chart series. `rose` is never used for errors.
 - Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons; buttons stay shadcn's variants.
 - Charts use `chart-1` to `chart-5`: blue, teal, violet, amber, rose.
-- Dark mode is shadcn's dark Neutral, toggled with the `dark` class (next-themes).
-- Contrast: `primary-foreground` on `primary` is 4.75:1. `muted-foreground` is 4.7:1 on `background` but only 4.35:1 on `muted` in light mode (a shadcn default), so don't put body text in `muted-foreground` on `muted`.
+- Dark mode is shadcn's dark Neutral and is the default (`next-themes` with `defaultTheme="dark"`). The theme options (Light, Dark, System) live in the user menu.
+- Contrast: white on `primary` is 3.7:1 (light) and 3.2:1 (dark). That passes the 3:1 bar for bold UI text, so button labels (14px medium Montserrat) are fine, but never put body copy on `primary`. `muted-foreground` is 4.7:1 on `background` but only 4.35:1 on `muted` in light mode (a shadcn default), so don't put body text in `muted-foreground` on `muted`.
 
 ### Colour tokens
 
@@ -35,8 +37,8 @@ That's all. Radius (`radius` 0.625rem), spacing and every other component style 
 | `--card-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Text on card. |
 | `--popover` | `oklch(1 0 0)` | `oklch(0.205 0 0)` | Menus, popovers, command palette. |
 | `--popover-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Text on popover. |
-| `--primary` | `#2563eb` | `#2563eb` | hirevine blue (Tailwind blue-600, shadcn's Blue theme). Default buttons, active states, links. The only change from shadcn neutral. |
-| `--primary-foreground` | `#eff6ff` | `#eff6ff` | Text on primary (blue-50, 4.75:1). |
+| `--primary` | `#3b82f6` | `#4f8ef7` | hirevine blue (Tailwind blue-500 in light, a slightly lifted #4F8EF7 in dark). Default buttons, active states, links. The main change from shadcn neutral. |
+| `--primary-foreground` | `#ffffff` | `#ffffff` | Text on primary: white (3.7:1 light, 3.2:1 dark). Meets the 3:1 large/bold UI text bar; button labels are 14px medium Montserrat, so keep them short and never put body copy on primary. |
 | `--secondary` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Secondary buttons and badges, user chat bubbles. |
 | `--secondary-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` | Text on secondary. |
 | `--muted` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Muted backgrounds: tabs list, skeletons, code. |
@@ -46,8 +48,8 @@ That's all. Radius (`radius` 0.625rem), spacing and every other component style 
 | `--destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` | Destructive buttons, errors, invalid fields. |
 | `--border` | `oklch(0.922 0 0)` | `#ffffff1a` | Borders and dividers. |
 | `--input` | `oklch(0.922 0 0)` | `#ffffff26` | Input borders (shadcn default). |
-| `--ring` | `#3b82f6` | `#3b82f6` | Focus ring (blue-500, #3B82F6), used as ring-ring/50 at 3px per shadcn. |
-| `--chart-1` | `#3b82f6` | `#3b82f6` | Chart series 1 (blue-500): the role or candidate in focus. |
+| `--ring` | `#60a5fa` | `#60a5fa` | Focus ring (blue-400), used as ring-ring/50 at 3px per shadcn. |
+| `--chart-1` | `#3b82f6` | `#4f8ef7` | Chart series 1 (blue-500): the role or candidate in focus. |
 | `--chart-2` | `#14b8a6` | `#14b8a6` | Chart series 2 (teal-500). |
 | `--chart-3` | `#8b5cf6` | `#8b5cf6` | Chart series 3 (violet-500). |
 | `--chart-4` | `#f59e0b` | `#f59e0b` | Chart series 4 (amber-500). |
@@ -65,39 +67,43 @@ That's all. Radius (`radius` 0.625rem), spacing and every other component style 
 | `--rose` | `#ffe4e6` | `#4c0519` | Category colour: interview stages, referral source tags. Not for errors (use destructive). Background of the badge, chip or avatar (rose-100 light, rose-950 dark). |
 | `--rose-foreground` | `#be123c` | `#fda4af` | Text and icons on rose (rose-700 light, rose-300 dark; 4.5:1 or better). |
 | `--sidebar` | `oklch(0.985 0 0)` | `oklch(0.205 0 0)` | Sidebar background. |
-| `--sidebar-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Sidebar text. |
-| `--sidebar-primary` | `#2563eb` | `#2563eb` | Primary elements in the sidebar. |
-| `--sidebar-primary-foreground` | `#eff6ff` | `#eff6ff` | Text on sidebar-primary. |
+| `--sidebar-foreground` | `oklch(0.145 0 0)` | `oklch(0.985 0 0)` | Sidebar text, including nav items. The active item uses sidebar-accent, never blue text. |
+| `--sidebar-primary` | `#3b82f6` | `#4f8ef7` | Primary elements in the sidebar: the New listing button and the plan meter. |
+| `--sidebar-primary-foreground` | `#ffffff` | `#ffffff` | Text on sidebar-primary. |
 | `--sidebar-accent` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` | Hovered and active nav item. |
 | `--sidebar-accent-foreground` | `oklch(0.205 0 0)` | `oklch(0.985 0 0)` | Text on sidebar-accent. |
 | `--sidebar-border` | `oklch(0.922 0 0)` | `#ffffff1a` | Sidebar border. |
-| `--sidebar-ring` | `#3b82f6` | `#3b82f6` | Focus ring in the sidebar. |
+| `--sidebar-ring` | `#60a5fa` | `#60a5fa` | Focus ring in the sidebar. |
 
 ## 3. Typography
 
-- Geist for everything; Geist Mono for code and IDs. Use `tabular-nums` for columns of numbers.
-- Use shadcn's typography recipes: `h1` text-4xl extrabold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`.
+- **Montserrat** (`--font-heading`) for headings, buttons, tabs, form labels, nav items and big numbers. **Inter** (`--font-sans`) for body text, table cells, inputs and descriptions. **Geist Mono** for code and IDs. Use `tabular-nums` for columns of numbers.
+- Use shadcn's typography recipes, with Montserrat on headings: `h1` text-4xl bold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`.
+- Marketing heroes go up to 64px Montserrat bold with -0.04em tracking.
 - Sentence case for titles, buttons, tabs and menu items.
 
-| Style | Size / line height | Weight | Tracking | Use |
-| --- | --- | --- | --- | --- |
-| `h1` | 36px / 40px | 800 | -0.025em | shadcn h1: text-4xl font-extrabold tracking-tight (lg:text-5xl on marketing). One per page. |
-| `h2` | 30px / 36px | 600 | -0.025em | shadcn h2: text-3xl font-semibold tracking-tight. Page titles. |
-| `h3` | 24px / 32px | 600 | -0.025em | shadcn h3: text-2xl font-semibold tracking-tight. Sections. |
-| `h4` | 20px / 28px | 600 | -0.025em | shadcn h4: text-xl font-semibold tracking-tight. Sub-sections, dialog titles use text-lg. |
-| `lead` | 20px / 28px | 400 | 0 | shadcn lead: text-xl text-muted-foreground. Intro under a page or hero title. |
-| `p` | 16px / 28px | 400 | 0 | shadcn p: leading-7. Long-form text and AI responses. |
-| `text-sm` | 14px / 20px | 400 | 0 | Default component text (buttons, inputs, tables, menus). |
-| `small` | 14px / 14px | 500 | 0 | shadcn small / Label: text-sm font-medium leading-none. |
-| `text-xs` | 12px / 16px | 500 | 0 | Badges, timestamps, chart axes. |
-| `code` | 14px / 20px | 400 | 0 | shadcn inline code (font-mono text-sm, bg-muted, rounded) and take-home code. |
+| Style | Font | Size / line height | Weight | Tracking | Use |
+| --- | --- | --- | --- | --- | --- |
+| `h1` | Montserrat | 36px / 40px | 700 | -0.025em | shadcn h1: text-4xl font-bold tracking-tight in Montserrat (marketing heroes go to 64px). One per page. |
+| `h2` | Montserrat | 30px / 36px | 600 | -0.025em | shadcn h2: text-3xl font-semibold tracking-tight. Page titles. |
+| `h3` | Montserrat | 24px / 32px | 600 | -0.025em | shadcn h3: text-2xl font-semibold tracking-tight. Sections. |
+| `h4` | Montserrat | 20px / 28px | 600 | -0.025em | shadcn h4: text-xl font-semibold tracking-tight. Sub-sections, dialog titles use text-lg. |
+| `lead` | Inter | 20px / 28px | 400 | 0 | shadcn lead: text-xl text-muted-foreground. Intro under a page or hero title. |
+| `p` | Inter | 16px / 28px | 400 | 0 | shadcn p: leading-7. Long-form text and AI responses. |
+| `text-sm` | Inter | 14px / 20px | 400 | 0 | Default component text (buttons, inputs, tables, menus). |
+| `small` | Inter | 14px / 14px | 500 | 0 | shadcn small / Label: text-sm font-medium leading-none. |
+| `text-xs` | Inter | 12px / 16px | 500 | 0 | Badges, timestamps, chart axes. |
+| `code` | Geist Mono | 14px / 20px | 400 | 0 | shadcn inline code (font-mono text-sm, bg-muted, rounded) and take-home code. |
 
-Font stacks: `--font-sans: "Geist", ui-sans-serif, system-ui, sans-serif`; `--font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`.
+Font stacks: `--font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif`; `--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif`; `--font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace`.
 
 ## 4. Spacing, radius, shadows
 
-- Tailwind spacing scale; borderless cards (`shadow-card`) use shadcn's `p-6`/`gap-6`, page padding `p-4` on mobile and `p-6` on desktop.
-- Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-03` for sign-in. See section 6, Setup.
+- Tailwind spacing scale; borderless cards (`shadow-card`) use shadcn's `p-6`/`gap-6`.
+- **No max-width on app pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile. Marketing pages use the same 32px/16px gutters.
+- **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action (config panels, mobile bottom bars) stay pinned.
+- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Mobile (640px and below): the sidebar becomes a sheet behind the menu button, candidate pages get a bottom tab bar, and toolbar buttons with an icon drop their label.
+- Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-02` for sign-in (full-screen split). See section 6, Setup.
 - Candidate-facing pages must work at 360px wide on a mid-range Android phone over 4G.
 
 | Spacing | Value | Use |
@@ -150,17 +156,30 @@ Keep everything `shadcn init` generates for Neutral. Change only these lines, in
 
 ```css
 :root {
-  --primary: oklch(0.546 0.245 262.881);            /* #2563eb, blue-600 */
-  --primary-foreground: oklch(0.97 0.014 254.604);  /* #eff6ff, blue-50 */
-  --ring: oklch(0.623 0.214 259.815);               /* #3b82f6, blue-500 */
-  --sidebar-primary: oklch(0.546 0.245 262.881);
-  --sidebar-primary-foreground: oklch(0.97 0.014 254.604);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --primary: #3b82f6;                 /* blue-500 */
+  --primary-foreground: #ffffff;
+  --ring: #60a5fa;                    /* blue-400 */
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #60a5fa;
+  --font-heading: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 .dark {
-  /* same values as :root */
+  --primary: #4f8ef7;                 /* lifted blue for dark surfaces */
+  --primary-foreground: #ffffff;
+  --ring: #60a5fa;
+  --sidebar-primary: #4f8ef7;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #60a5fa;
+  --chart-1: #4f8ef7;
+}
+@theme inline {
+  --font-heading: var(--font-heading);
 }
 ```
+
+Set `defaultTheme="dark"` on next-themes' `ThemeProvider` (`enableSystem` stays on so System works).
 
 Then add hirevine's secondary palette and card shadow (hex values for both themes are in `project/tokens.css`):
 
@@ -196,10 +215,13 @@ Then add hirevine's secondary palette and card shadow (hex values for both theme
 - `card.tsx`: replace `border shadow-sm` with `shadow-card` in the `Card` root.
 - `badge.tsx`: add `success`, `warning`, `info`, `violet`, `teal`, `rose` variants, each `bg-{name} text-{name}-foreground`.
 
+(Applying `font-heading` to headings and buttons is a class on the element, not a restyle.)
+
 ### Fonts
 
-- Next.js: `import { GeistSans } from "geist/font/sans"` and `GeistMono`, or `next/font/google`. Set `--font-sans` and `--font-mono`.
-- Vite: `npm i geist` and import the woff2 files, or use the copies in `project/fonts/` with the `@font-face` rules in `tokens.css`.
+- Next.js: `next/font/google` with `Montserrat` (variable `--font-heading`) and `Inter` (variable `--font-sans`), and `GeistMono` from `geist/font/mono`.
+- Vite: `npm i @fontsource-variable/montserrat @fontsource-variable/inter geist` and import them once in the shell, or use the copies in the design system's `fonts/` with the `@font-face` rules in `tokens.css`.
+- Apply `font-heading` to `h1`–`h4`, `Button`, `TabsTrigger`, `Label`, sidebar menu buttons and stat numbers.
 
 ### Components and blocks
 
@@ -209,7 +231,12 @@ Install stock components and don't restyle them beyond the two edits above. If a
 | --- | --- |
 | App shell | `sidebar-07` |
 | Recruiter home | `dashboard-01` |
-| Sign-in / sign-up | `login-03` |
+| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile) |
+| Marketing landing | A hero only: headline and two row links, "For hiring teams" and "For jobseekers" |
+| Hiring teams and jobseekers pages | Text-first sections: hero, one product frame, labelled rows (how it works, points, results, pricing, FAQ), closing line |
+| Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
+| New listing | AI Elements chat; the pipeline canvas opens as a right panel (desktop), a `Dialog` (tablet) or a bottom `Drawer` (mobile) |
+| Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
 | Candidate list | Data Table recipe (`table` + TanStack) |
 | Forms and settings | `form`, `input`, `select`, `textarea`, `switch` |
 | Confirmations | `alert-dialog` |
@@ -292,7 +319,8 @@ The shadcn Data Table recipe (`Table` + TanStack Table), unchanged.
 
 **Install:** `npx shadcn@latest add table checkbox dropdown-menu` and `@tanstack/react-table`.
 
-- Candidate lists, submissions and roles. Toolbar above with search and faceted filters; pagination below at 25 rows.
+- Candidate lists, submissions and roles. Toolbar above with search and faceted filters; pagination below at 25 rows, with arrow buttons only.
+- On tablet and mobile, hide the least important columns rather than scrolling sideways.
 - Numbers right-aligned with `tabular-nums`. CTC shows as LPA in tables.
 - Row selection with checkboxes; a bulk-action bar shows the count ("2 selected").
 - Consumer provides: column defs, data, selection state, empty state.
@@ -303,7 +331,8 @@ The app shell for every platform microfrontend: the shadcn `sidebar-07` block, u
 
 **Install:** `npx shadcn@latest add sidebar-07`
 
-- Header: workspace switcher with the hirevine mark. Groups: Hiring (Home, Roles, Candidates, Assessments, AI interviews) and Workspace (Team, Integrations, Settings). Footer: user menu.
+- Header: workspace switcher with the hirevine mark, then the New listing button. Groups: Hiring (Home, Listings, Candidates, Analytics) and Workspace (Notifications, Plan and usage, Settings). Footer: plan meter and the user menu with the theme options.
+- Nav items use `sidebar-foreground`; the active one gets the `sidebar-accent` background. On tablet the sidebar is an icon rail; on mobile it is a sheet.
 - Each MFE renders inside `SidebarInset`. For the recruiter home page, start from `dashboard-01`.
 - Consumer provides: nav items with Lucide icons and routes, active route, user, workspace.
 
@@ -327,12 +356,28 @@ Rubric score for a take-home, assessment or AI interview. Built from shadcn `Car
 
 ### VoiceInterview
 
-The candidate's AI voice interview screen. Built from shadcn `Card`, `Button`, `Progress` and an AI Elements `Conversation` for the live transcript. Check the AI Elements registry for voice components first.
+The candidate's AI interview, laid out like a web call. Built from shadcn `Card`, `Button` and `AlertDialog`; check the AI Elements registry for voice components first.
 
-- Left: a `primary` circle that reacts to audio, the question count, elapsed and expected time, a `Progress` bar, Mute and End interview (with confirmation). Stacks above the transcript on mobile.
-- Always say it is an AI. Before starting: mic check, quiet-room reminder, consent to recording.
-- Must work at 360px wide on a 4G connection; with reduced motion turned on, the circle stays still.
-- Consumer provides: session state, transcript stream, question index and total, mute and end handlers.
+- Two tiles side by side on desktop, stacked on tablet and mobile: the AI interviewer (an animated `primary` orb, labelled "Hirevine interviewer · AI") and the candidate (their initials, labelled "(you)").
+- Whoever is speaking gets a `ring` outline on their tile: the AI orb pulses while the AI talks, and the candidate's tile shows a ring and live level bars while they talk.
+- The call bar holds only a "Transcribed, audio not stored" note and End interview (with confirmation). The header shows time left. No current question, question count, topic, transcript, pause or mute.
+- The screen is full height with no scroll.
+- Always say it is an AI. Before starting: mic check, quiet-room reminder, consent.
+- Must work at 360px wide on a 4G connection; with reduced motion turned on, the orb and bars stay still.
+- Consumer provides: session state, who is speaking, input level, time left, end handler.
+
+### PipelineCanvas
+
+The pipeline editor and the canvas panel in New listing. React Flow (`@xyflow/react`) with stage nodes drawn as shadcn `Card`s.
+
+- Vertical flow from "Applications open" through each stage to the outcome branches (shortlist message, not-selected message). Default React Flow `Controls` and `MiniMap`.
+- Selecting a node centres it, shrinks the canvas to the top half and opens that stage's config in the bottom half (not an overlay). The config footer (Remove stage or Discard, then Apply) stays pinned while fields scroll.
+- Nodes the AI changed carry a `violet` "Changed" badge until the recruiter applies or discards them.
+- Consumer provides: stages, selected stage, change set, apply and discard handlers.
+
+### Theme options
+
+Light, Dark and System as a radio group inside the sidebar footer's user menu (`DropdownMenuRadioGroup`), between the account items and Log out. Dark is selected by default.
 
 ### Message
 

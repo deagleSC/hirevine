@@ -1,20 +1,20 @@
 # hirevine brand kit
 
-hirevine helps Indian companies hire for the work, not the résumé: a job description becomes pipeline stages, take-homes, assessments and AI voice interviews. The brand is clear, calm and fair. This kit covers the logo, colour, type, voice and India-first conventions; build details are in the companion *hirevine design system*.
+hirevine helps Indian companies hire for the work, not the résumé: a job description becomes pipeline stages, take-homes, assessments and AI voice interviews. The brand is clear, calm and fair. This kit covers the logo, colour, type, look and motion, voice and India-first conventions; build details are in the companion *hirevine design system*.
 
 ## 1. Logo
 
-- The mark is a white sprout (a stem with two leaves) on a blue (`primary`, #2563EB) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
-- The wordmark is "hirevine" in lowercase Geist SemiBold with tight tracking, outlined to paths. Always lowercase, one word.
+- The mark is a white sprout (a stem with two leaves) on a blue (#3B82F6, the light `primary`) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
+- The wordmark is "hirevine" in lowercase, set in a geometric sans at semibold with tight tracking and outlined to paths, so it doesn't depend on any installed font. In product UI, where the name is live text next to the mark, set it in Montserrat Bold. Always lowercase, one word.
 - Lockups: `hirevine-lockup.svg` on light backgrounds, `hirevine-lockup-reversed.svg` on dark. Minimum sizes: mark 16px, lockup 96px wide. Leave clear space of about a quarter of the mark's width.
 - Don't recolour, outline, stretch or add effects to the logo.
 - This is a first-pass direction; have a designer refine it before printing anything.
 
 ### Files
 
-First-pass direction: a sprout in a blue rounded square, with "hirevine" in lowercase Geist SemiBold outlined to paths. Have a designer refine it before print.
+First-pass direction: a sprout in a blue rounded square, with "hirevine" in lowercase outlined to paths. Have a designer refine it before print.
 
-- `hirevine-mark.svg`: app icon and favicon. White sprout on blue (#2563EB, `primary`).
+- `hirevine-mark.svg`: app icon and favicon. White sprout on blue (#3B82F6). The tile is the same blue in both themes, so the mark doesn't shift between light and dark.
 - `hirevine-mark-ink.svg`: single-colour version, light sprout on near-black (#0A0A0A).
 - `hirevine-sprout.svg`: the sprout alone in blue. For loaders and the AI avatar only, never as the logo.
 - `hirevine-lockup.svg`: mark + wordmark with near-black text (#0A0A0A), for light backgrounds.
@@ -25,23 +25,32 @@ Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that
 
 ## 2. Brand colour
 
-- **hirevine blue** #2563EB (Tailwind blue-600) is the primary colour: logo tile, main buttons, links. #3B82F6 (blue-500) is its lighter partner for focus rings, charts and illustration.
-- **Neutrals** are shadcn's Neutral greys: white #FFFFFF and near-black #0A0A0A for backgrounds and text, #737373 for secondary text.
+- **hirevine blue** #3B82F6 (Tailwind blue-500) is the primary colour: logo tile, main buttons, links. On dark surfaces the UI lifts it slightly to #4F8EF7 so it reads at the same strength; the logo stays #3B82F6. #60A5FA (blue-400) is used for focus rings.
+- Text on blue is white.
+- **Neutrals** are shadcn's Neutral greys. hirevine is **dark first**: near-black #0A0A0A backgrounds, #171717 cards and white text, with a light theme (white backgrounds, near-black text) one click away in the user menu. Secondary text is #A1A1A1 in dark and #737373 in light.
 - **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Hex values are in the design system's colour table.
 - Charts and illustration use blue, teal, violet, amber and rose, in that order.
 
 ## 3. Typography
 
-- **Geist** for all text, from headlines to labels; **Geist Mono** for code, scores and IDs. Both are open-source (SIL OFL).
-- Headlines are semibold to extrabold with tight tracking (-0.025em); body text is regular.
+- **Montserrat** for headlines, buttons, tabs, labels and navigation: geometric, confident and friendly. Bold with tight tracking for big headlines (-0.04em on marketing heroes), semibold for app headings.
+- **Inter** for body text, tables and forms: neutral and easy to read at small sizes.
+- **Geist Mono** for code, scores and IDs.
+- All three are open-source (SIL OFL).
 - Sentence case everywhere. No all-caps labels.
 
-## 4. Iconography
+## 4. Look and motion
+
+- Minimal and text-first. Marketing pages are a headline, a short line and plain row links, not gradients, glows, pills or icon tiles. One real product frame per page is enough.
+- Motion is quiet: content fades up as it enters, the hero caret blinks, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
+- Cards have no borders; use space and the card shadow to group things.
+
+## 5. Iconography
 
 - Lucide (`lucide-react`), shadcn's default, at its default 16px in controls.
 - AI-generated things are marked with `Sparkles` and a word ("AI summary", "AI screened"). No emoji in product text.
 
-## 5. Voice and tone
+## 6. Voice and tone
 
 hirevine sounds like a thoughtful senior recruiter who also understands engineering: plain, warm, specific and fair. It respects the reader's time and never oversells.
 
@@ -101,7 +110,7 @@ hirevine sounds like a thoughtful senior recruiter who also understands engineer
 | not moving forward | rejected (in candidate-facing copy) |
 | AI interview | bot interview, robo-call |
 
-## 6. India-first details
+## 7. India-first details
 
 - Money: ₹ with Indian digit grouping (₹18,50,000); "LPA" for annual CTC in recruiter views.
 - Phone defaults to +91. Dates read "12 Dec 2026"; show "IST" when the viewer's time zone differs.
