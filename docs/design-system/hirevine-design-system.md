@@ -4,6 +4,8 @@ hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from t
 
 The design aim is a minimal, clean product that doesn't give up any function: fewer panels, fewer decorations, everything a person needs still one step away.
 
+Every AI-driven stage is grounded in known data: the recruiter's job description and rubric, and the applicant's own resume, submitted work and answers. Nothing else goes in, and every score cites the line it came from. The UI shows this wherever AI output appears.
+
 Brand matters (logo, voice, India-first copy) are in the companion *hirevine brand kit*.
 
 ## 1. What differs from shadcn
@@ -104,7 +106,7 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - Tailwind spacing scale; borderless cards (`shadow-card`) use shadcn's `p-6`/`gap-6`.
 - **No max-width on recruiter pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile.
 - **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action stay pinned.
-- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the height under the top bar: head, scrolling body (centred at 860px), pinned footer with the main action. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
+- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body (content centred at 860px), pinned footer with the main action. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
 - **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Mobile (640px and below): the sidebar becomes a sheet, candidate pages get a bottom tab bar, panes go edge to edge, and toolbar buttons with an icon drop their label.
 - **Lists:** search sits on the left of the toolbar, filters and export on the right; stage tabs above a list stretch to full width.
 - The candidate job board has no filter side panel in the MVP (it is out of scope for now): search, location and sort only.
@@ -145,7 +147,7 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - AI-generated things are marked with `Sparkles` and a word ("AI summary", "AI screened"). No emoji in product text.
 
 - Minimal and clean, without losing function. Remove panels and decoration before removing information.
-- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups.
+- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams page leads, right after the hero screenshot, with a "Grounded in known data" section: what hirevine knows (job description, rubric, resume, submitted work, interview) flowing into what each AI stage uses, each marked Cited, plus a violet note listing what is never used. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups.
 - **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
 - Motion is quiet: content fades up as it enters, product frames tilt in, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
 - Cards have no borders; use space and the card shadow to group things.
@@ -457,8 +459,8 @@ The full-height screen frame for the candidate app, so the site feels like an ap
 - **Head:** back link, title and one line of meta, plus any step indicator.
 - **Body:** scrolls on its own. Content is centred at 860px max on wide screens.
 - **Foot:** pinned at the bottom with the main action last (Apply, Submit, Start interview), and a short hint on the left.
-- The pane fills the height below the top bar on every screen size. On mobile it goes edge to edge with no radius or shadow.
-- No side cards next to the pane. Supporting information goes in a `Note` at the top of the body. The one exception is the online assessment, which keeps a question grid beside the question pane on desktop.
+- The pane fills the height and width below the top bar on every screen size, edge to edge with no outer padding, radius or shadow. Only the content inside is centred (860px max).
+- No side cards next to the pane. Supporting information goes in a `Note` at the top of the body. The one exception is the online assessment, which keeps a question grid beside the question pane on desktop, separated by a border instead of a gap.
 - Used by: listing detail, apply, take-home, online assessment, interview check, outcomes and notifications.
 
 ### Charts
