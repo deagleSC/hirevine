@@ -106,7 +106,7 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - Tailwind spacing scale; borderless cards (`shadow-card`) use shadcn's `p-6`/`gap-6`.
 - **No max-width on recruiter pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile.
 - **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action stay pinned.
-- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body (content centred at 860px), pinned footer with the main action. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
+- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body and pinned footer with the main action. Content uses the full width with 32px gutters (24px on tablet, 16px on mobile), with no centred column. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
 - **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Mobile (640px and below): the sidebar becomes a sheet, candidate pages get a bottom tab bar, panes go edge to edge, and toolbar buttons with an icon drop their label.
 - **Lists:** search sits on the left of the toolbar, filters and export on the right; stage tabs above a list stretch to full width.
 - The candidate job board has no filter side panel in the MVP (it is out of scope for now): search, location and sort only.
@@ -457,9 +457,9 @@ A colour-coded callout for information that sits above or inside a screen: deadl
 The full-height screen frame for the candidate app, so the site feels like an application rather than a page. Composed from shadcn `Card` parts; no new component.
 
 - **Head:** back link, title and one line of meta, plus any step indicator.
-- **Body:** scrolls on its own. Content is centred at 860px max on wide screens.
+- **Body:** scrolls on its own. Content spans the full width with 32px gutters (24px tablet, 16px mobile); no centred max-width column.
 - **Foot:** pinned at the bottom with the main action last (Apply, Submit, Start interview), and a short hint on the left.
-- The pane fills the height and width below the top bar on every screen size, edge to edge with no outer padding, radius or shadow. Only the content inside is centred (860px max).
+- The pane fills the height and width below the top bar on every screen size, edge to edge with no outer padding, radius or shadow. The content inside spans the full width too, with only the standard gutters.
 - No side cards next to the pane. Supporting information goes in a `Note` at the top of the body. The one exception is the online assessment, which keeps a question grid beside the question pane on desktop, separated by a border instead of a gap.
 - Used by: listing detail, apply, take-home, online assessment, interview check, outcomes and notifications.
 
