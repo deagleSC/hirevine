@@ -47,6 +47,7 @@ hirevine uses the **Astro Vista** theme from tweakcn.
 - **Marketing pages.** The landing page is a two-column hero: tagline and two row links on the left, an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button, an "outcomes sent" toast). The hiring teams page leads with a "Grounded in known data" section that shows each source flowing into the AI stages that use it. The hiring teams and jobseekers pages show real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups. No gradients behind text, glows or icon tiles.
 - Motion is quiet: content fades up as it enters, product frames tilt into place, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
 - Cards have no borders; use space and the card shadow to group things.
+- Text links are orange with no underline, anywhere in the product or on the marketing site.
 
 ## 5. Iconography
 

@@ -22,7 +22,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 ## 2. Colour
 
 - Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours.
-- Orange means "act here": the main button, links, the selected checkbox, focus rings, progress. Keep one `default` (orange) button per screen.
+- Orange means "act here": the main button, links, the selected checkbox, focus rings, progress. Keep one `default` (orange) button per screen. Links are orange text with no underline.
 - Sidebar nav items stay in `sidebar-foreground`; the active item gets the `sidebar-accent` background, never orange text.
 - **Status** uses the secondary palette on badges: `success` for good outcomes, `warning` for things that need attention soon, `info` for scheduled or in-progress, `destructive` for errors and final rejections. Always add a Lucide icon and a word, so colour is never the only signal.
 - **Notes follow the same colours.** A note that warns is amber, good news is green, an explanation is blue, an AI notice is violet, a blocker is red. The icon sits in the note's heading.
@@ -234,10 +234,11 @@ Then add hirevine's secondary palette (used by badges and notes) and the card sh
 }
 ```
 
-### Three component edits
+### Four component edits
 
 - `card.tsx`: replace `border shadow-sm` with `shadow-card` in the `Card` root.
 - `badge.tsx`: add `success`, `warning`, `info`, `violet`, `teal`, `rose` variants, each `bg-{name} text-{name}-foreground`.
+- `button.tsx`: in the `link` variant, replace `underline-offset-4 hover:underline` with `hover:opacity-80`, so text links are never underlined.
 - `alert.tsx`: add `warning`, `success`, `info`, `violet` and `danger` variants for notes (`bg-{name} text-{name}-foreground border-current/20`), and render the icon inside `AlertTitle` instead of in the grid column.
 
 (Applying `font-heading` to headings and buttons is a class on the element, not a restyle.)
@@ -249,7 +250,7 @@ Then add hirevine's secondary palette (used by badges and notes) and the card sh
 
 ### Components and blocks
 
-Install stock components and don't restyle them beyond the three edits above. If a component needs a change, change its props or composition, not its classes.
+Install stock components and don't restyle them beyond the four edits above. If a component needs a change, change its props or composition, not its classes.
 
 | Surface | Start from |
 | --- | --- |
@@ -293,6 +294,7 @@ Stock shadcn `Button`; no custom variants.
 **Install:** `npx shadcn@latest add button`
 
 - `default` (orange) for the one main action on a screen. Use `outline` or `secondary` for the rest, `ghost` for toolbar and icon buttons, `link` for inline navigation, `destructive` for reject or delete (always behind a confirmation dialog).
+- **Text links are never underlined**, at rest or on hover: "Forgot your password?", "How we use your data", "Use the typed interview instead", "See how it works" and every other inline link. They are `text-primary` and dim slightly on hover. In `button.tsx`, remove `underline-offset-4 hover:underline` from the `link` variant and use `hover:opacity-80`; style plain `<a>` the same way.
 - Sizes `default` (36px), `sm` (32px) in tables and toolbars, `icon` for icon-only buttons (add `aria-label`).
 - Labels start with a verb, in sentence case: "Advance to interview", "Send invite". Bulk actions include the count.
 - Consumer provides: `variant`, `size`, `children`, `asChild` for links, `disabled`.
