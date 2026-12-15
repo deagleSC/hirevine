@@ -1,5 +1,7 @@
 # Hirevine AI: Backend Implementation Plan
 
+> **Superseded (v1).** This plan describes the v1 build on `main`. The MVP rebuild follows [the MVP engineering design](../engineering/hirevine-mvp-engineering-design.md) and [the MVP product spec](../product/hirevine-mvp-product-spec.md). Kept for reference only.
+
 This plan is for building the Hirevine backend. It covers a FastAPI service on Vercel's Python runtime Supabase for the database, auth, storage and embeddings, and Inngest for background jobs. It turns the *Hirevine AI: Product & Engineering Document* (the "product doc") into a build-ready plan. Section references such as "§6" point to that doc. The frontend plan, [frontend-implementation-plan.md](./frontend-implementation-plan.md), uses the API defined in [§7 API surface](#7-api-surface) of this file.
 
 Libraries the product doc does not name are marked **(chosen here)**. Each one can be swapped without changing the architecture.

@@ -1,5 +1,7 @@
 # Hirevine AI: Frontend Implementation Plan
 
+> **Superseded (v1).** This plan describes the v1 build on `main`. The MVP rebuild follows [the MVP engineering design](../engineering/hirevine-mvp-engineering-design.md) and [the MVP product spec](../product/hirevine-mvp-product-spec.md). Kept for reference only.
+
 This plan is for building the Hirevine frontend: a pnpm + Turborepo monorepo with two Next.js apps, `apps/manager` and `apps/candidate`, and three shared packages. It turns the *Hirevine AI: Product & Engineering Document* (the "product doc") into a build-ready plan. Section references such as "§4" point to that doc. Every endpoint named here is defined in [backend-implementation-plan.md §7](./backend-implementation-plan.md#7-api-surface).
 
 Libraries the product doc does not name are marked **(chosen here)**. Each one can be swapped without changing the architecture.

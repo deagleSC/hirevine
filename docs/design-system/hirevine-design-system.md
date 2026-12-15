@@ -256,7 +256,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | --- | --- |
 | App shell | `sidebar-07` |
 | Recruiter home | `dashboard-01` |
-| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile) |
+| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only at MVP: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset is out of scope until auth moves to Cognito |
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
 | Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
@@ -294,7 +294,7 @@ Stock shadcn `Button`; no custom variants.
 **Install:** `npx shadcn@latest add button`
 
 - `default` (orange) for the one main action on a screen. Use `outline` or `secondary` for the rest, `ghost` for toolbar and icon buttons, `link` for inline navigation, `destructive` for reject or delete (always behind a confirmation dialog).
-- **Text links are never underlined**, at rest or on hover: "Forgot your password?", "How we use your data", "Use the typed interview instead", "See how it works" and every other inline link. They are `text-primary` and dim slightly on hover. In `button.tsx`, remove `underline-offset-4 hover:underline` from the `link` variant and use `hover:opacity-80`; style plain `<a>` the same way.
+- **Text links are never underlined**, at rest or on hover: "How we use your data", "Use the typed interview instead", "See how it works" and every other inline link. They are `text-primary` and dim slightly on hover. In `button.tsx`, remove `underline-offset-4 hover:underline` from the `link` variant and use `hover:opacity-80`; style plain `<a>` the same way.
 - Sizes `default` (36px), `sm` (32px) in tables and toolbars, `icon` for icon-only buttons (add `aria-label`).
 - Labels start with a verb, in sentence case: "Advance to interview", "Send invite". Bulk actions include the count.
 - Consumer provides: `variant`, `size`, `children`, `asChild` for links, `disabled`.
