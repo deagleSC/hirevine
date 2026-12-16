@@ -2,11 +2,11 @@
 
 Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
-**Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [MCP server](#mcp-server) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [After the MVP](#after-the-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
+**Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [After the MVP](#after-the-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
 ## How to use this doc
 
-This doc covers **the MVP only**: what we build first, how it fits together, and why. Everything planned for after the MVP is in the "After the MVP (out of scope)" section near the end, and nowhere else. If a section doesn't mention a later change, that change isn't part of the MVP. The product behaviour behind this design is in the [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md).
+This doc covers **the MVP only**: what we build first, how it fits together, and why. The MVP ships in two releases: the **demo release** (Phases 0 to 8), which runs the full loop from JD to outcome end to end for demos, and the **pilot MVP** (Phases 9 and 10), which adds what real pilot customers and their candidates need: account recovery, email, invite links, compliance and operations. Everything planned for after the MVP is in the "After the MVP (out of scope)" section near the end, and nowhere else. If a section doesn't mention a later change, that change isn't part of the MVP. The product behaviour behind this design is in the [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md).
 
 **New to the project? Read in this order:**
 
@@ -30,8 +30,10 @@ This doc covers **the MVP only**: what we build first, how it fits together, and
 | Saga | A command that spans services, made of steps that each have an undo step in case a later step fails. |
 | Read model | A table that one service builds from another service's events, so it can answer queries without calling that service. |
 | Graph | A LangGraph workflow: one AI task split into typed steps that can each be retried. |
-| MCP | Model Context Protocol: the open protocol AI assistants use to call tools in other products. Hirevine's MCP server lets a manager's own assistant work with Hirevine. |
 | Evidence | The exact quote from a candidate's material that a score relies on. Code checks that it really exists. |
+| Demo release | Phases 0 to 8: the full loop from JD to outcome, ready to demo and to show design partners. Not yet for real candidates. |
+| Pilot MVP | Phases 9 and 10: the demo release plus what real pilot customers and their candidates need. This is the MVP the success metrics are measured on. |
+| Tool registry | The list of typed functions that Hirevine's AI agents can call, defined once in `hirevine_ai` and ready to be exposed over MCP later. |
 
 ## Summary
 
@@ -45,9 +47,9 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 | AI | LangChain + LangGraph, with OpenRouter free models |
 | Voice interview | LiveKit Cloud agent with built-in speech to text and text to speech |
 | Database and files | Supabase Postgres and Storage (Mumbai), one schema per service |
-| Auth | Own email and password auth in the identity service |
+| Auth | Own email and password auth in the identity service; password reset and email verification in the pilot MVP |
+| Email | Transactional email behind an adapter in `libs/`, from the pilot MVP |
 | UI | shadcn components and blocks, with a Storybook design system |
-| AI assistant access | One remote MCP server (`apps/mcp`) for hiring managers' AI assistants, signed in with OAuth 2.1 through the identity service |
 
 ### **Key decisions**
 
@@ -60,7 +62,8 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 7. **Vendor code behind adapters**, so the AWS move is configuration, not a rewrite.
 8. **Free plan only:** 2 listings per workspace, no payments at MVP.
 9. **Data in India** (Mumbai region) wherever the vendor offers it.
-10. **One MCP server for managers' AI assistants**, with read and draft tools only; decisions about candidates stay in the app.
+10. **Two releases:** a demo release that proves the loop, then a pilot MVP with what real customers need.
+11. **Agent tools as typed functions in one in-process registry**, written so they can be exposed over MCP later without a rewrite.
 
 ## Engineering principles
 
@@ -135,7 +138,7 @@ flowchart TB
 
 *Twelve services behind one gateway, connected by events through an outbox.*
 
-Every app calls the gateway, which routes to one service per path prefix. Services react to each other's events through the event bus; the few calls that need an immediate answer go over internal HTTP. The candidate's browser streams interview audio straight to LiveKit Cloud (right-hand line), where the hosted voice agent joins the room and reports each turn to the interview service. Langfuse and Sentry receive traces and errors from every service. Managers' AI assistants reach the platform through the MCP server (`apps/mcp`), which calls the gateway like the other apps (see **MCP server**).
+Every app calls the gateway, which routes to one service per path prefix. Services react to each other's events through the event bus; the few calls that need an immediate answer go over internal HTTP. The candidate's browser streams interview audio straight to LiveKit Cloud (right-hand line), where the hosted voice agent joins the room and reports each turn to the interview service. Langfuse and Sentry receive traces and errors from every service.
 
 ### **Service catalog**
 
@@ -213,62 +216,6 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 
 `stage.submitted` and `stage.scored` share one schema with a `node_type` field, so the application service handles every node the same way. Each node service publishes them only for its own node types.
 
-## MCP server
-
-Hiring managers can connect their own AI assistant (Claude, ChatGPT, Cursor or any other MCP client) to Hirevine and work with their listings and candidates from it. The MVP ships one remote MCP server with read tools and three draft-only write tools; every decision about a candidate stays in the manager app.
-
-### **Shape**
-
-- **An app, not a service.** `apps/mcp` is a Python app on the official MCP Python SDK, serving Streamable HTTP at one URL (for example `https://mcp.<hirevine-domain>/mcp`), deployed as its own Vercel project in Mumbai. Like the web apps, it owns no schema, publishes no events and reaches services only through the gateway, so the twelve services and their boundaries don't change.
-- **Stateless.** It targets MCP protocol 2026-07-28, which removed sessions and the `initialize` handshake, so every tool call is one short request that fits a Vercel function. The SDK also answers clients still on 2025-11-25.
-- **Thin tools.** Each tool validates its input, calls one or two public service APIs, and shapes the result for a model: short fields, stable IDs, a deep link to the same page in the manager app. Tool lists are returned in a fixed order.
-
-### **Auth and workspace scoping**
-
-- **Resource server.** The MCP server serves OAuth 2.0 Protected Resource Metadata (RFC 9728) and answers an unauthenticated call with `401` and `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. It accepts only access tokens whose audience is its own URL (RFC 8707 resource indicators).
-- **Authorization server in the identity service.** Identity adds OAuth 2.1 endpoints: authorization server metadata (RFC 8414); an authorize endpoint backed by a sign-in and consent page in the manager app that names the client and shows its redirect host; a token endpoint (authorization code with S256 PKCE, form-encoded, `iss` in responses per RFC 9207, rotating refresh tokens, `invalid_grant` on a reused or revoked one); and revocation.
-- **Client registration.** Client ID Metadata Documents are the main path (`client_id_metadata_document_supported: true`, public clients with `none` at the token endpoint), fetched with SSRF protection and cached. Dynamic Client Registration stays on as a rate-limited fallback for older clients, since the 2026-07-28 spec deprecates but keeps it. Loopback redirects match `localhost` and `127.0.0.1` on any port, for CLI clients such as Claude Code.
-- **Who can connect.** Only users with the manager role. Candidate and admin logins are refused at the consent page.
-- **Tokens.** 15-minute access tokens carry `sub`, `workspace_id`, `client_id` and the granted scopes; refresh tokens are stored hashed and tied to the client. New tables in the identity schema: `oauth_clients` (client_id, kind: cimd or dcr, name, redirect_uris, metadata_fetched_at), `oauth_grants` (user_id, workspace_id, client_id, scopes, created_at, revoked_at) and `oauth_codes`.
-- **No token passthrough.** For each tool call the MCP server exchanges its token at an internal identity endpoint (RFC 8693 token exchange) for an ordinary 15-minute access JWT with the same user and workspace claims, narrowed to the granted scopes, plus an `act` claim naming the MCP client. Services check it like any other access JWT, RLS applies as usual, and every write records which client acted.
-- **Revoking.** A "Connected AI apps" page in manager settings lists each client, its scopes and when it was last used; revoking deletes its refresh tokens, and its access tokens expire within 15 minutes.
-
-### **Scopes and MVP tools**
-
-Scopes: `listings:read`, `candidates:read`, `listings:write`, `notes:write`. Read tools carry `readOnlyHint`; write tools pass an idempotency key derived from the MCP request, so a retried call is applied once.
-
-| Tool | Scope | Calls | Returns or does |
-| --- | --- | --- | --- |
-| `list_listings` | listings:read | listing | Listings with status, pipeline version, applicants against the cap |
-| `get_listing` | listings:read | listing | One listing with its pipeline: nodes, thresholds, weights |
-| `list_candidates` | candidates:read | application | Candidates on a listing: label, stage, status, node scores, recommendation, flags; filters and paging |
-| `get_candidate_report` | candidates:read | screening, assessment, interview, outcome | Per-node criteria, scores and cited evidence, overrides, notes, coverage and rank |
-| `get_plan_usage` | listings:read | plan | Listings used of the quota, applicants per listing |
-| `draft_listing_from_jd` | listings:write | builder, listing | Creates a draft listing and pipeline from a JD and returns its link; never publishes |
-| `propose_pipeline_change` | listings:write | builder | Turns an instruction into a pipeline diff saved as pending; the manager approves it in the app |
-| `add_candidate_note` | notes:write | application | Adds a note to a candidate, marked with the client that wrote it |
-| `get_listing_analytics` (Phase 9) | listings:read | analytics | Funnel, completion per node, score distributions, AI and manager agreement |
-
-**Not in MCP at MVP:** publishing, pausing or closing a listing; advancing, stopping or overriding a candidate; editing or releasing outcomes; anything for candidates or admins. These are the decisions the product promises a person makes in the app, and a manager's assistant reads candidate material that can carry planted instructions, so no MCP tool can change a candidate's status.
-
-### **Data minimisation and safety**
-
-- Tools return the redacted view the scoring models see: a candidate label (such as `C-0142`) instead of a name, and no contact details, CTC, notice period or resume files. Evidence quotes come from redacted text. The manager opens the deep link to see the candidate in full.
-- Candidate-written text in a result (evidence quotes, submission excerpts) is wrapped and labelled as untrusted candidate content, with any injection flags beside it.
-- `draft_listing_from_jd` and `propose_pipeline_change` run the same graphs as the builder chat, including `jd_policy_check`, and count against the workspace's daily AI budget and the chat rate limit.
-- Each token has its own rate limit on the shared limiter. Each tool call gets a trace and a structured log line (user, workspace, client, tool, outcome, latency; no arguments that hold personal data). Writes made through MCP appear in the audit log with the client named.
-
-### **Hirevine's own agents**
-
-Hirevine's LangGraph agents keep using the in-process tool registry in `hirevine_ai`, not MCP. They run inside the services, where an MCP hop would add a network call and a second auth step to every tool call without adding anything. Revisit if outside agent frameworks need to plug into Hirevine's graphs.
-
-### **Testing**
-
-- Contract tests for every tool against the services' OpenAPI specs.
-- An auth conformance suite: discovery documents, CIMD fetch and redirect checks, DCR fallback, PKCE, refresh rotation and reuse, wrong-audience and other-workspace tokens refused, candidate and admin logins refused.
-- An injection test: a resume with planted instructions is returned by `get_candidate_report`, and no candidate's status changes (no tool can change one).
-- Manual checks in preview with the MCP Inspector, Claude (web and Claude Code) and one other MCP client.
-
 ## Tech stack
 
 Versions are pinned at project start to the latest stable releases; the table names the choice and why.
@@ -291,7 +238,6 @@ Versions are pinned at project start to the latest stable releases; the table na
 | Events and jobs | Inngest (Python SDK), with functions served by each service | Retries, steps, concurrency keys and cron without running queues |
 | Database | Supabase Postgres (Mumbai), one schema and role per service, RLS, pgvector | Managed; policies live with the schema |
 | Auth | Own email and password auth in the identity service: argon2id hashes, 15-minute access JWTs, rotating refresh tokens in an httpOnly cookie | One login system; claims checked in every service |
-| MCP server | Official MCP Python SDK, Streamable HTTP, protocol 2026-07-28; OAuth 2.1 endpoints in the identity service | Managers' AI assistants reach the platform with per-user sign-in; the stateless protocol fits serverless functions |
 | Storage | Supabase Storage, private buckets, signed URLs | Behind a storage adapter |
 | Observability | OpenTelemetry, Langfuse (LLM traces through the LangChain callback), Sentry, structured JSON logs | Trace one request across services |
 | Testing | pytest (unit, contract, RLS, evals), Vitest, Playwright with a fake model | Deterministic CI |
@@ -328,8 +274,6 @@ hirevine/
     manager/                 Vite: builder chat, pipelines, board, outcome, analytics, plan usage
     candidate/               Vite: account, apply, stage pages, interview room, outcomes
     admin/                   Vite: users, workspaces, plan limits, moderation, usage, jobs, audit
-    mcp/                     Python: remote MCP server for managers' AI assistants; no data of its own,
-                             calls services through the gateway
     design-system/           Storybook (React + Vite): stories for every packages/ui component,
                              block and pattern; tokens, brand and usage docs
   gateway/                   Vercel project: path rewrites to services, CORS, headers
@@ -354,7 +298,8 @@ hirevine/
     hirevine_core/           config, logging, errors, auth (JWT verify, service tokens), db session + claims
     hirevine_events/         event envelope, outbox, inbox, dispatcher interface (Inngest now, SQS later)
     hirevine_ai/             LangChain model factory, fallbacks, structured output, evidence checks,
-                             injection scan, redaction, Langfuse callback, budget check
+                             injection scan, redaction, Langfuse callback, budget check, tool registry
+    hirevine_email/          email interface and templates (pilot MVP; provider chosen in Phase 9)
     hirevine_storage/        storage interface (Supabase now, S3 later)
     hirevine_testing/        fake model, fixtures, contract test helpers
   packages/                  shared TypeScript
@@ -418,6 +363,18 @@ This section is a first cut to refine during implementation: API conventions, th
 | `outcome_draft` | outcome | aggregate final scores (code) → draft shortlist and rejection messages from evidence → tone and policy check | Draft messages |
 
 All graphs share `hirevine_ai`: the model factory (OpenRouter model + fallback), `with_structured_output` into Pydantic schemas, the quote verifier, the injection scanner, a budget check before each model call, the Langfuse callback, one context step that assembles each prompt's context, and one tool registry per graph (so a later retrieval tool is a config change). Checkpoints go to the owning service's schema.
+
+### **Agent tools (registry, MCP-ready)**
+
+Hirevine's agents call tools in-process, not over MCP. Every graph runs inside its own service, so an MCP hop would add a network call, serialisation and a second auth step to each tool call and give nothing back. Tools are written so the same functions can be served over MCP later (see **MCP server for AI assistants** under After the MVP).
+
+- **One registry in `hirevine_ai`.** Each tool is a typed async function with Pydantic input and output models, a `title`, a description, and `read_only` or `destructive` flags. These map one to one onto MCP's JSON Schema and tool annotations, so exposing a tool later is a registration, not a rewrite.
+- **No database access inside tools.** A tool calls the owning service's internal API with a service JWT, so it keeps working unchanged if it is later called from another process or an MCP server.
+- **One allowlist per graph.** Each graph names the tools it may call; a graph cannot reach a tool that is not on its list.
+- **One wrapper around every call:** workspace check, audit event (tool, inputs hash, workspace, actor, trace ID, outcome), Langfuse span, budget check, timeout and retry, and candidate-written text in results marked as untrusted.
+- **Evals call tools as plain functions,** with the fake model, so tool behaviour is tested without a server.
+
+Revisit in-process tools if an agent outside Python needs Hirevine tools, tools are owned by several teams and grow past 30 to 50, tools must change faster than services redeploy, or a shared MCP server already exists for outside clients.
 
 ### **Stage-run state machine (application service)**
 
@@ -568,7 +525,6 @@ The MVP runs entirely on Vercel and managed vendors, in the Mumbai region wherev
 | Marketing and job board | Vercel (Next.js) | Framework build |
 | Design system (Storybook) | Vercel static project on its own subdomain, with a preview per PR | Static build only |
 | Gateway | Vercel project with path rewrites | Path prefixes |
-| MCP server | One Vercel Python project, Mumbai region | Dockerfile, like the services |
 | 12 services | One Vercel Python project each, Mumbai region, free Hobby plan | Dockerfile, twelve-factor config |
 | Events and jobs | Inngest Cloud; functions served by each service | `hirevine_events` dispatcher interface |
 | Voice agent | LiveKit Cloud agent hosting (free Build plan) | Agent code |
@@ -595,7 +551,7 @@ The MVP runs entirely on Vercel and managed vendors, in the Mumbai region wherev
 
 ## Implementation plan
 
-Ten phases, each ending in something demoable on preview deploys. Phase 0 is the largest, because the shared libraries, service template and event plumbing must exist before the first business service. From Phase 1 on, every new UI component or pattern lands in `packages/ui` with a Storybook story before an app uses it. Work after launch is listed in **After the MVP**.
+Eleven phases in two releases, each phase ending in something demoable on preview deploys. Phases 0 to 8 make the **demo release**; Phases 9 and 10 make the **pilot MVP**, the first release real customers and candidates use. Phase 0 is the largest, because the shared libraries, service template and event plumbing must exist before the first business service. From Phase 1 on, every new UI component or pattern lands in `packages/ui` with a Storybook story before an app uses it. Work after the pilot MVP is listed in **After the MVP**.
 
 | Phase | Builds | Exit criteria |
 | --- | --- | --- |
@@ -607,18 +563,47 @@ Ten phases, each ending in something demoable on preview deploys. Phase 0 is the
 | 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores |
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates |
-| 8. MCP server | identity as an OAuth 2.1 authorization server (metadata, CIMD with DCR fallback, PKCE, refresh rotation, token exchange, consent page); `apps/mcp` with the eight MVP tools; Connected AI apps page; rate limits, audit and traces | Claude (web and Claude Code) and one other MCP client connect, list candidates and draft a listing; tokens for another resource or workspace are refused; a planted resume instruction changes no candidate's status |
-| 9. Analytics and launch | analytics service read models; `get_listing_analytics` MCP tool; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; cutover | Launch checklist passes |
+| 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** |
+| 9. Pilot accounts and email | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces; plan service: admin invite links as an `invite_link` grant source, with the admin screen | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox; an invite link grants its listings once and refuses reuse |
+| 10. Pilot readiness | Counsel-reviewed privacy notice, AI use notice and consent texts; retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
 
-### **Launch checklist**
+### **Demo checklist (end of Phase 8)**
 
 - [ ] All eval suites at or above thresholds on the release prompts and models
 - [ ] End-to-end journey green: JD to release, across all node types
-- [ ] Privacy notice, AI use notice and consent texts reviewed by counsel against the DPDP Act and Rules; grievance contact named
 - [ ] AI and voice cost per candidate measured; free-plan caps and daily budgets confirmed
-- [ ] Backups, Sentry alerts and runbooks in place
-- [ ] MCP server: auth conformance suite green, Claude and one other MCP client connect, and the OAuth endpoints reviewed by someone outside the team
+- [ ] Demo workspace seeded with listings and candidates at every stage
 - [ ] Cutover steps below rehearsed on a copy
+
+### **Pilot launch checklist (end of Phase 10)**
+
+- [ ] Demo checklist still green on the pilot build
+- [ ] Privacy notice, AI use notice and consent texts reviewed by counsel against the DPDP Act and Rules; grievance contact named
+- [ ] Password reset, email verification and every notification email tested on Gmail and Outlook; bounces recorded
+- [ ] Retention purge and data export run on a copy, with the 48-hour notice sent
+- [ ] Backup restored on a copy; Sentry alerts, vendor limit alerts and runbooks in place
+- [ ] Vercel plan checked against pilot use (Hobby covers non-commercial use only)
+- [ ] Pilot workspaces onboarded by invite link
+
+### **Engineering observability dashboard (Phase 10)**
+
+An "Engineering" area in the admin app shows every third-party dependency, its health, and usage against plan limits and cost, so the team sees a limit coming before pilot candidates hit it. Telemetry from Phase 0 already collects what it needs.
+
+| Dependency | Usage metrics to show | Limit to watch |
+| --- | --- | --- |
+| Vercel | Function invocations, duration, bandwidth, builds per project | Plan quotas, max duration |
+| Supabase | Database size, connections, storage, egress | Plan quotas |
+| Inngest | Events and step runs, failures, backlog | Plan run limits |
+| OpenRouter | Tokens and cost per model and per service, error and fallback rate | Spend budgets |
+| LiveKit Cloud | Agent session minutes, concurrent sessions, WebRTC minutes | 1,000 minutes and 5 concurrent on Build |
+| Langfuse | Traces and observations | Plan quota |
+| Sentry | Errors and events per project | Event quota |
+| GitHub Actions | CI minutes | Plan minutes |
+
+It also shows internal metrics per service: request rate, p95 latency, error rate, outbox backlog, consumer lag, and AI cost per listing and per candidate.
+
+**Design sketch:** a scheduled job pulls each vendor's usage API where one exists (manual entry otherwise) into an `ops` schema (`vendors`, `vendor_usage_snapshots`, `service_metrics_daily`), alongside metrics aggregated from OpenTelemetry and `ai.usage.recorded`. Alerts fire at 80% of any limit. On AWS the same page adds CloudWatch metrics and Cost Explorer data.
+
 
 ## Branch and cutover plan
 
@@ -651,6 +636,8 @@ Either way: point production hosting at the v2 projects, run the launch checklis
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
 | Rebuild takes longer than planned | High | Medium | Accepted; strict phase exits, and proven v1 ideas (evidence checks, evals, fake model) are ported |
+| Pilot MVP scope grows before the first pilot | Medium | Medium | Only Phases 9 and 10 gate pilots; new asks go to the stages after the MVP unless a pilot can't start without them |
+| Vercel Hobby terms cover non-commercial use only | Medium | Medium | Check pilot use against the terms before the pilot launch; move to Pro if needed |
 | Microservices slow a small team down (12 deploys, partial failures, harder debugging) | High | Medium | Shared libraries and template, docker compose, contract tests, one trace ID across services, outbox and inbox everywhere |
 | Vercel function limits or cold starts hurt streams and jobs | Medium | Medium | Long work as Inngest steps; SSE under 300 s with heartbeats; Pro plan (800 s) if 300 s is not enough; containers ready for AWS |
 | Real-time voice unreliable on mobile or poor networks | Medium | High | Device check, rejoin within duration, typed fallback |
@@ -663,14 +650,10 @@ Either way: point production hosting at the v2 projects, run the launch checklis
 | A vendor processes data outside India | High | Medium | List processors and regions in the privacy notice; prefer India regions; redact before model calls |
 | LiveKit free plan limits (5 concurrent, 1,000 minutes, no cold-start prevention) | Medium | Medium | Watch usage; move to Ship ($50 a month) before interviews overlap |
 | OpenRouter free models are rate-limited (20 requests a minute, 50 to 1,000 a day) and v1 saw minutes of errors on them | High | High | Buy the one-time 10 credits; a fallback model per task; retries with backoff; check each model's data policy. If interviews break, move the live interviewer to a paid model first (a config change) |
-| Our own OAuth authorization server has a security flaw | Medium | High | Follow the MCP authorization spec and OAuth 2.1 security practice; conformance suite in CI; short access tokens and refresh rotation; outside review before launch |
-| Candidate data reaches the AI provider a manager connects | High | Medium | Redacted view only (labels, no names or contacts); scopes and a revoke page; the privacy notice and the manager terms say so; counsel review |
-| MCP clients differ in which auth and protocol versions they support | Medium | Medium | CIMD plus DCR fallback; SDK answers 2025-11-25 and 2026-07-28; test with Claude and one other client every release |
-
 
 ## After the MVP (out of scope)
 
-Nothing in this section is built in the MVP. The MVP keeps the seams these changes need (adapters, grant sources, versioned events), so each one can be added later without reworking MVP code.
+Nothing in this section is built in either MVP release (demo release or pilot MVP). The MVP keeps the seams these changes need (adapters, grant sources, versioned events), so each one can be added later without reworking MVP code.
 
 ### Summary of later changes
 
@@ -678,27 +661,27 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 | --- | --- | --- |
 | Hosting | Move to AWS in Mumbai: ECS, RDS, S3, CloudFront | Dockerfiles, adapters, plain Postgres |
 | Events and jobs | Inngest to SNS + SQS, EventBridge Scheduler, Step Functions | `hirevine_events` dispatcher interface |
-| Auth | Cognito, adding password reset, email verification, Google sign-in, MFA and SSO | Our own user IDs; standard password hashes |
+| Auth | Cognito, adding Google sign-in, MFA and SSO | Our own user IDs; standard password hashes; reset and verification flows from the pilot MVP |
 | Models | Paid models, then AWS Bedrock | `hirevine_ai` model config |
 | Voice | LiveKit paid plan, or self-hosted LiveKit | Agent code unchanged |
-| Email | Email notifications and auth emails | `emailed_at` on notifications |
-| Plans and billing | Paid plans, Razorpay payments, admin invite links that grant listings | Grant sources `invite_link` and `purchase` |
+| Messaging | WhatsApp notifications | Notification channels and `emailed_at` from the pilot MVP |
+| Plans and billing | Paid plans and Razorpay payments | Grant source `purchase` |
 | Teams | Organisations, invites and roles inside a workspace | `workspace_members` |
 | Candidates | Candidate freemium plans | Plan service |
 | Job board | Filter panel | Public job board read model |
 | Interview | Recordings, if customers need them and candidates consent | none |
-| Engineering | Observability dashboard and documentation app | MVP telemetry; `docs/` folder |
-| MCP | Decision tools behind a confirmation in the app, knowledge base tools, candidate and admin access, connector directory listings | Scopes, token exchange with an `act` claim |
+| Engineering | Documentation app | `docs/` folder |
+| AI assistants | MCP server so managers' own AI assistants (Claude, ChatGPT and others) can read and draft in Hirevine | Agent tools as typed functions in the `hirevine_ai` registry |
 | Company knowledge base | Companies upload question banks, policies and other resources; generation graphs retrieve from them (agentic RAG) | hirevine\_storage, embeddings and PGVector retriever in hirevine\_ai, one tool registry per graph, origin field on generated items |
 
 ### Later phases
 
 | Phase | Builds | Exit criteria |
 | --- | --- | --- |
-| 10. Engineering observability dashboard | ops schema, vendor usage collectors, admin Engineering page, alerts at 80% | Every vendor shows usage against its limit |
-| 11. AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
-| 12. Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
-| 13. Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
+| 11. Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
+| 12. MCP server for AI assistants | `apps/mcp` serving a curated set of registry tools; OAuth 2.1 in the identity service; Connected AI apps page | Claude and one other MCP client connect, list candidates and draft a listing; tokens for another workspace are refused; a planted resume instruction changes no candidate's status |
+| 13. AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
+| 14. Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
 
 ### AWS migration
 
@@ -731,9 +714,7 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 
 ### Auth on Cognito
 
-Users move to Cognito the first time they sign in after the switch: a Migrate User Lambda checks their password against our argon2id hashes. Nobody has to reset their password, and user IDs stay the same in every service. Password reset, email verification, Google sign-in, MFA and SSO arrive with Cognito.
-
-MCP clients sign in through the identity service's OAuth endpoints in the MVP. Cognito offers dynamic client registration for MCP clients on its Essentials and Plus plans; check its Client ID Metadata Document support at the move, and keep the identity service's OAuth endpoints for MCP clients until Cognito covers them.
+Users move to Cognito the first time they sign in after the switch: a Migrate User Lambda checks their password against our argon2id hashes. Nobody has to reset their password, and user IDs stay the same in every service. Google sign-in, MFA and SSO arrive with Cognito, and Cognito takes over the password reset and email verification flows the pilot MVP builds in the identity service. If the MCP server exists by then, keep its OAuth endpoints in the identity service until Cognito supports the client registration MCP clients use.
 
 ### Company knowledge base (agentic RAG)
 
@@ -762,28 +743,22 @@ Companies may want to upload their own material, such as question banks, hiring 
 - Generated items record their origin (for example `source: generated` on OA questions and briefs), ready for `bank` or `knowledge` sources later.
 - `workspace_id` on every row and event, so per-company scoping comes for free.
 
+### MCP server for AI assistants (later)
+
+Managers may want to work with Hirevine from the AI assistant they already use (Claude, ChatGPT, Copilot). Greenhouse, Ashby and Workday shipped MCP servers in 2026, so pilots may ask. It is built after the pilot MVP, when pilots ask for it; the MVP keeps it cheap by building agent tools as typed functions in the `hirevine_ai` registry.
+
+**Design sketch**
+
+- **`apps/mcp`**, a Python app on the official MCP Python SDK, serving Streamable HTTP. It registers a curated subset of the registry's functions; it owns no data and calls services with a token for the signed-in manager.
+- **Per-user OAuth 2.1 in the identity service:** protected resource and authorization server metadata, S256 PKCE, audience-bound tokens, Client ID Metadata Documents first with dynamic client registration as a fallback, and no token passthrough (the MCP server exchanges its token for an ordinary access JWT with an `act` claim naming the client).
+- **Read and draft tools only:** list listings and candidates, read reports, draft a listing from a JD, propose a pipeline change for approval in the app, add a note. Advancing, stopping, overriding and releasing stay in the manager app.
+- **Redacted view:** candidate labels instead of names, no contact details or CTC, candidate text marked as untrusted. Writes appear in the audit log with the client named, and a Connected AI apps page lets the manager revoke access.
+
 ### Data model additions
 
-**Ready for later:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, created\_by) writing `quota_grants` with source `invite_link`; a `purchase` grant source with Razorpay; organisation invites and roles in `workspace_members`; `candidate_plans` for candidate freemium.
+**Built in the pilot MVP:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` and `email_verifications` in `identity`; `email_deliveries` in `notification`.
 
-### Engineering observability dashboard
-
-A later "Engineering" area in the admin app will show every third-party dependency, its health, and usage against plan limits and cost, so the team sees a limit coming before it is hit. It is designed now so that MVP telemetry already collects what it needs.
-
-| Dependency | Usage metrics to show | Limit to watch |
-| --- | --- | --- |
-| Vercel | Function invocations, duration, bandwidth, builds per project | Plan quotas, max duration |
-| Supabase | Database size, connections, storage, egress | Plan quotas |
-| Inngest | Events and step runs, failures, backlog | Plan run limits |
-| OpenRouter | Tokens and cost per model and per service, error and fallback rate | Spend budgets |
-| LiveKit Cloud | Agent session minutes, concurrent sessions, WebRTC minutes | 1,000 minutes and 5 concurrent on Build |
-| Langfuse | Traces and observations | Plan quota |
-| Sentry | Errors and events per project | Event quota |
-| GitHub Actions | CI minutes | Plan minutes |
-
-It will also show internal metrics per service: request rate, p95 latency, error rate, outbox backlog, consumer lag, and AI cost per listing and per candidate.
-
-**Design sketch:** a scheduled job pulls each vendor's usage API where one exists (manual entry otherwise) into an `ops` schema (`vendors`, `vendor_usage_snapshots`, `service_metrics_daily`), alongside metrics aggregated from OpenTelemetry and `ai.usage.recorded`. Alerts fire at 80% of any limit. On AWS the same page adds CloudWatch metrics and Cost Explorer data.
+**Ready for later:** a `purchase` grant source with Razorpay; organisation invites and roles in `workspace_members`; `candidate_plans` for candidate freemium.
 
 ## Appendix: decision log
 
@@ -808,7 +783,7 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | --- | --- | --- | --- |
 | Supabase for Postgres and Storage only, used as plain Postgres (no Supabase Auth) | Managed, has a Mumbai region, includes RLS and pgvector, and v1 already runs on it; using it as plain Postgres means the move to RDS is a dump and restore | RDS + Cognito + S3 now (more setup before any product exists) | AWS move |
 | Row-level security as a backstop behind service checks | A forgotten filter in one route cannot leak another workspace's data, because the database refuses (proven in v1) | Application checks only | Never |
-| Own email and password auth in the identity service for the MVP, moving to Cognito on AWS (owner's direction) | No lock-in to an auth vendor we plan to leave; we own the user IDs, so nothing changes in other services when we move. One login system and one token format for every app and service; role and workspace claims let services authorise without a lookup on every request. Password hashes in a standard format let Cognito take users over on first sign-in without a forced reset | Supabase Auth (two migrations: off Supabase, then to Cognito); Cognito from day one (more AWS setup before the product exists); Better Auth (a TypeScript library, our services are Python); Google sign-in at MVP | AWS move (phase 10), or customers ask for Google sign-in, MFA or SSO |
+| Own email and password auth in the identity service for the MVP, moving to Cognito on AWS (owner's direction) | No lock-in to an auth vendor we plan to leave; we own the user IDs, so nothing changes in other services when we move. One login system and one token format for every app and service; role and workspace claims let services authorise without a lookup on every request. Password hashes in a standard format let Cognito take users over on first sign-in without a forced reset | Supabase Auth (two migrations: off Supabase, then to Cognito); Cognito from day one (more AWS setup before the product exists); Better Auth (a TypeScript library, our services are Python); Google sign-in at MVP | AWS move (phase 13), or customers ask for Google sign-in, MFA or SSO |
 | `workspace_id` on every business row | Teams and organisations later become a membership change, not a data migration | User-owned data | Never |
 | Data hosted in India (Mumbai) | First customers are Indian; the DPDP Act favours keeping data local; lower latency for Indian users | Default US regions | Serving other markets |
 | Redact names, contacts and identity signals before any model call | Removes the main sources of bias and limits what personal data reaches model providers | Sending raw resumes | Never |
@@ -823,6 +798,8 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Humans decide who stops; AI only recommends | Fair to candidates, and the law in the EU, Colorado and elsewhere requires human review of adverse decisions | Auto-reject below a threshold | Never |
 | OpenRouter free models for the MVP (owner's direction) | No model cost while there is no revenue; one API makes moving each task to a paid model a config change | Paid models from day one | Free limits or errors hurt candidates, starting with the live interviewer; moves to AWS Bedrock in the AWS move |
 | One model factory with a fallback per task | A provider failure switches models instead of failing the candidate's stage | A single model everywhere | Never |
+| Agent tools in an in-process registry, not an internal MCP server (owner's direction) | Every graph runs inside its own service, so MCP would add a network hop, serialisation and a second auth step per tool call. Typed functions with Pydantic schemas and MCP-style flags can be served over MCP later without a rewrite | An internal MCP server for Hirevine's own agents | An agent outside Python needs the tools; tools pass 30 to 50 across several teams; tools must change faster than services redeploy; an outside MCP server already exists |
+| MCP server for managers' AI assistants after the pilot MVP (owner's direction) | Not needed to run pilots; built when pilots ask, from the same registry functions | In the MVP | Pilot customers ask to use Hirevine from their AI assistant |
 | Company knowledge base as a separate knowledge service, later (owner's direction) | Grounding generated content in a company's own question banks and policies is a likely ask; one service owning documents and embeddings keeps the other services unchanged and keeps uploads isolated per workspace. Agentic retrieval lets each graph fetch only what it needs | Building it in the MVP; putting documents inside each generating service; long-context prompts with whole documents (cost, limits on free models) | A pilot customer asks to use their own question bank or policies |
 
 ### **Voice interview**
@@ -854,29 +831,20 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Vendor code only behind adapters (jobs, storage, auth, models) | The AWS move becomes configuration and infrastructure work instead of a rewrite | Calling vendor SDKs directly | Never |
 | AWS later (owner's direction) | Consolidated infrastructure and cost control at scale, and what larger customers expect; Mumbai region keeps data in India | Staying on vendors | Vendor costs stay low and nothing requires the move |
 | OpenTelemetry, Langfuse and Sentry | One trace ID across 12 services and every AI run is the only practical way to debug a distributed request | Logs only | Never |
-| Observability dashboard and documentation app later | Useful once there are real usage and many docs; not needed to ship the MVP | Building them in the MVP | Vendor limits start being hit before launch |
+| Observability dashboard in the pilot MVP; documentation app later | Pilots run real candidates on free vendor plans, so the team must see a limit coming before candidates hit it; the docs app isn't needed to run pilots | Dashboard after the MVP; docs app in the MVP | Never for the dashboard; the docs app comes forward when docs outgrow the repo |
 
 ### **Plans and delivery**
 
 | Decision | Why | Alternatives not taken | Revisit when |
 | --- | --- | --- | --- |
+| Two releases: a demo release, then a pilot MVP (owner's direction) | The full loop has to work end to end before anything else, but real customers also need account recovery, email, invite links and DPDP readiness; splitting them lets the loop be demoed weeks before pilots start | One MVP release with everything | A pilot can't start without something not in Phases 9 and 10 |
+| Password reset and email verification in our identity service for the pilot MVP | Real users forget passwords, and support resets don't scale past a few pilots; the AWS move is too far off to wait for Cognito | Waiting for Cognito; support-only resets | The Cognito move takes the flows over |
 | Free plan with 2 listings, no payments (owner's direction) | Adoption first with Indian startups; prices come later from measured cost per candidate | Credits or paid plans at launch | Pilot customers ask to pay for more |
 | Listing quota as a history of grants | Admin overrides, invite links and purchases all become new grant sources, with an audit trail, instead of new systems | A single quota number per workspace | Never |
 | Applicant caps and daily AI budgets | Bound the cost of free usage on free models | Unlimited usage | Paid plans ship |
 | Rebuild on an orphan branch, v1 tagged first | A clean history for v2 without losing v1 | Evolving v1 in place | Done |
 | Replace-tree merge at cutover instead of force push | Keeps both histories on main and needs no change to branch protection | Force-replacing main (owner's original plan, still possible) | Owner prefers the force push |
 | Phase order: platform first, plan limits and admin before outside users, voice late | Shared libraries must exist before twelve services; limits must exist before anyone can spend AI budget; voice is the riskiest node, so it comes after simpler nodes prove the pipeline | Building features in product order | A pilot customer needs a node earlier |
-
-### **MCP server**
-
-| Decision | Why | Alternatives not taken | Revisit when |
-| --- | --- | --- | --- |
-| One remote MCP server in the MVP (owner's direction) | Managers can run Hirevine from the AI assistant they already use | No MCP at MVP; a public REST API with API keys | Few managers connect a client after pilots |
-| MCP server as an app with no data, calling the gateway | Keeps the twelve services and their ownership unchanged; tools are thin wrappers over public APIs | A thirteenth domain service; an MCP endpoint inside each service | A tool needs data no public API offers |
-| OAuth 2.1 in the identity service, with Client ID Metadata Documents first | Hosted clients such as Claude need per-user OAuth; CIMD is the spec's preferred registration, and DCR is deprecated in 2026-07-28; Claude's static API-key headers are in beta and act for a whole organisation, not a person | API keys only; a hosted auth vendor | The Cognito move |
-| Read and draft tools only; candidate decisions stay in the app | People decide who advances; a manager's assistant reads candidate material that can carry planted instructions | Full parity with the manager app | Pilots ask for decision tools; add them behind a confirmation in the app |
-| Redacted candidate view through MCP | Data minimisation under the DPDP Act; the data goes to an AI provider the manager chose | Full candidate data | Customers need names in their assistant and the consent text covers it |
-| Hirevine's own agents keep in-process tools | An MCP hop adds a network call and a second auth step per tool call inside services | Internal agents calling tools over MCP | Outside agent frameworks need to plug into Hirevine's graphs |
 
 ## Sources
 
@@ -887,8 +855,5 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 - v1 repository ADRs 0001 to 0010 (`docs/adr` on `main`): gateway and RLS, after-commit jobs, evidence checks, release-gated outcomes, LangGraph scope, voice interview
 - [DPDP Rules 2025 key highlights](https://www.scconline.com/blog/post/2025/12/26/digital-personal-data-protection-rules-2025-key-highlights/): notification date, 18-month phase-in, erasure notice and log retention
 - [LiveKit LangChain plugin](https://docs.livekit.io/agents/models/llm/plugins/langchain/): running a LangGraph workflow as the voice agent's LLM
+- [MCP specification 2026-07-28, key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog): stateless Streamable HTTP, CIMD preferred, DCR deprecated (for the later MCP server)
 - [Vercel function duration limits](https://vercel.com/docs/functions/configuring-functions/duration): 300 s on Hobby, 800 s on Pro, Python FastAPI apps as one function
-- [MCP specification 2026-07-28, key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog): stateless Streamable HTTP, CIMD preferred, DCR deprecated
-- [MCP authorization, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization): resource server, discovery, PKCE, resource indicators, no token passthrough
-- [Authentication for Claude connectors](https://claude.com/docs/connectors/building/authentication): CIMD and DCR, callback URLs, token refresh, endpoint latency
-- [Amazon Cognito dynamic client registration](https://docs.amazonaws.cn/cognito/latest/developerguide/cognito-user-pools-dynamic-client-registration.html): DCR for MCP clients on Essentials and Plus
