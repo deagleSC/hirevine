@@ -355,7 +355,7 @@ This section is a first cut to refine during implementation: API conventions, th
 | `interview_score` | interview | number answers → score per theme with answer citations → verify → aggregate | Interview score with evidence |
 | `outcome_draft` | outcome | aggregate final scores (code) → draft shortlist and rejection messages from evidence → tone and policy check | Draft messages |
 
-All graphs share `hirevine_ai`: the model factory (OpenRouter model + fallback), `with_structured_output` into Pydantic schemas, the quote verifier, the injection scanner, a budget check before each model call, and the Langfuse callback. Checkpoints go to the owning service's schema.
+All graphs share `hirevine_ai`: the model factory (OpenRouter model + fallback), `with_structured_output` into Pydantic schemas, the quote verifier, the injection scanner, a budget check before each model call, the Langfuse callback, one context step that assembles each prompt's context, and one tool registry per graph (so a later retrieval tool is a config change). Checkpoints go to the owning service's schema.
 
 ### **Stage-run state machine (application service)**
 
@@ -450,7 +450,7 @@ erDiagram
 | `builder` | `agent_threads` (id, job\_id, workspace\_id); LangGraph checkpoint tables | One thread per job |
 | `application` | `applications` (id, job\_id, workspace\_id, candidate\_id, pipeline\_version, status, current\_node, ctc\_current\_lpa, ctc\_expected\_lpa, notice\_days, city, relocate); `consents` (application\_id, kind, text\_version, given\_at, withdrawn\_at); `stage_runs` (application\_id, node\_id, node\_type, status, score, recommendation, deadline\_at; unique application + node); `stage_run_events` (append-only) | CTC and notice never sent to scoring |
 | `screening` | `resumes` (application\_id, storage\_path, text, redacted\_text, flags); `resume_chunks` (resume\_id, ordinal, text\_hash, embedding vector); `scores` (stage\_run\_id, criteria jsonb, evidence jsonb, prompt\_version, model\_id) | Models see redacted text only |
-| `assessment` | `questions` (job\_id, kind: mcq, open, prompt, options, answer\_key, rubric, difficulty); `attempts` (stage\_run\_id, question\_ids, started\_at, deadline\_at, submitted\_at); `answers` (attempt\_id, question\_id, body, saved\_at); `takehome_briefs` (job\_id, brief, rubric); `takehome_submissions` (stage\_run\_id, kind: github, document, url, commit\_sha, storage\_path, submitted\_at); `scores` | Timer is `deadline_at` on the server |
+| `assessment` | `questions` (job\_id, kind: mcq, open, prompt, options, answer\_key, rubric, difficulty, source: generated); `attempts` (stage\_run\_id, question\_ids, started\_at, deadline\_at, submitted\_at); `answers` (attempt\_id, question\_id, body, saved\_at); `takehome_briefs` (job\_id, brief, rubric); `takehome_submissions` (stage\_run\_id, kind: github, document, url, commit\_sha, storage\_path, submitted\_at); `scores` | Timer is `deadline_at` on the server |
 | `interview` | `plans` (stage\_run\_id, themes, seed\_questions); `sessions` (stage\_run\_id, mode: voice, typed, room\_name, started\_at, ends\_at, ended\_reason); `turns` (session\_id, ordinal, speaker, text, at); `scores` | No audio stored |
 | `outcome` | `final_reports` (application\_id, absolute, coverage, rank, percentile, frozen\_at); `messages` (application\_id, kind: shortlist, rejection, draft, final, approved\_by, released\_at) | Overrides keep the original score |
 | `plan` | `plans` (code, listing\_grant, applicant\_cap); `quota_grants` (workspace\_id, listings, source: free\_plan, admin, invite\_link, purchase, actor\_id, reason); `listing_reservations` (job\_id, status); `listing_counters` (job\_id, applicants); `ai_budgets` (scope, day, spent\_inr, limit\_inr) | Quota = sum of grants; append-only |
@@ -619,6 +619,7 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 | Job board | Filter panel | Public job board read model |
 | Interview | Recordings, if customers need them and candidates consent | none |
 | Engineering | Observability dashboard and documentation app | MVP telemetry; `docs/` folder |
+| Company knowledge base | Companies upload question banks, policies and other resources; generation graphs retrieve from them (agentic RAG) | hirevine\_storage, embeddings and PGVector retriever in hirevine\_ai, one tool registry per graph, origin field on generated items |
 
 ### Later phases
 
@@ -627,6 +628,7 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 | 9. Engineering observability dashboard | ops schema, vendor usage collectors, admin Engineering page, alerts at 80% | Every vendor shows usage against its limit |
 | 10. AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
 | 11. Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
+| 12. Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
 
 ### AWS migration
 
@@ -660,6 +662,33 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 ### Auth on Cognito
 
 Users move to Cognito the first time they sign in after the switch: a Migrate User Lambda checks their password against our argon2id hashes. Nobody has to reset their password, and user IDs stay the same in every service. Password reset, email verification, Google sign-in, MFA and SSO arrive with Cognito.
+
+### Company knowledge base (agentic RAG)
+
+Companies may want to upload their own material, such as question banks, hiring policies, competency frameworks, role ladders and past take-home briefs, so that the pipeline content Hirevine generates is grounded in them. This is not built in the MVP; the MVP keeps the seams listed below so it can be added as one new service without reworking existing ones.
+
+**Use cases**
+
+- **Builder agent:** drafts the listing and pipeline from the company's policies and role ladder, and flags where a JD conflicts with them.
+- **Online assessment:** draws questions from the company's question bank (as-is, or as inspiration for new questions at the right difficulty) instead of generating every question from scratch.
+- **Take-home:** adapts the company's past briefs and rubrics.
+- **Interview plan:** picks themes and seed questions from the company's competency framework.
+- **Outcome messages:** follow the company's tone and feedback policy.
+
+**Design sketch**
+
+- **A new `knowledge` service** owns documents, versions, chunks and embeddings in its own schema, scoped by `workspace_id` with RLS, like every other service.
+- **Ingestion is event-driven:** upload through a signed URL → `knowledge.document.uploaded` → an Inngest job parses, injection-scans, chunks and embeds it → `knowledge.document.indexed`. Re-uploading creates a new version; deleting publishes `knowledge.document.deleted` and removes chunks and vectors.
+- **Agentic retrieval:** generation graphs (builder, OA generation, take-home, interview plan, outcome draft) get a `search_company_knowledge` tool from `hirevine_ai`. The agent decides when and what to retrieve and can query more than once; the tool calls the knowledge service's internal search API, which returns chunks with document IDs, versions and a relevance score. Simple cases can use a fixed retrieve-then-generate step instead.
+- **Citations:** generated content records which documents and versions it used, and the manager sees them next to each draft before approving it.
+- **Guardrails:** uploaded material is untrusted input (wrapped as data, injection-scanned, never treated as instructions); retrieval never crosses workspaces; candidate data is never indexed here; question bank items marked confidential are never shown to candidates outside an attempt.
+
+**Seams the MVP keeps open**
+
+- `hirevine_storage` for uploads and `hirevine_ai` for embeddings and the PGVector retriever (already used by screening).
+- Every generation graph builds its prompt context through one `hirevine_ai` context step and takes its tools from one registry, so adding a retrieval tool is a config change per graph.
+- Generated items record their origin (for example `source: generated` on OA questions and briefs), ready for `bank` or `knowledge` sources later.
+- `workspace_id` on every row and event, so per-company scoping comes for free.
 
 ### Data model additions
 
@@ -722,6 +751,7 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Humans decide who stops; AI only recommends | Fair to candidates, and the law in the EU, Colorado and elsewhere requires human review of adverse decisions | Auto-reject below a threshold | Never |
 | OpenRouter free models for the MVP (owner's direction) | No model cost while there is no revenue; one API makes moving each task to a paid model a config change | Paid models from day one | Free limits or errors hurt candidates, starting with the live interviewer; moves to AWS Bedrock in the AWS move |
 | One model factory with a fallback per task | A provider failure switches models instead of failing the candidate's stage | A single model everywhere | Never |
+| Company knowledge base as a separate knowledge service, later (owner's direction) | Grounding generated content in a company's own question banks and policies is a likely ask; one service owning documents and embeddings keeps the other services unchanged and keeps uploads isolated per workspace. Agentic retrieval lets each graph fetch only what it needs | Building it in the MVP; putting documents inside each generating service; long-context prompts with whole documents (cost, limits on free models) | A pilot customer asks to use their own question bank or policies |
 
 ### **Voice interview**
 

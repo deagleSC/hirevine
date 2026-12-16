@@ -243,6 +243,7 @@ These are deliberately left out of the MVP; the data model leaves room for each.
 | Hindi and regional languages | Later | English only, tested on Indian English accents |
 | Native mobile apps | Later | Responsive web that works on mid-range Android over 4G |
 | Job board filter panel (location, seniority, work mode, salary) | Later | Search box only |
+| Company knowledge base: upload question banks, policies, competency frameworks and past briefs so generated pipelines, questions and interview plans are based on them | Later | AI generates content from the JD and the manager's chat instructions; the manager edits drafts by hand |
 
 ## Edge cases
 
