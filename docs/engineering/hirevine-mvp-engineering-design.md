@@ -2,7 +2,7 @@
 
 Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
-**Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [After the MVP](#after-the-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
+**Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [MCP server](#mcp-server) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [After the MVP](#after-the-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
 ## How to use this doc
 
@@ -30,6 +30,7 @@ This doc covers **the MVP only**: what we build first, how it fits together, and
 | Saga | A command that spans services, made of steps that each have an undo step in case a later step fails. |
 | Read model | A table that one service builds from another service's events, so it can answer queries without calling that service. |
 | Graph | A LangGraph workflow: one AI task split into typed steps that can each be retried. |
+| MCP | Model Context Protocol: the open protocol AI assistants use to call tools in other products. Hirevine's MCP server lets a manager's own assistant work with Hirevine. |
 | Evidence | The exact quote from a candidate's material that a score relies on. Code checks that it really exists. |
 
 ## Summary
@@ -46,6 +47,7 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 | Database and files | Supabase Postgres and Storage (Mumbai), one schema per service |
 | Auth | Own email and password auth in the identity service |
 | UI | shadcn components and blocks, with a Storybook design system |
+| AI assistant access | One remote MCP server (`apps/mcp`) for hiring managers' AI assistants, signed in with OAuth 2.1 through the identity service |
 
 ### **Key decisions**
 
@@ -58,6 +60,7 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 7. **Vendor code behind adapters**, so the AWS move is configuration, not a rewrite.
 8. **Free plan only:** 2 listings per workspace, no payments at MVP.
 9. **Data in India** (Mumbai region) wherever the vendor offers it.
+10. **One MCP server for managers' AI assistants**, with read and draft tools only; decisions about candidates stay in the app.
 
 ## Engineering principles
 
@@ -132,7 +135,7 @@ flowchart TB
 
 *Twelve services behind one gateway, connected by events through an outbox.*
 
-Every app calls the gateway, which routes to one service per path prefix. Services react to each other's events through the event bus; the few calls that need an immediate answer go over internal HTTP. The candidate's browser streams interview audio straight to LiveKit Cloud (right-hand line), where the hosted voice agent joins the room and reports each turn to the interview service. Langfuse and Sentry receive traces and errors from every service.
+Every app calls the gateway, which routes to one service per path prefix. Services react to each other's events through the event bus; the few calls that need an immediate answer go over internal HTTP. The candidate's browser streams interview audio straight to LiveKit Cloud (right-hand line), where the hosted voice agent joins the room and reports each turn to the interview service. Langfuse and Sentry receive traces and errors from every service. Managers' AI assistants reach the platform through the MCP server (`apps/mcp`), which calls the gateway like the other apps (see **MCP server**).
 
 ### **Service catalog**
 
@@ -210,6 +213,62 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 
 `stage.submitted` and `stage.scored` share one schema with a `node_type` field, so the application service handles every node the same way. Each node service publishes them only for its own node types.
 
+## MCP server
+
+Hiring managers can connect their own AI assistant (Claude, ChatGPT, Cursor or any other MCP client) to Hirevine and work with their listings and candidates from it. The MVP ships one remote MCP server with read tools and three draft-only write tools; every decision about a candidate stays in the manager app.
+
+### **Shape**
+
+- **An app, not a service.** `apps/mcp` is a Python app on the official MCP Python SDK, serving Streamable HTTP at one URL (for example `https://mcp.<hirevine-domain>/mcp`), deployed as its own Vercel project in Mumbai. Like the web apps, it owns no schema, publishes no events and reaches services only through the gateway, so the twelve services and their boundaries don't change.
+- **Stateless.** It targets MCP protocol 2026-07-28, which removed sessions and the `initialize` handshake, so every tool call is one short request that fits a Vercel function. The SDK also answers clients still on 2025-11-25.
+- **Thin tools.** Each tool validates its input, calls one or two public service APIs, and shapes the result for a model: short fields, stable IDs, a deep link to the same page in the manager app. Tool lists are returned in a fixed order.
+
+### **Auth and workspace scoping**
+
+- **Resource server.** The MCP server serves OAuth 2.0 Protected Resource Metadata (RFC 9728) and answers an unauthenticated call with `401` and `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. It accepts only access tokens whose audience is its own URL (RFC 8707 resource indicators).
+- **Authorization server in the identity service.** Identity adds OAuth 2.1 endpoints: authorization server metadata (RFC 8414); an authorize endpoint backed by a sign-in and consent page in the manager app that names the client and shows its redirect host; a token endpoint (authorization code with S256 PKCE, form-encoded, `iss` in responses per RFC 9207, rotating refresh tokens, `invalid_grant` on a reused or revoked one); and revocation.
+- **Client registration.** Client ID Metadata Documents are the main path (`client_id_metadata_document_supported: true`, public clients with `none` at the token endpoint), fetched with SSRF protection and cached. Dynamic Client Registration stays on as a rate-limited fallback for older clients, since the 2026-07-28 spec deprecates but keeps it. Loopback redirects match `localhost` and `127.0.0.1` on any port, for CLI clients such as Claude Code.
+- **Who can connect.** Only users with the manager role. Candidate and admin logins are refused at the consent page.
+- **Tokens.** 15-minute access tokens carry `sub`, `workspace_id`, `client_id` and the granted scopes; refresh tokens are stored hashed and tied to the client. New tables in the identity schema: `oauth_clients` (client_id, kind: cimd or dcr, name, redirect_uris, metadata_fetched_at), `oauth_grants` (user_id, workspace_id, client_id, scopes, created_at, revoked_at) and `oauth_codes`.
+- **No token passthrough.** For each tool call the MCP server exchanges its token at an internal identity endpoint (RFC 8693 token exchange) for an ordinary 15-minute access JWT with the same user and workspace claims, narrowed to the granted scopes, plus an `act` claim naming the MCP client. Services check it like any other access JWT, RLS applies as usual, and every write records which client acted.
+- **Revoking.** A "Connected AI apps" page in manager settings lists each client, its scopes and when it was last used; revoking deletes its refresh tokens, and its access tokens expire within 15 minutes.
+
+### **Scopes and MVP tools**
+
+Scopes: `listings:read`, `candidates:read`, `listings:write`, `notes:write`. Read tools carry `readOnlyHint`; write tools pass an idempotency key derived from the MCP request, so a retried call is applied once.
+
+| Tool | Scope | Calls | Returns or does |
+| --- | --- | --- | --- |
+| `list_listings` | listings:read | listing | Listings with status, pipeline version, applicants against the cap |
+| `get_listing` | listings:read | listing | One listing with its pipeline: nodes, thresholds, weights |
+| `list_candidates` | candidates:read | application | Candidates on a listing: label, stage, status, node scores, recommendation, flags; filters and paging |
+| `get_candidate_report` | candidates:read | screening, assessment, interview, outcome | Per-node criteria, scores and cited evidence, overrides, notes, coverage and rank |
+| `get_plan_usage` | listings:read | plan | Listings used of the quota, applicants per listing |
+| `draft_listing_from_jd` | listings:write | builder, listing | Creates a draft listing and pipeline from a JD and returns its link; never publishes |
+| `propose_pipeline_change` | listings:write | builder | Turns an instruction into a pipeline diff saved as pending; the manager approves it in the app |
+| `add_candidate_note` | notes:write | application | Adds a note to a candidate, marked with the client that wrote it |
+| `get_listing_analytics` (Phase 9) | listings:read | analytics | Funnel, completion per node, score distributions, AI and manager agreement |
+
+**Not in MCP at MVP:** publishing, pausing or closing a listing; advancing, stopping or overriding a candidate; editing or releasing outcomes; anything for candidates or admins. These are the decisions the product promises a person makes in the app, and a manager's assistant reads candidate material that can carry planted instructions, so no MCP tool can change a candidate's status.
+
+### **Data minimisation and safety**
+
+- Tools return the redacted view the scoring models see: a candidate label (such as `C-0142`) instead of a name, and no contact details, CTC, notice period or resume files. Evidence quotes come from redacted text. The manager opens the deep link to see the candidate in full.
+- Candidate-written text in a result (evidence quotes, submission excerpts) is wrapped and labelled as untrusted candidate content, with any injection flags beside it.
+- `draft_listing_from_jd` and `propose_pipeline_change` run the same graphs as the builder chat, including `jd_policy_check`, and count against the workspace's daily AI budget and the chat rate limit.
+- Each token has its own rate limit on the shared limiter. Each tool call gets a trace and a structured log line (user, workspace, client, tool, outcome, latency; no arguments that hold personal data). Writes made through MCP appear in the audit log with the client named.
+
+### **Hirevine's own agents**
+
+Hirevine's LangGraph agents keep using the in-process tool registry in `hirevine_ai`, not MCP. They run inside the services, where an MCP hop would add a network call and a second auth step to every tool call without adding anything. Revisit if outside agent frameworks need to plug into Hirevine's graphs.
+
+### **Testing**
+
+- Contract tests for every tool against the services' OpenAPI specs.
+- An auth conformance suite: discovery documents, CIMD fetch and redirect checks, DCR fallback, PKCE, refresh rotation and reuse, wrong-audience and other-workspace tokens refused, candidate and admin logins refused.
+- An injection test: a resume with planted instructions is returned by `get_candidate_report`, and no candidate's status changes (no tool can change one).
+- Manual checks in preview with the MCP Inspector, Claude (web and Claude Code) and one other MCP client.
+
 ## Tech stack
 
 Versions are pinned at project start to the latest stable releases; the table names the choice and why.
@@ -232,6 +291,7 @@ Versions are pinned at project start to the latest stable releases; the table na
 | Events and jobs | Inngest (Python SDK), with functions served by each service | Retries, steps, concurrency keys and cron without running queues |
 | Database | Supabase Postgres (Mumbai), one schema and role per service, RLS, pgvector | Managed; policies live with the schema |
 | Auth | Own email and password auth in the identity service: argon2id hashes, 15-minute access JWTs, rotating refresh tokens in an httpOnly cookie | One login system; claims checked in every service |
+| MCP server | Official MCP Python SDK, Streamable HTTP, protocol 2026-07-28; OAuth 2.1 endpoints in the identity service | Managers' AI assistants reach the platform with per-user sign-in; the stateless protocol fits serverless functions |
 | Storage | Supabase Storage, private buckets, signed URLs | Behind a storage adapter |
 | Observability | OpenTelemetry, Langfuse (LLM traces through the LangChain callback), Sentry, structured JSON logs | Trace one request across services |
 | Testing | pytest (unit, contract, RLS, evals), Vitest, Playwright with a fake model | Deterministic CI |
@@ -268,6 +328,8 @@ hirevine/
     manager/                 Vite: builder chat, pipelines, board, outcome, analytics, plan usage
     candidate/               Vite: account, apply, stage pages, interview room, outcomes
     admin/                   Vite: users, workspaces, plan limits, moderation, usage, jobs, audit
+    mcp/                     Python: remote MCP server for managers' AI assistants; no data of its own,
+                             calls services through the gateway
     design-system/           Storybook (React + Vite): stories for every packages/ui component,
                              block and pattern; tokens, brand and usage docs
   gateway/                   Vercel project: path rewrites to services, CORS, headers
@@ -506,6 +568,7 @@ The MVP runs entirely on Vercel and managed vendors, in the Mumbai region wherev
 | Marketing and job board | Vercel (Next.js) | Framework build |
 | Design system (Storybook) | Vercel static project on its own subdomain, with a preview per PR | Static build only |
 | Gateway | Vercel project with path rewrites | Path prefixes |
+| MCP server | One Vercel Python project, Mumbai region | Dockerfile, like the services |
 | 12 services | One Vercel Python project each, Mumbai region, free Hobby plan | Dockerfile, twelve-factor config |
 | Events and jobs | Inngest Cloud; functions served by each service | `hirevine_events` dispatcher interface |
 | Voice agent | LiveKit Cloud agent hosting (free Build plan) | Agent code |
@@ -532,7 +595,7 @@ The MVP runs entirely on Vercel and managed vendors, in the Mumbai region wherev
 
 ## Implementation plan
 
-Nine phases, each ending in something demoable on preview deploys. Phase 0 is the largest, because the shared libraries, service template and event plumbing must exist before the first business service. From Phase 1 on, every new UI component or pattern lands in `packages/ui` with a Storybook story before an app uses it. Work after launch is listed in **After the MVP**.
+Ten phases, each ending in something demoable on preview deploys. Phase 0 is the largest, because the shared libraries, service template and event plumbing must exist before the first business service. From Phase 1 on, every new UI component or pattern lands in `packages/ui` with a Storybook story before an app uses it. Work after launch is listed in **After the MVP**.
 
 | Phase | Builds | Exit criteria |
 | --- | --- | --- |
@@ -544,7 +607,8 @@ Nine phases, each ending in something demoable on preview deploys. Phase 0 is th
 | 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores |
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates |
-| 8. Analytics and launch | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; cutover | Launch checklist passes |
+| 8. MCP server | identity as an OAuth 2.1 authorization server (metadata, CIMD with DCR fallback, PKCE, refresh rotation, token exchange, consent page); `apps/mcp` with the eight MVP tools; Connected AI apps page; rate limits, audit and traces | Claude (web and Claude Code) and one other MCP client connect, list candidates and draft a listing; tokens for another resource or workspace are refused; a planted resume instruction changes no candidate's status |
+| 9. Analytics and launch | analytics service read models; `get_listing_analytics` MCP tool; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; cutover | Launch checklist passes |
 
 ### **Launch checklist**
 
@@ -553,6 +617,7 @@ Nine phases, each ending in something demoable on preview deploys. Phase 0 is th
 - [ ] Privacy notice, AI use notice and consent texts reviewed by counsel against the DPDP Act and Rules; grievance contact named
 - [ ] AI and voice cost per candidate measured; free-plan caps and daily budgets confirmed
 - [ ] Backups, Sentry alerts and runbooks in place
+- [ ] MCP server: auth conformance suite green, Claude and one other MCP client connect, and the OAuth endpoints reviewed by someone outside the team
 - [ ] Cutover steps below rehearsed on a copy
 
 ## Branch and cutover plan
@@ -598,6 +663,10 @@ Either way: point production hosting at the v2 projects, run the launch checklis
 | A vendor processes data outside India | High | Medium | List processors and regions in the privacy notice; prefer India regions; redact before model calls |
 | LiveKit free plan limits (5 concurrent, 1,000 minutes, no cold-start prevention) | Medium | Medium | Watch usage; move to Ship ($50 a month) before interviews overlap |
 | OpenRouter free models are rate-limited (20 requests a minute, 50 to 1,000 a day) and v1 saw minutes of errors on them | High | High | Buy the one-time 10 credits; a fallback model per task; retries with backoff; check each model's data policy. If interviews break, move the live interviewer to a paid model first (a config change) |
+| Our own OAuth authorization server has a security flaw | Medium | High | Follow the MCP authorization spec and OAuth 2.1 security practice; conformance suite in CI; short access tokens and refresh rotation; outside review before launch |
+| Candidate data reaches the AI provider a manager connects | High | Medium | Redacted view only (labels, no names or contacts); scopes and a revoke page; the privacy notice and the manager terms say so; counsel review |
+| MCP clients differ in which auth and protocol versions they support | Medium | Medium | CIMD plus DCR fallback; SDK answers 2025-11-25 and 2026-07-28; test with Claude and one other client every release |
+
 
 ## After the MVP (out of scope)
 
@@ -619,16 +688,17 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 | Job board | Filter panel | Public job board read model |
 | Interview | Recordings, if customers need them and candidates consent | none |
 | Engineering | Observability dashboard and documentation app | MVP telemetry; `docs/` folder |
+| MCP | Decision tools behind a confirmation in the app, knowledge base tools, candidate and admin access, connector directory listings | Scopes, token exchange with an `act` claim |
 | Company knowledge base | Companies upload question banks, policies and other resources; generation graphs retrieve from them (agentic RAG) | hirevine\_storage, embeddings and PGVector retriever in hirevine\_ai, one tool registry per graph, origin field on generated items |
 
 ### Later phases
 
 | Phase | Builds | Exit criteria |
 | --- | --- | --- |
-| 9. Engineering observability dashboard | ops schema, vendor usage collectors, admin Engineering page, alerts at 80% | Every vendor shows usage against its limit |
-| 10. AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
-| 11. Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
-| 12. Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
+| 10. Engineering observability dashboard | ops schema, vendor usage collectors, admin Engineering page, alerts at 80% | Every vendor shows usage against its limit |
+| 11. AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
+| 12. Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
+| 13. Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
 
 ### AWS migration
 
@@ -662,6 +732,8 @@ Nothing in this section is built in the MVP. The MVP keeps the seams these chang
 ### Auth on Cognito
 
 Users move to Cognito the first time they sign in after the switch: a Migrate User Lambda checks their password against our argon2id hashes. Nobody has to reset their password, and user IDs stay the same in every service. Password reset, email verification, Google sign-in, MFA and SSO arrive with Cognito.
+
+MCP clients sign in through the identity service's OAuth endpoints in the MVP. Cognito offers dynamic client registration for MCP clients on its Essentials and Plus plans; check its Client ID Metadata Document support at the move, and keep the identity service's OAuth endpoints for MCP clients until Cognito covers them.
 
 ### Company knowledge base (agentic RAG)
 
@@ -795,6 +867,17 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Replace-tree merge at cutover instead of force push | Keeps both histories on main and needs no change to branch protection | Force-replacing main (owner's original plan, still possible) | Owner prefers the force push |
 | Phase order: platform first, plan limits and admin before outside users, voice late | Shared libraries must exist before twelve services; limits must exist before anyone can spend AI budget; voice is the riskiest node, so it comes after simpler nodes prove the pipeline | Building features in product order | A pilot customer needs a node earlier |
 
+### **MCP server**
+
+| Decision | Why | Alternatives not taken | Revisit when |
+| --- | --- | --- | --- |
+| One remote MCP server in the MVP (owner's direction) | Managers can run Hirevine from the AI assistant they already use | No MCP at MVP; a public REST API with API keys | Few managers connect a client after pilots |
+| MCP server as an app with no data, calling the gateway | Keeps the twelve services and their ownership unchanged; tools are thin wrappers over public APIs | A thirteenth domain service; an MCP endpoint inside each service | A tool needs data no public API offers |
+| OAuth 2.1 in the identity service, with Client ID Metadata Documents first | Hosted clients such as Claude need per-user OAuth; CIMD is the spec's preferred registration, and DCR is deprecated in 2026-07-28; Claude's static API-key headers are in beta and act for a whole organisation, not a person | API keys only; a hosted auth vendor | The Cognito move |
+| Read and draft tools only; candidate decisions stay in the app | People decide who advances; a manager's assistant reads candidate material that can carry planted instructions | Full parity with the manager app | Pilots ask for decision tools; add them behind a confirmation in the app |
+| Redacted candidate view through MCP | Data minimisation under the DPDP Act; the data goes to an AI provider the manager chose | Full candidate data | Customers need names in their assistant and the consent text covers it |
+| Hirevine's own agents keep in-process tools | An MCP hop adds a network call and a second auth step per tool call inside services | Internal agents calling tools over MCP | Outside agent frameworks need to plug into Hirevine's graphs |
+
 ## Sources
 
 - [LiveKit Cloud pricing](https://livekit.com/pricing): plans, included agent minutes, per-minute rates and concurrency
@@ -805,3 +888,7 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 - [DPDP Rules 2025 key highlights](https://www.scconline.com/blog/post/2025/12/26/digital-personal-data-protection-rules-2025-key-highlights/): notification date, 18-month phase-in, erasure notice and log retention
 - [LiveKit LangChain plugin](https://docs.livekit.io/agents/models/llm/plugins/langchain/): running a LangGraph workflow as the voice agent's LLM
 - [Vercel function duration limits](https://vercel.com/docs/functions/configuring-functions/duration): 300 s on Hobby, 800 s on Pro, Python FastAPI apps as one function
+- [MCP specification 2026-07-28, key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog): stateless Streamable HTTP, CIMD preferred, DCR deprecated
+- [MCP authorization, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization): resource server, discovery, PKCE, resource indicators, no token passthrough
+- [Authentication for Claude connectors](https://claude.com/docs/connectors/building/authentication): CIMD and DCR, callback URLs, token refresh, endpoint latency
+- [Amazon Cognito dynamic client registration](https://docs.amazonaws.cn/cognito/latest/developerguide/cognito-user-pools-dynamic-client-registration.html): DCR for MCP clients on Essentials and Plus

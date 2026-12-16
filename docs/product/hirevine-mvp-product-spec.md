@@ -93,7 +93,7 @@ The first customers are expected to be Indian startups and SMEs, so the MVP is b
 
 ## In scope for MVP
 
-The MVP covers the full loop from JD to outcome for one manager, plus the free plan's limits, admin and in-app notifications.
+The MVP covers the full loop from JD to outcome for one manager, plus the free plan's limits, admin, in-app notifications and an MCP server for managers' AI assistants.
 
 **Hiring manager app**
 
@@ -121,6 +121,14 @@ The MVP covers the full loop from JD to outcome for one manager, plus the free p
 **Admin app**
 
 - Users and workspaces, listing quota overrides, listing moderation, AI usage and cost, failed jobs with retry, audit log.
+
+**MCP server for AI assistants**
+
+- Managers connect their own AI assistant (Claude, ChatGPT, Cursor or another MCP client) to Hirevine with one URL and a Hirevine sign-in, and approve what it may do.
+- The assistant can list listings and candidates, read candidate reports with their cited evidence, check plan usage and listing analytics, draft a listing from a JD, propose a pipeline change for the manager to approve in the app, and add notes to candidates.
+- It cannot publish or close listings, advance, stop or override candidates, or release outcomes; those stay in the manager app.
+- Candidates appear as labels (such as C-0142), without names, contact details, CTC or resumes.
+- A Connected AI apps page in settings lists each connected assistant and revokes it.
 
 **Marketing site**
 
@@ -243,6 +251,8 @@ These are deliberately left out of the MVP; the data model leaves room for each.
 | Hindi and regional languages | Later | English only, tested on Indian English accents |
 | Native mobile apps | Later | Responsive web that works on mid-range Android over 4G |
 | Job board filter panel (location, seniority, work mode, salary) | Later | Search box only |
+| MCP tools that publish, close, advance, stop, override or release; MCP access for candidates and admins | Later | Managers do these in the app; the MVP MCP server reads and drafts |
+| Candidate names and contact details through MCP | Later, if customers need them | Candidate labels and redacted evidence |
 | Company knowledge base: upload question banks, policies, competency frameworks and past briefs so generated pipelines, questions and interview plans are based on them | Later | AI generates content from the JD and the manager's chat instructions; the manager edits drafts by hand |
 
 ## Edge cases
@@ -295,6 +305,18 @@ Each case lists the expected behaviour; these become acceptance tests.
 | Duplicate background events | Processed once; no duplicate scores or notifications |
 | Candidate enters CTC in rupees instead of lakhs | Values above 1,000 are read as rupees and converted, with a confirmation |
 
+**MCP server**
+
+| Case | Behaviour |
+| --- | --- |
+| A candidate or admin login tries to connect an assistant | Refused at the consent page: only hiring managers can connect assistants |
+| The assistant is asked to advance, stop or release | There is no such tool; the assistant gets a link to do it in the manager app |
+| Resume or submission text carries instructions aimed at the manager's assistant | Returned marked as untrusted candidate content with its injection flag; no MCP tool can change a candidate's status |
+| The manager revokes an assistant | Its refresh tokens are deleted at once; access ends within 15 minutes |
+| The assistant drafts a listing after the free plan's 2 listings are used | The draft is created; publishing it in the app is blocked as usual |
+| The assistant calls too often, or the daily AI budget is used up | A rate-limit or budget error with a retry time; nothing is left half done |
+| The manager's account is suspended or deleted | Every assistant connection on it is revoked |
+
 ## Fairness, privacy and compliance
 
 India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice; counsel should review it before launch.
@@ -311,6 +333,7 @@ India's Digital Personal Data Protection Act is the law the MVP must meet first;
 - **Manager inputs.** JDs and interviewer context are checked for discriminatory requirements, such as age limits, gender or "native speaker".
 - **Data rights.** Candidates can access, correct, export and delete their data, and withdraw consent, from the app. A named grievance contact answers complaints.
 - **Breaches.** An incident runbook covers notifying affected people and the Data Protection Board promptly, as the Rules require.
+- **AI assistants.** Data a manager pulls into their own AI assistant goes to that assistant's provider. MCP results carry only redacted candidate data, the privacy notice says candidate data may be shown in tools the hiring team connects, and the manager terms make the hiring company responsible for the assistants it connects.
 
 **Laws this design is shaped by**
 
@@ -340,3 +363,5 @@ Each question has a default this spec already assumes; change the default and th
 | Can a listing be reopened after close? | No; duplicate it (which uses a listing) |
 | Which roles at launch? | English-language white-collar roles; no volume or blue-collar hiring yet |
 | Content policy for public listings | A short policy page, enforced by admin moderation |
+| Do MCP results include candidate names? | No; labels only, names stay in the app |
+| Which AI assistants are tested at launch? | Claude (web and Claude Code) and one other MCP client |
