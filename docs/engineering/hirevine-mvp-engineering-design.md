@@ -629,7 +629,7 @@ It also shows internal metrics per service: request rate, p95 latency, error rat
 | Force-replace (your plan) | Temporarily allow force pushes on `main`, `git push --force-with-lease origin refactor/mvp:main`, re-enable protection | No, only via the `v1-final` tag | Simplest; old PR links to commits keep working through the tag |
 | Replace-tree merge (recommended) | On `main`: `git merge -s ours --no-commit --allow-unrelated-histories refactor/mvp`, then `git read-tree -u --reset refactor/mvp`, then commit | Yes | One commit swaps the tree; `git log` shows both histories; no force push or protection change needed |
 
-Either way: point production hosting at the v2 projects, run the launch checklist, and archive the v1 Supabase project after the retention period ends.
+Either way: point production hosting at the v2 projects, run the demo checklist, and archive the v1 Supabase project after the retention period ends.
 
 ## Risks and open technical questions
 
