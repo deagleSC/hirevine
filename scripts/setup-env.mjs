@@ -90,7 +90,7 @@ const entries = [
   ["# STORAGE_BACKEND=supabase with SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and a private STORAGE_BUCKET."],
   ["STORAGE_BACKEND", "local"],
   ["STORAGE_LOCAL_DIR", `${new URL("../.storage", import.meta.url).pathname}`],
-  ["STORAGE_PUBLIC_URL", "http://localhost:8080"],
+  ["STORAGE_PUBLIC_URL", ""],
   ["STORAGE_SIGNING_SECRET", existing?.STORAGE_SIGNING_SECRET || randomBytes(32).toString("hex")],
   [""],
   ["# Models: the fake model answers by schema (the builder adds an offline mode that reads simple requests)."],

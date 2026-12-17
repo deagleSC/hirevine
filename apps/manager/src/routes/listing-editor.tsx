@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleCheck, History, Plus, Send } from "lucide-react";
+import { ChevronDown, CircleCheck, History, Plus, Send, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -70,9 +70,16 @@ function PublishButton({ listing }: { listing: Listing }) {
   });
   if (listing.status === "published" && !open) {
     return (
-      <Badge variant="success">
-        <CircleCheck aria-hidden /> Published v{listing.published_version}
-      </Badge>
+      <>
+        <Badge variant="success">
+          <CircleCheck aria-hidden /> Published v{listing.published_version}
+        </Badge>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/listings/$listingId/candidates" params={{ listingId: listing.id }}>
+            <Users aria-hidden /> Candidates
+          </Link>
+        </Button>
+      </>
     );
   }
   const err = publish.error;

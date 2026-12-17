@@ -75,10 +75,25 @@ const listingRoute = createRoute({
   },
 });
 
+const CandidatesPage = lazy(() => import("./routes/candidates").then((m) => ({ default: m.CandidatesPage })));
+
+const candidatesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/listings/$listingId/candidates",
+  validateSearch: (s: Record<string, unknown>): { application?: string } =>
+    typeof s.application === "string" ? { application: s.application } : {},
+  component: function CandidatesRoute() {
+    const { listingId } = candidatesRoute.useParams();
+    const { application } = candidatesRoute.useSearch();
+    return <Protected><CandidatesPage listingId={listingId} applicationId={application} /></Protected>;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
   listingRoute,
+  candidatesRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp }),

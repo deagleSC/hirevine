@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BriefcaseBusiness, Plus } from "lucide-react";
+import { BriefcaseBusiness, Plus, Users } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
@@ -90,6 +90,9 @@ export function ListingsPage() {
                   <TableHead className="hidden md:table-cell">Location</TableHead>
                   <TableHead className="hidden md:table-cell">Pipeline version</TableHead>
                   <TableHead className="hidden sm:table-cell">Last change</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Candidates</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -106,6 +109,13 @@ export function ListingsPage() {
                     <TableCell className="hidden md:table-cell">{l.location || "Not set"}</TableCell>
                     <TableCell className="hidden md:table-cell">v{l.current_version}</TableCell>
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{when(l.updated_at)}</TableCell>
+                    <TableCell className="text-right">
+                      {l.status !== "draft" ? (
+                        <Link to="/listings/$listingId/candidates" params={{ listingId: l.id }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
+                          <Users className="size-4" aria-hidden /> Candidates
+                        </Link>
+                      ) : null}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

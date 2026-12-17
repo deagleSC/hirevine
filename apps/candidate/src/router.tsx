@@ -1,17 +1,31 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
+import { ApplicationPage } from "./routes/application";
+import { ApplyPage } from "./routes/apply";
 import { HomePage } from "./routes/home";
+import { JobBoardPage, JobPage } from "./routes/jobs";
 
 const TAGLINE = "Apply once, see every step, and get feedback that cites your own work.";
+
+type AuthSearch = { redirect?: string };
+
+/** Only same-app paths are followed after sign-in, so a crafted link can't send people elsewhere. */
+function safeRedirect(r: string | undefined): string {
+  return r && r.startsWith("/") && !r.startsWith("//") ? r : "/";
+}
+
+const validateAuthSearch = (s: Record<string, unknown>): AuthSearch =>
+  typeof s.redirect === "string" ? { redirect: s.redirect } : {};
 
 const rootRoute = createRootRoute({ component: Outlet });
 
 function SignIn() {
   const navigate = useNavigate();
+  const { redirect } = signInRoute.useSearch();
   return (
     <AuthPage
       mode="sign-in"
@@ -20,10 +34,13 @@ function SignIn() {
       title="Sign in to Hirevine"
       description="Track your applications and next steps."
       marketingUrl={APP_URLS.marketing}
-      onDone={() => void navigate({ to: "/" })}
+      onDone={() => void navigate({ to: safeRedirect(redirect) })}
       switchLink={
         <>
-          New to Hirevine? <Link to="/sign-up" className="text-link hover:opacity-80">Create an account</Link>
+          New to Hirevine?{" "}
+          <Link to="/sign-up" search={{ redirect }} className="text-link hover:opacity-80">
+            Create an account
+          </Link>
         </>
       }
     />
@@ -32,6 +49,7 @@ function SignIn() {
 
 function SignUp() {
   const navigate = useNavigate();
+  const { redirect } = signUpRoute.useSearch();
   return (
     <AuthPage
       mode="sign-up"
@@ -40,30 +58,86 @@ function SignUp() {
       title="Create your candidate account"
       description="Free for candidates, always."
       marketingUrl={APP_URLS.marketing}
-      onDone={() => void navigate({ to: "/" })}
+      onDone={() => void navigate({ to: safeRedirect(redirect) })}
       switchLink={
         <>
-          Already have an account? <Link to="/sign-in" className="text-link hover:opacity-80">Sign in</Link>
+          Already have an account?{" "}
+          <Link to="/sign-in" search={{ redirect }} className="text-link hover:opacity-80">
+            Sign in
+          </Link>
         </>
       }
     />
   );
 }
 
-function Protected() {
+function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const toSignIn = useCallback(() => void navigate({ to: "/sign-in" }), [navigate]);
+  const toSignIn = useCallback(
+    () => void navigate({ to: "/sign-in", search: { redirect: window.location.pathname } }),
+    [navigate],
+  );
   return (
     <RoleGate role="candidate" urls={APP_URLS} onSignedOut={toSignIn}>
-      <HomePage />
+      {children}
     </RoleGate>
   );
 }
 
+const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
+const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp, validateSearch: validateAuthSearch });
+
+const jobRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/jobs/$listingId",
+  component: function Job() {
+    const { listingId } = jobRoute.useParams();
+    return <JobPage listingId={listingId} />;
+  },
+});
+
+const applyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/jobs/$listingId/apply",
+  component: function Apply() {
+    const { listingId } = applyRoute.useParams();
+    return (
+      <Protected>
+        <ApplyPage listingId={listingId} />
+      </Protected>
+    );
+  },
+});
+
+const applicationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/applications/$applicationId",
+  component: function Application() {
+    const { applicationId } = applicationRoute.useParams();
+    return (
+      <Protected>
+        <ApplicationPage applicationId={applicationId} />
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: Protected }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: () => (
+      <Protected>
+        <HomePage />
+      </Protected>
+    ),
+  }),
+  signInRoute,
+  signUpRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/jobs", component: JobBoardPage }),
+  jobRoute,
+  applyRoute,
+  applicationRoute,
 ]);
 
 export const router = createRouter({ routeTree });

@@ -53,10 +53,11 @@ class StorageSettings(BaseSettings):
 
     storage_backend: Literal["local", "supabase"] = "local"
     storage_bucket: str = "resumes"
-    # local: the folder files go in, the public origin the browser reaches the upload route through (the
-    # gateway), and the secret upload tokens are signed with.
+    # local: the folder files go in, the origin the browser reaches the upload route through (empty: a
+    # path on the app's own origin, which the dev server forwards to the gateway), and the secret upload
+    # tokens are signed with.
     storage_local_dir: str = ".storage"
-    storage_public_url: str = "http://localhost:8080"
+    storage_public_url: str = ""
     storage_signing_secret: str = ""
     # supabase
     supabase_url: str = ""
