@@ -4,7 +4,7 @@ hirevine helps Indian companies hire for the work, not the résumé: a job descr
 
 ## 1. Logo
 
-- The mark is a white sprout (a stem with two leaves) on an orange (#DF6035, the primary) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
+- The mark is a white sprout (a stem with two leaves) on an orange (#DF6035, the `brand` colour) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
 - The wordmark is "hirevine" in lowercase, set in Outfit SemiBold and outlined to paths, so it doesn't depend on any installed font. In product UI, where the name is live text next to the mark, set it in Outfit Bold. Always lowercase, one word.
 - Lockups: `hirevine-lockup.svg` on light backgrounds, `hirevine-lockup-reversed.svg` on dark. Minimum sizes: mark 16px, lockup 96px wide. Leave clear space of about a quarter of the mark's width.
 - Don't recolour, outline, stretch or add effects to the logo.
@@ -12,7 +12,7 @@ hirevine helps Indian companies hire for the work, not the résumé: a job descr
 
 ### Files
 
-- `hirevine-mark.svg`: app icon and favicon. White sprout on orange (#DF6035). The tile is the same orange in both themes, so the mark doesn't shift between light and dark.
+- `hirevine-mark.svg`: app icon and favicon. White sprout on brand orange (#DF6035), not the darker button orange. The tile is the same orange in both themes, so the mark doesn't shift between light and dark.
 - `hirevine-mark-ink.svg`: single-colour version, light sprout on near-black (#1A1A1A).
 - `hirevine-sprout.svg`: the sprout alone in orange. For loaders and the AI avatar only, never as the logo.
 - `hirevine-lockup.svg`: mark + wordmark with near-black text (#1A1A1A), for light backgrounds.
@@ -25,8 +25,8 @@ Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that
 
 hirevine uses the **Astro Vista** theme from tweakcn.
 
-- **hirevine orange** #DF6035 is the primary colour: logo tile, main buttons, links, progress. It is the same in light and dark. #E05D38 is used for focus rings.
-- Text on orange is white.
+- **hirevine orange** comes in two shades. **#C94C1F** is the primary colour for everything that carries text or acts: main buttons, badges, links, progress. White text on it is 4.6:1 and passes WCAG AA. **#DF6035** (the original Astro Vista orange) is the brand colour for the logo tile, illustration and the orange chart series, and never sits behind text (white on it is only 3.6:1). Both are the same in light and dark. #E05D38 is used for focus rings.
+- Text on orange is white, and only on #C94C1F.
 - **Navy** #2F4B79 is the secondary colour, for secondary buttons and the candidate's own chat bubbles.
 - **Neutrals.** hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away in the user menu.
 - **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Notes use the same colours by meaning. Hex values are in the design system's colour table.

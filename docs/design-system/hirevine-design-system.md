@@ -10,7 +10,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 
 ## 1. What differs from shadcn
 
-1. **Astro Vista colours.** `primary` is orange #DF6035 (`oklch(0.642 0.1691 38.5815)`) with white text in both themes; `secondary` is navy #2F4B79; `ring` is #E05D38. Light mode is a cool grey page (#E8EBED) with white cards; dark mode is near-black (#1A1A1A) with slightly lifted cards. Full values for both themes are in `tokens.css`.
+1. **Astro Vista colours.** `primary` is orange #C94C1F (`oklch(0.5794 0.1687 38.5023)`) with white text in both themes, a darkened Astro Vista orange so white text passes WCAG AA (4.6:1); the original Astro Vista orange #DF6035 stays as `brand` for the logo and charts; `secondary` is navy #2F4B79; `ring` is #E05D38. Light mode is a cool grey page (#E8EBED) with white cards; dark mode is near-black (#1A1A1A) with slightly lifted cards. Full values for both themes are in `tokens.css`.
 2. **Dark is the default theme.** People switch between Light, Dark and System from the theme options in the user menu (the sidebar footer in the app).
 3. **Secondary palette.** Soft colour pairs for status and categories: `success` (emerald), `warning` (amber), `info` (sky), `violet`, `teal`, `rose`. Each is a background token plus a `-foreground` token for text on it.
 4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, Astro Vista's soft shadow.
@@ -29,7 +29,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 - **Categories** use `violet` (anything AI-generated), `teal` (take-home and assessment stages) and `rose` (interview stages). `rose` is never used for errors.
 - Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons.
 - **Charts** use `chart-1` to `chart-5`: slate blue, orange, red-orange, amber, navy. The series in focus is orange (`chart-2`); comparison series are slate blue.
-- Contrast: white on `primary` is about 3.6:1, fine for medium-weight button labels, never for body copy.
+- Contrast: white on `primary` (#C94C1F) is 4.6:1, which passes WCAG AA for normal-size text, so buttons, badges and filled chips can carry white labels. Never put text on `brand` (#DF6035): white on it is only 3.6:1. Use `brand` for the logo tile and illustration, `ring` (#E05D38) for focus, and `chart-2` for the orange chart series.
 - Dark mode is the default (`next-themes` with `defaultTheme="dark"`). The theme options (Light, Dark, System) live in the user menu.
 
 ### Colour tokens
@@ -42,8 +42,9 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 | `--card-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on card. |
 | `--popover` | `oklch(1 0 0)` | `oklch(0.2435 0 0)` | Menus, popovers, command palette. |
 | `--popover-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on popover. |
-| `--primary` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | hirevine orange #DF6035 (Astro Vista). Default buttons, active states, links, progress, chart series 2. |
-| `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary. Keep labels short; never body copy on primary. |
+| `--primary` | `oklch(0.5794 0.1687 38.5023)` | `oklch(0.5794 0.1687 38.5023)` | hirevine orange #C94C1F. Default buttons, badges and fills with white text, links, active states, progress. White on it is 4.6:1, which passes WCAG AA for normal text. Darker than the Astro Vista #DF6035, which stays for the logo, focus ring and charts. |
+| `--brand` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | Brand orange #DF6035 (Astro Vista). Logo tile and illustration only. Never behind text: white on it is only 3.6:1. |
+| `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary (4.6:1, WCAG AA). |
 | `--secondary` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. Secondary buttons, user chat bubbles. |
 | `--secondary-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on secondary. |
 | `--muted` | `oklch(0.9846 0.0017 247.8389)` | `oklch(0.285 0 0)` | Muted backgrounds: tabs list, skeletons, code, empty progress. |
@@ -73,7 +74,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 | `--rose-foreground` | `#be123c` | `#fda4af` | Text and icons on rose (rose-700 light, rose-300 dark; 4.5:1 or better). |
 | `--sidebar` | `oklch(0.903 0.0046 258.3257)` | `oklch(0.2393 0 0)` | Sidebar background. |
 | `--sidebar-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Sidebar text, including nav items. Active item uses sidebar-accent, never orange text. |
-| `--sidebar-primary` | `oklch(0.56 0.16 38)` | `oklch(0.6397 0.172 36.4421)` | New listing button and plan meter in the sidebar. |
+| `--sidebar-primary` | `oklch(0.5794 0.1687 38.5023)` | `oklch(0.5794 0.1687 38.5023)` | New listing button and plan meter in the sidebar (#C94C1F, same as primary). |
 | `--sidebar-primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | Text on sidebar-primary. |
 | `--sidebar-accent` | `oklch(0.845 0.025 250)` | `oklch(0.321 0.045 267.5867)` | Hovered and active nav item. |
 | `--sidebar-accent-foreground` | `oklch(0.3791 0.1378 265.5222)` | `oklch(0.8823 0.0571 254.1284)` | Text on sidebar-accent. |
@@ -172,7 +173,8 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
   --background: oklch(0.9383 0.0042 236.4993);   /* #E8EBED */
   --foreground: oklch(0.3211 0 0);
   --card: oklch(1 0 0);
-  --primary: oklch(0.642 0.1691 38.5815);         /* #DF6035 */
+  --primary: oklch(0.5794 0.1687 38.5023);        /* #C94C1F, white text 4.6:1 */
+  --brand: oklch(0.642 0.1691 38.5815);           /* #DF6035, logo and illustration only */
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.4138 0.0846 259.8759);     /* #2F4B79 */
   --secondary-foreground: oklch(1 0 0);
@@ -192,7 +194,8 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
   --background: oklch(0.2178 0 0);               /* #1A1A1A */
   --foreground: oklch(0.9219 0 0);
   --card: oklch(0.2435 0 0);
-  --primary: oklch(0.642 0.1691 38.5815);
+  --primary: oklch(0.5794 0.1687 38.5023);
+  --brand: oklch(0.642 0.1691 38.5815);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.3743 0.0726 258.5213);
   --accent: oklch(0.338 0.0589 267.5867);
@@ -201,6 +204,7 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
 }
 @theme inline {
   --font-heading: var(--font-heading);
+  --color-brand: var(--brand);   /* bg-brand for the logo tile only */
 }
 ```
 
