@@ -1,0 +1,236 @@
+"""Public routes under /v1/listing (through the gateway) and internal routes under /internal (the builder
+service only, never exposed by the gateway)."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Query, Request, status
+
+from hirevine_core.auth import Principal, require_role, require_service
+from hirevine_core.db import Database
+from hirevine_core.errors import Problem
+from hirevine_events import EventBus
+from hirevine_pipeline import default_pipeline
+
+from app.api import schemas
+from app.domain import listings as domain
+from app.domain.plan import PlanClient
+from app.repo import listings
+
+log = logging.getLogger("hirevine.listing")
+
+public = APIRouter(prefix="/v1/listing", tags=["listing"])
+internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
+
+Manager = require_role("manager")
+
+
+def _db(request: Request) -> Database:
+    return request.app.state.db
+
+
+def _bus(request: Request) -> EventBus:
+    return request.app.state.bus
+
+
+def _plan(request: Request) -> PlanClient:
+    return request.app.state.plan
+
+
+def _workspace(principal: Principal) -> uuid.UUID:
+    if principal.workspace_id is None:
+        raise Problem(409, "no_workspace", "This account has no workspace")
+    return principal.workspace_id
+
+
+async def _view(db: Database, claims: dict[str, Any], job_id: uuid.UUID) -> schemas.Listing:
+    async with db.transaction(claims) as tx:
+        job, ver = await domain.load(tx, job_id)
+    return domain.view(job, ver)
+
+
+# ---- listings ---------------------------------------------------------------------------------
+
+
+@public.get("/listings", response_model=schemas.ListingPage, operation_id="listing_list")
+async def list_listings(request: Request, principal: Principal = Manager, limit: int = Query(20, ge=1, le=100),
+                        cursor: str | None = None) -> schemas.ListingPage:
+    _workspace(principal)
+    try:
+        before = datetime.fromtimestamp(int(cursor) / 1_000_000, UTC) if cursor else None
+    except ValueError:
+        raise Problem(400, "bad_cursor", "This page link is not valid") from None
+    async with _db(request).transaction(principal.claims()) as tx:
+        rows = await listings.list_for_workspace(tx, limit + 1, before)
+    more = len(rows) > limit
+    rows = rows[:limit]
+    last = rows[-1]["created_at"] if rows else None
+    return schemas.ListingPage(items=[domain.summary(r) for r in rows],
+                               next_cursor=str(round(last.timestamp() * 1_000_000)) if more and last else None)
+
+
+@public.post("/listings", response_model=schemas.Listing, status_code=status.HTTP_201_CREATED,
+             operation_id="listing_create")
+async def create_listing(body: schemas.NewListing, request: Request, principal: Principal = Manager) -> schemas.Listing:
+    """Start a listing from the form: the details given and the five default steps."""
+    workspace_id = _workspace(principal)
+    definition = default_pipeline()
+    async with _db(request).transaction(principal.claims()) as tx:
+        job = await listings.create(tx, workspace_id=workspace_id, created_by=principal.user_id,
+                                    fields=body.model_dump(), definition=definition.model_dump(mode="json"),
+                                    schema_version=definition.schema_version, policy_flags=[], thread_id=None)
+        assert job is not None
+        job, ver = await domain.load(tx, job["id"])
+    return domain.view(job, ver)
+
+
+@public.get("/listings/{listing_id}", response_model=schemas.Listing, operation_id="listing_get")
+async def get_listing(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.Listing:
+    return await _view(_db(request), principal.claims(), listing_id)
+
+
+@public.patch("/listings/{listing_id}", response_model=schemas.Listing, operation_id="listing_update")
+async def update_listing(listing_id: uuid.UUID, body: schemas.ListingFields, request: Request,
+                         principal: Principal = Manager) -> schemas.Listing:
+    fields = body.model_dump(exclude_unset=True)
+    for required in ("title", "description"):
+        if required in fields and fields[required] is None:
+            fields.pop(required)
+    async with _db(request).transaction(principal.claims()) as tx:
+        job, _ = await domain.load(tx, listing_id, for_update=True)
+        if job["status"] == "closed":
+            raise Problem(409, "listing_closed", "This listing is closed")
+        await listings.update_fields(tx, listing_id, {k: ("" if v is None and k != "seniority" else v)
+                                                      for k, v in fields.items()})
+        job, ver = await domain.load(tx, listing_id)
+    return domain.view(job, ver)
+
+
+# ---- pipeline ---------------------------------------------------------------------------------
+
+
+@public.get("/listings/{listing_id}/versions", response_model=list[schemas.VersionSummary],
+            operation_id="listing_versions")
+async def list_versions(listing_id: uuid.UUID, request: Request,
+                        principal: Principal = Manager) -> list[schemas.VersionSummary]:
+    async with _db(request).transaction(principal.claims()) as tx:
+        await domain.load(tx, listing_id)
+        rows = await listings.versions(tx, listing_id)
+    return [schemas.VersionSummary(version=r["version"], parent_version=r["parent_version"], source=r["source"],
+                                   changes=r["changes"] or [], created_by=r["created_by"], created_at=r["created_at"])
+            for r in rows]
+
+
+@public.put("/listings/{listing_id}/pipeline", response_model=schemas.SaveResult, operation_id="listing_save_pipeline")
+async def save_pipeline(listing_id: uuid.UUID, body: schemas.SavePipeline, request: Request,
+                        principal: Principal = Manager) -> schemas.SaveResult:
+    """Save the pipeline from the form view as a new version. `base_version` must be the current version,
+    so a change made in chat meanwhile is never overwritten."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        changed, changes, entries = await domain.save_form(tx, _bus(request), listing_id, body.base_version,
+                                                           body.definition, principal.user_id)
+        job, ver = await domain.load(tx, listing_id)
+    return schemas.SaveResult(listing=domain.view(job, ver), changed=changed, changes=changes, diff=entries)
+
+
+# ---- policy flags -----------------------------------------------------------------------------
+
+
+@public.post("/listings/{listing_id}/policy/confirm", response_model=schemas.Listing,
+             operation_id="listing_confirm_flag")
+async def confirm_flag(listing_id: uuid.UUID, body: schemas.ConfirmFlag, request: Request,
+                       principal: Principal = Manager) -> schemas.Listing:
+    """Confirm a flagged line is a genuine requirement of the job (with a reason), which unblocks publishing."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        job, ver = await domain.load(tx, listing_id, for_update=True)
+        policy = domain.view(job, ver).policy
+        flag = next((f for f in policy.open if f.key == body.key), None)
+        if flag is None:
+            raise Problem(404, "flag_not_found", "That line is no longer flagged")
+        await listings.set_confirmations(tx, listing_id, [*(job["policy_confirmations"] or []),
+                                                          domain.confirmation(flag, body.reason, principal.user_id)])
+        job, ver = await domain.load(tx, listing_id)
+    return domain.view(job, ver)
+
+
+# ---- publish (saga) ---------------------------------------------------------------------------
+
+
+@public.post("/listings/{listing_id}/publish", response_model=schemas.Listing, operation_id="listing_publish")
+async def publish(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.Listing:
+    """Publish saga: check the listing, reserve a slot on the plan, then mark it published and write
+    `listing.published` in one transaction. If that transaction fails, the reservation is released."""
+    workspace_id = _workspace(principal)
+    db, bus, plan = _db(request), _bus(request), _plan(request)
+    current = await _view(db, principal.claims(), listing_id)
+    if current.status == "published":
+        return current
+    if current.blockers:
+        raise Problem(409, "publish_blocked", current.blockers[0].message,
+                      blockers=[b.model_dump() for b in current.blockers])
+
+    if not await plan.reserve(listing_id, workspace_id):
+        raise Problem(409, "plan_limit", "The free plan allows 2 listings",
+                      detail="Your draft is saved. Contact us to raise your limit.")
+    try:
+        async with db.transaction(principal.claims()) as tx:
+            job = await listings.mark_published(tx, listing_id)
+            if job is None:  # published by a concurrent request: keep the reservation, it is the same listing
+                job, ver = await domain.load(tx, listing_id)
+                return domain.view(job, ver)
+            await bus.publish(tx, bus.event("listing.published", subject=listing_id, workspace_id=workspace_id,
+                                            data={"listing_id": listing_id, "version": job["current_version"]}))
+            job, ver = await domain.load(tx, listing_id)
+    except Exception:
+        log.exception("publish failed after the reservation; releasing it")
+        await plan.release(listing_id, workspace_id)
+        raise
+    return domain.view(job, ver)
+
+
+# ---- internal: the builder agent's tools --------------------------------------------------------
+
+
+def _system_in(workspace_id: uuid.UUID) -> dict[str, Any]:
+    """Act inside one workspace on the caller's behalf: RLS still limits rows to that workspace."""
+    return {"role": "manager", "workspace_id": str(workspace_id), "sub": None}
+
+
+@internal.post("/listings", response_model=schemas.Listing, status_code=status.HTTP_201_CREATED)
+async def internal_create(body: schemas.InternalCreate, request: Request,
+                          caller: str = require_service("builder")) -> schemas.Listing:
+    """Create the draft the builder chat wrote. Creating twice from one thread returns the first listing."""
+    async with _db(request).transaction(_system_in(body.workspace_id)) as tx:
+        job = await listings.create(
+            tx, workspace_id=body.workspace_id, created_by=body.actor_id,
+            fields=body.model_dump(include={"title", "summary", "description", "location", "seniority"}),
+            definition=body.definition.model_dump(mode="json"), schema_version=body.definition.schema_version,
+            policy_flags=[f.model_dump() for f in body.policy_flags], thread_id=body.thread_id)
+        if job is None:
+            job = await listings.by_thread(tx, body.thread_id)
+            assert job is not None
+        job, ver = await domain.load(tx, job["id"])
+    return domain.view(job, ver)
+
+
+@internal.get("/listings/{listing_id}", response_model=schemas.InternalListing)
+async def internal_get(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: Request,
+                       caller: str = require_service("builder")) -> schemas.InternalListing:
+    async with _db(request).transaction(_system_in(workspace_id)) as tx:
+        job, ver = await domain.load(tx, listing_id)
+    return schemas.InternalListing(id=job["id"], workspace_id=job["workspace_id"], title=job["title"],
+                                   description=job["description"], status=job["status"],
+                                   current_version=job["current_version"], definition=ver["definition"])
+
+
+@internal.post("/listings/{listing_id}/patches", response_model=schemas.PatchResult)
+async def internal_patch(listing_id: uuid.UUID, body: schemas.InternalPatch, request: Request,
+                         caller: str = require_service("builder")) -> schemas.PatchResult:
+    async with _db(request).transaction(_system_in(body.workspace_id)) as tx:
+        return await domain.apply_chat_patch(tx, _bus(request), listing_id, patch_id=body.patch_id,
+                                             base_version=body.base_version, operations=body.operations,
+                                             changes=body.changes, actor_id=body.actor_id)

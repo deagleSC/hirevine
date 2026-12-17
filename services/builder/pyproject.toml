@@ -1,0 +1,15 @@
+[project]
+name = "hirevine-builder"
+version = "0.1.0"
+description = "The builder chat: turns a JD into a draft listing and pipeline, and chat requests into pipeline patches"
+requires-python = ">=3.13,<3.14"
+dependencies = ["hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "langgraph>=1.0"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }
+hirevine-ai = { workspace = true }
+hirevine-pipeline = { workspace = true }

@@ -2,11 +2,13 @@
 
 Keys are scoped by the caller (a hash of the Authorization header) and stored with the response for
 24 hours in the service's own `idempotency_keys` table. A retry with a different body is refused, and
-a retry that arrives while the first request is still running gets 409.
+a retry that arrives while the first request is still running gets 409. Streaming routes are excluded
+(the service passes their path patterns), since their responses can't be stored and replayed.
 """
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import logging
@@ -30,9 +32,13 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
         self.db = db
         self.exclude = tuple(exclude)
 
+    def _excluded(self, path: str) -> bool:
+        """Prefixes, or glob patterns with `*` for paths with IDs in them (such as streaming routes)."""
+        return any(fnmatch.fnmatchcase(path, e) if "*" in e else path.startswith(e) for e in self.exclude)
+
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         key = request.headers.get(HEADER)
-        if request.method != "POST" or not key or request.url.path.startswith(self.exclude):
+        if request.method != "POST" or not key or self._excluded(request.url.path):
             return await call_next(request)
         if len(key) > 200:
             return problem_response(Problem(400, "bad_idempotency_key", "Idempotency-Key is too long"), request)

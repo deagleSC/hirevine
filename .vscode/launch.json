@@ -29,6 +29,41 @@
       "justMyCode": false
     },
     {
+      "name": "listing (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8003"],
+      "cwd": "${workspaceFolder}/services/listing",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "LISTING_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8003" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "builder (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8004"],
+      "cwd": "${workspaceFolder}/services/builder",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "BUILDER_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8004" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "builder eval",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evals/builder/run.py",
+      "args": ["--offline", "--limit", "5"],
+      "cwd": "${workspaceFolder}/services/builder",
+      "envFile": "${workspaceFolder}/.env",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
       "name": "gateway",
       "type": "node",
       "request": "launch",
@@ -51,6 +86,11 @@
     {
       "name": "backend (identity + template + gateway)",
       "configurations": ["identity (debug)", "template (debug)", "gateway"],
+      "stopAll": true
+    },
+    {
+      "name": "backend (all services + gateway)",
+      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "gateway"],
       "stopAll": true
     }
   ]

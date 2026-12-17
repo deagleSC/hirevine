@@ -26,7 +26,7 @@ jobs:
         run: |
           project="${CONTEXT#Vercel – }"
           case "$project" in
-            hirevine-identity|hirevine-template) ;;
+            hirevine-identity|hirevine-template|hirevine-listing|hirevine-builder) ;;
             *) echo "no Inngest functions in $project"; exit 0 ;;
           esac
           for i in 1 2 3 4 5 6; do

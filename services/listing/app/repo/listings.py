@@ -1,0 +1,121 @@
+"""SQL for the listing schema only."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime
+from typing import Any
+
+from hirevine_core.db import Tx
+
+_JOB = ("id, workspace_id, created_by, title, summary, description, location, seniority, status, current_version, "
+        "published_version, published_at, policy_flags, policy_confirmations, builder_thread_id, created_at, "
+        "updated_at")
+
+
+async def create(tx: Tx, *, workspace_id: uuid.UUID, created_by: uuid.UUID, fields: dict[str, Any],
+                 definition: dict[str, Any], schema_version: int, policy_flags: list[dict[str, Any]],
+                 thread_id: uuid.UUID | None) -> dict[str, Any] | None:
+    """Insert a draft and its version 1. Returns None when this builder thread already made a listing."""
+    row = await tx.fetch_one(
+        f"insert into jobs (workspace_id, created_by, title, summary, description, location, seniority, policy_flags, "
+        f"builder_thread_id) values (:w, :u, :title, :summary, :description, :location, :seniority, "
+        f"cast(:flags as jsonb), :thread) on conflict (builder_thread_id) do nothing returning {_JOB}",
+        {"w": workspace_id, "u": created_by, "flags": json.dumps(policy_flags), "thread": thread_id,
+         "title": fields.get("title", ""), "summary": fields.get("summary", ""),
+         "description": fields.get("description", ""), "location": fields.get("location", ""),
+         "seniority": fields.get("seniority")})
+    if row is None:
+        return None
+    await add_version(tx, job_id=row["id"], workspace_id=workspace_id, version=1, parent=None,
+                      schema_version=schema_version, definition=definition, source="draft", patch_id=None,
+                      changes=[], created_by=created_by)
+    return row
+
+
+async def get(tx: Tx, job_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any] | None:
+    return await tx.fetch_one(f"select {_JOB} from jobs where id = :id{' for update' if for_update else ''}",
+                              {"id": job_id})
+
+
+async def by_thread(tx: Tx, thread_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(f"select {_JOB} from jobs where builder_thread_id = :t", {"t": thread_id})
+
+
+async def list_for_workspace(tx: Tx, limit: int, before: datetime | None) -> list[dict[str, Any]]:
+    where = "where created_at < :before " if before else ""
+    return await tx.fetch_all(f"select {_JOB} from jobs {where}order by created_at desc limit :limit",
+                              {"limit": limit, "before": before})
+
+
+async def update_fields(tx: Tx, job_id: uuid.UUID, fields: dict[str, Any]) -> None:
+    if not fields:
+        return
+    sets = ", ".join(f"{k} = :{k}" for k in fields)
+    await tx.execute(f"update jobs set {sets}, updated_at = now() where id = :id", {**fields, "id": job_id})
+
+
+async def set_confirmations(tx: Tx, job_id: uuid.UUID, confirmations: list[dict[str, Any]]) -> None:
+    await tx.execute("update jobs set policy_confirmations = cast(:c as jsonb), updated_at = now() where id = :id",
+                     {"c": json.dumps(confirmations, default=str), "id": job_id})
+
+
+async def version(tx: Tx, job_id: uuid.UUID, version: int) -> dict[str, Any] | None:
+    return await tx.fetch_one(
+        "select job_id, version, parent_version, schema_version, definition, source, patch_id, changes, created_by, "
+        "created_at from pipeline_versions where job_id = :j and version = :v", {"j": job_id, "v": version})
+
+
+async def versions(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all(
+        "select job_id, version, parent_version, schema_version, definition, source, patch_id, changes, created_by, "
+        "created_at from pipeline_versions where job_id = :j order by version desc", {"j": job_id})
+
+
+async def version_for_patch(tx: Tx, patch_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one("select job_id, version from pipeline_versions where patch_id = :p", {"p": patch_id})
+
+
+async def add_version(tx: Tx, *, job_id: uuid.UUID, workspace_id: uuid.UUID, version: int, parent: int | None,
+                      schema_version: int, definition: dict[str, Any], source: str, patch_id: uuid.UUID | None,
+                      changes: list[str], created_by: uuid.UUID) -> None:
+    await tx.execute(
+        "insert into pipeline_versions (job_id, workspace_id, version, parent_version, schema_version, definition, "
+        "source, patch_id, changes, created_by) values (:j, :w, :v, :p, :sv, cast(:d as jsonb), :src, :patch, "
+        "cast(:changes as jsonb), :u)",
+        {"j": job_id, "w": workspace_id, "v": version, "p": parent, "sv": schema_version,
+         "d": json.dumps(definition), "src": source, "patch": patch_id, "changes": json.dumps(changes),
+         "u": created_by})
+
+
+async def mark_published(tx: Tx, job_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(
+        f"update jobs set status = 'published', published_version = current_version, published_at = now(), "
+        f"updated_at = now() where id = :id and status = 'draft' returning {_JOB}", {"id": job_id})
+
+
+# ---- plan stub (until the plan service ships in Phase 3) -----------------------------------------
+
+
+async def stub_reserve(tx: Tx, job_id: uuid.UUID, workspace_id: uuid.UUID, limit: int) -> bool:
+    # One workspace at a time, so two publishes racing for the last slot can't both win.
+    await tx.execute("select pg_advisory_xact_lock(hashtextextended(:w, 1))", {"w": str(workspace_id)})
+    mine = await tx.fetch_one("select status from plan_stub_reservations where job_id = :j", {"j": job_id})
+    if mine and mine["status"] == "reserved":
+        return True
+    used = await tx.fetch_one(
+        "select count(*) as n from plan_stub_reservations where workspace_id = :w and status = 'reserved'",
+        {"w": workspace_id})
+    if used and used["n"] >= limit:
+        return False
+    await tx.execute(
+        "insert into plan_stub_reservations (job_id, workspace_id, status) values (:j, :w, 'reserved') "
+        "on conflict (job_id) do update set status = 'reserved', updated_at = now()",
+        {"j": job_id, "w": workspace_id})
+    return True
+
+
+async def stub_release(tx: Tx, job_id: uuid.UUID) -> None:
+    await tx.execute("update plan_stub_reservations set status = 'released', updated_at = now() where job_id = :j",
+                     {"j": job_id})
