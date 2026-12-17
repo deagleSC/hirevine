@@ -1,12 +1,12 @@
-# hirevine design system
+# Hirevine design system
 
-hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn: an orange primary, a navy secondary, Outfit for all text, borderless cards and a small secondary palette. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
+Hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn: an orange primary, a navy secondary, Outfit for all text, borderless cards and a small secondary palette. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
 
 The design aim is a minimal, clean product that doesn't give up any function: fewer panels, fewer decorations, everything a person needs still one step away.
 
 Every AI-driven stage is grounded in known data: the recruiter's job description and rubric, and the applicant's own resume, submitted work and answers. Nothing else goes in, and every score cites the line it came from. The UI shows this wherever AI output appears.
 
-Brand matters (logo, voice, India-first copy) are in the companion *hirevine brand kit*.
+Brand matters (logo, voice, India-first copy) are in the companion *Hirevine brand kit*.
 
 ## 1. What differs from shadcn
 
@@ -17,7 +17,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 5. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
 6. **Radius is 0.5rem** (Astro Vista), so buttons and inputs are 6px, cards and panes 12px.
 7. **Note cards** for callouts, colour-coded by meaning (section 7, Note), and **full-height app panes** for candidate screens (section 7, AppPane).
-8. **Logo and voice** are hirevine's own (see the hirevine brand kit).
+8. **Logo and voice** are Hirevine's own (see the Hirevine brand kit).
 
 ## 2. Colour
 
@@ -42,7 +42,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *hirevine bra
 | `--card-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on card. |
 | `--popover` | `oklch(1 0 0)` | `oklch(0.2435 0 0)` | Menus, popovers, command palette. |
 | `--popover-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on popover. |
-| `--primary` | `oklch(0.5794 0.1687 38.5023)` | `oklch(0.5794 0.1687 38.5023)` | hirevine orange #C94C1F. Default buttons, badges and fills with white text, links, active states, progress. White on it is 4.6:1, which passes WCAG AA for normal text. Darker than the Astro Vista #DF6035, which stays for the logo, focus ring and charts. |
+| `--primary` | `oklch(0.5794 0.1687 38.5023)` | `oklch(0.5794 0.1687 38.5023)` | Hirevine orange #C94C1F. Default buttons, badges and fills with white text, links, active states, progress. White on it is 4.6:1, which passes WCAG AA for normal text. Darker than the Astro Vista #DF6035, which stays for the logo, focus ring and charts. |
 | `--brand` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | Brand orange #DF6035 (Astro Vista). Logo tile and illustration only. Never behind text: white on it is only 3.6:1. |
 | `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary (4.6:1, WCAG AA). |
 | `--secondary` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. Secondary buttons, user chat bubbles. |
@@ -138,7 +138,7 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 | --- | --- | --- | --- |
 | `shadow-xs` | `0 1px 2px 0 rgba(0,0,0,0.05)` | `0 1px 2px 0 rgba(0,0,0,0.05)` | Inputs, outline buttons (Tailwind default). |
 | `shadow-sm` | `0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)` | `0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)` | Cards (Tailwind default). |
-| `shadow-card` | `0px 1px 3px 0px hsl(0 0% 10.2% / 0.1), 0px 1px 2px -1px hsl(0 0% 10.2% / 0.1)` | `0px 1px 3px 0px hsl(0 0% 0% / 0.35), 0px 1px 2px -1px hsl(0 0% 0% / 0.3)` | Borderless cards (hirevine replaces Card's border + shadow-sm with this). |
+| `shadow-card` | `0px 1px 3px 0px hsl(0 0% 10.2% / 0.1), 0px 1px 2px -1px hsl(0 0% 10.2% / 0.1)` | `0px 1px 3px 0px hsl(0 0% 0% / 0.35), 0px 1px 2px -1px hsl(0 0% 0% / 0.3)` | Borderless cards (Hirevine replaces Card's border + shadow-sm with this). |
 | `shadow-md` | `0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)` | `0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)` | Popovers, dropdowns (Tailwind default). |
 | `shadow-lg` | `0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)` | `0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)` | Dialogs, sheets (Tailwind default). |
 
@@ -148,7 +148,7 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - AI-generated things are marked with `Sparkles` and a word ("AI summary", "AI screened"). No emoji in product text.
 
 - Minimal and clean, without losing function. Remove panels and decoration before removing information.
-- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams page leads, right after the hero screenshot, with a "Grounded in known data" section: what hirevine knows (job description, rubric, resume, submitted work, interview) flowing into what each AI stage uses, each marked Cited, plus a violet note listing what is never used. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups.
+- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams page leads, right after the hero screenshot, with a "Grounded in known data" section: what Hirevine knows (job description, rubric, resume, submitted work, interview) flowing into what each AI stage uses, each marked Cited, plus a violet note listing what is never used. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups.
 - **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
 - Motion is quiet: content fades up as it enters, product frames tilt in, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
 - Cards have no borders; use space and the card shadow to group things.
@@ -166,7 +166,7 @@ Put `components/ui`, `components/ai-elements` and `globals.css` in a shared pack
 
 ### globals.css
 
-Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy its `:root` and `.dark` blocks over the ones `shadcn init` generated. The values hirevine uses are below (the full set for both themes is in `project/tokens.css`).
+Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy its `:root` and `.dark` blocks over the ones `shadcn init` generated. The values Hirevine uses are below (the full set for both themes is in `project/tokens.css`).
 
 ```css
 :root {
@@ -210,7 +210,7 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
 
 Set `defaultTheme="dark"` on next-themes' `ThemeProvider` (`enableSystem` stays on so System works).
 
-Then add hirevine's secondary palette (used by badges and notes) and the card shadow:
+Then add Hirevine's secondary palette (used by badges and notes) and the card shadow:
 
 ```css
 :root {
@@ -277,7 +277,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 
 ### AI Elements
 
-| hirevine surface | Components |
+| Hirevine surface | Components |
 | --- | --- |
 | JD-to-pipeline assistant, "Ask about this candidate" | `conversation`, `message`, `prompt-input` (no suggestion chips under the input) |
 | Why a score was given | `reasoning`, `inline-citation`, `sources` |
@@ -305,7 +305,7 @@ Stock shadcn `Button`; no custom variants.
 
 ### Badge
 
-shadcn `Badge` with its four variants plus six hirevine colour variants from the secondary palette.
+shadcn `Badge` with its four variants plus six Hirevine colour variants from the secondary palette.
 
 **Install:** `npx shadcn@latest add badge`, then add `success`, `warning`, `info`, `violet`, `teal`, `rose` to `badgeVariants` as `bg-{name} text-{name}-foreground`.
 
@@ -332,7 +332,7 @@ Stock shadcn `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardAction`,
 
 **Install:** `npx shadcn@latest add card`
 
-- No border: hirevine's `card.tsx` replaces `border shadow-sm` with `shadow-card` (a soft two-layer shadow). Otherwise as shipped: `rounded-xl`, 24px padding. Status goes in `CardAction` as a `Badge`; actions in `CardFooter`, main action last.
+- No border: Hirevine's `card.tsx` replaces `border shadow-sm` with `shadow-card` (a soft two-layer shadow). Otherwise as shipped: `rounded-xl`, 24px padding. Status goes in `CardAction` as a `Badge`; actions in `CardFooter`, main action last.
 - AI-generated content uses the same card with a `violet` "AI" badge and a "Show evidence" action. No special colours or backgrounds.
 - Don't nest cards.
 - Consumer provides: title, description, content, optional footer actions.
@@ -365,7 +365,7 @@ The app shell for every platform microfrontend: the shadcn `sidebar-07` block, u
 
 **Install:** `npx shadcn@latest add sidebar-07`
 
-- Header: workspace switcher with the hirevine mark, then the New listing button. Groups: Hiring (Home, Listings, Candidates, Analytics) and Workspace (Notifications, Plan and usage, Settings). Footer: plan meter and the user menu with the theme options.
+- Header: workspace switcher with the Hirevine mark, then the New listing button. Groups: Hiring (Home, Listings, Candidates, Analytics) and Workspace (Notifications, Plan and usage, Settings). Footer: plan meter and the user menu with the theme options.
 - Nav items use `sidebar-foreground`; the active one gets the `sidebar-accent` background. On tablet the sidebar is an icon rail; on mobile it is a sheet.
 - Each MFE renders inside `SidebarInset`. For the recruiter home page, start from `dashboard-01`.
 - Consumer provides: nav items with Lucide icons and routes, active route, user, workspace.
@@ -427,7 +427,7 @@ AI Elements `Conversation`, `Message`, `MessageResponse`, `MessageActions` and `
 
 ### PromptInput
 
-AI Elements `PromptInput` with its default styles: the one composer for hirevine's AI.
+AI Elements `PromptInput` with its default styles: the one composer for Hirevine's AI.
 
 **Install:** `npx ai-elements@latest add prompt-input`
 
@@ -448,7 +448,7 @@ AI Elements `Reasoning` and `Tool` (plus `Task` for step lists), with their defa
 
 ### Note
 
-A colour-coded callout for information that sits above or inside a screen: deadlines, warnings, confirmations, AI notices. Built on shadcn `Alert` (`AlertTitle`, `AlertDescription`) with hirevine's status colours.
+A colour-coded callout for information that sits above or inside a screen: deadlines, warnings, confirmations, AI notices. Built on shadcn `Alert` (`AlertTitle`, `AlertDescription`) with Hirevine's status colours.
 
 **Install:** `npx shadcn@latest add alert`, then add `warning`, `success`, `info`, `violet` and `danger` variants (`bg-{name} text-{name}-foreground border-current/20`).
 

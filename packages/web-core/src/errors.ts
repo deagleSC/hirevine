@@ -23,6 +23,6 @@ export class ApiError extends Error {
 
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
-  if (err instanceof TypeError) return "We couldn't reach hirevine. Check your connection and try again.";
+  if (err instanceof TypeError) return "We couldn't reach Hirevine. Check your connection and try again.";
   return "Something went wrong. Try again.";
 }

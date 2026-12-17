@@ -51,7 +51,7 @@ def export(service: str, prefix: str) -> dict:
 
 
 def merge(docs: dict[str, dict]) -> dict:
-    merged: dict = {"openapi": "3.1.0", "info": {"title": "hirevine API", "version": "1"}, "paths": {},
+    merged: dict = {"openapi": "3.1.0", "info": {"title": "Hirevine API", "version": "1"}, "paths": {},
                     "components": {"schemas": {}}}
     for service, doc in docs.items():
         for path, item in doc.get("paths", {}).items():

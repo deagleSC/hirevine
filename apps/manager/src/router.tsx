@@ -17,13 +17,13 @@ function SignIn() {
       mode="sign-in"
       role="manager"
       tagline={TAGLINE}
-      title="Sign in to hirevine"
+      title="Sign in to Hirevine"
       description="For hiring managers and their teams."
       marketingUrl={APP_URLS.marketing}
       onDone={() => void navigate({ to: "/" })}
       switchLink={
         <>
-          New to hirevine? <Link to="/sign-up" className="text-link hover:opacity-80">Create an account</Link>
+          New to Hirevine? <Link to="/sign-up" className="text-link hover:opacity-80">Create an account</Link>
         </>
       }
     />

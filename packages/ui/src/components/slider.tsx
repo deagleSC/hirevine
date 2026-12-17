@@ -14,7 +14,7 @@ function Slider({
   "aria-labelledby": ariaLabelledBy,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
-  // hirevine edit: the accessible name goes on each thumb (the focusable role="slider" element).
+  // Hirevine edit: the accessible name goes on each thumb (the focusable role="slider" element).
   const _values = React.useMemo(
     () =>
       Array.isArray(value)

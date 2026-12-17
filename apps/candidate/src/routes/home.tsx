@@ -34,7 +34,7 @@ export function HomePage() {
               <BriefcaseBusiness aria-hidden />
             </EmptyMedia>
             <EmptyTitle>No applications yet</EmptyTitle>
-            <EmptyDescription>When you apply to a job on hirevine, every step and its deadline shows up here.</EmptyDescription>
+            <EmptyDescription>When you apply to a job on Hirevine, every step and its deadline shows up here.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
