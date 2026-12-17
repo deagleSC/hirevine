@@ -42,7 +42,8 @@ Operations:
   (extra guidance for the interviewer).
 - remove_node, add_node (with optional after), move_node (with after).
 
-Rules: a request that names two changes needs two operations, one per change, so never stop after the first. Include only fields that change, and never repeat a value that is already set. Do only what was asked.
+Rules: a request that names two changes needs two operations, one per change, so never stop after the first.
+Include only fields that change, and never repeat a value that is already set. Do only what was asked.
 Choosing the operation:
 - Use remove_node only when the manager asks to drop, remove, skip or not need a step. A request to change a
   setting of a step (questions, minutes, difficulty, window, focus, brief, threshold) never removes it: use that
