@@ -185,6 +185,17 @@ async def run_draft(case: dict[str, Any]) -> dict[str, Any]:
     return {"ok": ok, "got": draft.model_dump(mode="json"), "skill_hits": hits, "biased": biased}
 
 
+def why(res: dict[str, Any]) -> str:
+    """One line on a miss: the error, or the operations the agent proposed (or its reply when it proposed none)."""
+    if res.get("error"):
+        return str(res["error"])[:200]
+    if res.get("got") and isinstance(res["got"], list):
+        return "proposed " + "; ".join(normalize(res["got"]))[:200]
+    if res.get("reply"):
+        return "no change, replied: " + str(res["reply"])[:160]
+    return "wrong result (details in the report)"
+
+
 async def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Builder eval")
     ap.add_argument("--only", choices=["edits", "inputs", "policy", "drafts"], action="append")
@@ -228,7 +239,17 @@ async def main(argv: list[str] | None = None) -> int:
             latencies.append(time.monotonic() - started)
             results.append({"group": group, "id": case["id"], **res, "case": case})
             label = case.get("request") or case.get("title") or case["id"]
-            print(f"  {group:7} {case['id']} {'ok  ' if res['ok'] else 'MISS'} {str(label)[:70]}")
+            print(f"  {group:7} {case['id']} {'ok  ' if res['ok'] else 'MISS'} {str(label)[:70]}"
+                  f"  ({time.monotonic() - started:.0f}s)", flush=True)
+            if not res["ok"]:
+                print(f"          why: {why(res)}", flush=True)
+            # A broken key, model ID or exhausted free quota fails every case the same way: stop early.
+            errors = [r.get("error") for r in results[-3:]]
+            if len(errors) == 3 and errors[0] and len(set(errors)) == 1:
+                print(f"\nStopped: the last 3 cases failed with the same error, so the model calls aren't working.\n"
+                      f"  {errors[0]}\nCheck OPENROUTER_API_KEY, MODEL_DEFAULT (or MODEL_OVERRIDES) and your OpenRouter "
+                      f"quota, then run again.")
+                return 2
 
     passed = sum(r["ok"] for r in results)
     rate = passed / len(results) if results else 0.0
