@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
 const { routes } = JSON.parse(readFileSync(new URL("../gateway/routes.json", import.meta.url), "utf8"));
 const children = [];
+const callbackHost = process.env.INNGEST_CALLBACK_HOST || "host.docker.internal";
 
 function run(name, cmd, args, opts) {
   const child = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], ...opts });
@@ -33,8 +34,9 @@ for (const r of routes) {
   const prefix = r.service.toUpperCase().replace(/-/g, "_");
   run(r.service, "uv", ["run", "--env-file", "../../.env", "uvicorn", "app.main:app", "--reload", "--port", port, "--reload-dir", ".", "--reload-dir", "../../libs"], {
     cwd: `${root}services/${r.service}`,
-    // The Inngest dev server runs in Docker, so it calls the service back through the host.
-    env: { ...process.env, [`${prefix}_INNGEST_SERVE_ORIGIN`]: `http://host.docker.internal:${port}` },
+    // The Inngest dev server runs in Docker, so it calls the service back through the host. Running the
+    // Inngest binary directly instead? Set INNGEST_CALLBACK_HOST=localhost.
+    env: { ...process.env, [`${prefix}_INNGEST_SERVE_ORIGIN`]: `http://${callbackHost}:${port}` },
   });
 }
 run("gateway", "node", ["dev.mjs"], { cwd: `${root}gateway` });

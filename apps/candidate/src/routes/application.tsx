@@ -153,7 +153,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">
                   {a.current_stage.state === "action"
-                    ? "This step is waiting for you. We'll email and notify you here when the next step opens."
+                    ? "This step is waiting for you. Its page opens in a later release; you'll be notified here."
                     : "Nothing to do right now. You'll get a notification here as soon as something changes."}
                 </CardContent>
               </Card>
