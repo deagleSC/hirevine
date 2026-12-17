@@ -14,6 +14,7 @@
     "dev:services": "node scripts/dev-services.mjs",
     "dev": "turbo run dev --filter=./apps/*",
     "create-admin": "node scripts/create-admin.mjs",
+    "seed": "node scripts/seed.mjs",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",

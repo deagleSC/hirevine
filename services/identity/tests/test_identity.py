@@ -170,3 +170,27 @@ async def test_admin_from_the_cli_signs_in_as_admin(client: AsyncClient, monkeyp
     r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})
     assert r.status_code == 200
     assert r.json()["user"]["role"] == "admin" and r.json()["user"]["workspace"] is None
+
+
+async def test_seed_creates_one_account_per_role_and_can_run_again(
+        client: AsyncClient, capsys: pytest.CaptureFixture[str]) -> None:
+    from app import cli
+
+    await cli.seed()
+    await cli.seed()
+    out = capsys.readouterr().out
+    assert out.count("exists") == 3
+    for addr, _, role, workspace in cli.SEED_ACCOUNTS:
+        r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": cli.SEED_PASSWORD})
+        assert r.status_code == 200, r.text
+        user = r.json()["user"]
+        assert user["role"] == role
+        assert (user["workspace"] or {}).get("name") == workspace
+
+
+async def test_seed_is_refused_outside_local_and_test(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import cli
+
+    monkeypatch.setattr(cli, "get_settings", lambda: settings.model_copy(update={"app_env": "production"}))
+    with pytest.raises(SystemExit, match="seed only runs"):
+        await cli.seed()

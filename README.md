@@ -45,7 +45,8 @@ pnpm infra:up             # Postgres on :5432, Inngest dev server on :8288
 pnpm dev:services         # migrations, identity :8001, template :8002, gateway :8080
 
 pnpm dev                  # manager :5173, candidate :5174, admin :5175
-pnpm create-admin admin@example.com "Ops"   # admins never sign up; prompts for a password
+pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidate@, admin@example.com
+                          # all with password Hirevine!234; safe to re-run; refused unless APP_ENV is local/test
 ```
 
 Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate). The
