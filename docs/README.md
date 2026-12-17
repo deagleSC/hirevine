@@ -1,13 +1,19 @@
 # hirevine docs
 
-The MVP rebuild on `refactor/mvp` is described by these documents:
+The rebuild on `refactor/mvp` runs in three parts, and every doc uses the same names for them:
+
+- **Demo phase** (Phases 0 to 8): the full loop from JD to outcome, ready to demo.
+- **MVP phase** (Phases 9 and 10): what real pilot customers and their candidates need. This is the MVP.
+- **Beyond MVP** (Phase 11 onwards): the knowledge base, MCP server, AWS move, docs app, and the roadmap's Monetise, Depth and teams, and Scale and expand stages.
 
 | Document | What it covers |
 | --- | --- |
+| [Roadmap and fresh-repo evaluation](product/hirevine-roadmap.md) | Where the product stands, the repo decision, the phases and their gates, risks |
 | [MVP product spec](product/hirevine-mvp-product-spec.md) | Users, scope, out of scope, pipeline behaviour, plans and limits, edge cases, compliance |
-| [MVP engineering design](engineering/hirevine-mvp-engineering-design.md) | Architecture, engineering principles, event-driven design, tech stack, data model, implementation plan, decision log |
+| [MVP engineering design](engineering/hirevine-mvp-engineering-design.md) | Architecture, engineering principles, event-driven design, tech stack, data model, implementation plan, Beyond MVP, decision log |
+| [MCP vs in-process tool registry](engineering/mcp-vs-tool-registry.md) | Why agents use an in-process tool registry now, and when an MCP server comes in |
 | [Design system](design-system/hirevine-design-system.md) and [brand kit](design-system/hirevine-brand-kit.md) | shadcn setup, tokens, blocks per screen, brand and logos |
 
-The product spec and engineering design are exported from Claude Docs, which stay the source of truth; re-export them here after changes.
+The roadmap, product spec, engineering design and MCP decision are exported from Claude Docs, which stay the source of truth; each file links its Claude Doc at the top. Re-export them here after changes. The engineering design is the only place that details beyond-MVP work; the other docs point to it.
 
 Older material describes v1 on `main` and is kept for reference: `plans/` (v1 implementation plans) and `adr/` (v1 decisions; the MVP decision log replaces them).

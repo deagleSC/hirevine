@@ -6,6 +6,8 @@ Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artif
 
 Hirevine turns a pasted job description into a working hiring pipeline in one chat, runs candidates through it with AI, and leaves every decision to the hiring manager. The MVP is a rebuild from scratch on branch `refactor/mvp`, replacing `main` when it is ready.
 
+**Two phases.** The build runs in two phases, and everything after them is beyond MVP. The **demo phase** runs the full loop from JD to outcome end to end, for demos and design partners. The **MVP phase** adds what real pilot customers and their candidates need: password reset and email verification, email notifications, admin invite links, counsel-reviewed compliance, and the monitoring and feedback to run pilots. Items that belong to the MVP phase are marked; everything else is in the demo phase.
+
 **First market.** Indian startups and SMEs hiring English-language white-collar roles, on a free plan with 2 listings per workspace. Paid plans come later.
 
 **Problem.** Recruiters spend most of a hire on screening work: reading resumes, setting assignments, chasing assessments and running first-round calls. Existing tools automate pieces, but the recruiter still stitches them together by hand.
@@ -19,7 +21,7 @@ Hirevine turns a pasted job description into a working hiring pipeline in one ch
 - Candidates never pay and always get an outcome.
 - Small teams can run real hiring for free; usage limits keep AI cost bounded.
 
-**MVP success metrics**
+**MVP success metrics (measured with pilot customers on the MVP phase)**
 
 | Metric | Target |
 | --- | --- |
@@ -93,7 +95,7 @@ The first customers are expected to be Indian startups and SMEs, so the MVP is b
 
 ## In scope for MVP
 
-The MVP covers the full loop from JD to outcome for one manager, plus the free plan's limits, admin and in-app notifications.
+The demo phase covers the full loop from JD to outcome for one manager, plus the free plan's limits, admin and in-app notifications. The MVP phase adds the items under **MVP phase additions** below.
 
 **Hiring manager app**
 
@@ -125,6 +127,15 @@ The MVP covers the full loop from JD to outcome for one manager, plus the free p
 **Marketing site**
 
 - Landing, pricing (the free plan, with paid plans marked as coming), privacy notice, AI use notice, terms.
+
+**MVP phase additions**
+
+- **Account recovery:** password reset by an emailed link, and email verification at sign-up, for managers and candidates.
+- **Email notifications:** candidates get stage invites with deadlines, 24-hour deadline reminders and outcome releases by email; managers get new applications and results ready for review. In-app notifications stay.
+- **Admin invite links** that grant listings to one email address, used to onboard pilot customers (see Plans and usage limits).
+- **Compliance for real candidates:** privacy notice, AI use notice and consent texts reviewed by counsel; retention purge with 48 hours’ notice; a named grievance contact with a request queue in the admin app; a breach runbook.
+- **Operations:** an engineering page in the admin app showing each vendor’s usage against its limits, with alerts; tested backups and runbooks.
+- **Pilot feedback:** in-app feedback from managers and a one-question survey for candidates after release; the success metrics above on an admin page.
 
 ## Hiring pipeline
 
@@ -187,7 +198,8 @@ The MVP has one plan, free, which allows 2 job listings per workspace. There are
 **Designed for, not built**
 
 - **Paid plans** with more listings, higher caps and possibly team features. Payment provider to be chosen then (Razorpay is the likely choice for India).
-- **Invite links from the admin panel:** an admin creates a single-use link for one email address that grants a set number of listings. The recipient signs up through it and the listings are added to their workspace. Used for customer outreach.
+
+**MVP phase: invite links from the admin panel.** An admin creates a single-use link for one email address that grants a set number of listings. The recipient signs up through it and the listings are added to their workspace. Used to onboard pilot customers and for outreach.
 
 Listing allowances are recorded as entries in a grants history (free plan, admin override, invite link, later a purchase), so both features add a new source of grants rather than a new system.
 
@@ -203,11 +215,11 @@ Listing allowances are recorded as entries in a grants history (free plan, admin
 | AI usage | Model calls, tokens, voice minutes and cost per day, per workspace and per node type; daily budgets |
 | Jobs | See failed or stuck background jobs and retry them |
 | Audit log | Read-only list of admin and system actions |
-| Invite links (later) | Create single-use signup links for one email that grant a set number of listings |
+| Invite links (MVP phase) | Create single-use signup links for one email that grant a set number of listings |
 
 Admins cannot read candidates' resumes or answers by default. Opening one requires a stated reason and is logged.
 
-**Notifications (in-app only).** A bell with an unread count in each app, a list, and a per-event link to the relevant page. Email is out of scope.
+**Notifications.** A bell with an unread count in each app, a list, and a per-event link to the relevant page. The demo phase is in-app only. The MVP phase also emails every candidate event below, and a manager’s new applications and results ready for review. WhatsApp is out of scope.
 
 | Recipient | Event |
 | --- | --- |
@@ -225,15 +237,14 @@ Admins cannot read candidates' resumes or answers by default. Opening one requir
 
 ## Out of scope
 
-These are deliberately left out of the MVP; the data model leaves room for each.
+These are deliberately left out of the demo phase and the MVP phase, and come beyond MVP; the data model leaves room for each.
 
 | Item | Planned for | What the MVP does instead |
 | --- | --- | --- |
 | Paid plans and payments (likely Razorpay) | Later | Free plan with 2 listings |
-| Admin invite links granting listings to one email, single use | Next release | Admin raises quotas by hand |
-| Email and WhatsApp notifications and invites | Next release | In-app notifications only |
+| WhatsApp notifications | Later | In-app notifications, plus email from the MVP phase |
 | Phone-number sign-in | Later | Email and password sign-in |
-| Google sign-in, password reset, email verification, MFA and SSO | With the move to AWS (Cognito) | Email and password only; a user who forgets their password contacts support |
+| Google sign-in, MFA and SSO | With the move to AWS (Cognito) | Email and password; password reset and email verification from the MVP phase (in the demo phase a user who forgets their password contacts support) |
 | Organisations: onboarding, members, roles, org analytics | Later | Every manager has a workspace of one |
 | Candidate analytics, preparation, paid candidate plan | Later | Candidates use everything free |
 | OA proctoring | Later | Server timer, question pools, moderate weight |
@@ -243,6 +254,8 @@ These are deliberately left out of the MVP; the data model leaves room for each.
 | Hindi and regional languages | Later | English only, tested on Indian English accents |
 | Native mobile apps | Later | Responsive web that works on mid-range Android over 4G |
 | Job board filter panel (location, seniority, work mode, salary) | Later | Search box only |
+| MCP server so managers’ own AI assistants (Claude, ChatGPT and others) can read and draft in Hirevine | Beyond MVP, when pilots ask | Managers use the app; Hirevine’s agent tools are built so they can be exposed over MCP later |
+| Company knowledge base: upload question banks, policies, competency frameworks and past briefs so generated pipelines, questions and interview plans are based on them | Later | AI generates content from the JD and the manager's chat instructions; the manager edits drafts by hand |
 
 ## Edge cases
 
@@ -294,9 +307,20 @@ Each case lists the expected behaviour; these become acceptance tests.
 | Duplicate background events | Processed once; no duplicate scores or notifications |
 | Candidate enters CTC in rupees instead of lakhs | Values above 1,000 are read as rupees and converted, with a confirmation |
 
+**Accounts and email (MVP phase)**
+
+| Case | Behaviour |
+| --- | --- |
+| Password reset link used twice or after 30 minutes | Refused with a prompt to request a new link |
+| Reset requested for an email with no account | Same confirmation message as for a real account, so accounts can’t be discovered |
+| Password reset completed | Other sessions are signed out; the user gets an email saying the password changed |
+| User doesn’t verify their email | They can sign in and finish what they started; a banner asks them to verify, and publishing a listing or applying waits until they do |
+| Notification email bounces | Recorded against the address; the in-app notification still shows, and the user sees a banner to fix their email |
+| Invite link opened a second time, after expiry, or by a different email | Refused with the reason; listings are granted once only |
+
 ## Fairness, privacy and compliance
 
-India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice; counsel should review it before launch.
+India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice; counsel should review it before the MVP phase launches.
 
 **Product requirements**
 
@@ -330,8 +354,9 @@ Each question has a default this spec already assumes; change the default and th
 | --- | --- |
 | Free plan: 2 listings ever, or 2 open at a time? | 2 ever, counted on first publish |
 | Applicant cap per free listing | 200 |
-| Can admins raise a workspace's quota by hand before invite links ship? | Yes, with a reason, for pilot customers |
-| Without email or WhatsApp, how do candidates learn of a new stage or deadline? | In-app only; measure completion and bring WhatsApp or email forward if it is low |
+| Can admins raise a workspace's quota by hand before invite links ship in the MVP phase? | Yes, with a reason |
+| How do candidates learn of a new stage or deadline? | In-app in the demo phase; email added in the MVP phase; bring WhatsApp forward if completion stays low |
+| How many pilot customers at first? | 3 to 5 startups, onboarded by invite link |
 | Is take-home review done by AI, by the manager, or both? | AI drafts a score with quotes; manager can override |
 | Is the AI interview real-time conversation or turn-based? | Real-time voice on LiveKit, with a typed fallback |
 | Interview length options | 15, 20 or 30 minutes |
