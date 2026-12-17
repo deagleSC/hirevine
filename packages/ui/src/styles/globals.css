@@ -5,6 +5,7 @@
 
 /* Scan shared components; each app adds its own @source for app code. */
 @source "../**/*.{ts,tsx}";
+@source "../../node_modules/streamdown/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
 

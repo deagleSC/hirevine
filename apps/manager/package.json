@@ -10,6 +10,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@ai-sdk/react": "^4",
     "@fontsource-variable/fira-code": "^5.2.7",
     "@fontsource-variable/outfit": "^5.3.1",
     "@hirevine/api-client": "workspace:^",
@@ -18,6 +19,7 @@
     "@sentry/react": "^11.27.0",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
+    "ai": "^7",
     "lucide-react": "^0.545.0",
     "react": "19",
     "react-dom": "19"

@@ -1,10 +1,13 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
-import { HomePage } from "./routes/home";
+import { ListingEditorPage } from "./routes/listing-editor";
+import { ListingsPage } from "./routes/listings";
+import { NewListingPage } from "./routes/new-listing";
+import { PlatformPage } from "./routes/platform";
 
 const TAGLINE = "Hiring that shows its work.";
 
@@ -50,18 +53,31 @@ function SignUp() {
   );
 }
 
-function Protected() {
+function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const toSignIn = useCallback(() => void navigate({ to: "/sign-in" }), [navigate]);
   return (
     <RoleGate role="manager" urls={APP_URLS} onSignedOut={toSignIn}>
-      <HomePage />
+      {children}
     </RoleGate>
   );
 }
 
+const listingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/listings/$listingId",
+  component: function ListingRoute() {
+    const { listingId } = listingRoute.useParams();
+    // Keyed so moving between listings starts each editor fresh.
+    return <Protected><ListingEditorPage key={listingId} listingId={listingId} /></Protected>;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: Protected }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
+  listingRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp }),
 ]);

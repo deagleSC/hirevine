@@ -1,28 +1,15 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link as RouterLink } from "@tanstack/react-router";
-import { CircleCheck, House, Loader, Send } from "lucide-react";
+import { CircleCheck, Loader, Send } from "lucide-react";
 
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { Note } from "@hirevine/ui/blocks/note";
-import { ApiError, errorMessage } from "@hirevine/web-core";
-import { useAuth } from "@hirevine/web-core/react";
+import { errorMessage } from "@hirevine/web-core";
 
-import { api, auth } from "../api";
-
-const Link: LinkComponent = ({ href, className, children }) => (
-  <RouterLink to={href} className={className}>
-    {children}
-  </RouterLink>
-);
-
-async function unwrap<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, response } = await p;
-  if (!response.ok || data === undefined) throw await ApiError.from(response);
-  return data;
-}
+import { api } from "../api";
+import { unwrap } from "../lib/http";
+import { ManagerShell } from "./shell";
 
 /** Sends a platform.pinged event through the outbox, Inngest and the template's consumer, and shows
  *  when it has been applied: once. */
@@ -72,33 +59,13 @@ function PlatformCheck() {
   );
 }
 
-export function HomePage() {
-  const state = useAuth();
-  if (state.status !== "signed-in") return null;
-  const { user } = state;
+/** A developer check that the event pipeline works end to end (kept from Phase 0, linked from nowhere). */
+export function PlatformPage() {
   return (
-    <AppShell
-      product="Hiring"
-      title="Home"
-      Link={Link}
-      nav={[{ title: "Home", href: "/", icon: House, active: true }]}
-      user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}
-      onSignOut={() => void auth.signOut()}
-    >
-      <div className="flex flex-col gap-8">
-        <div>
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">Welcome, {user.display_name}</h2>
-          <p className="mt-1 text-muted-foreground" data-testid="workspace-name">
-            {user.workspace?.name}
-          </p>
-        </div>
-        <Note tone="info" title="Listings arrive in the next release">
-          You'll paste a job description here and get a five-step hiring pipeline to publish.
-        </Note>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <PlatformCheck />
-        </div>
+    <ManagerShell title="Platform check">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <PlatformCheck />
       </div>
-    </AppShell>
+    </ManagerShell>
   );
 }
