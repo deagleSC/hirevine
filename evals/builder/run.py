@@ -1,6 +1,6 @@
 """Builder eval (Phase 1 exit check: 90% or more of cases pass).
 
-    pnpm eval:builder                 # real models: needs MODEL_PROVIDER=openrouter and OPENROUTER_API_KEY in .env
+    pnpm eval:builder                 # real models: needs a real MODEL_PROVIDER and its key in .env
     pnpm eval:builder -- --only edits --limit 10
     pnpm eval:builder -- --offline    # the rule-based offline mode: a harness check, not a model score
 
@@ -14,7 +14,7 @@ Four groups of cases from dataset.json, run through the same graph code the serv
 - drafts (3): the drafted listing has the right title, seniority and job-related criteria, and none on
   a protected trait.
 
-Free OpenRouter models allow about 20 requests a minute, so calls are paced (--rpm) and retried on 429.
+Calls are paced (--rpm) and retried on 429; free tiers allow about 20 requests a minute.
 A report goes to evals/builder/reports/.
 """
 
@@ -39,6 +39,7 @@ os.chdir(SERVICE)
 from pydantic import TypeAdapter  # noqa: E402
 
 from hirevine_ai.models import ai_settings, models_for  # noqa: E402
+from hirevine_ai.models import check as check_models  # noqa: E402
 from hirevine_pipeline import PipelineDefinition, apply_patch  # noqa: E402
 from hirevine_pipeline.patches import Operation  # noqa: E402
 from hirevine_pipeline.policy import scan  # noqa: E402
@@ -201,7 +202,7 @@ async def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", choices=["edits", "inputs", "policy", "drafts"], action="append")
     ap.add_argument("--limit", type=int, default=None, help="at most N cases per group")
     ap.add_argument("--target", type=float, default=0.9)
-    ap.add_argument("--rpm", type=int, default=15, help="model requests per minute (free OpenRouter allows 20)")
+    ap.add_argument("--rpm", type=int, default=15, help="model requests per minute (free tiers allow about 20)")
     ap.add_argument("--offline", action="store_true", help="use the rule-based offline mode (no model)")
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["--"]:  # pnpm 9 passes the `--` in `pnpm eval:builder -- --limit 3` through
@@ -215,12 +216,12 @@ async def main(argv: list[str] | None = None) -> int:
 
         offline.install()
     settings = ai_settings()
-    if settings.model_provider == "openrouter" and not settings.openrouter_api_key:
-        print("Set OPENROUTER_API_KEY (or pass --offline)", file=sys.stderr)
+    if not args.offline and (problem := check_models(settings)):
+        print(f"{problem} (or pass --offline)", file=sys.stderr)
         return 2
     if settings.model_provider == "fake" and not args.offline:
         print("MODEL_PROVIDER is fake: this measures the offline rules, not a model. Pass --offline to confirm, "
-              "or set MODEL_PROVIDER=openrouter.", file=sys.stderr)
+              "or set MODEL_PROVIDER to a real provider (see .env).", file=sys.stderr)
         return 2
 
     data = json.loads(DATASET.read_text())
@@ -255,8 +256,8 @@ async def main(argv: list[str] | None = None) -> int:
             errors = [r.get("error") for r in results[-3:]]
             if len(errors) == 3 and errors[0] and len(set(errors)) == 1:
                 print(f"\nStopped: the last 3 cases failed with the same error, so the model calls aren't working.\n"
-                      f"  {errors[0]}\nCheck OPENROUTER_API_KEY, MODEL_DEFAULT (or MODEL_OVERRIDES) and your "
-                      f"OpenRouter quota, then run again.")
+                      f"  {errors[0]}\nCheck MODEL_PROVIDER, its API key, MODEL_DEFAULT (or MODEL_OVERRIDES) and your "
+                      f"provider quota, then run again.")
                 return 2
 
     passed = sum(r["ok"] for r in results)

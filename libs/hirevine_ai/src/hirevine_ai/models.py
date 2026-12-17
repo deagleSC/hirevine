@@ -1,27 +1,53 @@
-"""The model factory: one primary and one fallback model per task, through OpenRouter's
-OpenAI-compatible API. MODEL_PROVIDER=fake returns the schema-driven fake model for tests and e2e."""
+"""The model factory: one primary and one fallback model per task, for any provider LangChain supports.
+
+MODEL_PROVIDER picks the provider and nothing else in the code is provider-specific:
+- openrouter: OpenRouter's OpenAI-compatible API (OPENROUTER_API_KEY).
+- openai: any OpenAI-compatible endpoint, such as OpenAI, Groq, Together, vLLM, Ollama or LiteLLM
+  (MODEL_BASE_URL and MODEL_API_KEY).
+- anything LangChain's init_chat_model knows, for example anthropic, google_genai (Gemini), bedrock_converse
+  (AWS Bedrock), groq, mistralai, ollama. These read their own credentials (ANTHROPIC_API_KEY, GOOGLE_API_KEY,
+  the AWS credential chain, ...) and need their integration package installed (see PROVIDER_PACKAGES).
+- fake: the schema-driven fake model for tests and e2e.
+MODEL_DEFAULT is "primary,fallback" model ids for that provider; MODEL_OVERRIDES sets a pair per task."""
 
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import Runnable
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# LangChain integration package for each provider, named in the error when it isn't installed.
+PROVIDER_PACKAGES = {
+    "anthropic": "langchain-anthropic", "google_genai": "langchain-google-genai",
+    "google_vertexai": "langchain-google-vertexai", "bedrock_converse": "langchain-aws",
+    "bedrock": "langchain-aws", "groq": "langchain-groq", "mistralai": "langchain-mistralai",
+    "ollama": "langchain-ollama", "cohere": "langchain-cohere", "fireworks": "langchain-fireworks",
+    "together": "langchain-together", "deepseek": "langchain-deepseek", "xai": "langchain-xai",
+}
+OPENAI_COMPATIBLE = ("openrouter", "openai")
+
 
 class AISettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore", frozen=True)
 
-    model_provider: Literal["openrouter", "fake"] = "fake"
+    model_provider: str = "fake"
+    # task -> "primary,fallback" model IDs; tasks without an entry use the default pair.
+    model_default: str = "openai/gpt-oss-20b,openai/gpt-oss-120b"
+    model_overrides: dict[str, str] = {}
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    # task -> "primary,fallback" model IDs; tasks without an entry use the default pair.
-    model_default: str = "google/gemma-4-31b-it:free,meta-llama/llama-4-maverick:free"
-    model_overrides: dict[str, str] = {}
-    # Some providers (Gemini, for one) reject strict JSON schemas; set STRUCTURED_STRICT=false for those.
+    # For MODEL_PROVIDER=openai: any OpenAI-compatible endpoint.
+    model_base_url: str = ""
+    model_api_key: str = ""
+    max_output_tokens: int = 4096
+    request_timeout_s: int = 45
+    # How typed output is requested. Empty picks the provider's best: JSON schema for OpenAI-compatible
+    # endpoints, the provider's own default (tool use or native schema) for the rest.
+    structured_method: str = ""
+    # Some providers reject strict JSON schemas; set STRUCTURED_STRICT=false for those.
     structured_strict: bool = True
     app_env: str = "local"
 
@@ -33,18 +59,43 @@ def ai_settings() -> AISettings:
 
 def models_for(task: str, settings: AISettings | None = None) -> tuple[str, str | None]:
     s = settings or ai_settings()
-    pair = [m.strip() for m in s.model_overrides.get(task, s.model_default).split(",") if m.strip()]
+    pair = [m.strip() for m in (s.model_overrides.get(task) or s.model_default).split(",") if m.strip()]
     return pair[0], (pair[1] if len(pair) > 1 else None)
 
 
-def _openrouter(model: str, s: AISettings) -> BaseChatModel:
-    from langchain_openai import ChatOpenAI
+def check(s: AISettings) -> str | None:
+    """Why the provider can't be used yet, in words a person can act on, or None."""
+    p = s.model_provider
+    if p == "fake":
+        return None
+    if p == "openrouter" and not s.openrouter_api_key:
+        return "OPENROUTER_API_KEY is not set"
+    if p == "openai" and not s.model_base_url and not s.model_api_key:
+        return "set MODEL_API_KEY (and MODEL_BASE_URL for a non-OpenAI endpoint)"
+    return None
 
-    # require_parameters: only route to providers that honour response_format, so the JSON schema is
-    # enforced instead of the model free-styling the shape (a bare list instead of the object, say).
-    return ChatOpenAI(model=model, api_key=s.openrouter_api_key, base_url=s.openrouter_base_url,  # type: ignore[arg-type]
-                      timeout=45, max_retries=1, temperature=0, max_completion_tokens=4096,
-                      extra_body={"provider": {"require_parameters": True}})
+
+def _build(model: str, s: AISettings) -> BaseChatModel:
+    p = s.model_provider
+    if p in OPENAI_COMPATIBLE:
+        from langchain_openai import ChatOpenAI
+
+        openrouter = p == "openrouter"
+        return ChatOpenAI(  # type: ignore[arg-type]
+            model=model, timeout=s.request_timeout_s, max_retries=1, temperature=0,
+            max_completion_tokens=s.max_output_tokens,
+            api_key=s.openrouter_api_key if openrouter else (s.model_api_key or None),
+            base_url=s.openrouter_base_url if openrouter else (s.model_base_url or None),
+            # require_parameters: only route to hosts that honour response_format, so the JSON schema is
+            # enforced instead of treated as a hint.
+            extra_body={"provider": {"require_parameters": True}} if openrouter else None)
+    from langchain.chat_models import init_chat_model
+
+    try:
+        return init_chat_model(model, model_provider=p, temperature=0, max_tokens=s.max_output_tokens)
+    except ImportError as exc:
+        pkg = PROVIDER_PACKAGES.get(p, f"the LangChain package for '{p}'")
+        raise RuntimeError(f"MODEL_PROVIDER={p} needs {pkg}: run `uv add {pkg}` (or `uv pip install {pkg}`)") from exc
 
 
 def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
@@ -56,20 +107,31 @@ def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
         from hirevine_ai.fake import FakeChatModel
 
         return FakeChatModel()
+    if problem := check(s):
+        raise RuntimeError(f"Models aren't configured: {problem}")
     primary, _ = models_for(task, s)
-    return _openrouter(primary, s)
+    return _build(primary, s)
+
+
+def _typed(model: BaseChatModel, schema: type[BaseModel], s: AISettings) -> Runnable:
+    method = s.structured_method or ("json_schema" if s.model_provider in OPENAI_COMPATIBLE else "")
+    if not method:
+        return model.with_structured_output(schema)
+    kwargs = {"strict": s.structured_strict} if method == "json_schema" else {}
+    return model.with_structured_output(schema, method=method, **kwargs)  # type: ignore[arg-type]
 
 
 def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
     """Typed output into `schema`. A failed call (bad shape, cut off, timed out) is tried once more on
-    the same model, which OpenRouter may send to another host, then on the task's second model."""
+    the same model, then on the task's second model."""
     s = settings or ai_settings()
     if s.model_provider == "fake":
         return chat_model(task, s).with_structured_output(schema)
+    if problem := check(s):
+        raise RuntimeError(f"Models aren't configured: {problem}")
     primary, fallback = models_for(task, s)
-
-    def typed(model: str) -> Runnable:
-        # strict asks hosts to constrain decoding to the schema rather than treat it as a hint.
-        return _openrouter(model, s).with_structured_output(schema, method="json_schema", strict=s.structured_strict)
-
-    return typed(primary).with_fallbacks([typed(primary)] + ([typed(fallback)] if fallback else []))
+    runs = [_typed(_build(primary, s), schema, s)]
+    runs.append(_typed(_build(primary, s), schema, s))
+    if fallback:
+        runs.append(_typed(_build(fallback, s), schema, s))
+    return runs[0].with_fallbacks(runs[1:])

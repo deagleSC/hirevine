@@ -3,7 +3,14 @@ name = "hirevine-ai"
 version = "0.1.0"
 description = "LangChain model factory with a fallback per task, and the agent tool registry"
 requires-python = ">=3.13"
-dependencies = ["hirevine-core", "langchain-core>=1.9", "langchain-openai>=1.8"]
+dependencies = ["hirevine-core", "langchain>=1.0", "langchain-core>=1.9", "langchain-openai>=1.8"]
+
+# Other providers are optional: `uv sync --extra anthropic`, or name the package yourself with `uv add`.
+[project.optional-dependencies]
+anthropic = ["langchain-anthropic"]
+gemini = ["langchain-google-genai"]
+bedrock = ["langchain-aws"]
+groq = ["langchain-groq"]
 
 [build-system]
 requires = ["hatchling"]

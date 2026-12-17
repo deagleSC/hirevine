@@ -22,7 +22,7 @@ and publishes within the free plan's 2 listings.
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
 | `libs/hirevine_events` | Event envelope and catalog, outbox, Inngest bus, inbox-based exactly-once consumers. |
 | `libs/hirevine_pipeline` | The pipeline definition (five node types and their rules), typed patch operations with readable diffs, and the rule-based policy scan. |
-| `libs/hirevine_ai` | Model factory (OpenRouter, with a fake model for tests) and the MCP-ready tool registry. |
+| `libs/hirevine_ai` | Model factory (any provider chosen in `.env`, with a fake model for tests) and the MCP-ready tool registry. |
 | `libs/hirevine_testing` | Fresh migrated test databases, RLS coverage check, test tokens. |
 | `gateway/` | One origin for every service: `routes.json` → Vercel rewrites, plus a local proxy on :8080. `/internal/*` is never exposed. |
 | `apps/manager`, `apps/candidate`, `apps/admin` | Vite + React 19 + TanStack Router apps on :5173, :5174, :5175. |
@@ -58,7 +58,7 @@ pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidat
 Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate).
 With `MODEL_PROVIDER=fake` (the default) the builder runs offline: it drafts from the JD's text and
 understands simple edits such as "make the assessment 45 minutes" or "drop the take-home". Set
-`MODEL_PROVIDER=openrouter` and `OPENROUTER_API_KEY` in `.env` for real models. The
+`MODEL_PROVIDER` (openrouter, openai, anthropic, google_genai, bedrock_converse, groq, ...) and its key in `.env` for real models. The
 Inngest dev UI is at http://localhost:8288 and Storybook runs with
 `pnpm --filter @hirevine/design-system dev` on http://localhost:6006.
 

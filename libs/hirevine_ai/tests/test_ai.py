@@ -77,3 +77,50 @@ def test_tool_registry_allowlist_and_mcp_shape():
         reg.allow(["missing"])
     with pytest.raises(ValueError):
         reg.tool(name="echo", title="", description="", input=EchoIn, output=EchoOut)(echo.fn)
+
+
+def test_openai_compatible_endpoints_need_no_code_change():
+    from hirevine_ai.models import _build, check
+
+    router = AISettings(model_provider="openrouter", openrouter_api_key="k", app_env="test")
+    m = _build("some/model", router)
+    assert str(m.openai_api_base) == "https://openrouter.ai/api/v1"
+    assert m.extra_body == {"provider": {"require_parameters": True}}
+
+    other = AISettings(model_provider="openai", model_base_url="http://localhost:11434/v1", model_api_key="x",
+                       app_env="test")
+    m = _build("llama3", other)
+    assert str(m.openai_api_base) == "http://localhost:11434/v1" and m.extra_body is None
+    assert check(AISettings(model_provider="openai", app_env="test")) is not None
+    assert check(AISettings(model_provider="openrouter", app_env="test")) == "OPENROUTER_API_KEY is not set"
+
+
+def test_other_providers_go_through_init_chat_model(monkeypatch):
+    import langchain.chat_models as cm
+
+    from hirevine_ai.models import _build, _typed
+
+    seen = {}
+
+    def fake_init(model, **kw):
+        seen.update(model=model, **kw)
+        return FakeChatModel()
+
+    monkeypatch.setattr(cm, "init_chat_model", fake_init)
+    s = AISettings(model_provider="anthropic", app_env="test")
+    _build("claude-x", s)
+    assert seen["model"] == "claude-x" and seen["model_provider"] == "anthropic" and seen["max_tokens"] == 4096
+    assert _typed(FakeChatModel(), Verdict, s) is not None
+
+
+def test_missing_provider_package_names_what_to_install(monkeypatch):
+    import langchain.chat_models as cm
+
+    from hirevine_ai.models import _build
+
+    def boom(*a, **k):
+        raise ImportError("no module")
+
+    monkeypatch.setattr(cm, "init_chat_model", boom)
+    with pytest.raises(RuntimeError, match="langchain-aws"):
+        _build("anthropic.claude", AISettings(model_provider="bedrock_converse", app_env="test"))
