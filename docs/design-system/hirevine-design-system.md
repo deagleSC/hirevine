@@ -264,7 +264,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
 | Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
-| New listing | AI Elements chat; the pipeline canvas opens as a right panel (desktop), a `Dialog` (tablet) or a bottom `Drawer` (mobile) |
+| New listing and listing editor | AI Elements chat alone until the listing exists, then the listing editor: chat on the left (2fr), `Tabs` for Pipeline, Details and History on the right (3fr), Publish in the top bar. Below `lg` an Assistant / Pipeline and details toggle shows one pane at a time (see *ListingEditor*) |
 | Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
 | Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
@@ -369,7 +369,8 @@ The app shell for every platform microfrontend: the shadcn `sidebar-07` block, u
 - Header: workspace switcher with the Hirevine mark, then the New listing button. Groups: Hiring (Home, Listings, Candidates, Analytics) and Workspace (Notifications, Plan and usage, Settings). Footer: plan meter and the user menu with the theme options.
 - Nav items use `sidebar-foreground`; the active one gets the `sidebar-accent` background. On tablet the sidebar is an icon rail; on mobile it is a sheet.
 - Each MFE renders inside `SidebarInset`. For the recruiter home page, start from `dashboard-01`.
-- Consumer provides: nav items with Lucide icons and routes, active route, user, workspace.
+- Screens whose panels scroll on their own (New listing, the listing editor) pass `fill`: the inset becomes a full-height flex column with no page padding or page scroll.
+- Consumer provides: nav items with Lucide icons and routes, active route, user, workspace, `fill`.
 
 ### PipelineBoard
 
@@ -410,6 +411,56 @@ The pipeline editor and the canvas panel in New listing. React Flow (`@xyflow/re
 - Nodes the AI changed carry a `violet` "Changed" badge until the recruiter applies or discards them.
 - Consumer provides: stages, selected stage, change set, apply and discard handlers.
 
+### SuggestedChange
+
+The card an AI edit arrives in, inside the assistant's message. Nothing changes until the recruiter presses Apply. Built from a bordered `div`, `Badge` and `Button`; no new component.
+
+- Heading: `Sparkles` (16px, `violet` foreground) and "Suggested change". Body: one bullet per change in readable diff form ("Online assessment: time limit (minutes) 30 → 45").
+- While pending: `Apply` (default, small) and `Discard` (ghost, small). Apply shows a spinner while it runs.
+- Once decided, the buttons go and a badge sits on the right of the heading: "Applied" (`success`), "Discarded" or "Replaced by a newer suggestion" (`outline`), "Couldn't apply" (`warning`).
+- The nodes it touches carry the `violet` "Changed" badge on the canvas (see *PipelineCanvas*).
+- Consumer provides: changes, status, approve and reject handlers, busy state.
+
+### AssistantSteps
+
+What the assistant is doing during a turn, above its reply: a small list in `xs` muted text, one line per step ("Reading your message", "Building the five-step pipeline", "Checking the JD for biased requirements").
+
+- Icons at 14px: spinning `Loader` while running, `Check` in `success` foreground when done, `CircleAlert` in `destructive` on error. Each line has a screen-reader status ("in progress", "done", "failed").
+- Before the first step arrives, a "Thinking" line with a spinner and `role="status"`.
+
+### ListingEditor
+
+The two-pane screen for one listing (`/listings/$id`), inside `SidebarShell` with `fill`.
+
+- Left: the assistant (`Conversation` + `PromptInput`), with a right border. Its empty state names two example edits ("Make the assessment 45 minutes", "Drop the take-home").
+- Right: `Tabs` for Pipeline (*PipelineCanvas*), Details (the listing fields and policy flags) and History (one row per version with what changed). The Details tab shows a `warning` count badge while flags are open.
+- Top bar action: Publish (`Send` icon), or a `success` "Published v3" badge once live.
+- Loading: two `Skeleton` blocks in the same 2:3 split. Errors: a `danger` *Note* at the top of the pane they belong to.
+
+### PolicyFlag
+
+A JD line that can screen people out on a protected trait (age, gender, nationality, language, religion, caste, marital status, disability, appearance), listed in the Details tab.
+
+- Each flag is a bordered row: a `warning` badge with the category, the quoted line, why it matters and a neutral suggestion, then an outline "Keep with a reason" button.
+- Keep with a reason opens a `Dialog`: the quote, a `Textarea` (10 to 500 characters) and "Keep it". The reason is stored with the listing and shown under "Kept with a reason".
+- Editing the description and saving clears a flag instead. Publish is blocked while any flag is open.
+
+### Publish dialog
+
+A `Dialog`, not an `alert-dialog`, because it can explain what blocks publishing.
+
+- Title "Publish this listing?" or "Not ready to publish", with the blockers in the description.
+- At the plan limit: a `danger` *Note* "The free plan allows 2 listings" with a Contact us link, and "Your draft is saved." Success: a `success` *Note* "Listing published" and "Candidates can apply now."
+
+### Chat errors
+
+Failures in the assistant never change the pipeline and always say what to do next.
+
+- A send that fails in the browser: a `danger` *Note* "That message didn't go through" above the composer, with "Check your connection and send it again." (or "Wait for the current reply to finish…") and a Dismiss link.
+- A failed turn comes back as assistant text: "Something went wrong while working on that. Try again." or "We couldn't reach the listing service. Try again in a moment."
+- A change the model can't make valid: "I couldn't turn that into a change the pipeline allows. Try naming the step and the value…", with no SuggestedChange card.
+- Apply after the pipeline moved on: a `warning` *Note* "The pipeline changed since this was suggested" with "Ask again and I'll suggest it against the latest version."
+
 ### Theme options
 
 Light, Dark and System as a radio group inside the sidebar footer's user menu (`DropdownMenuRadioGroup`), between the account items and Log out. Dark is selected by default.
@@ -434,6 +485,7 @@ AI Elements `PromptInput` with its default styles: the one composer for Hirevine
 
 - Footer tools: add attachments (JDs, résumés), a `PromptInputSelect` for the role or candidate being discussed, then `PromptInputSubmit`.
 - Placeholder: "Paste a job description or ask about a candidate…". Enter sends, Shift+Enter adds a new line.
+- The pipeline builder (Phase 1) has no footer tools yet: its placeholder is "Paste a job description or ask for a change…", and the submit button is disabled while a reply is running.
 - Consumer provides: `onSubmit`, `status`, context options, accepted file types.
 
 ### ReasoningAndTools

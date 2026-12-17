@@ -9,7 +9,9 @@ roles, the event bus (transactional outbox → Inngest → idempotent consumers)
 every later service is copied from, and Storybook with accessibility checks on every component.
 **Phase 1 (pipeline builder)** adds listings: paste a JD into the manager app, and the builder drafts
 the listing and a five-step pipeline, flags biased lines, takes chat or form edits as new versions,
-and publishes within the free plan's 2 listings.
+and publishes within the free plan's 2 listings. It is merged (PR 52): the builder eval scores 95 to 97%
+against a 90% target. What shipped, the model settings, eval results and failure handling are in
+[docs/engineering/phase-1-pipeline-builder.md](docs/engineering/phase-1-pipeline-builder.md).
 
 ## Layout
 
@@ -57,8 +59,10 @@ pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidat
 
 Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate).
 With `MODEL_PROVIDER=fake` (the default) the builder runs offline: it drafts from the JD's text and
-understands simple edits such as "make the assessment 45 minutes" or "drop the take-home". Set
-`MODEL_PROVIDER` (openrouter, openai, anthropic, google_genai, bedrock_converse, groq, ...) and its key in `.env` for real models. The
+understands simple edits such as "make the assessment 45 minutes" or "drop the take-home". For real models
+set `MODEL_PROVIDER` (openrouter, openai, anthropic, google_genai, bedrock_converse, groq, ...), its key and
+`MODEL_DEFAULT` (`primary,fallback` model ids) in `.env`; no code changes. The provider table is in the
+[Phase 1 doc](docs/engineering/phase-1-pipeline-builder.md#model-configuration). The
 Inngest dev UI is at http://localhost:8288 and Storybook runs with
 `pnpm --filter @hirevine/design-system dev` on http://localhost:6006.
 
@@ -70,7 +74,7 @@ Inngest dev UI is at http://localhost:8288 and Storybook runs with
 | `pnpm test` | web-core unit tests, gateway tests, Storybook a11y in dark and light | Chromium (`pnpm --filter @hirevine/design-system exec playwright install chromium`) |
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | A test event goes outbox → Inngest → consumer exactly once, even when Inngest redelivers it | The running stack |
 | `pnpm test:e2e` | The three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; the third listing is refused | The running stack |
-| `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%. Reports go to `evals/builder/reports/` | `MODEL_PROVIDER=openrouter` and a key (`-- --offline` runs it on the fake model, to check the harness) |
+| `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%, last measured 95 to 97% on `openai/gpt-oss-20b`. Reports go to `evals/builder/reports/` | A real `MODEL_PROVIDER` and its key; add `-- --rpm 120` on paid models (`-- --offline` runs it on the fake model, to check the harness) |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | |
 
 After changing a service's API, run `pnpm gen:api` and commit `packages/api-client`; CI fails when it
@@ -81,7 +85,9 @@ is stale.
 Each service, the gateway and each app is its own Vercel project with its folder as the root
 directory (services deploy from `services/<name>` with `api/index.py`, region `bom1`). Services need
 `<SERVICE>_DATABASE_URL` (Supabase pooler, port 6543), `JWKS_URL`, the `INNGEST_*` keys and, for
-identity, `IDENTITY_JWT_PRIVATE_KEY`. The gateway needs `IDENTITY_URL` and `TEMPLATE_URL`. After a
+identity, `IDENTITY_JWT_PRIVATE_KEY`. The gateway needs `IDENTITY_URL`, `TEMPLATE_URL`, `LISTING_URL` and `BUILDER_URL`.
+Listing needs `BUILDER_URL` and builder needs `LISTING_URL` (their internal APIs); builder also needs
+`MODEL_PROVIDER`, `MODEL_DEFAULT` and the provider's key (`MODEL_PROVIDER=fake` is refused in production). After a
 production deploy, `.github/workflows/inngest-sync.yml` re-registers the service's functions with
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
