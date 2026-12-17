@@ -12,6 +12,10 @@ the listing and a five-step pipeline, flags biased lines, takes chat or form edi
 and publishes within the free plan's 2 listings. It is merged (PR 52): the builder eval scores 95 to 97%
 against a 90% target. What shipped, the model settings, eval results and failure handling are in
 [docs/engineering/phase-1-pipeline-builder.md](docs/engineering/phase-1-pipeline-builder.md).
+**Phase 2 (job board, apply, resume analysis)** adds the candidate side: a public job board, applying
+with a resume and consent, resume analysis that scores only with quotes verified in the redacted resume,
+the manager's candidate board to advance or stop people, and live notifications. Details in
+[docs/engineering/phase-2-apply-and-screening.md](docs/engineering/phase-2-apply-and-screening.md).
 
 ## Layout
 
@@ -20,11 +24,15 @@ against a 90% target. What shipped, the model settings, eval results and failure
 | `services/identity` | Accounts, workspaces, sign-in. Issues EdDSA access tokens (15 min) and rotating refresh cookies; serves the JWKS. |
 | `services/listing` | Listings and their versioned pipelines (`hirevine_pipeline` definitions), policy flags and confirmations, the publish saga with a plan stub (2 listings) until Phase 3's plan service. :8003 |
 | `services/builder` | The JD-to-pipeline assistant: the `builder_agent` LangGraph, streamed to `useChat` as an AI SDK UI message stream, and suggested changes you approve. :8004 |
+| `services/application` | Applications, consent, stage runs and their state machine; advance, stop, override, withdraw. :8005 |
+| `services/screening` | Resume upload and parsing, and the `resume_analysis` graph (redact, injection scan, score with verified quotes). :8006 |
+| `services/notification` | In-app notifications for managers and candidates, with a server-sent event stream. :8007 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
 | `libs/hirevine_events` | Event envelope and catalog, outbox, Inngest bus, inbox-based exactly-once consumers. |
 | `libs/hirevine_pipeline` | The pipeline definition (five node types and their rules), typed patch operations with readable diffs, and the rule-based policy scan. |
-| `libs/hirevine_ai` | Model factory (any provider chosen in `.env`, with a fake model for tests) and the MCP-ready tool registry. |
+| `libs/hirevine_ai` | Model factory (any provider chosen in `.env`, with a fake model for tests), the MCP-ready tool registry, and redaction, injection scanning, chunking and quote checks. |
+| `libs/hirevine_storage` | File storage: local signed uploads for development, Supabase Storage for previews. |
 | `libs/hirevine_testing` | Fresh migrated test databases, RLS coverage check, test tokens. |
 | `gateway/` | One origin for every service: `routes.json` → Vercel rewrites, plus a local proxy on :8080. `/internal/*` is never exposed. |
 | `apps/manager`, `apps/candidate`, `apps/admin` | Vite + React 19 + TanStack Router apps on :5173, :5174, :5175. |
@@ -50,14 +58,16 @@ pnpm backend:up           # Postgres, Inngest, migrations, all services, gateway
 
 # Option B: services on your machine with hot reload (or the VS Code debug configs)
 pnpm infra:up             # Postgres on :5432, Inngest dev server on :8288
-pnpm dev:services         # migrations, identity :8001, template :8002, listing :8003, builder :8004, gateway :8080
+pnpm dev:services         # migrations, identity :8001, template :8002, listing :8003, builder :8004,
+                          # application :8005, screening :8006, notification :8007, gateway :8080
 
 pnpm dev                  # manager :5173, candidate :5174, admin :5175
 pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidate@, admin@example.com
                           # all with password Hirevine!234; safe to re-run; refused unless APP_ENV is local/test
 ```
 
-Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate).
+Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate); the
+public job board is http://localhost:5174/jobs.
 With `MODEL_PROVIDER=fake` (the default) the builder runs offline: it drafts from the JD's text and
 understands simple edits such as "make the assessment 45 minutes" or "drop the take-home". For real models
 set `MODEL_PROVIDER` (openrouter, openai, anthropic, google_genai, bedrock_converse, groq, ...), its key and
@@ -75,6 +85,7 @@ Inngest dev UI is at http://localhost:8288 and Storybook runs with
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | A test event goes outbox → Inngest → consumer exactly once, even when Inngest redelivers it | The running stack |
 | `pnpm test:e2e` | The three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; the third listing is refused | The running stack |
 | `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%, last measured 95 to 97% on `openai/gpt-oss-20b`. Reports go to `evals/builder/reports/` | A real `MODEL_PROVIDER` and its key; add `-- --rpm 120` on paid models (`-- --offline` runs it on the fake model, to check the harness) |
+| `pnpm eval:screening` | Resume, bias and injection evals (12 labelled resumes, 42 bias variants, 12 planted injections) on the same graph the screening service runs. Gates: Spearman ≥ 0.8, precision@4 ≥ 0.75, citations ≥ 0.9, no bias or injection change over tolerance. Reports go to `evals/screening/reports/` | Same as the builder eval; `-- --offline` checks the harness |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | |
 
 After changing a service's API, run `pnpm gen:api` and commit `packages/api-client`; CI fails when it

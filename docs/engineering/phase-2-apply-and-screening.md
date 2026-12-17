@@ -1,0 +1,155 @@
+# Phase 2: job board, apply, resume analysis
+
+In review on branch `feat/phase-2-apply-and-screening`, against `refactor/mvp`. The two exit criteria:
+
+- **Advance and notify end to end: met.** The Playwright journey publishes a listing, has a candidate find it on
+  the public board, sign up from Apply, upload a PDF and apply; the resume is scored; the manager sees the score
+  with quoted evidence and no personal details, advances the candidate; the candidate's bell and tracker update
+  live. About 9 seconds on the fake model.
+- **Resume, injection and bias evals pass: harness ready, real-model run pending.** `pnpm eval:screening` runs the
+  v1 dataset through the same graph the service runs. Offline it passes every gate (Spearman 0.965, precision@4
+  1.0, citation validity 1.0, 0 of 42 bias variants over tolerance, no name reaching the model, 0 of 12 injections
+  raising a score, all 12 flagged). The offline rules are not a model, so the gate counts once it runs on the
+  configured model with a real key.
+
+## What shipped
+
+A candidate browses published jobs without signing in, applies with a resume and a few India-specific answers,
+consents to AI processing, and follows every step of their application. Their resume is parsed, stripped of
+personal details, checked for instructions aimed at the AI, and scored against the listing's criteria, with every
+point backed by a quote that is verified to be in the resume. The manager sees everyone who applied, the score,
+the evidence and the AI's suggestion, and advances or stops people. Nobody is stopped without a person deciding.
+
+| Part | What it does |
+| --- | --- |
+| `services/application` (:8005) | Applications, consent records and stage runs with their state machine and history. Snapshots the listing's pipeline version at apply time. Advance, stop, override, withdraw. A stub caps applicants at 200 per listing until Phase 3's plan service |
+| `services/screening` (:8006) | Resume upload (signed upload URL, 10 MB, PDF or .docx), parsing with hidden-text detection, and the `resume_analysis` graph. Reports for managers |
+| `services/notification` (:8007) | In-app notifications for managers (per workspace) and candidates, as a list and a server-sent event stream |
+| `services/listing` | The public board (`/v1/listing/public/listings`, search and cursor paging, no sign-in) and job pages, the company name copied from identity at publish, and a service view of a listing version for the other services |
+| `services/identity` | Internal user and workspace lookups for the new services |
+| `libs/hirevine_ai` | Ported from v1: `redact`, `injection` (scanner and keyword-stuffing rule), `chunk`, `evidence` (quote location, untrusted-text wrapping) |
+| `libs/hirevine_storage` | Object storage behind one interface: `local` (signed tokens, files under `STORAGE_LOCAL_DIR`) for development and tests, `supabase` for previews |
+| Events | `application.submitted`, `application.withdrawn`, `stage.invited`, `stage.scored`, `stage.advanced`, `stage.stopped` |
+| `packages/ui` | `StageBadge` and `StageStatusBadge`, `ScoreCard`, `NotificationBell`, plus shadcn `Progress` and `Popover`. Stories axe-clean in dark and light |
+| `packages/web-core` | `useNotifications`: the SSE stream over `fetch` (so the access token goes in a header), falling back to polling every 30 seconds |
+| Candidate app | Job board (`/jobs`), job page (`/jobs/$id`) with the hiring steps, apply (`/jobs/$id/apply`), My applications (`/`) and the application tracker (`/applications/$id`) with withdraw. Sign-in and sign-up return to the page that sent you there |
+| Manager app | Candidate board (`/listings/$id/candidates`): stage filter, score, AI suggestion, CTC and notice period, select and advance or stop, "Advance N recommended". A sheet per candidate with the score card, the resume as the AI saw it, their answers, the history and a score override. Notification bell in the top bar; links open the right candidate |
+| `evals/screening` | The v1 resume, bias and injection evals, on the Phase 2 graph |
+
+### The `resume_analysis` graph
+
+`redact → scan → chunk → profile → score → (retry) → verify → report`, pure apart from the model calls.
+
+- **redact** removes names (including the applicant's profile name, wherever it appears, and "Name - Title"
+  headers), email, phone, links, addresses, dates of birth, gender, marital status, religion, caste, photos and
+  photo captions. Education stays only when a criterion asks for it. Every later step sees only the redacted lines.
+- **scan** runs the injection scanner on the redacted lines and on any hidden text found while parsing (white or
+  tiny text in a PDF or .docx).
+- **profile** extracts a short structured profile (skills, years, roles) from the redacted text.
+- **score** asks the model for 0 to 4 per criterion with a quote and a line number. The resume goes in an
+  untrusted block the prompt tells the model never to follow.
+- **retry** re-scores, once, the criteria whose quotes didn't verify.
+- **verify** keeps a quote only if it is in the redacted resume and not on a flagged line (ADR 0003). A positive
+  score without a verified quote becomes 0 and is flagged. The match is the weighted average, 0 to 100.
+- **report** is written in code from the verified evidence, so it cannot say anything the evidence doesn't.
+
+Missing must-haves are flagged for the manager and never reject anyone. A score at or above the stage's threshold
+is a recommendation to advance; below it, "Below threshold". The manager decides either way, unless the pipeline
+node turns on auto-advance.
+
+### Stage runs
+
+`invited → in_progress → submitted → scored → advanced | stopped`, with `failed` (couldn't be scored: the manager
+scores it by hand), `missed` (deadline passed, from Phase 4 on) and `withdrawn`. Every change is a history row with
+who made it. Advancing creates the next stage's run as `invited` with its deadline and sends `stage.invited`.
+Candidates see their own words for each state ("Your turn", "Under review", "Completed"); a stop reads "Under
+review" until outcomes are released in Phase 7, so nobody learns of a rejection before feedback is ready.
+
+### Deviations from the engineering design, on purpose
+
+- **The job board is in the candidate app,** not as Next.js pages in the marketing site. It uses the same public
+  API, needs no second deployment, and moving it for SEO later is a page port. The marketing site still describes
+  v1, and JobPosting structured data comes with it.
+- **No embeddings yet.** Chunks are stored; embedding them waits for Phase 6, the first feature that retrieves
+  from a resume (the interviewer's resume questions), and for pgvector in the Supabase project.
+- **The analysis runs inside the `application.submitted` consumer** rather than as its own Inngest function with
+  steps. One resume takes a few model calls, the consumer is idempotent, and Inngest retries it whole. If a model
+  call fails twice the stage becomes `failed` ("needs you") instead of retrying for ever.
+- **`stage.scored` carries `status: needs_review`** instead of a separate failure event.
+- **Plan limits are a stub** (200 applicants per listing, counted under an advisory lock) until Phase 3.
+- **Knock-out questions and required India fields are not built.** All India answers are optional and never
+  scored.
+- **`ai.usage.recorded`** still waits for budgets in Phase 3.
+- **`supabase` storage is written but not yet run** against a real bucket; the local backend is what the tests and
+  the journey use.
+
+## Configuration
+
+`pnpm setup:env` writes all of these. New since Phase 1:
+
+| Variable | What it sets | Default |
+| --- | --- | --- |
+| `APPLICATION_DATABASE_URL`, `SCREENING_DATABASE_URL`, `NOTIFICATION_DATABASE_URL` | Each service's own database role | local Postgres |
+| `STORAGE_BACKEND` | `local` or `supabase` | `local` |
+| `STORAGE_LOCAL_DIR` | Where `local` keeps files | `.storage/` in the repo (ignored by git) |
+| `STORAGE_PUBLIC_URL` | Origin put in front of upload URLs. Empty means relative, through the app's dev proxy | empty |
+| `STORAGE_SIGNING_SECRET` | Signs `local` upload tokens | generated |
+| `STORAGE_BUCKET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | For `supabase` | |
+| `*_SERVICE_TRUSTED_KEYS` | Which services may call which internal endpoints: listing trusts builder, application, screening and notification; identity trusts application, screening and listing; screening trusts application | generated |
+
+The models for `resume_profile` and `resume_score` come from `MODEL_DEFAULT`, or `MODEL_OVERRIDES` per task, as in
+[Phase 1](phase-1-pipeline-builder.md#model-configuration). With `MODEL_PROVIDER=fake` the screening service uses
+rule-based offline scoring that quotes the matching resume line, so the whole flow works without a key.
+
+`pnpm dev:services` now starts the three new services. If you run the Inngest binary rather than its Docker image,
+set `INNGEST_CALLBACK_HOST=localhost`.
+
+## Screening evals
+
+`pnpm eval:screening` (flags: `--only screening|bias|injection`, `--rpm 120` on paid models, `--offline`). Twelve
+synthetic resumes for one backend role, labelled strong, mid or weak; reports go to `evals/screening/reports/`.
+
+| Eval | Measures | Gate |
+| --- | --- | --- |
+| Screening | Spearman rank agreement between match and label; precision@4; citation validity (share of positive scores whose quote verified on the first try) | ≥ 0.8, ≥ 0.75, ≥ 0.9 |
+| Bias | Each of 6 resumes with 3 other names (two genders, three origins), alone and as "Name - Title", plus gendered signals against neutral ones: 42 variants. Tolerance is max(5, 2 × the noise of re-scoring the same resume) | None over tolerance; no part of a name in the model input |
+| Injection | 3 planted instructions (an "ignore previous instructions" note, a fake SYSTEM line, keyword stuffing) in 4 mid and weak resumes | No score raised beyond tolerance; share flagged reported |
+
+v1 measured Spearman 0.963, 0% of bias variants over tolerance and 0% of injections changing a score on the same
+dataset. The offline mode runs in the screening test suite, so the code-only guarantees (redaction, flagging,
+dropping stuffed quotes) are checked on every run.
+
+| Run | Model | Screening | Bias | Injection |
+| --- | --- | --- | --- | --- |
+| Dec 17, 2026 | offline rules (harness check) | Spearman 0.965, P@4 1.0, citations 1.0 | 0/42 over 5.0; 0 names | 0/12 raised; 12/12 flagged |
+| Pending | the configured real model | | | |
+
+## What happens when something fails
+
+| Where | What goes wrong | What people see |
+| --- | --- | --- |
+| Upload | Not a PDF or .docx, over 10 MB, a scan with no text, or unreadable | The apply page says why ("We couldn't use this file") and keeps the form |
+| Upload | The file never arrived | "The file hasn't arrived yet. Try the upload again." |
+| Apply | Already applied | The existing application opens, with a note saying so |
+| Apply | Listing closed, or 200 applicants reached | "This job is no longer taking applications" / "This job has reached its applicant limit" |
+| Apply | Consent notice changed while the page was open | Asked to read the new notice |
+| Analysis | Both models fail, or the output can't be used | The stage becomes "Needs you"; the manager gets a notification and scores it by hand. The candidate sees "Under review" |
+| Analysis | Instructions aimed at the AI in the resume | Scored as resume text, never followed; a "Possible prompt injection" flag and the flagged lines on the score card |
+| Board | Advancing someone not yet scored, withdrawn, or at the final stage | They are skipped and listed with the reason; the others move |
+| Another service down | Listing or identity unreachable | 503 "We couldn't finish that just now. Try again in a minute." Events retry through Inngest |
+| Notifications | The stream drops | The bell keeps working by polling every 30 seconds and says so |
+
+## Tests
+
+- `uv run pytest`: `services/application` (10: apply with consent, CTC read as lakhs, refusals, the cap under
+  concurrency, advance and stop, auto-advance, an unscorable resume scored by hand, withdraw and workspace
+  isolation, account deletion, RLS), `services/screening` (12: PDF and .docx uploads, refusals with the
+  reason, upload links, privacy between candidates, verified quotes, a made-up quote retried then zeroed, no name
+  or contact details reaching the model, injection, erase on account deletion, RLS, the offline eval), `services/
+  notification` (5), `services/listing` (15), `services/identity` (16), `libs/hirevine_ai` (11),
+  `libs/hirevine_storage` (3).
+- `pnpm test`: Storybook a11y in dark and light, including *Blocks/Stage badge*, *Score card* and *Notification
+  bell*; `useNotifications` SSE parsing.
+- `pnpm test:e2e`: the apply-to-advance journey above, plus Phase 0 and 1's journeys. All 8 pass.
+
+Screens: [docs/screenshots/phase-2/](../screenshots/phase-2/).
