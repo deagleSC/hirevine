@@ -1,11 +1,11 @@
-# hirevine brand kit
+# Hirevine brand kit
 
-hirevine helps Indian companies hire for the work, not the résumé: a job description becomes pipeline stages, take-homes, assessments and AI voice interviews. The brand is clear, calm and fair. This kit covers the logo, colour, type, look and motion, voice and India-first conventions; build details are in the companion *hirevine design system*.
+Hirevine helps Indian companies hire for the work, not the résumé: a job description becomes pipeline stages, take-homes, assessments and AI voice interviews. The brand is clear, calm and fair. This kit covers the logo, colour, type, look and motion, voice and India-first conventions; build details are in the companion *Hirevine design system*.
 
 ## 1. Logo
 
 - The mark is a white sprout (a stem with two leaves) on an orange (#DF6035, the `brand` colour) rounded square: `logos/hirevine-mark.svg`. A single-colour version (`hirevine-mark-ink.svg`) is for one-colour print.
-- The wordmark is "hirevine" in lowercase, set in Outfit SemiBold and outlined to paths, so it doesn't depend on any installed font. In product UI, where the name is live text next to the mark, set it in Outfit Bold. Always lowercase, one word.
+- The wordmark is "Hirevine", with a capital H, set in Outfit SemiBold and outlined to paths, so it doesn't depend on any installed font. The name is written **Hirevine**, with a capital H, everywhere in text: product UI, marketing, emails and docs. Where it is live text next to the mark, set it in Outfit Bold. Always one word. File names, package names, URLs and code identifiers stay lowercase (`hirevine-mark.svg`, `@hirevine/ui`).
 - Lockups: `hirevine-lockup.svg` on light backgrounds, `hirevine-lockup-reversed.svg` on dark. Minimum sizes: mark 16px, lockup 96px wide. Leave clear space of about a quarter of the mark's width.
 - Don't recolour, outline, stretch or add effects to the logo.
 - This is a first-pass direction; have a designer refine it before printing anything.
@@ -23,12 +23,12 @@ Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that
 
 ## 2. Brand colour
 
-hirevine uses the **Astro Vista** theme from tweakcn.
+Hirevine uses the **Astro Vista** theme from tweakcn.
 
-- **hirevine orange** comes in two shades. **#C94C1F** is the primary colour for everything that carries text or acts: main buttons, badges, links, progress. White text on it is 4.6:1 and passes WCAG AA. **#DF6035** (the original Astro Vista orange) is the brand colour for the logo tile, illustration and the orange chart series, and never sits behind text (white on it is only 3.6:1). Both are the same in light and dark. #E05D38 is used for focus rings.
+- **Hirevine orange** comes in two shades. **#C94C1F** is the primary colour for everything that carries text or acts: main buttons, badges, links, progress. White text on it is 4.6:1 and passes WCAG AA. **#DF6035** (the original Astro Vista orange) is the brand colour for the logo tile, illustration and the orange chart series, and never sits behind text (white on it is only 3.6:1). Both are the same in light and dark. #E05D38 is used for focus rings.
 - Text on orange is white, and only on #C94C1F.
 - **Navy** #2F4B79 is the secondary colour, for secondary buttons and the candidate's own chat bubbles.
-- **Neutrals.** hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away in the user menu.
+- **Neutrals.** Hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away in the user menu.
 - **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Notes use the same colours by meaning. Hex values are in the design system's colour table.
 - Charts use slate blue, orange, red-orange, amber and navy, in that order. The series in focus is orange.
 
@@ -56,7 +56,7 @@ hirevine uses the **Astro Vista** theme from tweakcn.
 
 ## 6. Voice and tone
 
-hirevine sounds like a thoughtful senior recruiter who also understands engineering: plain, warm, specific and fair. It respects the reader's time and never oversells.
+Hirevine sounds like a thoughtful senior recruiter who also understands engineering: plain, warm, specific and fair. It respects the reader's time and never oversells.
 
 ### Core voice
 
@@ -72,13 +72,13 @@ hirevine sounds like a thoughtful senior recruiter who also understands engineer
 | --- | --- | --- |
 | Recruiters and hiring managers | Efficient, confident, a little dry | "12 candidates finished the assessment. 4 are above your bar." |
 | Candidates | Warm, reassuring, transparent about what happens next | "Thanks, Ananya. Your take-home is in. You'll hear from Acme within 5 working days." |
-| Candidates in an AI voice interview | Patient, encouraging, clear about being an AI | "I'm hirevine's interview assistant. Take your time; you can ask me to repeat any question." |
+| Candidates in an AI voice interview | Patient, encouraging, clear about being an AI | "I'm Hirevine's interview assistant. Take your time; you can ask me to repeat any question." |
 
 ### Writing rules
 
 - **Sentence case** for every heading, button, tab and menu item: "Create role", not "Create Role".
 - **Buttons start with a verb** and name the outcome: "Send invite", "Advance to interview", "Generate assessment". Avoid "Submit", "OK", "Click here".
-- **"You" for the reader, "we" sparingly** for hirevine as a company. The AI refers to itself as "I" only inside conversations, never in system UI.
+- **"You" for the reader, "we" sparingly** for Hirevine as a company. The AI refers to itself as "I" only inside conversations, never in system UI.
 - **Name AI work honestly**: "Suggested by AI", "AI summary", "Draft rubric". Never "magic", "instantly", "our AI knows".
 - **Numbers**: digits for all counts ("3 candidates"), Indian grouping for money (₹18,50,000), "LPA" for annual CTC in recruiter views, % without a space ("92%").
 - **Dates and times**: "12 Dec 2026, 3:30 pm IST". Relative times under a week ("2 days ago"), absolute after.
