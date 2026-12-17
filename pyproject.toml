@@ -1,0 +1,49 @@
+# uv workspace for the Python side of the monorepo: shared libraries in libs/, one deployable per
+# folder in services/. Services are virtual members (not installed as packages): each runs from its
+# own folder, so every service can keep the `app/` package layout from the engineering design.
+[project]
+name = "hirevine-workspace"
+version = "0.0.0"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["libs/*", "services/*"]
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }
+hirevine-testing = { workspace = true }
+hirevine-ai = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2",
+  "pytest-asyncio>=1.5",
+  "ruff>=0.17",
+  "mypy>=1.19",
+  "hirevine-testing",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "SIM"]
+ignore = ["S101", "B008", "S105", "S106", "S608", "ASYNC109"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+[tool.ruff.lint.isort]
+known-first-party = ["hirevine_core", "hirevine_events", "hirevine_ai", "hirevine_testing"]
+known-local-folder = ["app", "tests"]

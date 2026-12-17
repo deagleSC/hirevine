@@ -1,2 +1,3 @@
 import { config } from "@hirevine/config/eslint";
-export default config({ next: true });
+
+export default config();

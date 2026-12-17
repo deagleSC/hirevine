@@ -1,0 +1,13 @@
+[project]
+name = "hirevine-ai"
+version = "0.1.0"
+description = "LangChain model factory with a fallback per task, and the agent tool registry"
+requires-python = ">=3.13"
+dependencies = ["hirevine-core", "langchain-core>=1.9", "langchain-openai>=1.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hirevine_ai"]

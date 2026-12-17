@@ -6,15 +6,24 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "setup:env": "node scripts/setup-env.mjs",
+    "infra:up": "docker compose -f infra/docker-compose.yml --env-file .env up -d",
+    "backend:up": "docker compose -f infra/docker-compose.yml --env-file .env --profile backend up -d --build",
+    "backend:down": "docker compose -f infra/docker-compose.yml --env-file .env --profile backend down",
+    "migrate": "uv run --env-file .env hirevine-migrate",
+    "dev:services": "node scripts/dev-services.mjs",
+    "dev": "turbo run dev --filter=./apps/*",
+    "create-admin": "node scripts/create-admin.mjs",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
-    "gen:api": "turbo run gen:api",
-    "prepare": "git config core.hooksPath .githooks"
+    "test": "turbo run test --filter=!@hirevine/e2e",
+    "test:py": "node scripts/test-python.mjs",
+    "test:e2e": "pnpm --filter @hirevine/e2e test",
+    "gen:api": "pnpm --filter @hirevine/api-client gen:api",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
-    "turbo": "2"
+    "turbo": "^2.6.0"
   }
 }

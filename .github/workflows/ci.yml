@@ -1,11 +1,8 @@
-# Tests on every push and pull request (backend plan §19.1): the API against a real Postgres with
-# pgvector, and the web apps (types, lint, unit tests, builds with the bundle budget). The Playwright
-# suite needs the Supabase test accounts and runs locally (`pnpm --filter @hirevine/manager e2e`).
 name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/mvp]
   pull_request:
 
 permissions:
@@ -15,39 +12,40 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  STORYBOOK_DISABLE_TELEMETRY: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  api:
+  python:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
-    defaults:
-      run:
-        working-directory: apps/api
+      TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
         with:
+          version: "0.11.x"
           enable-cache: true
-      - run: uv sync --frozen
+      - run: uv sync --all-packages --frozen
       - name: Lint
-        run: uv run ruff check .
-      - name: Types
-        run: uv run mypy app evals
-      - name: Tests
-        run: uv run pytest -q
-      - name: OpenAPI contract is up to date
-        run: |
-          uv run python -m app.export_openapi /tmp/openapi.json
-          diff -u openapi.json /tmp/openapi.json
+        run: uv run ruff check libs services e2e scripts
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Tests (each service from its own folder, then the libs)
+        run: node scripts/test-python.mjs
 
   web:
     runs-on: ubuntu-latest
@@ -57,24 +55,71 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Types, lint, tests and builds regenerate the API's OpenAPI document from its code (turbo.json).
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
         with:
+          version: "0.11.x"
           enable-cache: true
-      - run: uv sync --frozen
-        working-directory: apps/api
-      - name: API client types
-        run: pnpm --filter @hirevine/api-client gen:api
-      - name: Types
-        run: pnpm typecheck
-      - name: Lint
-        run: pnpm lint
-      - name: Unit and component tests
-        run: pnpm turbo run test --filter=!@hirevine/api   # the api job runs pytest against Postgres
-      - name: Build manager (budget 550 kB per route, 110 kB shared)
-        run: pnpm --filter @hirevine/manager build | node scripts/check-bundle.mjs --route 550 --shared 110
-      - name: Build candidate (budget 300 kB per route, 110 kB shared)
-        run: pnpm --filter @hirevine/candidate build | node scripts/check-bundle.mjs --route 300 --shared 110
+      - run: uv sync --all-packages --frozen
+      - name: API client is up to date with the services
+        run: |
+          pnpm gen:api
+          git diff --exit-code -- packages/api-client || (echo "::error::Run pnpm gen:api and commit the result" && exit 1)
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Install Chromium for Storybook a11y tests
+        run: pnpm --filter @hirevine/design-system exec playwright install --with-deps chromium
+      - name: Unit tests, gateway tests, Storybook a11y (dark and light)
+        run: pnpm test
+      - run: pnpm build
+        env:
+          IDENTITY_URL: https://identity.example.com
+          TEMPLATE_URL: https://template.example.com
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        service: [template, identity]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.service }} image
+        run: docker build -f services/${{ matrix.service }}/Dockerfile -t hirevine-${{ matrix.service }} .
+
+  e2e:
+    # The whole stack in Docker (Postgres, Inngest dev server, migrations, services, gateway), then
+    # the exactly-once delivery check and the three-role Playwright suite.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.x"
+          enable-cache: true
+      - run: uv sync --all-packages --frozen
+      - run: pnpm setup:env
+      - run: pnpm backend:up
+      - name: Wait for the gateway (the Inngest dev server finds the services itself)
+        run: |
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/healthz && break; sleep 2; done
+          sleep 10
+      - name: Event delivery (outbox → Inngest → consumer, exactly once)
+        run: uv run --env-file .env pytest e2e/platform -v
+        env:
+          HIREVINE_GATEWAY_URL: http://localhost:8080
+      - run: pnpm --filter @hirevine/e2e exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Service logs
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml --env-file .env --profile backend logs --tail 200

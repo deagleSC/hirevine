@@ -1,0 +1,17 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# hirevine design system
+
+Every component, block and pattern in `packages/ui`, rendered here. hirevine is shadcn/ui (new-york)
+with the tweakcn Astro Vista theme: an orange primary, a navy secondary, Outfit for all text, borderless
+cards and a small secondary palette. **Dark is the default theme**; switch themes from the toolbar.
+
+- **Foundations** show the colour tokens and type scale from `docs/design-system/hirevine-design-system.md`.
+- **Components** are the stock shadcn components, with only the four documented edits (borderless card,
+  status badge variants, underline-free links, note variants on alert).
+- **Blocks** are hirevine compositions: the app shell (sidebar-07), the sign-in screens (login-02), notes and the brand mark.
+
+Every story runs an accessibility check (axe). `pnpm --filter @hirevine/design-system test` fails on any
+violation, in dark and in light, and CI runs it on every pull request.

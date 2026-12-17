@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { KEYWORDS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
-const fontSans = Outfit({ subsets: ["latin"], variable: "--font-sans" });
+const fontSans = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 const TITLE = `${SITE_NAME} — AI screening with evidence, decisions by people`;
 
 export const metadata: Metadata = {

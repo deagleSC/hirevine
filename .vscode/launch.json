@@ -1,0 +1,57 @@
+{
+  // Debug the backend services with breakpoints. Start Postgres + Inngest first
+  // (task "infra: up"), and stop `pnpm dev:services` if it is running, since it
+  // uses the same ports.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "identity (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8001"],
+      "cwd": "${workspaceFolder}/services/identity",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "IDENTITY_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8001" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "template (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8002"],
+      "cwd": "${workspaceFolder}/services/template",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "TEMPLATE_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8002" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "gateway",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/gateway/dev.mjs",
+      "cwd": "${workspaceFolder}/gateway"
+    },
+    {
+      "name": "pytest: current service",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-x", "${file}"],
+      "cwd": "${fileDirname}/..",
+      "envFile": "${workspaceFolder}/.env",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    }
+  ],
+  "compounds": [
+    {
+      "name": "backend (identity + template + gateway)",
+      "configurations": ["identity (debug)", "template (debug)", "gateway"],
+      "stopAll": true
+    }
+  ]
+}

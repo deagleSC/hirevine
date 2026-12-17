@@ -28,8 +28,9 @@ export function siteUrl(): string {
   return "http://localhost:3002";
 }
 
-export const MANAGER_URL = url("NEXT_PUBLIC_MANAGER_URL", "https://hirevine-manager.vercel.app");
-export const CANDIDATE_URL = url("NEXT_PUBLIC_CANDIDATE_URL", "https://hirevine-candidate.vercel.app");
+const dev = process.env.NODE_ENV !== "production";
+export const MANAGER_URL = url("NEXT_PUBLIC_MANAGER_URL", dev ? "http://localhost:5173" : "https://hirevine-manager.vercel.app");
+export const CANDIDATE_URL = url("NEXT_PUBLIC_CANDIDATE_URL", dev ? "http://localhost:5174" : "https://hirevine-candidate.vercel.app");
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || null;
 
 export const LINKS = {
@@ -37,7 +38,8 @@ export const LINKS = {
   /** Primary call to action while the product is in preview. */
   tryPreview: `${MANAGER_URL}/sign-up`,
   managerSignIn: `${MANAGER_URL}/sign-in`,
-  browseJobs: `${CANDIDATE_URL}/jobs`,
+  // The public job board arrives in Phase 2 (Next.js pages on this site); until then, the candidate app.
+  browseJobs: `${CANDIDATE_URL}/`,
   candidateSignUp: `${CANDIDATE_URL}/sign-up`,
   candidateSignIn: `${CANDIDATE_URL}/sign-in`,
   github: "https://github.com/deagleSC/hirevine",

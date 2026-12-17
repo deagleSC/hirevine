@@ -1,0 +1,172 @@
+from __future__ import annotations
+
+import json
+import uuid
+
+import pytest
+from httpx import AsyncClient
+
+from hirevine_core.auth import AccessTokenVerifier, JwksCache
+from hirevine_core.db import Database
+from hirevine_events.dispatcher import RecordingDispatcher
+from hirevine_testing import rls_gaps
+
+from app.config import Settings
+from tests.conftest import URLS, make_client
+
+PASSWORD = "correct horse battery"
+
+
+def email() -> str:
+    return f"user-{uuid.uuid4().hex[:10]}@example.com"
+
+
+async def sign_up(client: AsyncClient, role: str = "manager", addr: str | None = None, **extra) -> dict:
+    r = await client.post("/v1/identity/sign-up", json={"email": addr or email(), "password": PASSWORD,
+                                                        "display_name": "Asha Rao", "role": role, **extra})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_every_table_has_rls_and_a_policy() -> None:
+    assert rls_gaps(URLS["admin"], "identity") == []
+
+
+async def test_manager_sign_up_creates_a_workspace_and_announces_it(
+    client: AsyncClient, dispatcher: RecordingDispatcher, settings: Settings
+) -> None:
+    r = await client.post("/v1/identity/sign-up", json={"email": "Founder@Example.com", "password": PASSWORD,
+                                                        "display_name": "Asha", "role": "manager",
+                                                        "workspace_name": "Acme"})
+    assert r.status_code == 201
+    body = r.json()
+    assert body["user"]["role"] == "manager" and body["user"]["email"] == "founder@example.com"
+    assert body["user"]["workspace"]["name"] == "Acme"
+    cookie = r.headers["set-cookie"]
+    assert "hv_refresh=" in cookie and "HttpOnly" in cookie and "Path=/v1/identity" in cookie
+    assert "samesite=lax" in cookie.lower()
+    assert r.headers["cache-control"] == "no-store"
+
+    jwks = (await client.get("/v1/identity/jwks.json")).json()
+    p = await AccessTokenVerifier(settings, JwksCache(inline=json.dumps(jwks))).verify(body["access_token"])
+    assert p.role == "manager" and str(p.workspace_id) == body["user"]["workspace"]["id"]
+
+    [event] = dispatcher.sent
+    assert event.type == "workspace.created" and event.source == "identity"
+    assert event.data == {"workspace_id": body["user"]["workspace"]["id"], "owner_id": body["user"]["id"]}
+
+
+async def test_candidate_sign_up_has_no_workspace(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
+    body = await sign_up(client, "candidate")
+    assert body["user"]["role"] == "candidate" and body["user"]["workspace"] is None
+    assert dispatcher.sent == []
+
+
+async def test_admin_cannot_sign_up_through_the_api(client: AsyncClient) -> None:
+    r = await client.post("/v1/identity/sign-up", json={"email": email(), "password": PASSWORD,
+                                                        "display_name": "X", "role": "admin"})
+    assert r.status_code == 422
+
+
+async def test_duplicate_email_and_weak_password(client: AsyncClient) -> None:
+    addr = email()
+    await sign_up(client, addr=addr)
+    r = await client.post("/v1/identity/sign-up", json={"email": addr.upper(), "password": PASSWORD,
+                                                        "display_name": "X", "role": "candidate"})
+    assert r.status_code == 409 and r.json()["code"] == "email_taken"
+    r = await client.post("/v1/identity/sign-up", json={"email": email(), "password": "short",
+                                                        "display_name": "X", "role": "candidate"})
+    assert r.status_code == 422 and r.json()["code"] == "weak_password"
+
+
+async def test_sign_in_and_me(client: AsyncClient) -> None:
+    addr = email()
+    await sign_up(client, "candidate", addr)
+    r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})
+    assert r.status_code == 200
+    token = r.json()["access_token"]
+    me = await client.get("/v1/identity/me", headers={"authorization": f"Bearer {token}"})
+    assert me.json()["email"] == addr and me.json()["role"] == "candidate"
+    bad = await client.post("/v1/identity/sign-in", json={"email": addr, "password": "wrong password!"})
+    assert bad.status_code == 401 and bad.json()["code"] == "invalid_credentials"
+    unknown = await client.post("/v1/identity/sign-in", json={"email": email(), "password": PASSWORD})
+    assert unknown.status_code == 401 and unknown.json()["code"] == "invalid_credentials"
+
+
+async def test_lockout_after_repeated_failures(client: AsyncClient) -> None:
+    addr = email()
+    await sign_up(client, "candidate", addr)
+    for _ in range(5):
+        r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": "wrong password!"})
+        assert r.status_code == 401
+    r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})
+    assert r.status_code == 423 and r.json()["code"] == "account_locked"
+
+
+async def test_sign_in_is_rate_limited_per_ip(settings: Settings, db: Database, dispatcher: RecordingDispatcher):
+    limited = settings.model_copy(update={"sign_in_attempts_per_ip": 3})
+    async with make_client(limited, db, dispatcher) as c:
+        ip = {"x-forwarded-for": f"203.0.113.{uuid.uuid4().int % 250}"}
+        codes = [(await c.post("/v1/identity/sign-in", headers=ip,
+                               json={"email": email(), "password": PASSWORD})).status_code for _ in range(4)]
+    assert codes == [401, 401, 401, 429]
+
+
+async def test_refresh_rotates_and_reuse_ends_the_session(client: AsyncClient) -> None:
+    await sign_up(client, "manager")
+    first = client.cookies.get("hv_refresh")
+    r = await client.post("/v1/identity/refresh")
+    assert r.status_code == 200 and r.json()["user"]["role"] == "manager"
+    second = client.cookies.get("hv_refresh")
+    assert second and second != first
+    # Replay the old cookie: refused, and the whole session (including the new cookie) is revoked.
+    client.cookies.set("hv_refresh", first, path="/v1/identity")
+    r = await client.post("/v1/identity/refresh")
+    assert r.status_code == 401 and r.json()["code"] == "session_ended"
+    client.cookies.set("hv_refresh", second, path="/v1/identity")
+    assert (await client.post("/v1/identity/refresh")).status_code == 401
+
+
+async def test_sign_out_revokes_the_session(client: AsyncClient) -> None:
+    await sign_up(client, "candidate")
+    cookie = client.cookies.get("hv_refresh")
+    r = await client.post("/v1/identity/sign-out")
+    assert r.status_code == 204 and 'hv_refresh=""' in r.headers["set-cookie"]
+    client.cookies.set("hv_refresh", cookie, path="/v1/identity")
+    assert (await client.post("/v1/identity/refresh")).status_code == 401
+    assert (await client.post("/v1/identity/refresh")).status_code == 401  # no cookie at all now
+
+
+async def test_workspace_rename_is_for_managers(client: AsyncClient) -> None:
+    mgr = await sign_up(client, "manager")
+    r = await client.patch("/v1/identity/workspace", json={"name": "Hiring at Acme"},
+                           headers={"authorization": f"Bearer {mgr['access_token']}"})
+    assert r.status_code == 200 and r.json()["name"] == "Hiring at Acme"
+    cand = await sign_up(client, "candidate")
+    r = await client.patch("/v1/identity/workspace", json={"name": "x"},
+                           headers={"authorization": f"Bearer {cand['access_token']}"})
+    assert r.status_code == 403
+
+
+async def test_rls_keeps_workspaces_apart(client: AsyncClient, db: Database) -> None:
+    a = await sign_up(client, "manager")
+    b = await sign_up(client, "manager")
+    claims_a = {"sub": a["user"]["id"], "role": "manager", "workspace_id": a["user"]["workspace"]["id"]}
+    async with db.transaction(claims_a) as tx:
+        names = {r["id"] for r in await tx.fetch_all("select id from workspaces")}
+        users = await tx.fetch_all("select id from users")
+        profiles = {str(r["id"]) for r in await tx.fetch_all("select id from profiles")}
+    assert names == {uuid.UUID(a["user"]["workspace"]["id"])}
+    assert uuid.UUID(b["user"]["workspace"]["id"]) not in names
+    assert users == []  # credentials are never visible to a user's transaction
+    assert profiles == {a["user"]["id"]}
+
+
+async def test_admin_from_the_cli_signs_in_as_admin(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import cli
+
+    addr = email()
+    await cli.create_admin(addr, "Ops", PASSWORD)
+    r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})
+    assert r.status_code == 200
+    assert r.json()["user"]["role"] == "admin" and r.json()["user"]["workspace"] is None

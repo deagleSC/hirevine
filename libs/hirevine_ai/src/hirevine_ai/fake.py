@@ -1,0 +1,103 @@
+"""A fake chat model that answers by output schema (ported from v1's fake OpenRouter, ADR 0007).
+
+With `with_structured_output(Schema)` it returns a valid instance built from the schema's fields:
+scripted answers first (`FakeChatModel.script(Schema, {...})`), otherwise defaults per field type.
+Without a schema it echoes a short canned reply. Deterministic, no network.
+"""
+
+from __future__ import annotations
+
+import types
+import typing
+from collections import defaultdict, deque
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
+from enum import Enum
+from typing import Any, ClassVar
+from uuid import UUID
+
+from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.runnables import Runnable, RunnableLambda
+from pydantic import BaseModel
+
+
+def sample(tp: Any) -> Any:
+    """A deterministic value of type `tp`."""
+    origin = typing.get_origin(tp)
+    if origin in (typing.Union, types.UnionType):
+        args = [a for a in typing.get_args(tp) if a is not type(None)]
+        return sample(args[0]) if args else None
+    if origin is typing.Literal:
+        return typing.get_args(tp)[0]
+    if origin in (list, Sequence, tuple, set):
+        args = typing.get_args(tp)
+        return [sample(args[0])] if args else []
+    if origin is dict:
+        return {}
+    if isinstance(tp, type):
+        if issubclass(tp, BaseModel):
+            return build(tp)
+        if issubclass(tp, Enum):
+            return next(iter(tp))
+        if issubclass(tp, bool):
+            return True
+        if issubclass(tp, int):
+            return 1
+        if issubclass(tp, float):
+            return 0.5
+        if issubclass(tp, str):
+            return "fake"
+        if issubclass(tp, UUID):
+            return UUID(int=1)
+        if issubclass(tp, datetime):
+            return datetime(2026, 1, 1, tzinfo=UTC)
+        if issubclass(tp, date):
+            return date(2026, 1, 1)
+    return None
+
+
+def build[T: BaseModel](schema: type[T], overrides: dict[str, Any] | None = None) -> T:
+    values: dict[str, Any] = {}
+    for name, field in schema.model_fields.items():
+        if not field.is_required():
+            continue
+        values[name] = sample(field.annotation)
+    values.update(overrides or {})
+    return schema.model_validate(values)
+
+
+class FakeChatModel(BaseChatModel):
+    scripts: ClassVar[dict[str, deque[dict[str, Any]]]] = defaultdict(deque)
+    calls: ClassVar[list[tuple[str, list[BaseMessage]]]] = []
+
+    @classmethod
+    def script(cls, schema: type[BaseModel], *answers: dict[str, Any]) -> None:
+        cls.scripts[schema.__name__].extend(answers)
+
+    @classmethod
+    def reset(cls) -> None:
+        cls.scripts.clear()
+        cls.calls.clear()
+
+    @property
+    def _llm_type(self) -> str:
+        return "hirevine-fake"
+
+    def _generate(self, messages: list[BaseMessage], stop: list[str] | None = None,
+                  run_manager: CallbackManagerForLLMRun | None = None, **kwargs: Any) -> ChatResult:
+        self.calls.append(("text", messages))
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(content="fake reply"))])
+
+    def with_structured_output(self, schema: Any, **kwargs: Any) -> Runnable:  # type: ignore[override]
+        if not (isinstance(schema, type) and issubclass(schema, BaseModel)):
+            raise TypeError("FakeChatModel supports Pydantic schemas only")
+
+        def answer(messages: Any) -> BaseModel:
+            self.calls.append((schema.__name__, messages if isinstance(messages, list) else [messages]))
+            queue = self.scripts.get(schema.__name__)
+            return build(schema, queue.popleft() if queue else None)
+
+        return RunnableLambda(answer)

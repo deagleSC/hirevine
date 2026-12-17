@@ -1,0 +1,143 @@
+"""Identity's public routes, under /v1/identity through the gateway.
+
+The refresh token lives only in an httpOnly cookie scoped to /v1/identity; the access token is
+returned in the body and kept in memory by the apps."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Request, Response, status
+
+from hirevine_core.auth import CurrentPrincipal, Principal, require_role
+from hirevine_core.errors import Problem
+
+from app.api.schemas import SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
+from app.config import Settings
+from app.domain.auth import AuthService, Session
+from app.repo import accounts
+
+router = APIRouter(prefix="/v1/identity", tags=["identity"])
+COOKIE_PATH = "/v1/identity"
+
+
+def _auth(request: Request) -> AuthService:
+    return request.app.state.auth
+
+
+def _settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def _client_ip(request: Request) -> str:
+    # Vercel and the local gateway set x-forwarded-for; the first entry is the client.
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+def _set_cookie(response: Response, settings: Settings, session: Session) -> None:
+    response.set_cookie(
+        settings.refresh_cookie_name, session.refresh_token,
+        max_age=settings.refresh_token_ttl_days * 86400, path=COOKIE_PATH, httponly=True,
+        secure=not settings.is_dev, samesite="lax", domain=settings.refresh_cookie_domain or None,
+    )
+
+
+def _clear_cookie(response: Response, settings: Settings) -> None:
+    response.delete_cookie(settings.refresh_cookie_name, path=COOKIE_PATH, httponly=True,
+                           secure=not settings.is_dev, samesite="lax", domain=settings.refresh_cookie_domain or None)
+
+
+async def _workspace(request: Request, principal: Principal) -> Workspace | None:
+    if principal.workspace_id is None:
+        return None
+    async with request.app.state.db.transaction(principal.claims()) as tx:
+        row = await accounts.get_workspace(tx, principal.workspace_id)
+    return Workspace(**row) if row else None
+
+
+async def _token_response(request: Request, response: Response, session: Session) -> TokenResponse:
+    settings = _settings(request)
+    _set_cookie(response, settings, session)
+    response.headers["cache-control"] = "no-store"
+    p = session.principal
+    return TokenResponse(
+        access_token=session.access_token, expires_in=settings.access_token_ttl_seconds,
+        user=User(id=p.user_id, email=session.email, display_name=session.display_name, role=p.role,
+                  workspace=await _workspace(request, p)),
+    )
+
+
+@router.post("/sign-up", response_model=TokenResponse, status_code=status.HTTP_201_CREATED,
+             operation_id="identity_sign_up")
+async def sign_up(body: SignUp, request: Request, response: Response) -> TokenResponse:
+    """Managers get a workspace; candidates don't. Admin accounts are created with the CLI only."""
+    session = await _auth(request).sign_up(
+        email=body.email, password=body.password, display_name=body.display_name.strip(), role=body.role,
+        workspace_name=(body.workspace_name or "").strip() or None, user_agent=request.headers.get("user-agent"))
+    return await _token_response(request, response, session)
+
+
+@router.post("/sign-in", response_model=TokenResponse, operation_id="identity_sign_in")
+async def sign_in(body: SignIn, request: Request, response: Response) -> TokenResponse:
+    session = await _auth(request).sign_in(email=body.email, password=body.password, ip=_client_ip(request),
+                                           user_agent=request.headers.get("user-agent"))
+    return await _token_response(request, response, session)
+
+
+@router.post("/refresh", response_model=TokenResponse, operation_id="identity_refresh")
+async def refresh(request: Request, response: Response) -> TokenResponse:
+    """Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session."""
+    settings = _settings(request)
+    token = request.cookies.get(settings.refresh_cookie_name)
+    if not token:
+        raise Problem(401, "session_ended", "Your session has ended. Sign in again")
+    try:
+        session = await _auth(request).refresh(token, request.headers.get("user-agent"))
+    except Problem as exc:
+        if exc.code == "session_ended":
+            # The cookie is dead; clear it so the browser stops sending it.
+            from hirevine_core.errors import problem_response
+
+            resp = problem_response(exc, request)
+            _clear_cookie(resp, settings)
+            return resp  # type: ignore[return-value]
+        raise
+    return await _token_response(request, response, session)
+
+
+@router.post("/sign-out", status_code=status.HTTP_204_NO_CONTENT, operation_id="identity_sign_out")
+async def sign_out(request: Request, response: Response) -> Response:
+    settings = _settings(request)
+    await _auth(request).sign_out(request.cookies.get(settings.refresh_cookie_name))
+    out = Response(status_code=status.HTTP_204_NO_CONTENT)
+    _clear_cookie(out, settings)
+    return out
+
+
+@router.get("/me", response_model=User, operation_id="identity_me")
+async def me(request: Request, principal: CurrentPrincipal) -> User:
+    async with request.app.state.db.transaction() as tx:
+        user = await accounts.find_user(tx, principal.user_id)
+    if user is None:
+        raise Problem(401, "session_ended", "Your session has ended. Sign in again")
+    return User(id=user["id"], email=user["email"], display_name=user["display_name"], role=user["role"],
+                workspace=await _workspace(request, principal))
+
+
+@router.patch("/workspace", response_model=Workspace, operation_id="identity_update_workspace")
+async def update_workspace(body: WorkspaceUpdate, request: Request,
+                           principal: Principal = require_role("manager")) -> Workspace:
+    if principal.workspace_id is None:
+        raise Problem(409, "no_workspace", "This account has no workspace")
+    async with request.app.state.db.transaction(principal.claims()) as tx:
+        row = await accounts.rename_workspace(tx, principal.workspace_id, body.name.strip())
+    if row is None:
+        raise Problem(404, "not_found", "Workspace not found")
+    return Workspace(**row)
+
+
+@router.get("/jwks.json", operation_id="identity_jwks", include_in_schema=False)
+async def jwks(request: Request, response: Response) -> dict[str, Any]:
+    response.headers["cache-control"] = "public, max-age=300"
+    return request.app.state.signer.jwks
