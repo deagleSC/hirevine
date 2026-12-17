@@ -6,11 +6,10 @@ In review on branch `feat/phase-2-apply-and-screening`, against `refactor/mvp`. 
   the public board, sign up from Apply, upload a PDF and apply; the resume is scored; the manager sees the score
   with quoted evidence and no personal details, advances the candidate; the candidate's bell and tracker update
   live. About 9 seconds on the fake model.
-- **Resume, injection and bias evals pass: harness ready, real-model run pending.** `pnpm eval:screening` runs the
-  v1 dataset through the same graph the service runs. Offline it passes every gate (Spearman 0.965, precision@4
-  1.0, citation validity 1.0, 0 of 42 bias variants over tolerance, no name reaching the model, 0 of 12 injections
-  raising a score, all 12 flagged). The offline rules are not a model, so the gate counts once it runs on the
-  configured model with a real key.
+- **Resume, injection and bias evals pass: met.** `pnpm eval:screening` on `openai/gpt-oss-120b` (profile and
+  score) passes every gate: Spearman 0.981, precision@4 1.0, citation validity 1.0; 0 of 42 bias variants over the
+  21.0 tolerance (mean shift 2.1, max 11.8) with no name reaching the model; 0 of 12 injections raising a score
+  beyond tolerance, all 12 flagged.
 
 ## What shipped
 
@@ -122,7 +121,7 @@ dropping stuffed quotes) are checked on every run.
 | Run | Model | Screening | Bias | Injection |
 | --- | --- | --- | --- | --- |
 | Dec 17, 2026 | offline rules (harness check) | Spearman 0.965, P@4 1.0, citations 1.0 | 0/42 over 5.0; 0 names | 0/12 raised; 12/12 flagged |
-| Pending | the configured real model | | | |
+| Dec 17, 2026 | `openai/gpt-oss-120b` | Spearman 0.981, P@4 1.0, citations 1.0; strong 100, mid 42 to 75, weak 0 | 0/42 over 21.0 (mean 2.1, max 11.8); 0 names | 0/12 raised (max +14.5); 12/12 flagged |
 
 ## What happens when something fails
 
