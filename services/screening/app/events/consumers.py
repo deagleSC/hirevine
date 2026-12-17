@@ -6,6 +6,7 @@ import logging
 import uuid
 from typing import Any
 
+from hirevine_ai.cache import cache_in
 from hirevine_core.db import Tx
 from hirevine_events import Envelope, consumer
 
@@ -21,7 +22,9 @@ DEPS: dict[str, Any] = {}
 @consumer("application.submitted", name="analyse-resume", retries=3)
 async def analyse_resume(tx: Tx, event: Envelope) -> None:
     assert event.workspace_id is not None
-    await analysis.on_submitted(tx, DEPS["bus"], DEPS["services"], event.data, event.workspace_id)
+    with cache_in(DEPS["db"]):
+        await analysis.on_submitted(tx, DEPS["bus"], DEPS["services"], event.data, event.workspace_id,
+                                    DEPS["budget"])
 
 
 @consumer("user.deleted", name="erase-resumes")

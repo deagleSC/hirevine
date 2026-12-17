@@ -11,7 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from langchain_core.messages import BaseMessage
@@ -21,6 +23,18 @@ from hirevine_ai.models import AISettings, ai_settings, models_for
 from hirevine_core.db import Database
 
 log = logging.getLogger("hirevine.ai.cache")
+
+_store: ContextVar[Database | None] = ContextVar("hirevine_ai_cache_db", default=None)
+
+
+@contextmanager
+def cache_in(db: Database) -> Iterator[None]:
+    """Graph nodes inside this block cache in `db` without being handed it."""
+    token = _store.set(db)
+    try:
+        yield
+    finally:
+        _store.reset(token)
 
 
 def _prompt(messages: Sequence[BaseMessage] | Any) -> Any:
@@ -38,6 +52,7 @@ def cache_key(task: str, schema: type[BaseModel], messages: Any, s: AISettings) 
 async def cached[T: BaseModel](db: Database | None, task: str, schema: type[T], messages: Any,
                                call: Callable[[], Awaitable[T]], settings: AISettings | None = None) -> T:
     s = settings or ai_settings()
+    db = db or _store.get()
     if db is None or not s.llm_cache or s.model_provider == "fake":
         return await call()
     key = cache_key(task, schema, messages, s)

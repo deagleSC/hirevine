@@ -44,9 +44,30 @@ async def on_invited(tx: Tx, event: Envelope) -> None:
     await _notify(tx, event)
 
 
+@consumer("listing.cap_reached", name="notify-cap-reached")
+async def on_cap_reached(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("listing.moderated", name="notify-listing-moderated")
+async def on_moderated(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("quota.granted", name="notify-quota-granted")
+async def on_quota_granted(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("budget.exceeded", name="notify-budget-exceeded")
+async def on_budget_exceeded(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
 @consumer("user.deleted", name="erase-notifications")
 async def on_user_deleted(tx: Tx, event: Envelope) -> None:
     await repo.delete_for_user(tx, uuid.UUID(event.data["user_id"]))
 
 
-CONSUMERS = [on_submitted, on_withdrawn, on_scored, on_invited, on_user_deleted]
+CONSUMERS = [on_submitted, on_withdrawn, on_scored, on_invited, on_cap_reached, on_moderated, on_quota_granted,
+             on_budget_exceeded, on_user_deleted]

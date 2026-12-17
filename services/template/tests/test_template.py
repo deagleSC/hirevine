@@ -175,3 +175,63 @@ async def test_tokens_missing_claims_are_refused(client: AsyncClient, missing: s
     tok = jwt.encode(claims, KEYS.private_pem, algorithm="EdDSA", headers={"kid": KEYS.kid})
     r = await client.get("/v1/template/whoami", headers={"authorization": f"Bearer {tok}"})
     assert r.status_code == 401
+
+
+async def test_a_failed_consumer_shows_on_the_jobs_route_and_retries(settings: Settings, db: Database) -> None:
+    """Every service gets these: a consumer that fails for good is kept with its error, and the admin
+    service can list it and run it again (once; the inbox keeps a retry idempotent)."""
+    from httpx import ASGITransport
+
+    from app.events import consumers
+    from app.main import build_app
+
+    admin = {"authorization": "Bearer " + issue_service_token(
+        settings.model_copy(update={"service_name": "admin", "service_signing_key": ADMIN_SVC.private_pem}),
+        "template")}
+    calls = {"n": 0}
+    real = consumers.record_ping.handler
+
+    async def flaky(tx, event):  # type: ignore[no-untyped-def]
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise TimeoutError("database was slow")
+        await real(tx, event)
+
+    import dataclasses
+
+    flaky_consumer = dataclasses.replace(consumers.record_ping, handler=flaky)
+    inline = EventBus(settings.model_copy(update={"event_dispatcher": "inline"}), db, [flaky_consumer])
+    app = build_app(settings, db, inline)
+    headers = auth("manager", uuid.uuid4())
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        ping_id = (await c.post("/v1/template/pings", headers=headers)).json()["id"]
+        await inline.dispatcher.drain()  # type: ignore[attr-defined]
+        jobs = (await c.get("/internal/jobs", headers=admin)).json()
+        mine = [f for f in jobs["failures"] if f["consumer"] == "record-ping"]
+        assert len(mine) == 1 and "TimeoutError: database was slow" in mine[0]["error"]
+        assert (await c.get(f"/v1/template/pings/{ping_id}", headers=headers)).json()["delivered"] is False
+
+        r = await c.post(f"/internal/jobs/{mine[0]['id']}/retry", headers=admin)
+        assert r.json()["status"] == "resolved"
+        assert (await c.get(f"/v1/template/pings/{ping_id}", headers=headers)).json()["deliveries"] == 1
+        again = await c.post(f"/internal/jobs/{mine[0]['id']}/retry", headers=admin)
+        assert again.json()["status"] == "already_handled"
+        jobs = (await c.get("/internal/jobs", headers=admin)).json()
+        assert not [f for f in jobs["failures"] if f["id"] == mine[0]["id"]]
+        assert (await c.get("/internal/jobs", headers=auth("admin"))).status_code in (401, 403)
+
+
+async def test_rate_limit_counts_per_window_and_holds_under_concurrency(db: Database) -> None:
+    import asyncio
+    from datetime import UTC, datetime, timedelta
+
+    from hirevine_core.errors import Problem
+    from hirevine_core.ratelimit import Limit, hit
+
+    key, limit = f"test:{uuid.uuid4()}", Limit(5, timedelta(minutes=1))
+    now = datetime(2026, 12, 17, 10, 0, 30, tzinfo=UTC)
+    results = await asyncio.gather(*(hit(db, key, limit, now=now) for _ in range(9)), return_exceptions=True)
+    refused = [r for r in results if isinstance(r, Problem)]
+    assert len(refused) == 4 and refused[0].status == 429 and refused[0].extra["retry_after"] == 31
+    # The next window starts again
+    assert await hit(db, key, limit, now=now + timedelta(minutes=1)) == 1

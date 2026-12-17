@@ -11,7 +11,7 @@ from the text length, so a budget still moves.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any
@@ -55,7 +55,9 @@ def metering() -> Iterator[Meter]:
     try:
         yield meter
     finally:
-        _meter.reset(token)
+        # Closed from another context (a stream the client left): nothing to restore.
+        with suppress(ValueError):
+            _meter.reset(token)
 
 
 def record(task: str, model: str, input_tokens: int, output_tokens: int) -> None:

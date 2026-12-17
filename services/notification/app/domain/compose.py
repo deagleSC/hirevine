@@ -47,7 +47,28 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
     def user(kind: str, t: str, body: str) -> Note:
         return Note("user", candidate, None, kind, t, body, mine)
 
+    def plan(kind: str, t: str, body: str, link: str = "/plan") -> Note:
+        return Note("workspace", None, workspace_id, kind, t, body, link)
+
     match event_type:
+        case "listing.cap_reached":
+            return [plan("listing_cap_reached", f"{role} reached its applicant limit",
+                         f"It has {data['applicants']} applicants and no longer takes applications. "
+                         "Contact us to raise the limit.")]
+        case "listing.moderated" if data.get("action") == "hide":
+            return [plan("listing_hidden", f"Hirevine hid {role} from the job board",
+                         "It no longer takes applications. Open the listing to see why.", f"/listings/{listing}")]
+        case "listing.moderated":
+            return [plan("listing_restored", f"{role} is back on the job board",
+                         "It takes applications again.", f"/listings/{listing}")]
+        case "quota.granted" if data.get("source") != "free_plan":
+            n = int(data["listings"])
+            return [plan("quota_granted", f"You can publish {n} more listing{'' if n == 1 else 's'}",
+                         "Your plan's listing limit was raised.")]
+        case "budget.exceeded" if data.get("scope") == "workspace":
+            return [plan("ai_budget_reached", "AI work is paused until tomorrow",
+                         "Your workspace used today's AI budget. New resumes are analysed after midnight IST; "
+                         "candidates see \"Under review\" until then.")]
         case "application.submitted":
             return [ws("application_new", f"New application for {role}", "Resume analysis has started."),
                     user("application_received", f"Application received: {role}",

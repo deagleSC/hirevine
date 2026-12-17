@@ -252,3 +252,49 @@ async def test_published_listing_marks_its_thread(client: AsyncClient, db: Datab
     assert await handle(db, mark_listing_published, event) is True
     assert (await client.get(f"/v1/builder/threads/{thread['id']}", headers=headers)).json()["listing_status"] == \
         "published"
+
+
+async def test_each_turn_reports_its_model_usage(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
+    ws = uuid.uuid4()
+    headers = auth(ws)
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    [usage] = [e for e in dispatcher.sent if e.type == "ai.usage.recorded"]
+    assert usage.workspace_id == ws and usage.data["service"] == "builder"
+    tasks = {i["task"] for i in usage.data["items"]}
+    assert {"classify_input", "draft_listing", "jd_policy_check"} <= tasks
+    assert all(i["calls"] >= 1 and i["input_tokens"] > 0 for i in usage.data["items"])
+
+
+async def test_budget_reached_refuses_the_turn_and_keeps_the_thread(settings: Settings, db: Database,
+                                                                    bus, listing: FakeListing) -> None:
+    from httpx import ASGITransport
+
+    from hirevine_ai.budget import BudgetStatus
+
+    from app.main import build_app
+
+    class Spent:
+        async def check(self, workspace_id: uuid.UUID | None) -> BudgetStatus:
+            return BudgetStatus(False, "workspace", "2026-12-18T00:00:00+05:30")
+
+    app = build_app(settings, db, bus, listing, budget=Spent())
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        headers = auth()
+        thread = await new_thread(c, headers)
+        r = await c.post(f"/v1/builder/threads/{thread['id']}/messages", json={"text": JD}, headers=headers)
+        assert r.status_code == 429 and r.json()["code"] == "ai_budget_reached"
+        assert r.json()["scope"] == "workspace"
+        view = (await c.get(f"/v1/builder/threads/{thread['id']}", headers=headers)).json()
+        assert view["messages"] == [] and view["busy"] is False
+    assert listing.calls == []
+
+
+async def test_turns_are_rate_limited_per_manager(client: AsyncClient, settings: Settings) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    codes = []
+    for _ in range(settings.turns_per_minute + 1):
+        r = await client.post(f"/v1/builder/threads/{thread['id']}/messages", json={"text": "hi"}, headers=headers)
+        codes.append(r.status_code)
+    assert codes[-1] == 429 and 429 not in codes[:-1]

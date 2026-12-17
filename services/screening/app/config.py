@@ -12,6 +12,11 @@ class Settings(ServiceSettings):
 
     # Resume files (product spec: PDF or DOCX, up to 10 MB).
     resume_max_bytes: int = 10 * 1024 * 1024
+    # Resume uploads one candidate can start in an hour.
+    uploads_per_hour: int = 20
+
+    # The plan service answers the daily AI budget check before each analysis. Empty: no budget check.
+    plan_url: str = ""
 
 
 @lru_cache(maxsize=1)

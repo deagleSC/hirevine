@@ -6,13 +6,16 @@ import asyncio
 import logging
 import uuid
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from hirevine_ai import budget
+from hirevine_ai.usage import Meter, metering
+from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
@@ -98,6 +101,15 @@ async def send_message(thread_id: uuid.UUID, body: schemas.SendMessage, request:
     workspace_id = _workspace(principal)
     settings: Settings = request.app.state.settings
     db = _db(request)
+    await ratelimit.hit(db, f"builder-turn:{principal.user_id}", ratelimit.Limit(
+        settings.turns_per_minute, timedelta(minutes=1), "That's a lot of messages at once. Wait a moment."))
+    await ratelimit.hit(db, f"builder-turns:{workspace_id}", ratelimit.Limit(
+        settings.turns_per_day, timedelta(days=1), "Your workspace has used today's builder messages. "
+        "Try again tomorrow, or edit the listing in the form."))
+    try:
+        await budget.require(request.app.state.budget, workspace_id)
+    except budget.BudgetExceeded as exc:
+        raise exc.problem() from None
     async with db.transaction(principal.claims()) as tx:
         thread = await threads.get(tx, thread_id)
         if thread is None:
@@ -108,29 +120,30 @@ async def send_message(thread_id: uuid.UUID, body: schemas.SendMessage, request:
         await threads.add_message(tx, thread_id, workspace_id, "user", [{"type": "text", "text": body.text}])
     history = [{"role": m["role"], "text": " ".join(p.get("text", "") for p in m["parts"] if p.get("type") == "text")}
                for m in earlier]
-    turn = Turn(db, principal, workspace_id, thread, body.text, history)
+    turn = Turn(db, _bus(request), principal, workspace_id, thread, body.text, history)
     return StreamingResponse(turn.run(), media_type="text/event-stream", headers=stream.HEADERS)
 
 
 class Turn:
     """Runs builder_agent for one message and streams its progress, then its reply."""
 
-    def __init__(self, db: Database, principal: Principal, workspace_id: uuid.UUID, thread: dict[str, Any],
-                 text: str, history: list[dict[str, str]]) -> None:
-        self.db, self.principal, self.workspace_id = db, principal, workspace_id
+    def __init__(self, db: Database, bus: EventBus, principal: Principal, workspace_id: uuid.UUID,
+                 thread: dict[str, Any], text: str, history: list[dict[str, str]]) -> None:
+        self.db, self.bus, self.principal, self.workspace_id = db, bus, principal, workspace_id
         self.thread, self.text, self.history = thread, text, history
 
     async def run(self) -> AsyncIterator[str]:
         message_id = uuid.uuid4()
         steps: dict[str, dict[str, Any]] = {}
         listing_id = self.thread["listing_id"]
+        meter = Meter()
         try:
             yield stream.start(str(message_id))
             state: dict[str, Any] = {}
             inputs = {"thread_id": self.thread["id"], "workspace_id": self.workspace_id,
                       "actor_id": self.principal.user_id, "listing_id": listing_id, "message": self.text,
                       "history": self.history}
-            async for mode, chunk in GRAPH.astream(inputs, stream_mode=["tasks", "values"]):
+            async for mode, chunk in self._metered(inputs, meter):
                 if mode == "values":
                     state = dict(chunk)
                     continue
@@ -140,7 +153,7 @@ class Turn:
                     steps[name] = {"node": name, "label": node_label(name),
                                    "status": ("error" if chunk.get("error") else "done") if done else "running"}
                     yield stream.data("step", f"step-{name}", steps[name])
-            parts, proposal_id = await self._finish(message_id, state, steps)
+            parts, proposal_id = await self._finish(message_id, state, steps, meter)
             listing_id = listing_id or (state.get("created") or {}).get("id")
             for p in parts:
                 if p["type"] == "text":
@@ -163,12 +176,19 @@ class Turn:
         finally:
             await asyncio.shield(self._release(listing_id))
 
+    async def _metered(self, inputs: dict[str, Any], meter: Meter) -> AsyncIterator[tuple[str, Any]]:
+        """The graph's stream, with every model call it makes counted in `meter`."""
+        with metering() as m:
+            async for item in GRAPH.astream(inputs, stream_mode=["tasks", "values"]):
+                yield item
+        meter.totals.update(m.totals)
+
     async def _release(self, listing_id: Any) -> None:
         async with self.db.transaction(self.principal.claims()) as tx:
             await threads.end_turn(tx, self.thread["id"], uuid.UUID(str(listing_id)) if listing_id else None)
 
-    async def _finish(self, message_id: uuid.UUID, state: dict[str, Any],
-                      steps: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], uuid.UUID | None]:
+    async def _finish(self, message_id: uuid.UUID, state: dict[str, Any], steps: dict[str, dict[str, Any]],
+                      meter: Meter) -> tuple[list[dict[str, Any]], uuid.UUID | None]:
         """Store the assistant message (and the proposal) before streaming the reply, so a dropped
         connection loses nothing."""
         parts: list[dict[str, Any]] = [{"type": "data-step", "id": f"step-{k}", "data": v} for k, v in steps.items()]
@@ -191,6 +211,10 @@ class Turn:
                               "data": {"proposal_id": str(row["id"]), "base_version": row["base_version"],
                                        "changes": row["changes"], "diff": row["diff"]}})
             await threads.add_message(tx, self.thread["id"], self.workspace_id, "assistant", parts, message_id)
+            if meter.calls:
+                await self.bus.publish(tx, self.bus.event(
+                    "ai.usage.recorded", subject=self.thread["id"], workspace_id=self.workspace_id,
+                    data={"service": "builder", "items": meter.items()}))
         return parts, proposal_id
 
 

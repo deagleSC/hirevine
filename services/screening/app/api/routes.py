@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 from pathlib import PurePath
 
 from fastapi import APIRouter, Request, Response, status
 
+from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
@@ -55,6 +57,8 @@ def _resume(row: dict) -> schemas.Resume:
 async def start_upload(body: schemas.NewResume, request: Request,
                        principal: Principal = Candidate) -> schemas.ResumeUpload:
     """Start a resume upload: returns a short-lived URL the browser sends the file to."""
+    await ratelimit.hit(_db(request), f"upload:{principal.user_id}", ratelimit.Limit(
+        _settings(request).uploads_per_hour, timedelta(hours=1), "That's a lot of uploads. Try again in a while."))
     suffix = PurePath(body.filename).suffix.lower()
     if suffix not in (".pdf", ".docx"):
         raise Problem(422, "unsupported_file", "Upload a PDF or Word (.docx) file")

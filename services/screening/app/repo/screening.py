@@ -96,3 +96,23 @@ async def erase_analyses_for(tx: Tx, candidate_id: uuid.UUID) -> None:
         "criteria = (select coalesce(jsonb_agg(e || jsonb_build_object('quote', '', 'rationale', '')), '[]') "
         "from jsonb_array_elements(criteria) e) "
         "where candidate_id = :c", {"c": candidate_id})
+
+
+# ---- analyses waiting for the AI budget ---------------------------------------------------------
+
+
+async def defer_analysis(tx: Tx, application_id: uuid.UUID, workspace_id: uuid.UUID, data: dict[str, Any]) -> None:
+    await tx.execute("insert into deferred_analyses (application_id, workspace_id, data) "
+                     "values (:a, :w, cast(:d as jsonb)) on conflict (application_id) do nothing",
+                     {"a": application_id, "w": workspace_id, "d": json.dumps(data, default=str)})
+
+
+async def waiting_analyses(tx: Tx, limit: int) -> list[dict[str, Any]]:
+    return await tx.fetch_all("select * from deferred_analyses where resumed_at is null "
+                              "order by deferred_at limit :n", {"n": limit})
+
+
+async def claim_waiting(tx: Tx, application_id: uuid.UUID) -> bool:
+    row = await tx.fetch_one("update deferred_analyses set resumed_at = now() where application_id = :a "
+                             "and resumed_at is null returning application_id", {"a": application_id})
+    return row is not None
