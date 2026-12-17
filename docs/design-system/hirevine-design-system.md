@@ -418,6 +418,43 @@ The manager's table of everyone who applied to a listing (`apps/manager/src/rout
 - Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and takes an optional note for the audit trail. Candidates who can't be moved are listed in a `warning` note with the reason.
 - The candidate sheet (`Sheet`, right, up to 2xl): score card, injection note, the line-numbered resume as the AI saw it with "N emails hidden" badges, their answers, and the history.
 
+### StatCard and UsageMeter
+
+A dashboard figure, from the section cards in shadcn's dashboard block (`packages/ui/src/blocks/stat-card.tsx`). Used on the admin overview, workspace and AI usage pages and the manager's plan page.
+
+- `CardDescription` with a 16px icon and the label; the value in `font-heading` 3xl, tabular figures; an optional `CardAction` (a plan badge); a footer with the meter and one muted line of context.
+- **UsageMeter:** a 2px-high bar on `muted` with the figures in words under it ("1 of 2 listings", "₹0.82 of ₹2,000.00"). The bar is `primary` with room left, `warning-foreground` from 80% and `danger-foreground` when nothing is left, and the text adds "Nearly used" or "All used" in `foreground`, so colour is never the only signal. It is a `meter` with a name ("Listings used") and `aria-valuetext`.
+- Money meters pass a `format` (rupees, two decimals) instead of a unit.
+- Consumer provides: label, value, icon, meter (`used`, `limit`, `unit`, optional `format` and `label`), hint, action.
+
+### ReasonDialog
+
+The confirm dialog for every admin action that is written to the audit log: suspend, reinstate, grant listings, change a cap or a budget, hide, restore (`packages/ui/src/blocks/reason-dialog.tsx`). Built from shadcn `Dialog`, `Field` and `Textarea`.
+
+- Title names the action and the record ("Hide Senior Backend Engineer?"); the description says what happens and who is told.
+- Extra fields (listings to grant, the new cap) sit above the **Reason** textarea, whose description reads "Kept in the audit log with your name." Confirm stays disabled until the reason has three characters and the extra fields are valid.
+- Destructive actions (suspend, hide) use the `destructive` button. A refused action keeps the dialog open with the service's message as a `FieldError`.
+- Stays a dialog on mobile for now; bottom drawers come after the demo phase.
+- Consumer provides: trigger, title, description, confirm label, destructive, extra fields, `disabled`, `onConfirm(reason)`.
+
+### Admin app
+
+Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Users, Workspaces, Listings, AI usage, Jobs and Audit log.
+
+- Lists are shadcn tables with a search `InputGroup` above them (debounced; the rows stay while a new search loads, so an open dialog isn't lost). Loading is three `Skeleton` rows; nothing found is an `Empty` with an icon.
+- A workspace page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Admin grant" badges) and the workspace's listings with applicants against the cap and Hide or Restore.
+- Hidden listings carry a `warning` "Hidden" badge with the reason under the title. Jobs show one card per service: `success` "Healthy", `warning` "Needs a look" or `destructive` "Down", failures in a table with Retry, whose result shows beside the button.
+- The audit log is read-only: when, action, by (an email, or a `secondary` "System" badge), on what, and the reason.
+
+### Plan page
+
+The manager's view of their plan (`/plan`, in the sidebar under Listings).
+
+- Two *StatCard*s: listings used of the quota with the plan badge and a meter, and applicants per listing (saying when Hirevine raised it).
+- When every listing is used, an `info` note "Need more listings?" with a contact link. The publish refusal links here.
+- Applicants by listing: a *UsageMeter* per published listing, "Full: not taking applications" when capped.
+- History: every grant and cap change, newest first; Hirevine's changes carry an `info` "Added by Hirevine" badge and the admin's reason.
+
 ### VoiceInterview
 
 The candidate's AI interview, laid out like a web call. Built from shadcn `Card`, `Button` and `AlertDialog`; check the AI Elements registry for voice components first.

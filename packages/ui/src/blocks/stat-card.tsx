@@ -11,6 +11,8 @@ export interface Meter {
   unit: string;
   /** The meter's name for screen readers; defaults to "<Unit> used". */
   label?: string;
+  /** Formats the figures, e.g. as rupees; plain numbers otherwise. */
+  format?: (n: number) => string;
 }
 
 /** How full a meter is: green with room, amber from 80%, red when nothing is left. */
@@ -25,6 +27,8 @@ const LABEL = { ok: null, near: "Nearly used", full: "All used" } as const;
 /** A usage bar with its figures in words, so the colour is never the only signal. */
 export function UsageMeter({ meter, className }: { meter: Meter; className?: string }) {
   const tone = meterTone(meter);
+  const f = meter.format ?? String;
+  const text = meter.format ? `${f(meter.used)} of ${f(meter.limit)}` : `${meter.used} of ${meter.limit} ${meter.unit}`;
   const pct = meter.limit > 0 ? Math.min(100, Math.round((meter.used / meter.limit) * 100)) : 100;
   return (
     <div className={cn("flex w-full flex-col gap-1.5", className)}>
@@ -34,15 +38,13 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
         aria-valuemin={0}
         aria-valuemax={meter.limit}
         aria-valuenow={Math.min(meter.used, meter.limit)}
-        aria-valuetext={`${meter.used} of ${meter.limit} ${meter.unit}`}
+        aria-valuetext={text}
         className="relative h-2 w-full overflow-hidden rounded-full bg-muted"
       >
         <div className={cn("h-full rounded-full transition-all", BAR[tone])} style={{ width: `${pct}%` }} />
       </div>
       <p className="flex justify-between text-xs text-muted-foreground">
-        <span>
-          {meter.used} of {meter.limit} {meter.unit}
-        </span>
+        <span>{text}</span>
         {LABEL[tone] ? <span className="font-medium text-foreground">{LABEL[tone]}</span> : null}
       </p>
     </div>

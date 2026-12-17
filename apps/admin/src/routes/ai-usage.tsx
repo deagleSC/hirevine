@@ -81,7 +81,7 @@ export function AiUsagePage() {
                 label="Spent today"
                 icon={Sparkles}
                 value={inr(u.today.platform_spent_inr)}
-                meter={{ used: Math.round(u.today.platform_spent_inr), limit: Math.round(u.today.platform_limit_inr), unit: "rupees" }}
+                meter={{ used: u.today.platform_spent_inr, limit: u.today.platform_limit_inr, unit: "rupees", format: inr }}
               />
               <StatCard label={`Spent in ${days === "1" ? "the last day" : `the last ${days} days`}`} icon={Coins} value={inr(total)} />
               <StatCard label="Per workspace, per day" icon={Building2} value={inr(u.workspace_default_limit_inr)} hint="Default; a workspace's page can change its own." />

@@ -150,7 +150,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 label="AI spend today"
                 icon={Sparkles}
                 value={inr(d.plan.budget.workspace_spent_inr)}
-                meter={{ used: Math.round(d.plan.budget.workspace_spent_inr), limit: Math.round(d.plan.budget.workspace_limit_inr), unit: "rupees" }}
+                meter={{ used: d.plan.budget.workspace_spent_inr, limit: d.plan.budget.workspace_limit_inr, unit: "rupees", format: inr }}
               />
             </div>
             {!d.plan.budget.allowed ? (

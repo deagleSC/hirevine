@@ -84,10 +84,12 @@ export function PlanPage() {
             </div>
             {!left ? (
               <Note tone="info" title="Need more listings?">
-                Hirevine can add listings to your workspace.{" "}
-                <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
-                  Contact us
-                </a>
+                <p>
+                  Hirevine can add listings to your workspace.{" "}
+                  <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+                    Contact us
+                  </a>
+                </p>
               </Note>
             ) : null}
             {u.listings.length ? (

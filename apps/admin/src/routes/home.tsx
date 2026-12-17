@@ -39,7 +39,7 @@ export function HomePage() {
                 label="AI spend today"
                 icon={Sparkles}
                 value={inr(o.ai_today.platform_spent_inr)}
-                meter={{ used: Math.round(o.ai_today.platform_spent_inr), limit: Math.round(o.ai_today.platform_limit_inr), unit: "rupees" }}
+                meter={{ used: o.ai_today.platform_spent_inr, limit: o.ai_today.platform_limit_inr, unit: "rupees", format: inr }}
                 hint={<Link to="/ai-usage" className="text-link hover:opacity-80">See usage by task</Link>}
               />
               <StatCard

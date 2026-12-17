@@ -108,14 +108,16 @@ function PublishButton({ listing }: { listing: Listing }) {
         ) : null}
         {isProblem(err, "plan_limit") ? (
           <Note tone="danger" title={err.message}>
-            {err.detail}{" "}
-            <Link to="/plan" className="font-medium underline underline-offset-2">
-              See your plan
-            </Link>{" "}
-            or{" "}
-            <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
-              contact us
-            </a>
+            <p>{err.detail}</p>
+            <p>
+              <Link to="/plan" className="font-medium underline underline-offset-2">
+                See your plan
+              </Link>{" "}
+              or{" "}
+              <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+                contact us
+              </a>
+            </p>
           </Note>
         ) : err ? (
           <Note tone="danger" title={errorMessage(err)}>{isProblem(err, "publish_blocked") ? "Your draft is saved." : null}</Note>
