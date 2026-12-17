@@ -755,6 +755,10 @@ Managers may want to work with Hirevine from the AI assistant they already use (
 - **Read and draft tools only:** list listings and candidates, read reports, draft a listing from a JD, propose a pipeline change for approval in the app, add a note. Advancing, stopping, overriding and releasing stay in the manager app.
 - **Redacted view:** candidate labels instead of names, no contact details or CTC, candidate text marked as untrusted. Writes appear in the audit log with the client named, and a Connected AI apps page lets the manager revoke access.
 
+### Mobile dialogs as bottom drawers
+
+After the demo phase, every modal on phone widths opens as a shadcn `Drawer` from the bottom of the screen instead of a centred `Dialog` (publish, advance and stop confirmations, keep-with-a-reason, withdraw, score override). One responsive wrapper in `packages/ui` picks `Dialog` at `md` and up and `Drawer` below, so screens change their import, not their markup. Noted Dec 17, 2026.
+
 ### Data model additions
 
 **Built in the MVP phase:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` and `email_verifications` in `identity`; `email_deliveries` in `notification`.

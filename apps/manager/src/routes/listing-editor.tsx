@@ -8,6 +8,8 @@ import { PipelineCanvas, PipelineStageConfig } from "@hirevine/ui/blocks/pipelin
 import { Note } from "@hirevine/ui/blocks/note";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
+import { useSidebar } from "@hirevine/ui/components/sidebar";
 import {
   Dialog,
   DialogClose,
@@ -132,12 +134,30 @@ function PublishButton({ listing }: { listing: Listing }) {
   );
 }
 
+/** lg and up: the assistant and the listing side by side, with a draggable border between them. */
+function useDesktop() {
+  const query = "(min-width: 1024px)";
+  const [desktop, setDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setDesktop(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return desktop;
+}
+
 function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<NodeType> }) {
   const queryClient = useQueryClient();
   const def = listing.pipeline.definition;
   const [selected, setSelected] = useState<NodeType | null>(null);
   const [draft, setDraft] = useState<PipelineNode | null>(null);
   const node = def.nodes.find((n) => n.type === selected) ?? null;
+  // Opening a stage's settings needs the width: fold the app sidebar to icons (the manager can reopen it).
+  const { setOpen } = useSidebar();
+  useEffect(() => {
+    if (selected) setOpen(false);
+  }, [selected, setOpen]);
 
   // Reset the form when another stage is picked or the saved stage changes under it.
   const saved = node ? JSON.stringify(node) : null;
@@ -301,6 +321,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   });
 
   const data = listing.data;
+  const desktop = useDesktop();
   return (
     <ManagerShell
       title={data?.title || "Listing"}
@@ -329,8 +350,10 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
               </Button>
             ))}
           </div>
-          <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(340px,2fr)_3fr]">
-            <section aria-label="Assistant" className={`flex min-h-0 flex-col lg:border-r ${pane === "assistant" ? "" : "max-lg:hidden"}`}>
+          {desktop ? (
+            <ResizablePanelGroup direction="horizontal" autoSaveId="hirevine-listing-editor" className="min-h-0 flex-1">
+              <ResizablePanel id="assistant" order={1} defaultSize={40} minSize={25}>
+            <section aria-label="Assistant" className={`flex h-full min-h-0 flex-col ${pane === "assistant" ? "" : "max-lg:hidden"}`}>
               {decide.error ? (
                 <div className="px-4 pt-4">
                   <Note tone="warning" title={errorMessage(decide.error)}>
@@ -358,7 +381,10 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                 <div className="p-4" role="status" aria-label="Loading the conversation"><Skeleton className="h-24" /></div>
               )}
             </section>
-            <section aria-label="Listing" className={`flex min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
+              </ResizablePanel>
+              <ResizableHandle withHandle aria-label="Resize the assistant" />
+              <ResizablePanel id="listing" order={2} defaultSize={60} minSize={35}>
+            <section aria-label="Listing" className={`flex h-full min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
               <Tabs defaultValue="pipeline" className="flex min-h-0 flex-1 flex-col gap-0">
                 <div className="border-b px-4 py-2">
                   <TabsList>
@@ -381,7 +407,63 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                 </TabsContent>
               </Tabs>
             </section>
-          </div>
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          ) : (
+            <div className="grid min-h-0 flex-1">
+            <section aria-label="Assistant" className={`flex h-full min-h-0 flex-col lg:border-r ${pane === "assistant" ? "" : "max-lg:hidden"}`}>
+              {decide.error ? (
+                <div className="px-4 pt-4">
+                  <Note tone="warning" title={errorMessage(decide.error)}>
+                    {isProblem(decide.error, "version_conflict") ? "Ask again and I'll suggest it against the latest version." : null}
+                  </Note>
+                </div>
+              ) : null}
+              {thread.isSuccess ? (
+                <BuilderChat
+                  threadId={threadId}
+                  initialMessages={threadData!.messages}
+                  proposals={proposals}
+                  deciding={deciding}
+                  onApprove={(id) => decide.mutate({ id, approve: true })}
+                  onReject={(id) => decide.mutate({ id, approve: false })}
+                  onTurnFinished={() => {
+                    void refreshThread();
+                    refreshListing();
+                  }}
+                  empty={{ title: "Ask for a change", description: "Try “Make the assessment 45 minutes” or “Drop the take-home”." }}
+                />
+              ) : thread.error ? (
+                <div className="p-4"><Note tone="danger" title={errorMessage(thread.error)} /></div>
+              ) : (
+                <div className="p-4" role="status" aria-label="Loading the conversation"><Skeleton className="h-24" /></div>
+              )}
+            </section>
+            <section aria-label="Listing" className={`flex h-full min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
+              <Tabs defaultValue="pipeline" className="flex min-h-0 flex-1 flex-col gap-0">
+                <div className="border-b px-4 py-2">
+                  <TabsList>
+                    <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
+                    <TabsTrigger value="details">
+                      Details
+                      {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
+                    </TabsTrigger>
+                    <TabsTrigger value="history">History</TabsTrigger>
+                  </TabsList>
+                </div>
+                <TabsContent value="pipeline" className="flex min-h-0 flex-1 flex-col">
+                  <PipelinePane listing={data} pending={pending} />
+                </TabsContent>
+                <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
+                  <ListingDetails listing={data} />
+                </TabsContent>
+                <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
+                  <VersionsPane listingId={data.id} />
+                </TabsContent>
+              </Tabs>
+            </section>
+            </div>
+          )}
         </div>
       ) : null}
     </ManagerShell>
