@@ -39,7 +39,6 @@ os.chdir(SERVICE)
 from pydantic import TypeAdapter  # noqa: E402
 
 from hirevine_ai.models import ai_settings, models_for  # noqa: E402
-from hirevine_ai.models import check as check_models  # noqa: E402
 from hirevine_pipeline import PipelineDefinition, apply_patch  # noqa: E402
 from hirevine_pipeline.patches import Operation  # noqa: E402
 from hirevine_pipeline.policy import scan  # noqa: E402
@@ -216,12 +215,12 @@ async def main(argv: list[str] | None = None) -> int:
 
         offline.install()
     settings = ai_settings()
-    if not args.offline and (problem := check_models(settings)):
-        print(f"{problem} (or pass --offline)", file=sys.stderr)
+    if settings.model_provider == "openrouter" and not settings.openrouter_api_key:
+        print("Set OPENROUTER_API_KEY (or pass --offline)", file=sys.stderr)
         return 2
     if settings.model_provider == "fake" and not args.offline:
         print("MODEL_PROVIDER is fake: this measures the offline rules, not a model. Pass --offline to confirm, "
-              "or set MODEL_PROVIDER to openrouter, groq or gemini.", file=sys.stderr)
+              "or set MODEL_PROVIDER=openrouter.", file=sys.stderr)
         return 2
 
     data = json.loads(DATASET.read_text())
@@ -251,8 +250,8 @@ async def main(argv: list[str] | None = None) -> int:
             errors = [r.get("error") for r in results[-3:]]
             if len(errors) == 3 and errors[0] and len(set(errors)) == 1:
                 print(f"\nStopped: the last 3 cases failed with the same error, so the model calls aren't working.\n"
-                      f"  {errors[0]}\nCheck your {settings.model_provider} key, MODEL_DEFAULT (or MODEL_OVERRIDES), "
-                      f"STRUCTURED_METHOD and the provider's quota, then run again.")
+                      f"  {errors[0]}\nCheck OPENROUTER_API_KEY, MODEL_DEFAULT (or MODEL_OVERRIDES) and your "
+                      f"OpenRouter quota, then run again.")
                 return 2
 
     passed = sum(r["ok"] for r in results)

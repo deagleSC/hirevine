@@ -58,10 +58,7 @@ pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidat
 Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate).
 With `MODEL_PROVIDER=fake` (the default) the builder runs offline: it drafts from the JD's text and
 understands simple edits such as "make the assessment 45 minutes" or "drop the take-home". Set
-`MODEL_PROVIDER` to `openrouter`, `groq` or `gemini` in `.env`, with that provider's key
-(`OPENROUTER_API_KEY`, `GROQ_API_KEY` or `GEMINI_API_KEY`) and its model ids in `MODEL_DEFAULT`
-(primary, then fallback), for real models. `STRUCTURED_METHOD` overrides how typed output is
-requested if a model rejects JSON schema. The
+`MODEL_PROVIDER=openrouter` and `OPENROUTER_API_KEY` in `.env` for real models. The
 Inngest dev UI is at http://localhost:8288 and Storybook runs with
 `pnpm --filter @hirevine/design-system dev` on http://localhost:6006.
 
@@ -73,7 +70,7 @@ Inngest dev UI is at http://localhost:8288 and Storybook runs with
 | `pnpm test` | web-core unit tests, gateway tests, Storybook a11y in dark and light | Chromium (`pnpm --filter @hirevine/design-system exec playwright install chromium`) |
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | A test event goes outbox → Inngest → consumer exactly once, even when Inngest redelivers it | The running stack |
 | `pnpm test:e2e` | The three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; the third listing is refused | The running stack |
-| `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%. Reports go to `evals/builder/reports/` | A real `MODEL_PROVIDER` and its key (`--offline` runs it on the fake model, to check the harness) |
+| `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%. Reports go to `evals/builder/reports/` | `MODEL_PROVIDER=openrouter` and a key (`-- --offline` runs it on the fake model, to check the harness) |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | |
 
 After changing a service's API, run `pnpm gen:api` and commit `packages/api-client`; CI fails when it
