@@ -110,6 +110,16 @@ production deploy, `.github/workflows/inngest-sync.yml` re-registers the service
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
 
+**Phase 3 projects.** Add three Vercel projects (root directory in brackets): `hirevine-plan` (`services/plan`),
+`hirevine-admin` (`services/admin`) and `hirevine-admin-app` (`apps/admin`). Both services take the usual variables
+(`PLAN_DATABASE_URL` / `ADMIN_DATABASE_URL`, `JWKS_URL`, `INNGEST_*`, and their own `*_SERVICE_SIGNING_KEY`).
+Plan also takes `PLAN_SERVICE_TRUSTED_KEYS` (the public keys of listing, application, builder, screening and admin) and the
+optional `PLAN_AI_BUDGET_*` and `PLAN_MODEL_PRICES` settings. Admin takes `ADMIN_IDENTITY_URL`, `ADMIN_LISTING_URL`,
+`ADMIN_PLAN_URL` and `ADMIN_JOB_SERVICES` (`name=url` pairs for the Jobs page). Every other service adds admin's public key
+to its `*_SERVICE_TRUSTED_KEYS`. Listing, application, builder and screening each need their `*_PLAN_URL` set to the plan
+service (empty means no limits). The gateway needs `PLAN_URL` and `ADMIN_URL`, and the admin app needs `VITE_API_URL` set to
+the gateway. Run `hirevine-migrate` first, since plan and admin add schemas, and create the first admin with `pnpm create-admin`.
+
 ## Adding a service
 
 Copy `services/template` to `services/<name>`, rename the app and its routes, add it to
