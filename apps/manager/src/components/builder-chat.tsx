@@ -199,10 +199,17 @@ export function BuilderChat({
       </Conversation>
       <div className="flex flex-col gap-2 p-4 pt-0">
         {error ? (
-          <Note tone="danger" title="That message didn't go through">
-            {error.message.includes("turn_in_progress")
-              ? "Wait for the current reply to finish, then send it again."
-              : "Check your connection and send it again."}{" "}
+          <Note
+            tone={error.message.includes("ai_budget_reached") ? "warning" : "danger"}
+            title={error.message.includes("ai_budget_reached") ? "Hirevine's AI has reached today's limit" : "That message didn't go through"}
+          >
+            {error.message.includes("ai_budget_reached")
+              ? "Your listing and this conversation are saved. The assistant is back after midnight IST."
+              : error.message.includes("rate_limited")
+                ? "That's a lot of messages in a short time. Wait a minute, then send it again."
+                : error.message.includes("turn_in_progress")
+                  ? "Wait for the current reply to finish, then send it again."
+                  : "Check your connection and send it again."}{" "}
             <button type="button" className="text-link underline-offset-2 hover:underline" onClick={clearError}>
               Dismiss
             </button>

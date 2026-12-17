@@ -109,8 +109,12 @@ function PublishButton({ listing }: { listing: Listing }) {
         {isProblem(err, "plan_limit") ? (
           <Note tone="danger" title={err.message}>
             {err.detail}{" "}
+            <Link to="/plan" className="font-medium underline underline-offset-2">
+              See your plan
+            </Link>{" "}
+            or{" "}
             <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
-              Contact us
+              contact us
             </a>
           </Note>
         ) : err ? (
@@ -343,6 +347,13 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
       ) : null}
       {data ? (
         <div className="flex min-h-0 flex-1 flex-col">
+          {data.hidden ? (
+            <div className="border-b p-2 md:px-4">
+              <Note tone="warning" title="Hirevine has hidden this listing">
+                It's off the job board and isn't taking applications.{data.hidden_reason ? ` Reason: ${data.hidden_reason}` : ""}
+              </Note>
+            </div>
+          ) : null}
           <div className="flex gap-1 border-b p-2 lg:hidden" role="group" aria-label="Show">
             {(["assistant", "editor"] as const).map((p) => (
               <Button key={p} size="sm" variant={pane === p ? "secondary" : "ghost"} aria-pressed={pane === p} onClick={() => setPane(p)}>

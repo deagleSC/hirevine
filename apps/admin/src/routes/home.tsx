@@ -1,55 +1,81 @@
-import { Link as RouterLink } from "@tanstack/react-router";
-import { Gauge } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { CircleAlert, Inbox, ScrollText, Server, Sparkles } from "lucide-react";
 
-import { Card, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
+import { Button } from "@hirevine/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Note } from "@hirevine/ui/blocks/note";
-import { useAuth } from "@hirevine/web-core/react";
+import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
-import { auth } from "../api";
-
-const Link: LinkComponent = ({ href, className, children }) => (
-  <RouterLink to={href} className={className}>
-    {children}
-  </RouterLink>
-);
-
-const AREAS = [
-  ["Users and workspaces", "Find an account, see its workspace and role."],
-  ["Plan limits", "Grant listings and see each workspace's usage."],
-  ["Moderation", "Hide or restore a listing, with a reason."],
-  ["Jobs and events", "Failed events, the outbox backlog and replays."],
-] as const;
+import { api } from "../api";
+import { AuditTable } from "../components/audit-table";
+import { AdminShell, PageHeading } from "../components/shell";
+import { Nothing, QueryState } from "../components/states";
+import { inr } from "../lib/format";
+import { unwrap } from "../lib/http";
 
 export function HomePage() {
-  const state = useAuth();
-  if (state.status !== "signed-in") return null;
-  const { user } = state;
+  const overview = useQuery({ queryKey: ["overview"], queryFn: () => unwrap(api.GET("/v1/admin/overview")), refetchInterval: 30_000 });
+  const o = overview.data;
   return (
-    <AppShell
-      product="Admin"
-      title="Overview"
-      Link={Link}
-      nav={[{ title: "Overview", href: "/", icon: Gauge, active: true }]}
-      user={{ name: user.display_name, email: user.email, subtitle: "Admin" }}
-      onSignOut={() => void auth.signOut()}
-    >
+    <AdminShell title="Overview">
       <div className="flex flex-col gap-8">
-        <h2 className="font-heading text-3xl font-semibold tracking-tight">Admin overview</h2>
-        <Note tone="info" title="Admin tools arrive with plan limits">
-          These areas are built in the plan limits and admin phase. Every admin action will be written to the audit log.
-        </Note>
-        <div className="grid gap-6 md:grid-cols-2">
-          {AREAS.map(([title, description]) => (
-            <Card key={title}>
+        <PageHeading title="Admin overview" description="Today's AI spend, failed jobs and the latest admin actions." />
+        <QueryState isPending={overview.isPending} error={overview.error} label="overview" />
+        {o ? (
+          <>
+            {o.services_down.length ? (
+              <Note tone="danger" title={`Not reachable: ${o.services_down.join(", ")}`}>
+                Their jobs are missing from the counts below until they answer again.
+              </Note>
+            ) : null}
+            {!o.ai_today.allowed && o.ai_today.scope === "platform" ? (
+              <Note tone="warning" title="Hirevine's AI budget for today is spent">
+                New AI work waits until midnight IST. Raise the limit on the AI usage page if it should carry on.
+              </Note>
+            ) : null}
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                label="AI spend today"
+                icon={Sparkles}
+                value={inr(o.ai_today.platform_spent_inr)}
+                meter={{ used: Math.round(o.ai_today.platform_spent_inr), limit: Math.round(o.ai_today.platform_limit_inr), unit: "rupees" }}
+                hint={<Link to="/ai-usage" className="text-link hover:opacity-80">See usage by task</Link>}
+              />
+              <StatCard
+                label="Failed jobs"
+                icon={CircleAlert}
+                value={o.open_failures}
+                hint={o.open_failures ? <Link to="/jobs" className="text-link hover:opacity-80">Review and retry</Link> : "Nothing waiting"}
+              />
+              <StatCard label="Events not yet sent" icon={Inbox} value={o.outbox_unsent} hint="Across every service's outbox" />
+              <StatCard
+                label="Services reachable"
+                icon={Server}
+                value={o.services_down.length ? `${o.services_down.length} down` : "All"}
+                hint={o.services_down.length ? o.services_down.join(", ") : "Every service answered"}
+              />
+            </div>
+            <Card>
               <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
+                <CardTitle>Latest admin actions</CardTitle>
+                <CardAction>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/audit">Audit log</Link>
+                  </Button>
+                </CardAction>
               </CardHeader>
+              <CardContent>
+                {o.recent.length ? (
+                  <AuditTable items={o.recent} compact />
+                ) : (
+                  <Nothing icon={ScrollText} title="No admin actions yet" description="Grants, cap changes, suspensions and moderation show here." />
+                )}
+              </CardContent>
             </Card>
-          ))}
-        </div>
+          </>
+        ) : null}
       </div>
-    </AppShell>
+    </AdminShell>
   );
 }

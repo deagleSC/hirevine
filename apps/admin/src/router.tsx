@@ -1,10 +1,17 @@
 import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 
 import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
+import { AiUsagePage } from "./routes/ai-usage";
+import { AuditPage } from "./routes/audit";
 import { HomePage } from "./routes/home";
+import { JobsPage } from "./routes/jobs";
+import { ListingsPage } from "./routes/listings";
+import { UsersPage } from "./routes/users";
+import { WorkspacePage } from "./routes/workspace";
+import { WorkspacesPage } from "./routes/workspaces";
 
 const TAGLINE = "Operations for Hirevine.";
 
@@ -25,18 +32,52 @@ function SignIn() {
   );
 }
 
-function Protected() {
+function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const toSignIn = useCallback(() => void navigate({ to: "/sign-in" }), [navigate]);
   return (
     <RoleGate role="admin" urls={APP_URLS} onSignedOut={toSignIn}>
-      <HomePage />
+      {children}
     </RoleGate>
   );
 }
 
+const page = (path: string, Page: () => ReactNode) =>
+  createRoute({ getParentRoute: () => rootRoute, path, component: () => <Protected><Page /></Protected> });
+
+const workspaceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/workspaces/$workspaceId",
+  component: function WorkspaceRoute() {
+    const { workspaceId } = workspaceRoute.useParams();
+    return <Protected><WorkspacePage key={workspaceId} workspaceId={workspaceId} /></Protected>;
+  },
+});
+
+const auditRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/audit",
+  validateSearch: (s: Record<string, unknown>): { action?: string } => (typeof s.action === "string" ? { action: s.action } : {}),
+  component: function AuditRoute() {
+    const { action } = auditRoute.useSearch();
+    const navigate = useNavigate();
+    return (
+      <Protected>
+        <AuditPage action={action ?? "all"} onAction={(a) => void navigate({ to: "/audit", search: a === "all" ? {} : { action: a } })} />
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: "/", component: Protected }),
+  page("/", HomePage),
+  page("/users", UsersPage),
+  page("/workspaces", WorkspacesPage),
+  workspaceRoute,
+  page("/listings", ListingsPage),
+  page("/ai-usage", AiUsagePage),
+  page("/jobs", JobsPage),
+  auditRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
 ]);
 
