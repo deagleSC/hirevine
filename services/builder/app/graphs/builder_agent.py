@@ -13,6 +13,7 @@ turn needs no LangGraph checkpointer.
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any, TypedDict
 
@@ -178,11 +179,25 @@ async def propose_patch(state: TurnState) -> TurnState:
             "reply": out.reply, "attempts": state.get("attempts", 0) + 1}
 
 
+REMOVAL_WORDS = re.compile(
+    r"\b(drop|remove|removing|skip|delete|scrap|cut|ditch|omit|exclude|eliminate|without|get rid|leave out|"
+    r"leave off|take out|(?:do not|don't|dont|doesn't|no longer|not|never) (?:need|want|use|require)|no need)\b", re.I)
+
+
+def unrequested_removal(ops: list[dict[str, Any]], request: str) -> bool:
+    """A small model sometimes answers a settings request with remove_node. Removing a step is the one change
+    that is costly to get wrong, so it only goes through when the manager's words ask for a removal."""
+    return any(o.get("op") == "remove_node" for o in ops) and not REMOVAL_WORDS.search(request)
+
+
 def validate_patch(state: TurnState) -> TurnState:
     """Dry-run the operations on the current pipeline: the manager is only shown changes that apply."""
     ops = state.get("operations") or []
     if not ops:
         return {"error": None, "changes": [], "diff": []}
+    if unrequested_removal(ops, state["message"]):
+        return {"error": "remove_node is only for a request to drop or remove a step; this request asks for a "
+                         "different change, so use the matching add_ or update_ operation instead"}
     base = PipelineDefinition.model_validate(state["listing"]["definition"])
     try:
         parsed = _ops.validate_python(ops)

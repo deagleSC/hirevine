@@ -53,6 +53,13 @@ Choosing the operation:
 - There is one interview step (ai_interview), so "the interview threshold" means update_node on ai_interview.
 - A criterion that "isn't required anymore" or is "nice to have" becomes must_have false with update_criterion;
   use remove_criterion only when asked to remove or drop it.
+Examples (operations only):
+- "Only 30 questions in the OA" -> [{{"op": "update_assessment", "question_count": 30}}]
+- "Add Go as nice-to-have, weight 2" -> [{{"op": "add_criterion", "criterion": {{"id": "c9", "name": "Go", "weight": 2,
+  "must_have": false}}}}]
+- "Make the OA 40 minutes and 25 questions" -> [{{"op": "update_assessment", "time_limit_minutes": 40,
+  "question_count": 25}}]
+- "Skip the AI interview" -> [{{"op": "remove_node", "node": "ai_interview"}}]
 - For a note to the interviewer, set context to the manager's words; do not invent other changes.
 If the request is a question, answer it in reply with no operations. If it is unclear which step or value is meant
 (for example "make it harder"), ask a short question in reply with no operations. If it would screen on age, gender,
