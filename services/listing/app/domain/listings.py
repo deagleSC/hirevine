@@ -94,11 +94,17 @@ def view(job: dict[str, Any], ver: dict[str, Any]) -> schemas.Listing:
         current_version=job["current_version"], published_version=job["published_version"],
         published_at=job["published_at"], created_at=job["created_at"], updated_at=job["updated_at"],
         builder_thread_id=job["builder_thread_id"], pipeline=pipeline, policy=policy, blockers=blocks,
-        can_publish=not blocks)
+        can_publish=not blocks, hidden=job.get("hidden_at") is not None, hidden_reason=job.get("hidden_reason"))
 
 
 def summary(job: dict[str, Any]) -> schemas.ListingSummary:
-    return schemas.ListingSummary(**{k: job[k] for k in schemas.ListingSummary.model_fields})
+    fields = {k: job[k] for k in schemas.ListingSummary.model_fields if k != "hidden"}
+    return schemas.ListingSummary(**fields, hidden=job.get("hidden_at") is not None)
+
+
+def admin_view(job: dict[str, Any]) -> schemas.AdminListing:
+    fields = {k: job[k] for k in schemas.AdminListing.model_fields if k != "hidden"}
+    return schemas.AdminListing(**fields, hidden=job["hidden_at"] is not None)
 
 
 async def save_version(tx: Tx, bus: EventBus, job: dict[str, Any], base: dict[str, Any],

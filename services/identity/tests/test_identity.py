@@ -217,3 +217,42 @@ async def test_internal_user_and_workspace_are_for_named_services(client: AsyncC
                              headers=service_auth(settings, "listing", LISTING_SVC))).status_code == 403
     assert (await client.get(f"/internal/users/{user_id}",
                              headers={"authorization": f"Bearer {manager['access_token']}"})).status_code in (401, 403)
+
+
+async def test_admin_finds_suspends_and_reinstates_an_account(client: AsyncClient, settings: Settings) -> None:
+    from tests.conftest import ADMIN_SVC, LISTING_SVC
+
+    admin = service_auth(settings, "admin", ADMIN_SVC)
+    addr = email()
+    manager = await sign_up(client, "manager", addr=addr, workspace_name="Suspendable Ltd")
+    user_id, ws_id = manager["user"]["id"], manager["user"]["workspace"]["id"]
+
+    found = (await client.get(f"/internal/admin/users?q={addr[:12]}", headers=admin)).json()
+    assert [u["id"] for u in found] == [user_id] and found[0]["workspace_name"] == "Suspendable Ltd"
+    ws = (await client.get("/internal/admin/workspaces?q=Suspendable", headers=admin)).json()
+    assert ws[0]["id"] == ws_id and ws[0]["owner_email"] == addr
+
+    r = await client.post(f"/internal/admin/users/{user_id}/status", headers=admin, json={"status": "disabled"})
+    assert r.status_code == 200 and r.json()["status"] == "disabled"
+    # Signed out everywhere, and sign-in says why
+    assert (await client.post("/v1/identity/refresh")).status_code == 401
+    r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})
+    assert r.status_code == 403 and r.json()["code"] == "account_disabled"
+
+    await client.post(f"/internal/admin/users/{user_id}/status", headers=admin, json={"status": "active"})
+    assert (await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})).status_code == 200
+    # Only the admin service may do this
+    assert (await client.post(f"/internal/admin/users/{user_id}/status", json={"status": "disabled"},
+                              headers=service_auth(settings, "listing", LISTING_SVC))).status_code == 403
+
+
+async def test_admin_accounts_cannot_be_suspended_from_the_app(client: AsyncClient, settings: Settings,
+                                                               db: Database) -> None:
+    from app.repo import accounts
+    from tests.conftest import ADMIN_SVC
+
+    async with db.transaction() as tx:
+        uid = await accounts.create_user(tx, email(), "x", "admin", "Ops")
+    r = await client.post(f"/internal/admin/users/{uid}/status", headers=service_auth(settings, "admin", ADMIN_SVC),
+                          json={"status": "disabled"})
+    assert r.status_code == 409 and r.json()["code"] == "admin_account"

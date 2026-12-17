@@ -193,7 +193,7 @@ async def test_publish_saga(client: AsyncClient, dispatcher: RecordingDispatcher
     assert (await client.post(f"/v1/listing/listings/{b['id']}/publish", headers=headers)).status_code == 200
     third = await client.post(f"/v1/listing/listings/{c['id']}/publish", headers=headers)
     assert third.status_code == 409 and third.json()["code"] == "plan_limit"
-    assert third.json()["title"] == "The free plan allows 2 listings"
+    assert third.json()["title"] == "Your plan allows 2 listings" and third.json()["listings_quota"] == 2
     kept = (await client.get(f"/v1/listing/listings/{c['id']}", headers=headers)).json()
     assert kept["status"] == "draft"
 
@@ -288,4 +288,44 @@ async def test_service_view_is_for_application_screening_and_notification(client
                              headers=builder_token(settings, APPLICATION_SVC, "application"))).status_code == 404
     # The builder is not allowed this route.
     r = await client.get(f"/internal/listings/{listing['id']}/service-view", headers=builder_token(settings))
+    assert r.status_code == 403
+
+
+async def test_admin_hides_and_restores_a_listing(client: AsyncClient, settings: Settings,
+                                                  dispatcher: RecordingDispatcher) -> None:
+    from tests.conftest import APPLICATION_SVC
+
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    live = await new_listing(client, headers, title="Scam role quokka")
+    await client.post(f"/v1/listing/listings/{live['id']}/publish", headers=headers)
+    admin = builder_token(settings, ADMIN_SVC, "admin")
+    found = (await client.get("/internal/admin/listings?q=quokka", headers=admin)).json()
+    assert [f["id"] for f in found] == [live["id"]] and found[0]["hidden"] is False
+
+    dispatcher.sent.clear()
+    body = {"action": "hide", "reason": "Asks candidates for a fee", "actor_id": str(uuid.uuid4())}
+    r = await client.post(f"/internal/admin/listings/{live['id']}/moderation", headers=admin, json=body)
+    assert r.status_code == 200 and r.json()["hidden"] and r.json()["hidden_reason"] == "Asks candidates for a fee"
+    again = await client.post(f"/internal/admin/listings/{live['id']}/moderation", headers=admin, json=body)
+    assert again.status_code == 200
+    assert [(e.type, e.data["action"]) for e in dispatcher.sent] == [("listing.moderated", "hide")]
+
+    # Off the board, no public page, closed to applications, and the manager sees why
+    assert (await client.get("/v1/listing/public/listings", params={"q": "quokka"})).json()["items"] == []
+    assert (await client.get(f"/v1/listing/public/listings/{live['id']}")).status_code == 404
+    view = (await client.get(f"/internal/listings/{live['id']}/service-view",
+                             headers=builder_token(settings, APPLICATION_SVC, "application"))).json()
+    assert view["hidden"] is True
+    mine = (await client.get(f"/v1/listing/listings/{live['id']}", headers=headers)).json()
+    assert mine["hidden"] is True and mine["hidden_reason"] == "Asks candidates for a fee"
+    assert (await client.get("/internal/admin/listings?hidden=true&q=quokka", headers=admin)).json()[0]["hidden"]
+
+    r = await client.post(f"/internal/admin/listings/{live['id']}/moderation", headers=admin,
+                          json=body | {"action": "restore", "reason": "Fee removed after review"})
+    assert r.json()["hidden"] is False
+    assert len((await client.get("/v1/listing/public/listings", params={"q": "quokka"})).json()["items"]) == 1
+    # Only the admin service moderates
+    r = await client.post(f"/internal/admin/listings/{live['id']}/moderation", headers=builder_token(settings),
+                          json=body)
     assert r.status_code == 403

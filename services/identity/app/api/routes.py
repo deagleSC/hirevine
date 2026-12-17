@@ -6,9 +6,11 @@ returned in the body and kept in memory by the apps."""
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
+from pydantic import BaseModel
 
 from hirevine_core.auth import CurrentPrincipal, Principal, require_role, require_service
 from hirevine_core.errors import Problem
@@ -170,3 +172,83 @@ async def internal_workspace(workspace_id: uuid.UUID, request: Request,
     if row is None:
         raise Problem(404, "not_found", "No such workspace")
     return {"id": str(row["id"]), "name": row["name"]}
+
+
+# ---- internal: the admin service ---------------------------------------------------------------
+
+
+class AdminUser(BaseModel):
+    id: uuid.UUID
+    email: str
+    display_name: str
+    role: str
+    status: str
+    created_at: datetime
+    workspace_id: uuid.UUID | None
+    workspace_name: str | None
+
+
+class AdminWorkspace(BaseModel):
+    id: uuid.UUID
+    name: str
+    created_at: datetime
+    owner_id: uuid.UUID | None
+    owner_email: str | None
+    owner_name: str | None
+    owner_status: str | None
+
+
+class StatusChange(BaseModel):
+    status: Literal["active", "disabled"]
+
+
+@internal.get("/admin/users", response_model=list[AdminUser])
+async def admin_users(request: Request, q: str = Query("", max_length=120), role: str | None = None,
+                      limit: int = Query(50, ge=1, le=200), caller: str = require_service("admin")) -> list[AdminUser]:
+    async with request.app.state.db.transaction() as tx:
+        rows = await accounts.search_users(tx, q.strip(), role, limit)
+    return [AdminUser(**r) for r in rows]
+
+
+@internal.get("/admin/users/{user_id}", response_model=AdminUser)
+async def admin_user(user_id: uuid.UUID, request: Request, caller: str = require_service("admin")) -> AdminUser:
+    async with request.app.state.db.transaction() as tx:
+        row = await accounts.admin_user(tx, user_id)
+    if row is None:
+        raise Problem(404, "not_found", "No such user")
+    return AdminUser(**row)
+
+
+@internal.post("/admin/users/{user_id}/status", response_model=AdminUser)
+async def admin_set_status(user_id: uuid.UUID, body: StatusChange, request: Request,
+                           caller: str = require_service("admin")) -> AdminUser:
+    """Suspend (disabled: sign-in refused and every session signed out) or reinstate an account. Admin
+    accounts are managed from the command line, not from the admin app."""
+    async with request.app.state.db.transaction() as tx:
+        row = await accounts.admin_user(tx, user_id)
+        if row is None:
+            raise Problem(404, "not_found", "No such user")
+        if row["role"] == "admin":
+            raise Problem(409, "admin_account", "Admin accounts can't be suspended here")
+        await accounts.set_status(tx, user_id, body.status)
+        row = await accounts.admin_user(tx, user_id)
+    assert row is not None
+    return AdminUser(**row)
+
+
+@internal.get("/admin/workspaces", response_model=list[AdminWorkspace])
+async def admin_workspaces(request: Request, q: str = Query("", max_length=120), limit: int = Query(50, ge=1, le=200),
+                           caller: str = require_service("admin")) -> list[AdminWorkspace]:
+    async with request.app.state.db.transaction() as tx:
+        rows = await accounts.search_workspaces(tx, q.strip(), limit)
+    return [AdminWorkspace(**r) for r in rows]
+
+
+@internal.get("/admin/workspaces/{workspace_id}", response_model=AdminWorkspace)
+async def admin_workspace(workspace_id: uuid.UUID, request: Request,
+                          caller: str = require_service("admin")) -> AdminWorkspace:
+    async with request.app.state.db.transaction() as tx:
+        row = await accounts.admin_workspace(tx, workspace_id)
+    if row is None:
+        raise Problem(404, "not_found", "No such workspace")
+    return AdminWorkspace(**row)

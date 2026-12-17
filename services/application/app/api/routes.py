@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 
 from fastapi import APIRouter, Request, Response, status
 
+from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
+from hirevine_core.ratelimit import Limit
 from hirevine_events import EventBus
 
 from app.api import schemas
@@ -65,13 +68,16 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
             response.status_code = status.HTTP_200_OK
             return domain.candidate_view(existing, await repo.runs_for(tx, [existing["id"]]), existing=True)
 
+    await ratelimit.hit(db, f"apply:{candidate_id}", Limit(settings.applies_per_hour, timedelta(hours=1),
+                                                           "You've applied to a lot of jobs in the last hour. "
+                                                           "Try again a little later."))
     if body.consent.version != settings.consent_version:
         raise Problem(409, "consent_outdated", "The notice has changed since you opened this page",
                       detail="Reload the page, read the notice and apply again.")
     listing = await services.listing(body.listing_id)
     if listing is None or listing.status == "draft":
         raise Problem(404, "listing_not_found", "This job isn't on Hirevine")
-    if listing.status != "published":
+    if listing.status != "published" or listing.hidden:
         raise Problem(409, "listing_closed", "This job is no longer taking applications")
     resume = await services.resume(body.resume_id, candidate_id)
     if resume is None or resume.candidate_id != candidate_id:
@@ -89,12 +95,19 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
         "notice_period_days": body.notice_period_days, "current_city": body.current_city,
         "willing_to_relocate": body.willing_to_relocate,
     }
+    closed = Problem(409, "applications_closed", "This job has reached its applicant limit",
+                     detail="It is no longer taking applications.")
+    # The plan service admits the applicant first (one place per candidate per listing). If the
+    # application then isn't created, the place is given back.
+    admitted = await services.admit(listing, candidate_id)
+    if admitted is False:
+        raise closed
     try:
-        # System claims: the applicant cap is counted in a table only the service itself reaches.
+        # System claims: the stub's applicant count is in a table only the service itself reaches.
         async with db.transaction(SYSTEM_CLAIMS) as tx:
-            if not await repo.stub_admit(tx, listing.id, listing.workspace_id, settings.applicant_cap):
-                raise Problem(409, "applications_closed", "This job has reached its applicant limit",
-                              detail="It is no longer taking applications.")
+            if admitted is None and not await repo.stub_admit(tx, listing.id, listing.workspace_id,
+                                                              settings.applicant_cap):
+                raise closed
             app = await repo.create(tx, fields)
             if app is None:
                 raise _AlreadyApplied
@@ -109,12 +122,17 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
                 data={"application_id": app["id"], "listing_id": app["job_id"], "candidate_id": candidate_id,
                       "resume_id": resume.id, "pipeline_version": app["pipeline_version"]}))
             return domain.candidate_view(app, [run])
-    except _AlreadyApplied:  # a concurrent request applied first; nothing above was kept
+    except _AlreadyApplied:  # a concurrent request applied first; nothing above was kept, and the place
+        # the plan service holds is that application's own
         async with db.transaction(principal.claims()) as tx:
             existing = await repo.by_candidate_and_job(tx, candidate_id, body.listing_id)
             assert existing is not None
             response.status_code = status.HTTP_200_OK
             return domain.candidate_view(existing, await repo.runs_for(tx, [existing["id"]]), existing=True)
+    except Exception:
+        if admitted:
+            await services.release(listing, candidate_id)
+        raise
 
 
 @public.get("/applications/mine", response_model=list[schemas.CandidateApplication],

@@ -1,8 +1,9 @@
-"""The other services application calls while a person waits: listing, screening, identity and (from
-Phase 3) plan. Each is a small protocol so tests swap in fakes."""
+"""The other services application calls while a person waits: listing, screening, identity and plan.
+Each is a small protocol so tests swap in fakes."""
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -14,6 +15,8 @@ from hirevine_core.http import call_internal
 
 from app.config import Settings
 
+log = logging.getLogger("hirevine.application")
+
 
 @dataclass(frozen=True)
 class ListingInfo:
@@ -24,6 +27,7 @@ class ListingInfo:
     status: str
     version: int
     definition: dict[str, Any]
+    hidden: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,6 +48,8 @@ class Services(Protocol):
     async def listing(self, listing_id: uuid.UUID) -> ListingInfo | None: ...
     async def resume(self, resume_id: uuid.UUID, candidate_id: uuid.UUID) -> ResumeInfo | None: ...
     async def user(self, user_id: uuid.UUID) -> UserInfo | None: ...
+    async def admit(self, listing: ListingInfo, candidate_id: uuid.UUID) -> bool | None: ...
+    async def release(self, listing: ListingInfo, candidate_id: uuid.UUID) -> None: ...
 
 
 def _unavailable(service: str) -> Problem:
@@ -71,7 +77,7 @@ class HttpServices:
             return None
         return ListingInfo(id=uuid.UUID(d["id"]), workspace_id=uuid.UUID(d["workspace_id"]), title=d["title"],
                            company=d.get("company", ""), status=d["status"], version=d["version"],
-                           definition=d["definition"])
+                           definition=d["definition"], hidden=bool(d.get("hidden")))
 
     async def resume(self, resume_id: uuid.UUID, candidate_id: uuid.UUID) -> ResumeInfo | None:
         d = await self._get("screening", self.s.screening_url,
@@ -87,3 +93,33 @@ class HttpServices:
         except Problem:
             return None  # best effort: the board shows "Candidate" until the name is known
         return UserInfo(display_name=d["display_name"], email=d["email"]) if d else None
+
+    def _admission(self, listing: ListingInfo, candidate_id: uuid.UUID) -> dict[str, str]:
+        return {"job_id": str(listing.id), "workspace_id": str(listing.workspace_id),
+                "candidate_id": str(candidate_id)}
+
+    async def admit(self, listing: ListingInfo, candidate_id: uuid.UUID) -> bool | None:
+        """The plan service's admit-applicant: True admitted (or already), False at the cap. None when
+        there is no plan service (PLAN_URL empty), and the stub in this schema counts instead."""
+        if not self.s.plan_url:
+            return None
+        try:
+            resp = await call_internal(self.s, "plan", self.s.plan_url, "POST", "/internal/admit-applicant",
+                                       json=self._admission(listing, candidate_id),
+                                       idempotency_key=f"admit-{listing.id}-{candidate_id}")
+        except httpx.HTTPError:
+            raise _unavailable("plan") from None
+        if resp.status_code == 409:
+            return False
+        if resp.status_code >= 400:
+            raise _unavailable("plan")
+        return True
+
+    async def release(self, listing: ListingInfo, candidate_id: uuid.UUID) -> None:
+        if not self.s.plan_url:
+            return
+        try:
+            await call_internal(self.s, "plan", self.s.plan_url, "POST", "/internal/release-applicant",
+                                json=self._admission(listing, candidate_id))
+        except httpx.HTTPError:
+            log.warning("could not release the admission of %s to %s", candidate_id, listing.id)

@@ -13,10 +13,12 @@ URLS = create_test_database(["identity"])
 KEYS = new_keypair("test-1")
 APPLICATION_SVC = new_keypair("application-svc")
 LISTING_SVC = new_keypair("listing-svc")
+ADMIN_SVC = new_keypair("admin-svc")
 os.environ.update(APP_ENV="test", DATABASE_URL=URLS["identity"], IDENTITY_DATABASE_URL=URLS["identity"],
                   EVENT_DISPATCHER="recording", IDENTITY_JWT_PRIVATE_KEY=KEYS.private_pem, IDENTITY_JWT_KID=KEYS.kid,
                   IDENTITY_SERVICE_TRUSTED_KEYS=json.dumps({"application": APPLICATION_SVC.public_pem,
-                                                            "listing": LISTING_SVC.public_pem}))
+                                                            "listing": LISTING_SVC.public_pem,
+                                                            "admin": ADMIN_SVC.public_pem}))
 
 from hirevine_core.db import Database  # noqa: E402
 from hirevine_events import EventBus  # noqa: E402

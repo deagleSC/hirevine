@@ -175,9 +175,11 @@ async def publish(listing_id: uuid.UUID, request: Request, principal: Principal 
                       blockers=[b.model_dump() for b in current.blockers])
 
     company = await _workspace_name(request, workspace_id)
-    if not await plan.reserve(listing_id, workspace_id):
-        raise Problem(409, "plan_limit", "The free plan allows 2 listings",
-                      detail="Your draft is saved. Contact us to raise your limit.")
+    reservation = await plan.reserve(listing_id, workspace_id)
+    if not reservation.ok:
+        n = reservation.quota
+        raise Problem(409, "plan_limit", f"Your plan allows {n} listing{'' if n == 1 else 's'}",
+                      detail="Your draft is saved. Contact us to raise your limit.", listings_quota=n)
     try:
         async with db.transaction(principal.claims()) as tx:
             job = await listings.mark_published(tx, listing_id, company)
@@ -239,7 +241,7 @@ async def board_listing(listing_id: uuid.UUID, request: Request) -> schemas.Publ
     """One listing's public page. Drafts don't exist here; a closed listing shows but takes no applications."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         job = await listings.get(tx, listing_id)
-        if job is None or job["status"] == "draft" or job["published_at"] is None:
+        if job is None or job["status"] == "draft" or job["published_at"] is None or job["hidden_at"]:
             raise Problem(404, "not_found", "This job isn't on Hirevine")
         ver = await listings.version(tx, listing_id, job["current_version"])
     assert ver is not None
@@ -265,7 +267,7 @@ async def service_view(listing_id: uuid.UUID, request: Request, version: int | N
         if ver is None:
             raise Problem(404, "not_found", "No such pipeline version")
     return schemas.ServiceListing(id=job["id"], workspace_id=job["workspace_id"], title=job["title"],
-                                  company=job["company"], status=job["status"],
+                                  company=job["company"], status=job["status"], hidden=job["hidden_at"] is not None,
                                   current_version=job["current_version"], version=v, definition=ver["definition"])
 
 
@@ -311,3 +313,36 @@ async def internal_patch(listing_id: uuid.UUID, body: schemas.InternalPatch, req
         return await domain.apply_chat_patch(tx, _bus(request), listing_id, patch_id=body.patch_id,
                                              base_version=body.base_version, operations=body.operations,
                                              changes=body.changes, actor_id=body.actor_id)
+
+
+# ---- internal: the admin service ---------------------------------------------------------------
+
+
+@internal.get("/admin/listings", response_model=list[schemas.AdminListing])
+async def admin_listings(request: Request, q: str = Query("", max_length=100), status: str | None = None,
+                         hidden: bool | None = None, workspace_id: uuid.UUID | None = None,
+                         limit: int = Query(50, ge=1, le=200),
+                         caller: str = require_service("admin")) -> list[schemas.AdminListing]:
+    """Listings on the board (or a workspace's, drafts included), for moderation."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        rows = await listings.admin_search(tx, query=q.strip(), status=status, hidden=hidden,
+                                           workspace_id=workspace_id, limit=limit)
+    return [domain.admin_view(r) for r in rows]
+
+
+@internal.post("/admin/listings/{listing_id}/moderation", response_model=schemas.AdminListing)
+async def moderate(listing_id: uuid.UUID, body: schemas.Moderate, request: Request,
+                   caller: str = require_service("admin")) -> schemas.AdminListing:
+    """Hide a listing that breaks the content policy, or restore it. Announced as listing.moderated, so
+    the manager is told."""
+    bus = _bus(request)
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        job = await listings.get(tx, listing_id)
+        if job is None:
+            raise Problem(404, "not_found", "No such listing")
+        changed = await listings.set_hidden(tx, listing_id, body.reason if body.action == "hide" else None)
+        if changed:
+            await bus.publish(tx, bus.event("listing.moderated", subject=listing_id, workspace_id=job["workspace_id"],
+                                            data={"listing_id": listing_id, "action": body.action}))
+        job = changed or job
+    return domain.admin_view(job)

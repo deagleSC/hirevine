@@ -137,7 +137,7 @@ async def history(tx: Tx, application_id: uuid.UUID) -> list[dict[str, Any]]:
         "order by h.at, h.id", {"a": application_id})
 
 
-# ---- plan stub (until the plan service ships in Phase 3) -----------------------------------------
+# ---- plan stub (when PLAN_URL is empty: unit tests, or running without the plan service) ------------
 
 
 async def stub_admit(tx: Tx, job_id: uuid.UUID, workspace_id: uuid.UUID, cap: int) -> bool:
