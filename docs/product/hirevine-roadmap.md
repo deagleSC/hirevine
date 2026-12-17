@@ -1,6 +1,6 @@
 # Hirevine roadmap and fresh-repo evaluation
 
-Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp); this file is an exported copy.
+Last updated Dec 17, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp); this file is an exported copy.
 
 ## Summary
 
@@ -14,6 +14,17 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 4. **Beyond MVP: Depth and teams**: the company knowledge base (Phase 11), an MCP server for managers’ AI assistants (Phase 12) when pilots ask, organisations and roles, ATS and job-board integrations, proctoring, more take-home types. Gate: retention of paying teams.
 5. **Beyond MVP: Scale and expand**: AWS migration (Phase 13) with Cognito, the docs app (Phase 14), Hindi, WhatsApp and phone sign-in, then markets outside India.
 
+## Progress
+
+Phases 0 and 1 of the demo phase are merged into `refactor/mvp`; Phase 2 (job board, apply, resume analysis) is next and not started.
+
+| Phase | Status | Merged | Exit criteria result |
+| --- | --- | --- | --- |
+| 1. Pipeline builder | Done | [PR 52](https://github.com/deagleSC/hirevine/pull/52), Dec 17, 2026 | JD to published 5-node pipeline in about 5 seconds in the e2e test (bound: 5 minutes); third listing refused with the draft kept. Builder eval 95 to 97% (58/61 and 59/61) on `openai/gpt-oss-20b` with `gpt-oss-120b` as fallback; target 90% |
+| 0. Platform foundations | Done | [PR 46](https://github.com/deagleSC/hirevine/pull/46), followed by PRs 48 to 51 (seed accounts, sidebar logo, name, empty states) | Three roles sign in; test event delivered exactly once; Storybook a11y green in dark and light |
+
+Phase 1 also made the model provider a setting: `MODEL_PROVIDER` in `.env` picks OpenRouter, any OpenAI-compatible endpoint, Anthropic, Gemini, Bedrock, Groq or another LangChain provider with no code change, so the later AWS move to Bedrock is configuration plus an eval run. Details: [Phase 1: pipeline builder](../engineering/phase-1-pipeline-builder.md).
+
 
 ## Where the product stands
 
@@ -24,7 +35,7 @@ v1 on `main` is a working product, built in 88 commits between Nov 10 and Nov 16
 | Backend | One FastAPI API, about 10,100 lines plus 4,800 lines of tests | 12 FastAPI microservices behind a Vercel-rewrite gateway, outbox and inbox events |
 | Front ends | Next.js manager, candidate and marketing apps; `packages/ui` | React + Vite manager, candidate and admin apps; Next.js marketing and job board; Storybook |
 | Auth | Supabase Auth | Own email and password auth in an identity service, Cognito later |
-| AI | Plain model calls through OpenRouter; LangGraph only for chat checkpoints | LangChain + LangGraph for every flow, OpenRouter free models with fallbacks |
+| AI | Plain model calls through OpenRouter; LangGraph only for chat checkpoints | LangChain + LangGraph for every flow; any model provider chosen in `.env` (OpenRouter today), a primary and a fallback model per task |
 | Pipeline | JD chat, resume screening, skills quiz, voice interview (record and transcribe per question), release | Adds take-home, a timed OA, real-time LiveKit voice, versioned pipelines, absolute and relative scores |
 | Platform | Rate limits, retention purge, email via Resend, Langfuse, Sentry | Adds admin app, plan limits and grants, in-app notifications, Mumbai hosting; email deferred |
 | Quality | Evals with measured results (screening Spearman 0.963, bias 0% over tolerance, injection 0% score change); Playwright journey; RLS tests | Same eval suites ported, plus builder, grading, interview and accent evals |
@@ -72,7 +83,7 @@ The demo and MVP phases are the engineering design's eleven phases in two groups
 **Three changes to the MVP plan that lower risk without changing scope:**
 
 - **Spike the voice interview in Phase 1, not Phase 6.** It is rated the riskiest node (mobile networks, Indian accents, LiveKit's 5-session free cap). A throwaway LiveKit agent tested on a mid-range Android phone over 4G tells you early whether the typed fallback has to carry more weight.
-- **Run every eval on the free OpenRouter models from Phase 1.** The design lists their rate limits (20 requests a minute, 50 to 1,000 a day) as high likelihood and high impact. Knowing which tasks need a paid model before Phase 6 avoids a late surprise.
+- **Run every eval on the free OpenRouter models from Phase 1.** The design lists their rate limits (20 requests a minute, 50 to 1,000 a day) as high likelihood and high impact. Knowing which tasks need a paid model before Phase 6 avoids a late surprise. Phase 1 result: free models often returned 429s, so the builder eval ran on the low-cost paid `openai/gpt-oss-20b` (fallback `gpt-oss-120b`) through OpenRouter and scored 95 to 97%.
 - **Hold Phase 0 to a walking skeleton.** Bring up the template plus identity, listing and application first, and add each other service in the phase that needs it. Twelve empty services in Phase 0 cost deploys and CI time before they carry any feature.
 
 **MVP success metrics** come from the product spec and are measured with pilot customers on the MVP phase: JD to published pipeline under 5 minutes median, chat edits applied correctly 90% or more, stage completion 70% or more, manager agreement with the AI top 5 at 80% or more, bias within re-run noise, and 40% of free-plan managers publishing a listing.

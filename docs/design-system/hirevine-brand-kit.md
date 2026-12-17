@@ -99,6 +99,14 @@ Hirevine sounds like a thoughtful senior recruiter who also understands engineer
 **AI summaries** lead with the verdict, then evidence, then the uncertainty.
 "Strong match for backend depth. Built a rate limiter with clear trade-offs (take-home, Q2). Less evidence on system design at scale; consider probing in the panel."
 
+**AI suggestions** say what will change, in the recruiter's terms, and wait for them. The pipeline builder's card reads "Suggested change" with one line per change, such as "Online assessment: time limit (minutes) 30 → 45", then Apply and Discard. Nothing changes until the recruiter applies it.
+
+**Bias flags** quote the line, name the trait, and ask for a reason rather than forbid.
+"“Native English speaker” can screen people out for language. Say why the job needs it. Your reason is kept with the listing."
+
+**Limits** name the limit, keep the work, and offer a way forward.
+"The free plan allows 2 listings. Your draft is saved." → [Contact us]
+
 **Candidate notifications** always say what happens next and when.
 "Your interview with Acme is on 15 Dec at 11:00 am IST. It takes about 25 minutes and you'll need a quiet room and a working mic."
 

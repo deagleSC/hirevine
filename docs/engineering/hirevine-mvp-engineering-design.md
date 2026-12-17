@@ -1,6 +1,6 @@
 # Hirevine MVP engineering design
 
-Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
+Last updated Dec 17, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
 **Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [Beyond MVP](#beyond-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
@@ -45,7 +45,7 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 | Front ends | React + Vite apps for manager, candidate and admin; Next.js marketing site and public job board |
 | Backend | 12 FastAPI microservices, one Vercel project each (free Hobby plan) |
 | Communication | Domain events through Inngest by default; internal HTTP only where the user needs an answer now |
-| AI | LangChain + LangGraph, with OpenRouter free models |
+| AI | LangChain + LangGraph; the model provider is an env setting (OpenRouter today) |
 | Voice interview | LiveKit Cloud agent with built-in speech to text and text to speech |
 | Database and files | Supabase Postgres and Storage (Mumbai), one schema per service |
 | Auth | Own email and password auth in the identity service; password reset and email verification in the MVP phase |
@@ -234,7 +234,7 @@ Versions are pinned at project start to the latest stable releases; the table na
 | Services | Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg; one Vercel project per service | Typed and async; the same container runs anywhere |
 | Gateway | Vercel project with rewrites by path prefix; JWT checked in each service by a shared library | One public origin; no gateway code to maintain |
 | AI framework | LangChain for models, loaders and retrieval; LangGraph for every AI flow | One way to write AI code across services |
-| Models | OpenRouter free models through LangChain's OpenAI-compatible chat model; a primary and a fallback model per task | One key; models swap per task in config |
+| Models | Any LangChain chat-model provider, picked by `MODEL_PROVIDER` in env (OpenRouter with low-cost models today; OpenAI-compatible endpoints, Anthropic, Gemini, Bedrock, Groq and others with no code change); a primary and a fallback model per task | One key; models swap per task in config |
 | Voice agent | LiveKit Agents (Python) on LiveKit Cloud agent hosting, with built-in speech to text and text to speech; the conversation runs as a LangGraph graph through livekit-plugins-langchain | Real-time turn-taking; interviewer logic stays in LangGraph |
 | Events and jobs | Inngest (Python SDK), with functions served by each service | Retries, steps, concurrency keys and cron without running queues |
 | Database | Supabase Postgres (Mumbai), one schema and role per service, RLS, pgvector | Managed; policies live with the schema |
@@ -352,7 +352,7 @@ This section is a first cut to refine during implementation: API conventions, th
 
 | Graph | Service | Nodes in order | Output |
 | --- | --- | --- | --- |
-| `builder_agent` | builder | classify input → draft listing → draft pipeline → propose patch → interrupt for approval → apply patch (calls listing) | Listing draft, `PipelinePatch` (JSON Patch) |
+| `builder_agent` | builder | new listing: classify input → draft listing → draft pipeline → `jd_policy_check` → create (calls listing); edit: load pipeline → propose patch → validate (one retry) → stored proposal, applied only when the manager presses Apply | Listing draft, `PipelinePatch` (typed patch operations, not RFC 6902 JSON Patch) |
 | `jd_policy_check` | builder, interview | find discriminatory requirements → suggest neutral wording | Flags with spans |
 | `resume_analysis` | screening | load (PDF/DOCX loaders) → extract profile → redact → injection scan → chunk and embed (PGVector) → score criteria with quotes → verify quotes → report | Criterion scores, evidence, flags, report |
 | `takehome_review` | assessment | fetch (GitHub tarball at pinned SHA, or document loader) → filter and chunk → injection scan → retrieve per criterion → review with quotes → verify quotes | Rubric scores with evidence |
@@ -363,7 +363,7 @@ This section is a first cut to refine during implementation: API conventions, th
 | `interview_score` | interview | number answers → score per theme with answer citations → verify → aggregate | Interview score with evidence |
 | `outcome_draft` | outcome | aggregate final scores (code) → draft shortlist and rejection messages from evidence → tone and policy check | Draft messages |
 
-All graphs share `hirevine_ai`: the model factory (OpenRouter model + fallback), `with_structured_output` into Pydantic schemas, the quote verifier, the injection scanner, a budget check before each model call, the Langfuse callback, one context step that assembles each prompt's context, and one tool registry per graph (so a later retrieval tool is a config change). Checkpoints go to the owning service's schema.
+All graphs share `hirevine_ai`: the model factory (provider from env, primary + fallback), `with_structured_output` into Pydantic schemas, the quote verifier, the injection scanner, a budget check before each model call, the Langfuse callback, one context step that assembles each prompt's context, and one tool registry per graph (so a later retrieval tool is a config change). Checkpoints go to the owning service's schema.
 
 ### **Agent tools (registry, MCP-ready)**
 
@@ -532,7 +532,7 @@ The MVP runs entirely on Vercel and managed vendors, in the Mumbai region wherev
 | Database | Supabase Postgres, one schema per service | Plain SQLAlchemy + asyncpg; no Supabase client in services |
 | Auth | Identity service | `hirevine_core` JWT verifier |
 | File storage | Supabase Storage | `hirevine_storage` interface |
-| Models | OpenRouter through LangChain | `hirevine_ai` model factory |
+| Models | Any provider through LangChain (OpenRouter today) | `hirevine_ai` model factory |
 | Observability | Langfuse Cloud, Sentry, Vercel logs | OpenTelemetry |
 | Secrets | Vercel environment variables, per environment | Settings loaded from env |
 | CI/CD | GitHub Actions + Vercel builds | Same pipeline stages |
@@ -557,7 +557,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | Phase | Builds | Exit criteria |
 | --- | --- | --- |
 | 0. Platform foundations | Monorepo; `libs/` shared libraries; service template; gateway; Mumbai database with a migration runner; identity service with email and password auth; `packages/ui` with shadcn components and blocks; three Vite apps, Storybook and the Next.js site; docker compose; CI; tracing and error tracking | Three roles sign in and land on their app; a test event goes outbox → Inngest → consumer exactly once; the template service runs on Vercel and in Docker; Storybook is deployed with every packages/ui component passing a11y checks |
-| 1. Pipeline builder | listing and builder services; `builder_agent` and `jd_policy_check` graphs; AI SDK stream; chat UI with AI Elements; pipeline form view; publish saga against a stubbed plan service | Paste a JD and publish a 5-node pipeline in under 5 minutes; builder eval at 90% or more |
+| 1. Pipeline builder | listing and builder services; `builder_agent` and `jd_policy_check` graphs; AI SDK stream; chat UI with AI Elements; pipeline form view; publish saga against a stubbed plan service | Paste a JD and publish a 5-node pipeline in under 5 minutes; builder eval at 90% or more (done Dec 17, 2026 in PR 52: about 5 seconds in e2e; eval 95 to 97%) |
 | 2. Job board, apply, resume analysis | Public job board read model and Next.js pages with search only, no filter panel (JobPosting data); application service with the stage-run state machine; screening service with `resume_analysis`; notification service with SSE; candidate board UI | Resume eval ranks as expected; injection and bias evals pass; advance and notify work end to end |
 | 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page |
 | 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target |
@@ -799,6 +799,9 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Humans decide who stops; AI only recommends | Fair to candidates, and the law in the EU, Colorado and elsewhere requires human review of adverse decisions | Auto-reject below a threshold | Never |
 | OpenRouter free models for the MVP (owner's direction) | No model cost while there is no revenue; one API makes moving each task to a paid model a config change | Paid models from day one | Free limits or errors hurt candidates, starting with the live interviewer; moves to AWS Bedrock in the AWS move |
 | One model factory with a fallback per task | A provider failure switches models instead of failing the candidate's stage | A single model everywhere | Never |
+| Provider-neutral model factory (owner's direction, Dec 17, 2026) | `MODEL_PROVIDER`, `MODEL_DEFAULT` and `MODEL_OVERRIDES` in env pick the provider and the primary and fallback models per task; nothing else in code is provider-specific, so the move to Bedrock is configuration plus an eval run | A factory that only speaks OpenRouter's OpenAI-compatible API | Never |
+| Typed patch operations for pipeline edits (Phase 1) | Each operation validates on its own, describes itself for the readable diff ("Online assessment: time limit (minutes) 30 → 45"), and is what v1's override eval measured | RFC 6902 JSON Patch | Edits need a shape the typed operations can't express |
+| No LangGraph checkpointer in the builder (Phase 1) | The thread, message and proposal tables hold the state, and the approve endpoint is the interrupt, so a proposal survives restarts without checkpoint migrations | A LangGraph checkpointer with `interrupt()` | A graph has to pause mid-run across requests |
 | Agent tools in an in-process registry, not an internal MCP server (owner's direction) | Every graph runs inside its own service, so MCP would add a network hop, serialisation and a second auth step per tool call. Typed functions with Pydantic schemas and MCP-style flags can be served over MCP later without a rewrite | An internal MCP server for Hirevine's own agents | An agent outside Python needs the tools; tools pass 30 to 50 across several teams; tools must change faster than services redeploy; an outside MCP server already exists |
 | MCP server for managers' AI assistants beyond MVP (owner's direction) | Not needed to run pilots; built when pilots ask, from the same registry functions | In the MVP | Pilot customers ask to use Hirevine from their AI assistant |
 | Company knowledge base as a separate knowledge service, later (owner's direction) | Grounding generated content in a company's own question banks and policies is a likely ask; one service owning documents and embeddings keeps the other services unchanged and keeps uploads isolated per workspace. Agentic retrieval lets each graph fetch only what it needs | Building it in the MVP; putting documents inside each generating service; long-context prompts with whole documents (cost, limits on free models) | A pilot customer asks to use their own question bank or policies |
