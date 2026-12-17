@@ -142,8 +142,11 @@ export function AppShell({ product, nav, user, onSignOut, title, actions, childr
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" asChild>
                 <Link href="/">
-                  <HirevineMark size={32} className="rounded-lg" />
-                  <div className="grid flex-1 text-left leading-tight">
+                  {/* Wrapped so the menu button's [&>svg]:size-4 rule doesn't shrink the mark. */}
+                  <span className="flex size-8 shrink-0 items-center justify-center">
+                    <HirevineMark size={32} className="rounded-lg" />
+                  </span>
+                  <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
                     <span className="truncate font-heading font-semibold">hirevine</span>
                     <span className="truncate text-xs text-muted-foreground">{product}</span>
                   </div>
