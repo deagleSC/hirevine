@@ -175,8 +175,14 @@ async def propose_patch(state: TurnState) -> TurnState:
     listing = state["listing"]
     out: PatchProposal = await structured("propose_patch", PatchProposal).ainvoke(prompts.patch_messages(
         listing["definition"], state["message"], state.get("history", []), state.get("error")))
+    if not out.on_topic:  # never answer it, whatever the model wrote in reply
+        return {"operations": [], "reply": OFF_TOPIC, "attempts": state.get("attempts", 0) + 1}
     return {"operations": [o.model_dump(mode="json", exclude_none=True) for o in out.operations],
             "reply": out.reply, "attempts": state.get("attempts", 0) + 1}
+
+
+OFF_TOPIC = ("That isn't something I can help with here. I can only change this listing and its hiring pipeline, "
+             "for example “make the online assessment 45 minutes” or “add Kafka as a nice-to-have”.")
 
 
 REMOVAL_WORDS = re.compile(

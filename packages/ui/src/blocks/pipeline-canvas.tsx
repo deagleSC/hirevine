@@ -15,11 +15,12 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { Flag, type LucideIcon } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { cn } from "@hirevine/ui/lib/utils";
 
@@ -51,12 +52,15 @@ type EndData = { label: string; tone: "start" | "pass" | "fail" };
 
 const NODE_WIDTH = 264;
 const STEP_Y = 176;
+const GAP_X = 56;
+const ROW_Y = 260;
 
 function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
   const Icon = data.icon;
   return (
     <>
-      <Handle type="target" position={Position.Top} isConnectable={false} className="opacity-0" />
+      <Handle id="top" type="target" position={Position.Top} isConnectable={false} className="opacity-0" />
+      <Handle id="left" type="target" position={Position.Left} isConnectable={false} className="opacity-0" />
       <Card
         className={cn(
           "relative w-[264px] gap-2 py-4 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring/60",
@@ -91,7 +95,8 @@ function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
           </CardContent>
         ) : null}
       </Card>
-      <Handle type="source" position={Position.Bottom} isConnectable={false} className="opacity-0" />
+      <Handle id="bottom" type="source" position={Position.Bottom} isConnectable={false} className="opacity-0" />
+      <Handle id="right" type="source" position={Position.Right} isConnectable={false} className="opacity-0" />
     </>
   );
 }
@@ -134,38 +139,66 @@ function useColorMode(): ColorMode {
   return mode;
 }
 
+/** Lays the stages out left to right, wrapping to a new row when `columns` are used; one column is the vertical
+ *  layout phones get. "Applications open" sits above the first stage, the two outcomes below the last. */
 function layout(stages: PipelineStage[], selectedId: string | null | undefined, branches: [string, string],
-                onSelect?: (id: string) => void) {
+                columns: number, onSelect?: (id: string) => void) {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
-  const x = 0;
-  nodes.push({ id: "__start", type: "end", position: { x: x + (NODE_WIDTH - 200) / 2, y: 0 },
+  const cols = Math.max(1, Math.min(columns, stages.length || 1));
+  const rowY = cols === 1 ? STEP_Y : ROW_Y;
+  const at = (i: number) => ({ x: (i % cols) * (NODE_WIDTH + GAP_X), y: 72 + Math.floor(i / cols) * rowY });
+  nodes.push({ id: "__start", type: "end", position: { x: (NODE_WIDTH - 200) / 2, y: 0 },
                data: { label: "Applications open", tone: "start" }, selectable: false });
   let prev = "__start";
   stages.forEach((s, i) => {
-    nodes.push({ id: s.id, type: "stage", position: { x, y: 72 + i * STEP_Y },
-                 data: { ...s, selected: s.id === selectedId, onSelect }, selectable: false });
-    edges.push({ id: `${prev}-${s.id}`, source: prev, target: s.id, type: "smoothstep" });
+    nodes.push({ id: s.id, type: "stage", position: at(i), data: { ...s, selected: s.id === selectedId, onSelect },
+                 selectable: false });
+    const sameRow = i > 0 && i % cols !== 0;
+    edges.push({ id: `${prev}-${s.id}`, source: prev, target: s.id, type: "smoothstep",
+                 ...(sameRow ? { sourceHandle: "right", targetHandle: "left" }
+                     : i > 0 ? { sourceHandle: "bottom", targetHandle: "top" } : { targetHandle: "top" }) });
     prev = s.id;
   });
-  const y = 72 + stages.length * STEP_Y;
+  const last = at(Math.max(0, stages.length - 1));
+  const y = last.y + (cols === 1 ? STEP_Y : ROW_Y - 40);
   const [pass, fail] = branches;
-  nodes.push({ id: "__pass", type: "end", position: { x: x - 120, y }, data: { label: pass, tone: "pass" },
+  nodes.push({ id: "__pass", type: "end", position: { x: last.x - 120, y }, data: { label: pass, tone: "pass" },
                selectable: false });
-  nodes.push({ id: "__fail", type: "end", position: { x: x + NODE_WIDTH - 80, y }, data: { label: fail, tone: "fail" },
-               selectable: false });
-  edges.push({ id: `${prev}-pass`, source: prev, target: "__pass", type: "smoothstep", label: "Shortlisted" });
-  edges.push({ id: `${prev}-fail`, source: prev, target: "__fail", type: "smoothstep", label: "Not selected" });
+  nodes.push({ id: "__fail", type: "end", position: { x: last.x + NODE_WIDTH - 80, y },
+               data: { label: fail, tone: "fail" }, selectable: false });
+  edges.push({ id: `${prev}-pass`, source: prev, sourceHandle: "bottom", target: "__pass", type: "smoothstep",
+               label: "Shortlisted" });
+  edges.push({ id: `${prev}-fail`, source: prev, sourceHandle: "bottom", target: "__fail", type: "smoothstep",
+               label: "Not selected" });
   return { nodes, edges };
 }
 
-function Canvas({ stages, selectedId, onSelect, branches }: Required<Pick<PipelineCanvasProps, "stages" | "branches">> &
-  Pick<PipelineCanvasProps, "selectedId" | "onSelect">) {
+/** How many stage cards fit side by side in the canvas, measured as it resizes. */
+function useColumns(ref: React.RefObject<HTMLElement | null>) {
+  const [columns, setColumns] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([entry]) => {
+      const w = entry?.contentRect.width ?? 0;
+      // Below 640px (phones, narrow panes) the pipeline stays one card per row.
+      setColumns(w < 640 ? 1 : Math.max(1, Math.floor((w - 48 + GAP_X) / (NODE_WIDTH + GAP_X))));
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [ref]);
+  return columns;
+}
+
+function Canvas({ stages, selectedId, onSelect, branches, columns }: Required<Pick<PipelineCanvasProps, "stages" | "branches">> &
+  Pick<PipelineCanvasProps, "selectedId" | "onSelect"> & { columns: number }) {
   const colorMode = useColorMode();
   const flow = useReactFlow();
   const { nodes, edges } = useMemo(
-    () => layout(stages, selectedId, branches, onSelect ? (id) => onSelect(id === selectedId ? null : id) : undefined),
-    [stages, selectedId, branches, onSelect],
+    () => layout(stages, selectedId, branches, columns,
+                 onSelect ? (id) => onSelect(id === selectedId ? null : id) : undefined),
+    [stages, selectedId, branches, columns, onSelect],
   );
 
   // Centre the selected stage; fit the whole pipeline when nothing is selected.
@@ -176,7 +209,7 @@ function Canvas({ stages, selectedId, onSelect, branches }: Required<Pick<Pipeli
       else void flow.fitView({ padding: 0.15, duration: 250 });
     }, 300);
     return () => window.clearTimeout(t);
-  }, [selectedId, flow, stages.length]);
+  }, [selectedId, flow, stages.length, columns]);
 
   return (
     <ReactFlow
@@ -208,8 +241,9 @@ function Canvas({ stages, selectedId, onSelect, branches }: Required<Pick<Pipeli
   );
 }
 
-/** The pipeline editor: a vertical React Flow canvas of stage cards. Selecting a stage centres it and
- *  opens its config (the children) in the bottom half; the canvas keeps the top half. */
+/** The pipeline editor: a React Flow canvas of stage cards, left to right and wrapping when there is room, one
+ *  per row when narrow. Selecting a stage centres it and opens its config (the children) below; drag the border
+ *  between them to give either more room. */
 export function PipelineCanvas({
   stages,
   selectedId,
@@ -219,14 +253,27 @@ export function PipelineCanvas({
   className,
 }: PipelineCanvasProps) {
   const open = !!selectedId && !!children;
+  const ref = useRef<HTMLDivElement>(null);
+  const columns = useColumns(ref);
   return (
-    <div className={cn("flex h-full min-h-0 flex-col", className)}>
-      <section aria-label="Pipeline canvas" className={cn("min-h-0 transition-[flex-basis]", open ? "basis-1/2" : "flex-1")}>
-        <ReactFlowProvider>
-          <Canvas stages={stages} selectedId={selectedId} onSelect={onSelect} branches={branches} />
-        </ReactFlowProvider>
-      </section>
-      {open ? <div className="flex min-h-0 basis-1/2 flex-col border-t">{children}</div> : null}
+    <div ref={ref} className={cn("flex h-full min-h-0 flex-col", className)}>
+      <ResizablePanelGroup direction="vertical" autoSaveId="hirevine-pipeline-canvas">
+        <ResizablePanel id="canvas" order={1} defaultSize={open ? 50 : 100} minSize={20}>
+          <section aria-label="Pipeline canvas" className="h-full min-h-0">
+            <ReactFlowProvider>
+              <Canvas stages={stages} selectedId={selectedId} onSelect={onSelect} branches={branches} columns={columns} />
+            </ReactFlowProvider>
+          </section>
+        </ResizablePanel>
+        {open ? (
+          <>
+            <ResizableHandle withHandle aria-label="Resize the stage settings" />
+            <ResizablePanel id="config" order={2} defaultSize={50} minSize={20}>
+              <div className="flex h-full min-h-0 flex-col">{children}</div>
+            </ResizablePanel>
+          </>
+        ) : null}
+      </ResizablePanelGroup>
     </div>
   );
 }
