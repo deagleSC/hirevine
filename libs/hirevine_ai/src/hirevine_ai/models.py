@@ -41,7 +41,7 @@ def _openrouter(model: str, s: AISettings) -> BaseChatModel:
     # require_parameters: only route to providers that honour response_format, so the JSON schema is
     # enforced instead of the model free-styling the shape (a bare list instead of the object, say).
     return ChatOpenAI(model=model, api_key=s.openrouter_api_key, base_url=s.openrouter_base_url,  # type: ignore[arg-type]
-                      timeout=45, max_retries=1, temperature=0,
+                      timeout=45, max_retries=1, temperature=0, max_completion_tokens=4096,
                       extra_body={"provider": {"require_parameters": True}})
 
 
