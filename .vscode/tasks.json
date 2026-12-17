@@ -11,8 +11,8 @@
     { "label": "test: python", "type": "shell", "command": "pnpm test:py", "group": "test", "problemMatcher": [] },
     { "label": "test: js + storybook a11y", "type": "shell", "command": "pnpm test", "group": "test", "problemMatcher": [] },
     { "label": "test: e2e (needs backend running)", "type": "shell", "command": "pnpm test:e2e", "group": "test", "problemMatcher": [] },
-    { "label": "eval: builder (real models, needs OPENROUTER_API_KEY)", "type": "shell", "command": "pnpm eval:builder", "group": "test", "problemMatcher": [] },
-    { "label": "eval: builder (offline harness check)", "type": "shell", "command": "pnpm eval:builder -- --offline", "group": "test", "problemMatcher": [] },
+    { "label": "eval: builder (real models, needs a provider key in .env)", "type": "shell", "command": "pnpm eval:builder", "group": "test", "problemMatcher": [] },
+    { "label": "eval: builder (offline harness check)", "type": "shell", "command": "pnpm eval:builder --offline", "group": "test", "problemMatcher": [] },
     {
       "label": "test: event delivery (needs backend running)",
       "type": "shell",

@@ -1,5 +1,8 @@
-"""The model factory: one primary and one fallback model per task, through OpenRouter's
-OpenAI-compatible API. MODEL_PROVIDER=fake returns the schema-driven fake model for tests and e2e."""
+"""The model factory: one primary and one fallback model per task, through an OpenAI-compatible API.
+
+MODEL_PROVIDER picks the endpoint: openrouter (the default design), or groq or gemini, whose free tiers
+are a way round OpenRouter's crowded free models. With groq or gemini, set MODEL_DEFAULT to that
+provider's model IDs. MODEL_PROVIDER=fake returns the schema-driven fake model for tests and e2e."""
 
 from __future__ import annotations
 
@@ -15,13 +18,45 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class AISettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore", frozen=True)
 
-    model_provider: Literal["openrouter", "fake"] = "fake"
+    model_provider: Literal["openrouter", "groq", "gemini", "fake"] = "fake"
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    groq_api_key: str = ""
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    gemini_api_key: str = ""
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    # How typed output is requested. Empty picks per provider: tool calls on Groq (most of its models
+    # don't take a JSON schema response format), a JSON schema response format elsewhere.
+    structured_method: Literal["", "json_schema", "function_calling", "json_mode"] = ""
     # task -> "primary,fallback" model IDs; tasks without an entry use the default pair.
     model_default: str = "google/gemma-4-31b-it:free,meta-llama/llama-4-maverick:free"
     model_overrides: dict[str, str] = {}
     app_env: str = "local"
+
+
+OPENROUTER_DEFAULT = AISettings.model_fields["model_default"].default
+
+
+def endpoint(s: AISettings) -> tuple[str, str]:
+    """The base URL and API key for the configured provider."""
+    match s.model_provider:
+        case "groq":
+            return s.groq_base_url, s.groq_api_key
+        case "gemini":
+            return s.gemini_base_url, s.gemini_api_key
+        case _:
+            return s.openrouter_base_url, s.openrouter_api_key
+
+
+def check(s: AISettings) -> str | None:
+    """What is missing for real models, if anything: a key, or model IDs for a non-OpenRouter provider."""
+    if s.model_provider == "fake":
+        return None
+    if not endpoint(s)[1]:
+        return f"{s.model_provider.upper()}_API_KEY is not set"
+    if s.model_provider != "openrouter" and s.model_default == OPENROUTER_DEFAULT:
+        return f"MODEL_DEFAULT still names OpenRouter models: set it to {s.model_provider} model IDs"
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -36,9 +71,11 @@ def models_for(task: str, settings: AISettings | None = None) -> tuple[str, str 
 
 
 def _openrouter(model: str, s: AISettings) -> BaseChatModel:
+    """A chat model on the configured OpenAI-compatible endpoint (OpenRouter, Groq or Gemini)."""
     from langchain_openai import ChatOpenAI
 
-    return ChatOpenAI(model=model, api_key=s.openrouter_api_key, base_url=s.openrouter_base_url,  # type: ignore[arg-type]
+    base_url, key = endpoint(s)
+    return ChatOpenAI(model=model, api_key=key, base_url=base_url,  # type: ignore[arg-type]
                       timeout=60, max_retries=2, temperature=0)
 
 
@@ -51,17 +88,24 @@ def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
         from hirevine_ai.fake import FakeChatModel
 
         return FakeChatModel()
+    if problem := check(s):
+        raise RuntimeError(f"Models aren't configured: {problem}")
     primary, _ = models_for(task, s)
     return _openrouter(primary, s)
+
+
+def _method(s: AISettings) -> str:
+    return s.structured_method or ("function_calling" if s.model_provider == "groq" else "json_schema")
 
 
 def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
     """Typed output into `schema`, falling back to the task's second model when the first fails."""
     s = settings or ai_settings()
-    runnable = chat_model(task, s).with_structured_output(schema)
     if s.model_provider == "fake":
-        return runnable
+        return chat_model(task, s).with_structured_output(schema)
+    method = _method(s)
+    runnable = chat_model(task, s).with_structured_output(schema, method=method)  # type: ignore[arg-type]
     _, fallback = models_for(task, s)
     if fallback:
-        runnable = runnable.with_fallbacks([_openrouter(fallback, s).with_structured_output(schema)])
+        runnable = runnable.with_fallbacks([_openrouter(fallback, s).with_structured_output(schema, method=method)])  # type: ignore[arg-type]
     return runnable

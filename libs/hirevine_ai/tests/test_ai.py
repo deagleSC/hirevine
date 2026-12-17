@@ -77,3 +77,21 @@ def test_tool_registry_allowlist_and_mcp_shape():
         reg.allow(["missing"])
     with pytest.raises(ValueError):
         reg.tool(name="echo", title="", description="", input=EchoIn, output=EchoOut)(echo.fn)
+
+
+def test_provider_endpoints_and_checks():
+    from hirevine_ai.models import _method, check, endpoint
+
+    groq = AISettings(model_provider="groq", groq_api_key="k", model_default="llama-a,llama-b", app_env="test")
+    assert endpoint(groq) == ("https://api.groq.com/openai/v1", "k")
+    assert check(groq) is None
+    assert _method(groq) == "function_calling"
+
+    gemini = AISettings(model_provider="gemini", gemini_api_key="", app_env="test")
+    assert check(gemini) == "GEMINI_API_KEY is not set"
+    with pytest.raises(RuntimeError, match="Models aren't configured"):
+        chat_model("screening", gemini)
+
+    stale = AISettings(model_provider="gemini", gemini_api_key="k", app_env="test")
+    assert "OpenRouter" in (check(stale) or "")
+    assert _method(AISettings(model_provider="gemini", structured_method="json_mode", app_env="test")) == "json_mode"
