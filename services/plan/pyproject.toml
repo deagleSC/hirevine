@@ -1,0 +1,13 @@
+[project]
+name = "hirevine-plan"
+version = "0.1.0"
+description = "Plans, listing quota grants, applicant caps and daily AI budgets"
+requires-python = ">=3.13,<3.14"
+dependencies = ["hirevine-core", "hirevine-events"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }

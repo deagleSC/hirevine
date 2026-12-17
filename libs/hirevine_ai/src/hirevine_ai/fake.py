@@ -25,6 +25,8 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel
 
+from hirevine_ai.usage import estimate_tokens, record
+
 
 def sample(tp: Any) -> Any:
     """A deterministic value of type `tp`."""
@@ -75,6 +77,8 @@ class FakeChatModel(BaseChatModel):
     scripts: ClassVar[dict[str, deque[dict[str, Any]]]] = defaultdict(deque)
     responders: ClassVar[dict[str, Callable[[list[BaseMessage]], dict[str, Any]]]] = {}
     calls: ClassVar[list[tuple[str, list[BaseMessage]]]] = []
+    #: The task this instance answers for, so its calls are metered like a real model's.
+    task: str = ""
 
     @classmethod
     def script(cls, schema: type[BaseModel], *answers: dict[str, Any]) -> None:
@@ -107,8 +111,13 @@ class FakeChatModel(BaseChatModel):
             self.calls.append((schema.__name__, msgs))
             queue = self.scripts.get(schema.__name__)
             if queue:
-                return build(schema, queue.popleft())
-            responder = self.responders.get(schema.__name__)
-            return build(schema, responder(msgs) if responder else None)
+                out = build(schema, queue.popleft())
+            else:
+                responder = self.responders.get(schema.__name__)
+                out = build(schema, responder(msgs) if responder else None)
+            prompt = "".join(str(getattr(m, "content", m)) for m in msgs)
+            record(self.task or schema.__name__, "fake", estimate_tokens(prompt),
+                   estimate_tokens(out.model_dump_json()))
+            return out
 
         return RunnableLambda(answer)

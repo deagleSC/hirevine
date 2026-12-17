@@ -4,7 +4,8 @@ For every service folder with a `migrations/` directory it:
 
 1. creates the schema (named after the service) and a login role `svc_<service>` that can reach only
    that schema and the shared `hirevine` helpers;
-2. applies the platform tables from hirevine_events (outbox, inbox, idempotency keys);
+2. applies the platform tables from hirevine_events (outbox, inbox, idempotency keys, and from Phase 3
+   consumer failures, rate limits and the model cache);
 3. applies the service's `migrations/*.sql` in file-name order, each in one transaction with
    `search_path` set to the schema, recording a checksum so an edited migration is refused.
 
@@ -27,6 +28,8 @@ from pathlib import Path
 import asyncpg
 
 PLATFORM_VERSION = "0000_platform"
+# Platform migrations in order: (version, file in hirevine_events/sql). Never edit one; add the next.
+PLATFORM_MIGRATIONS = ((PLATFORM_VERSION, "platform.sql"), ("0000_platform_02", "platform_02.sql"))
 _NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -63,8 +66,12 @@ def role_for(service: str) -> str:
     return f"{os.environ.get('HIREVINE_ROLE_PREFIX', 'svc_')}{schema_for(service)}"
 
 
-def platform_sql() -> str:
-    return resources.files("hirevine_events").joinpath("sql/platform.sql").read_text()
+def platform_sql(name: str = "platform.sql") -> str:
+    return resources.files("hirevine_events").joinpath(f"sql/{name}").read_text()
+
+
+def platform_migrations() -> list[Migration]:
+    return [Migration(version, platform_sql(name)) for version, name in PLATFORM_MIGRATIONS]
 
 
 def service_migrations(service_dir: Path) -> list[Migration]:
@@ -146,7 +153,7 @@ async def migrate(database_url: str, root: Path, only: list[str] | None = None, 
         for service_dir in discover(root, only):
             service = service_dir.name
             await ensure_schema_and_role(conn, service)
-            migrations = [Migration(PLATFORM_VERSION, platform_sql()), *service_migrations(service_dir)]
+            migrations = [*platform_migrations(), *service_migrations(service_dir)]
             total += await apply(conn, service, migrations, verbose)
         if verbose:
             print(f"done: {total} migration(s) applied")

@@ -13,6 +13,7 @@ members = [
     "hirevine-listing",
     "hirevine-notification",
     "hirevine-pipeline",
+    "hirevine-plan",
     "hirevine-screening",
     "hirevine-storage",
     "hirevine-template",
@@ -724,6 +725,21 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = ">=2.14" }]
+
+[[package]]
+name = "hirevine-plan"
+version = "0.1.0"
+source = { virtual = "services/plan" }
+dependencies = [
+    { name = "hirevine-core" },
+    { name = "hirevine-events" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "hirevine-core", editable = "libs/hirevine_core" },
+    { name = "hirevine-events", editable = "libs/hirevine_events" },
+]
 
 [[package]]
 name = "hirevine-screening"

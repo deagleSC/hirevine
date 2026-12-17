@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import datetime
 import logging
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import inngest
@@ -18,11 +19,21 @@ from hirevine_events import outbox
 from hirevine_events.consumers import Consumer, handle
 from hirevine_events.dispatcher import Dispatcher, InlineDispatcher, InngestDispatcher, RecordingDispatcher
 from hirevine_events.envelope import Envelope
+from hirevine_events.jobs import jobs_router, record_failure
 
 log = logging.getLogger("hirevine.events")
 
 SERVE_PATH = "/api/inngest"
 CONSUMER_CONCURRENCY = 5
+
+
+@dataclass(frozen=True)
+class Cron:
+    """A scheduled job a service runs (Inngest cron syntax, UTC). `fn` returns a small summary."""
+
+    name: str
+    schedule: str
+    fn: Callable[[], Awaitable[dict[str, Any]]]
 
 
 def make_inngest_client(settings: ServiceSettings) -> inngest.Inngest:
@@ -40,10 +51,11 @@ def make_inngest_client(settings: ServiceSettings) -> inngest.Inngest:
 
 class EventBus:
     def __init__(self, settings: ServiceSettings, db: Database, consumers: Sequence[Consumer] = (),
-                 dispatcher: Dispatcher | None = None) -> None:
+                 dispatcher: Dispatcher | None = None, crons: Sequence[Cron] = ()) -> None:
         self.settings = settings
         self.db = db
         self.consumers = list(consumers)
+        self.crons = list(crons)
         self.client = make_inngest_client(settings)
         if dispatcher is not None:
             self.dispatcher: Dispatcher = dispatcher
@@ -83,8 +95,9 @@ class EventBus:
             if c.event_type == envelope.type:
                 try:
                     await handle(self.db, c, envelope)
-                except Exception:
+                except Exception as exc:
                     log.exception("inline consumer %s failed for %s", c.name, envelope.id)
+                    await record_failure(self.db, c, envelope, exc, attempts=1)
 
     def functions(self) -> list[inngest.Function[Any]]:
         fns: list[inngest.Function[Any]] = []
@@ -101,7 +114,18 @@ class EventBus:
             return {"sent": await self.sweep()}
 
         fns.append(sweep_fn)
+        fns.extend(self._cron_fn(service, cron) for cron in self.crons)
         return fns
+
+    def _cron_fn(self, service: str, cron: Cron) -> inngest.Function[Any]:
+        @self.client.create_function(
+            fn_id=cron.name, name=f"{service}: {cron.name}", trigger=inngest.TriggerCron(cron=cron.schedule),
+            retries=1, singleton=inngest.Singleton(mode="skip"),
+        )
+        async def fn(ctx: inngest.Context) -> dict[str, Any]:
+            return await cron.fn()
+
+        return fn
 
     def _consumer_fn(self, service: str, c: Consumer) -> inngest.Function[Any]:
         @self.client.create_function(
@@ -112,11 +136,17 @@ class EventBus:
         )
         async def fn(ctx: inngest.Context) -> dict[str, Any]:
             envelope = Envelope.model_validate(dict(ctx.event.data))
-            handled = await handle(self.db, c, envelope)
+            try:
+                handled = await handle(self.db, c, envelope)
+            except Exception as exc:
+                if ctx.attempt >= c.retries:  # the last attempt: keep it for the admin Jobs page
+                    await record_failure(self.db, c, envelope, exc, attempts=ctx.attempt + 1)
+                raise
             return {"event_id": str(envelope.id), "handled": handled}
 
         return fn
 
     def mount(self, app: FastAPI) -> None:
+        app.include_router(jobs_router(self))
         inngest.fast_api.serve(app, self.client, self.functions(), serve_path=SERVE_PATH,
                                serve_origin=self.settings.inngest_serve_origin or None)
