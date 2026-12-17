@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "setup: env", "type": "shell", "command": "pnpm setup:env", "problemMatcher": [] },
+    { "label": "infra: up (Postgres + Inngest)", "type": "shell", "command": "pnpm infra:up", "problemMatcher": [] },
+    { "label": "backend: services with hot reload", "type": "shell", "command": "pnpm dev:services", "isBackground": true, "problemMatcher": [] },
+    { "label": "frontend: manager, candidate, admin", "type": "shell", "command": "pnpm dev", "isBackground": true, "problemMatcher": [] },
+    { "label": "storybook", "type": "shell", "command": "pnpm --filter @hirevine/design-system dev", "isBackground": true, "problemMatcher": [] },
+    { "label": "create admin", "type": "shell", "command": "pnpm create-admin", "problemMatcher": [] },
+    { "label": "test: python", "type": "shell", "command": "pnpm test:py", "group": "test", "problemMatcher": [] },
+    { "label": "test: js + storybook a11y", "type": "shell", "command": "pnpm test", "group": "test", "problemMatcher": [] },
+    { "label": "test: e2e (needs backend running)", "type": "shell", "command": "pnpm test:e2e", "group": "test", "problemMatcher": [] },
+    {
+      "label": "test: event delivery (needs backend running)",
+      "type": "shell",
+      "command": "uv run --env-file .env pytest e2e/platform -v",
+      "options": { "env": { "HIREVINE_GATEWAY_URL": "http://localhost:8080" } },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: everything",
+      "dependsOn": ["backend: services with hot reload", "frontend: manager, candidate, admin"],
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,43 +1,36 @@
 {
   "name": "@hirevine/manager",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
-    "start": "next start -p 3000",
-    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "lint": "eslint .",
-    "e2e": "playwright test"
+    "dev": "vite --port 5173 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5173",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "dependencies": {
+    "@fontsource-variable/fira-code": "^5.2.7",
+    "@fontsource-variable/outfit": "^5.3.1",
     "@hirevine/api-client": "workspace:^",
     "@hirevine/ui": "workspace:^",
-    "@hookform/resolvers": "5.2.2",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.119.0",
-    "@tanstack/react-query": "5",
-    "@xyflow/react": "12.10.2",
+    "@hirevine/web-core": "workspace:^",
+    "@sentry/react": "^11.27.0",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
     "lucide-react": "^0.545.0",
-    "next": "15",
-    "next-themes": "^0.4.6",
     "react": "19",
-    "react-dom": "19",
-    "react-hook-form": "7.71.1",
-    "sonner": "^2.0.7",
-    "zod": "4.3.6"
+    "react-dom": "19"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.10.2",
     "@hirevine/config": "workspace:^",
-    "@playwright/test": "1.64.1",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "22",
-    "@types/pg": "8.15.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "19",
     "@types/react-dom": "19",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "9",
-    "pg": "8.16.3",
     "tailwindcss": "^4",
-    "typescript": "5"
+    "typescript": "5.9.3",
+    "vite": "^8.4.4"
   }
 }

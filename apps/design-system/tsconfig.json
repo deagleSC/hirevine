@@ -1,0 +1,4 @@
+{
+  "extends": "@hirevine/config/tsconfig/vite.json",
+  "include": ["src", ".storybook", "vitest.config.ts"]
+}

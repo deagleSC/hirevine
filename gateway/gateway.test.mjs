@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadRoutes, match, vercelConfig } from "./lib.mjs";
+
+const routes = loadRoutes({ IDENTITY_URL: "https://id.example.com/", TEMPLATE_URL: "https://tpl.example.com" });
+
+test("prefixes route to their service and keep the path", () => {
+  assert.equal(match(routes, "/v1/identity/sign-in").service, "identity");
+  assert.equal(match(routes, "/v1/identity").service, "identity");
+  assert.equal(match(routes, "/v1/identityx/sign-in"), null);
+  assert.equal(match(routes, "/v1/unknown/x"), null);
+});
+
+test("internal routes are never exposed", () => {
+  assert.equal(match(routes, "/internal/outbox/backlog"), null);
+  const cfg = vercelConfig(routes);
+  assert.equal(cfg.routes[0].status, 404);
+  assert.match("/internal/anything", new RegExp(`^${cfg.routes[0].src}$`));
+});
+
+test("vercel rewrites use the configured URLs", () => {
+  const cfg = vercelConfig(routes);
+  const identity = cfg.routes.find((r) => r.src?.startsWith("/v1/identity"));
+  assert.equal(identity.dest, "https://id.example.com/v1/identity$1");
+});
+
+test("a missing service URL fails the build", () => {
+  assert.throws(() => loadRoutes({}), /IDENTITY_URL is not set/);
+});

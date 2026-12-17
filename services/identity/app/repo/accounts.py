@@ -1,0 +1,108 @@
+"""SQL for the identity schema only."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from hirevine_core.db import Tx
+
+
+async def find_user_by_email(tx: Tx, email: str) -> dict[str, Any] | None:
+    return await tx.fetch_one(
+        "select u.id, u.email, u.password_hash, u.status, u.failed_logins, u.locked_until, p.role, p.display_name, "
+        "m.workspace_id from users u join profiles p on p.id = u.id "
+        "left join workspace_members m on m.profile_id = p.id where u.email = :e", {"e": email})
+
+
+async def find_user(tx: Tx, user_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(
+        "select u.id, u.email, u.status, p.role, p.display_name, m.workspace_id from users u "
+        "join profiles p on p.id = u.id left join workspace_members m on m.profile_id = p.id where u.id = :id",
+        {"id": user_id})
+
+
+async def create_user(tx: Tx, email: str, password_hash: str, role: str, display_name: str) -> uuid.UUID | None:
+    row = await tx.fetch_one(
+        "insert into users (email, password_hash) values (:e, :h) on conflict (email) do nothing returning id",
+        {"e": email, "h": password_hash})
+    if row is None:
+        return None
+    await tx.execute("insert into profiles (id, role, display_name) values (:id, :r, :n)",
+                     {"id": row["id"], "r": role, "n": display_name})
+    return row["id"]
+
+
+async def create_workspace(tx: Tx, owner_id: uuid.UUID, name: str) -> uuid.UUID:
+    row = await tx.fetch_one("insert into workspaces (name) values (:n) returning id", {"n": name})
+    assert row is not None
+    await tx.execute("insert into workspace_members (workspace_id, profile_id, role) values (:w, :p, 'owner')",
+                     {"w": row["id"], "p": owner_id})
+    return row["id"]
+
+
+async def record_failed_login(tx: Tx, user_id: uuid.UUID, max_failed: int, lockout_minutes: int) -> None:
+    await tx.execute(
+        "update users set failed_logins = failed_logins + 1, "
+        "locked_until = case when failed_logins + 1 >= :max then now() + make_interval(mins => :mins) "
+        "else locked_until end, updated_at = now() where id = :id",
+        {"id": user_id, "max": max_failed, "mins": lockout_minutes})
+
+
+async def record_successful_login(tx: Tx, user_id: uuid.UUID, new_hash: str | None) -> None:
+    await tx.execute(
+        "update users set failed_logins = 0, locked_until = null, updated_at = now(), "
+        "password_hash = coalesce(:h, password_hash) where id = :id", {"id": user_id, "h": new_hash})
+
+
+async def hit_ip_limit(tx: Tx, ip: str, limit: int, window_minutes: int) -> bool:
+    """Counts one sign-in attempt for `ip`; True when the IP is over its limit for the window."""
+    row = await tx.fetch_one(
+        "insert into sign_in_attempts (ip, window_start, attempts) values (:ip, now(), 1) "
+        "on conflict (ip) do update set "
+        "attempts = case when sign_in_attempts.window_start < now() - make_interval(mins => :w) then 1 "
+        "else sign_in_attempts.attempts + 1 end, "
+        "window_start = case when sign_in_attempts.window_start < now() - make_interval(mins => :w) then now() "
+        "else sign_in_attempts.window_start end returning attempts",
+        {"ip": ip, "w": window_minutes})
+    return bool(row and row["attempts"] > limit)
+
+
+# ---- refresh tokens ----------------------------------------------------------------------------
+
+
+async def insert_refresh_token(tx: Tx, user_id: uuid.UUID, token_hash: str, family_id: uuid.UUID,
+                               expires_at: datetime, user_agent: str | None) -> uuid.UUID:
+    row = await tx.fetch_one(
+        "insert into refresh_tokens (user_id, token_hash, family_id, expires_at, user_agent) "
+        "values (:u, :h, :f, :x, :ua) returning id",
+        {"u": user_id, "h": token_hash, "f": family_id, "x": expires_at, "ua": (user_agent or "")[:300]})
+    assert row is not None
+    return row["id"]
+
+
+async def find_refresh_token(tx: Tx, token_hash: str) -> dict[str, Any] | None:
+    # Locked so two refreshes racing with the same token can't both rotate it.
+    return await tx.fetch_one(
+        "select id, user_id, family_id, expires_at, revoked_at from refresh_tokens where token_hash = :h for update",
+        {"h": token_hash})
+
+
+async def revoke_family(tx: Tx, family_id: uuid.UUID) -> None:
+    await tx.execute("update refresh_tokens set revoked_at = now() where family_id = :f and revoked_at is null",
+                     {"f": family_id})
+
+
+async def mark_replaced(tx: Tx, token_id: uuid.UUID, replaced_by: uuid.UUID) -> None:
+    await tx.execute("update refresh_tokens set revoked_at = now(), replaced_by = :r where id = :id",
+                     {"id": token_id, "r": replaced_by})
+
+
+async def rename_workspace(tx: Tx, workspace_id: uuid.UUID, name: str) -> dict[str, Any] | None:
+    return await tx.fetch_one("update workspaces set name = :n where id = :id returning id, name",
+                              {"id": workspace_id, "n": name})
+
+
+async def get_workspace(tx: Tx, workspace_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one("select id, name from workspaces where id = :id", {"id": workspace_id})

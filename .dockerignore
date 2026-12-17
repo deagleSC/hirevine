@@ -1,0 +1,15 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/dist
+**/.next
+**/storybook-static
+**/.turbo
+.git
+.env
+.env.*
+apps
+packages
+e2e

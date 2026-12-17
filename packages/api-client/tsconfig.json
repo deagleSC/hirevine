@@ -1,4 +1,4 @@
 {
-  "extends": "@hirevine/config/tsconfig/library.json",
+  "extends": "@hirevine/config/tsconfig/base.json",
   "include": ["src"]
 }

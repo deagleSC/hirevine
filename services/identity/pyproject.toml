@@ -1,0 +1,18 @@
+[project]
+name = "hirevine-identity"
+version = "0.1.0"
+description = "Users, credentials, sessions, profiles, workspaces and roles; issues access tokens"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "argon2-cffi>=25.1",
+    "email-validator>=2.3",
+    "hirevine-core",
+    "hirevine-events",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }

@@ -1,0 +1,67 @@
+"""The model factory: one primary and one fallback model per task, through OpenRouter's
+OpenAI-compatible API. MODEL_PROVIDER=fake returns the schema-driven fake model for tests and e2e."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.runnables import Runnable
+from pydantic import BaseModel
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class AISettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=(".env", "../../.env"), extra="ignore", frozen=True)
+
+    model_provider: Literal["openrouter", "fake"] = "fake"
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    # task -> "primary,fallback" model IDs; tasks without an entry use the default pair.
+    model_default: str = "google/gemma-4-31b-it:free,meta-llama/llama-4-maverick:free"
+    model_overrides: dict[str, str] = {}
+    app_env: str = "local"
+
+
+@lru_cache(maxsize=1)
+def ai_settings() -> AISettings:
+    return AISettings()
+
+
+def models_for(task: str, settings: AISettings | None = None) -> tuple[str, str | None]:
+    s = settings or ai_settings()
+    pair = [m.strip() for m in s.model_overrides.get(task, s.model_default).split(",") if m.strip()]
+    return pair[0], (pair[1] if len(pair) > 1 else None)
+
+
+def _openrouter(model: str, s: AISettings) -> BaseChatModel:
+    from langchain_openai import ChatOpenAI
+
+    return ChatOpenAI(model=model, api_key=s.openrouter_api_key, base_url=s.openrouter_base_url,  # type: ignore[arg-type]
+                      timeout=60, max_retries=2, temperature=0)
+
+
+def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
+    """The primary model for `task`. Use `structured(task, Schema)` for typed output with a fallback."""
+    s = settings or ai_settings()
+    if s.model_provider == "fake":
+        if s.app_env not in ("local", "test", "preview"):
+            raise RuntimeError("MODEL_PROVIDER=fake is not allowed in production")
+        from hirevine_ai.fake import FakeChatModel
+
+        return FakeChatModel()
+    primary, _ = models_for(task, s)
+    return _openrouter(primary, s)
+
+
+def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
+    """Typed output into `schema`, falling back to the task's second model when the first fails."""
+    s = settings or ai_settings()
+    runnable = chat_model(task, s).with_structured_output(schema)
+    if s.model_provider == "fake":
+        return runnable
+    _, fallback = models_for(task, s)
+    if fallback:
+        runnable = runnable.with_fallbacks([_openrouter(fallback, s).with_structured_output(schema)])
+    return runnable

@@ -16,7 +16,13 @@ const badgeVariants = cva(
         outline:
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
+        link: "text-link [a&]:hover:opacity-80",
+        success: "bg-success text-success-foreground",
+        warning: "bg-warning text-warning-foreground",
+        info: "bg-info text-info-foreground",
+        violet: "bg-violet text-violet-foreground",
+        teal: "bg-teal text-teal-foreground",
+        rose: "bg-rose text-rose-foreground",
       },
     },
     defaultVariants: {

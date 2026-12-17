@@ -4,6 +4,7 @@ node_modules/
 .next/
 out/
 dist/
+storybook-static/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
@@ -16,7 +17,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 
-# env
+# env (setup-env writes .env with generated keys; never commit it)
 .env
 .env.*
 !.env.example
@@ -25,13 +26,14 @@ __pycache__/
 .DS_Store
 .vercel
 .idea/
-.env*
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+!.vscode/settings.json
 
-# generated from apps/api/openapi.json by `pnpm gen:api`
-packages/api-client/src/schema.d.ts
-apps/manager/e2e/.state.json
+# test output
 test-results/
 playwright-report/
-.next-e2e/
-**/supabase/.temp/
+e2e/.admin.json
+gitleaks.yml
