@@ -188,7 +188,7 @@ async def run_draft(case: dict[str, Any]) -> dict[str, Any]:
 def why(res: dict[str, Any]) -> str:
     """One line on a miss: the error, or the operations the agent proposed (or its reply when it proposed none)."""
     if res.get("error"):
-        return str(res["error"])[:200]
+        return str(res["error"])[:500]
     if res.get("got") and isinstance(res["got"], list):
         return "proposed " + "; ".join(normalize(res["got"]))[:200]
     if res.get("reply"):
@@ -238,7 +238,12 @@ async def main(argv: list[str] | None = None) -> int:
             try:
                 res = await with_retries(lambda case=case, group=group: runners[group](case), pacer)
             except Exception as exc:  # noqa: BLE001
-                res = {"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:300]}"}
+                detail = str(exc)[:300]
+                body = getattr(exc, "body", None)
+                if isinstance(body, dict):  # OpenRouter puts the upstream provider's message in metadata.raw
+                    raw = (body.get("metadata") or {}).get("raw") or body.get("message")
+                    detail = f"{detail} | provider said: {str(raw)[:300]}"
+                res = {"ok": False, "error": f"{type(exc).__name__}: {detail}"}
             latencies.append(time.monotonic() - started)
             results.append({"group": group, "id": case["id"], **res, "case": case})
             label = case.get("request") or case.get("title") or case["id"]

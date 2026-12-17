@@ -21,6 +21,8 @@ class AISettings(BaseSettings):
     # task -> "primary,fallback" model IDs; tasks without an entry use the default pair.
     model_default: str = "google/gemma-4-31b-it:free,meta-llama/llama-4-maverick:free"
     model_overrides: dict[str, str] = {}
+    # Some providers (Gemini, for one) reject strict JSON schemas; set STRUCTURED_STRICT=false for those.
+    structured_strict: bool = True
     app_env: str = "local"
 
 
@@ -68,6 +70,6 @@ def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | 
 
     def typed(model: str) -> Runnable:
         # strict asks hosts to constrain decoding to the schema rather than treat it as a hint.
-        return _openrouter(model, s).with_structured_output(schema, method="json_schema", strict=True)
+        return _openrouter(model, s).with_structured_output(schema, method="json_schema", strict=s.structured_strict)
 
     return typed(primary).with_fallbacks([typed(primary)] + ([typed(fallback)] if fallback else []))
