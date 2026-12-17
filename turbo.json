@@ -34,7 +34,9 @@
         "BUILDER_URL",
         "APPLICATION_URL",
         "SCREENING_URL",
-        "NOTIFICATION_URL"
+        "NOTIFICATION_URL",
+        "PLAN_URL",
+        "ADMIN_URL"
       ]
     },
     "dev": {
