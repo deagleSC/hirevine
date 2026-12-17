@@ -203,6 +203,9 @@ async def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--target", type=float, default=0.9)
     ap.add_argument("--rpm", type=int, default=15, help="model requests per minute (free OpenRouter allows 20)")
     ap.add_argument("--offline", action="store_true", help="use the rule-based offline mode (no model)")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["--"]:  # pnpm 9 passes the `--` in `pnpm eval:builder -- --limit 3` through
+        argv = argv[1:]
     args = ap.parse_args(argv)
 
     if args.offline:
