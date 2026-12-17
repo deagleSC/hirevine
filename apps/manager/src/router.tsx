@@ -1,12 +1,10 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
 import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
-import { ListingEditorPage } from "./routes/listing-editor";
 import { ListingsPage } from "./routes/listings";
-import { NewListingPage } from "./routes/new-listing";
 import { PlatformPage } from "./routes/platform";
 
 const TAGLINE = "Hiring that shows its work.";
@@ -53,12 +51,16 @@ function SignUp() {
   );
 }
 
+// The builder screens carry AI Elements (Markdown rendering) and React Flow: load them when opened.
+const ListingEditorPage = lazy(() => import("./routes/listing-editor").then((m) => ({ default: m.ListingEditorPage })));
+const NewListingPage = lazy(() => import("./routes/new-listing").then((m) => ({ default: m.NewListingPage })));
+
 function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const toSignIn = useCallback(() => void navigate({ to: "/sign-in" }), [navigate]);
   return (
     <RoleGate role="manager" urls={APP_URLS} onSignedOut={toSignIn}>
-      {children}
+      <Suspense fallback={null}>{children}</Suspense>
     </RoleGate>
   );
 }

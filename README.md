@@ -7,15 +7,21 @@ This branch is the v2 rebuild: a set of small FastAPI services behind one gatewa
 roadmap are in [docs/](docs/). **Phase 0 (platform foundations)** is in place: sign-in for all three
 roles, the event bus (transactional outbox → Inngest → idempotent consumers), a template service
 every later service is copied from, and Storybook with accessibility checks on every component.
+**Phase 1 (pipeline builder)** adds listings: paste a JD into the manager app, and the builder drafts
+the listing and a five-step pipeline, flags biased lines, takes chat or form edits as new versions,
+and publishes within the free plan's 2 listings.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `services/identity` | Accounts, workspaces, sign-in. Issues EdDSA access tokens (15 min) and rotating refresh cookies; serves the JWKS. |
+| `services/listing` | Listings and their versioned pipelines (`hirevine_pipeline` definitions), policy flags and confirmations, the publish saga with a plan stub (2 listings) until Phase 3's plan service. :8003 |
+| `services/builder` | The JD-to-pipeline assistant: the `builder_agent` LangGraph, streamed to `useChat` as an AI SDK UI message stream, and suggested changes you approve. :8004 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
 | `libs/hirevine_events` | Event envelope and catalog, outbox, Inngest bus, inbox-based exactly-once consumers. |
+| `libs/hirevine_pipeline` | The pipeline definition (five node types and their rules), typed patch operations with readable diffs, and the rule-based policy scan. |
 | `libs/hirevine_ai` | Model factory (OpenRouter, with a fake model for tests) and the MCP-ready tool registry. |
 | `libs/hirevine_testing` | Fresh migrated test databases, RLS coverage check, test tokens. |
 | `gateway/` | One origin for every service: `routes.json` → Vercel rewrites, plus a local proxy on :8080. `/internal/*` is never exposed. |
@@ -38,18 +44,21 @@ uv sync --all-packages
 pnpm setup:env            # writes .env with fresh signing keys (never committed)
 
 # Option A: everything in Docker
-pnpm backend:up           # Postgres, Inngest, migrations, identity, template, gateway on :8080
+pnpm backend:up           # Postgres, Inngest, migrations, all services, gateway on :8080
 
 # Option B: services on your machine with hot reload (or the VS Code debug configs)
 pnpm infra:up             # Postgres on :5432, Inngest dev server on :8288
-pnpm dev:services         # migrations, identity :8001, template :8002, gateway :8080
+pnpm dev:services         # migrations, identity :8001, template :8002, listing :8003, builder :8004, gateway :8080
 
 pnpm dev                  # manager :5173, candidate :5174, admin :5175
 pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidate@, admin@example.com
                           # all with password Hirevine!234; safe to re-run; refused unless APP_ENV is local/test
 ```
 
-Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate). The
+Then open http://localhost:5173 (manager) and sign up, or http://localhost:5174 (candidate).
+With `MODEL_PROVIDER=fake` (the default) the builder runs offline: it drafts from the JD's text and
+understands simple edits such as "make the assessment 45 minutes" or "drop the take-home". Set
+`MODEL_PROVIDER=openrouter` and `OPENROUTER_API_KEY` in `.env` for real models. The
 Inngest dev UI is at http://localhost:8288 and Storybook runs with
 `pnpm --filter @hirevine/design-system dev` on http://localhost:6006.
 
@@ -60,7 +69,8 @@ Inngest dev UI is at http://localhost:8288 and Storybook runs with
 | `pnpm test:py` | pytest for each service and lib, each against a fresh migrated database | Postgres (`pnpm infra:up`) |
 | `pnpm test` | web-core unit tests, gateway tests, Storybook a11y in dark and light | Chromium (`pnpm --filter @hirevine/design-system exec playwright install chromium`) |
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | A test event goes outbox → Inngest → consumer exactly once, even when Inngest redelivers it | The running stack |
-| `pnpm test:e2e` | The three roles sign in and land on their app | The running stack |
+| `pnpm test:e2e` | The three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; the third listing is refused | The running stack |
+| `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%. Reports go to `evals/builder/reports/` | `MODEL_PROVIDER=openrouter` and a key (`-- --offline` runs it on the fake model, to check the harness) |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | |
 
 After changing a service's API, run `pnpm gen:api` and commit `packages/api-client`; CI fails when it

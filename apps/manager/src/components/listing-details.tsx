@@ -115,7 +115,7 @@ export function ListingDetails({ listing }: { listing: Listing }) {
           {open.length ? (
             <section aria-labelledby="flags-heading" className="flex flex-col gap-3">
               <h3 id="flags-heading" className="flex items-center gap-2 font-heading text-base font-semibold">
-                <ShieldAlert className="size-4 text-warning" aria-hidden /> {open.length === 1 ? "1 line to check" : `${open.length} lines to check`}
+                <ShieldAlert className="size-4 text-warning-foreground" aria-hidden /> {open.length === 1 ? "1 line to check" : `${open.length} lines to check`}
               </h3>
               <p className="text-sm text-muted-foreground">
                 These can screen people out for who they are rather than what they can do. Edit the text, or keep the line

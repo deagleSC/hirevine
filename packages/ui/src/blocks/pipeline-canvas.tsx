@@ -71,7 +71,6 @@ function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
                 type="button"
                 className="nodrag text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
                 aria-pressed={data.selected}
-                onClick={() => data.onSelect?.(data.id)}
               >
                 {data.title}
               </button>
@@ -106,7 +105,7 @@ function EndNode({ data }: NodeProps<Node<EndData, "end">>) {
       <div
         className={cn(
           "flex w-[200px] items-center justify-center gap-2 rounded-full border px-3 py-2 text-xs font-medium",
-          data.tone === "pass" && "border-success/60",
+          data.tone === "pass" && "border-success-foreground/60",
           data.tone === "fail" && "border-border text-muted-foreground",
         )}
       >
@@ -175,7 +174,7 @@ function Canvas({ stages, selectedId, onSelect, branches }: Required<Pick<Pipeli
       const node = selectedId ? flow.getNode(selectedId) : undefined;
       if (node) void flow.setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + 60, { zoom: 0.9, duration: 250 });
       else void flow.fitView({ padding: 0.15, duration: 250 });
-    }, 50);
+    }, 300);
     return () => window.clearTimeout(t);
   }, [selectedId, flow, stages.length]);
 
@@ -194,6 +193,10 @@ function Canvas({ stages, selectedId, onSelect, branches }: Required<Pick<Pipeli
       nodesFocusable={false}
       edgesFocusable={false}
       elementsSelectable={false}
+      // The click (or Enter on the stage's button) bubbles to the node; a handler also gives nodes pointer events.
+      onNodeClick={(_, node) => {
+        if (node.type === "stage") (node.data as StageData).onSelect?.(node.id);
+      }}
       onPaneClick={() => onSelect?.(null)}
       proOptions={{ hideAttribution: false }}
       className="bg-transparent"

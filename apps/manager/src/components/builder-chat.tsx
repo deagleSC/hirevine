@@ -57,7 +57,7 @@ function Steps({ steps }: { steps: Step[] }) {
       {steps.map((s) => (
         <li key={s.node} className="flex items-center gap-1.5">
           {s.status === "running" ? <Loader className="size-3.5 animate-spin" aria-hidden /> : null}
-          {s.status === "done" ? <Check className="size-3.5 text-success" aria-hidden /> : null}
+          {s.status === "done" ? <Check className="size-3.5 text-success-foreground" aria-hidden /> : null}
           {s.status === "error" ? <CircleAlert className="size-3.5 text-destructive" aria-hidden /> : null}
           <span>{s.label}</span>
           <span className="sr-only">{s.status === "running" ? "(in progress)" : s.status === "done" ? "(done)" : "(failed)"}</span>
@@ -82,7 +82,7 @@ function ProposalCard({ part, status, onApprove, onReject, busy }: {
   return (
     <div className="flex flex-col gap-3 rounded-lg border p-3" data-testid="proposal">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <Sparkles className="size-4 text-violet" aria-hidden /> Suggested change
+        <Sparkles className="size-4 text-violet-foreground" aria-hidden /> Suggested change
         {closed ? <Badge variant={closed.variant} className="ml-auto">{closed.label}</Badge> : null}
       </div>
       <ul className="list-disc space-y-1 pl-5 text-sm">

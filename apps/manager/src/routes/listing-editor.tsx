@@ -68,7 +68,7 @@ function PublishButton({ listing }: { listing: Listing }) {
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
     },
   });
-  if (listing.status === "published") {
+  if (listing.status === "published" && !open) {
     return (
       <Badge variant="success">
         <CircleCheck aria-hidden /> Published v{listing.published_version}
@@ -100,7 +100,7 @@ function PublishButton({ listing }: { listing: Listing }) {
         {isProblem(err, "plan_limit") ? (
           <Note tone="danger" title={err.message}>
             {err.detail}{" "}
-            <a className="text-link underline-offset-2 hover:underline" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+            <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
               Contact us
             </a>
           </Note>
@@ -114,7 +114,7 @@ function PublishButton({ listing }: { listing: Listing }) {
           <DialogClose asChild>
             <Button variant="ghost">{publish.isSuccess ? "Close" : "Cancel"}</Button>
           </DialogClose>
-          {listing.can_publish && !publish.isSuccess ? (
+          {listing.can_publish && !publish.isSuccess && !isProblem(err, "plan_limit") ? (
             <Button onClick={() => publish.mutate()} disabled={publish.isPending}>
               Publish
             </Button>
