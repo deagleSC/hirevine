@@ -94,8 +94,16 @@ def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
     return _openrouter(primary, s)
 
 
-def _method(s: AISettings) -> str:
-    return s.structured_method or ("function_calling" if s.model_provider == "groq" else "json_schema")
+# Groq serves JSON-schema output only on some models; gpt-oss in tool-call mode invents tool names.
+_GROQ_JSON_SCHEMA = ("openai/gpt-oss", "moonshotai/kimi-k2", "meta-llama/llama-4")
+
+
+def _method(s: AISettings, model: str = "") -> str:
+    if s.structured_method:
+        return s.structured_method
+    if s.model_provider == "groq" and not model.startswith(_GROQ_JSON_SCHEMA):
+        return "function_calling"
+    return "json_schema"
 
 
 def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
@@ -103,9 +111,10 @@ def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | 
     s = settings or ai_settings()
     if s.model_provider == "fake":
         return chat_model(task, s).with_structured_output(schema)
-    method = _method(s)
-    runnable = chat_model(task, s).with_structured_output(schema, method=method)  # type: ignore[arg-type]
-    _, fallback = models_for(task, s)
+    primary, fallback = models_for(task, s)
+    runnable = chat_model(task, s).with_structured_output(schema, method=_method(s, primary))  # type: ignore[arg-type]
     if fallback:
-        runnable = runnable.with_fallbacks([_openrouter(fallback, s).with_structured_output(schema, method=method)])  # type: ignore[arg-type]
+        runnable = runnable.with_fallbacks([
+            _openrouter(fallback, s).with_structured_output(schema, method=_method(s, fallback)),  # type: ignore[arg-type]
+        ])
     return runnable

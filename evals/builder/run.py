@@ -251,8 +251,8 @@ async def main(argv: list[str] | None = None) -> int:
             errors = [r.get("error") for r in results[-3:]]
             if len(errors) == 3 and errors[0] and len(set(errors)) == 1:
                 print(f"\nStopped: the last 3 cases failed with the same error, so the model calls aren't working.\n"
-                      f"  {errors[0]}\nCheck OPENROUTER_API_KEY, MODEL_DEFAULT (or MODEL_OVERRIDES) and your "
-                      f"OpenRouter quota, then run again.")
+                      f"  {errors[0]}\nCheck your {settings.model_provider} key, MODEL_DEFAULT (or MODEL_OVERRIDES), "
+                      f"STRUCTURED_METHOD and the provider's quota, then run again.")
                 return 2
 
     passed = sum(r["ok"] for r in results)

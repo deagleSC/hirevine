@@ -85,7 +85,8 @@ def test_provider_endpoints_and_checks():
     groq = AISettings(model_provider="groq", groq_api_key="k", model_default="llama-a,llama-b", app_env="test")
     assert endpoint(groq) == ("https://api.groq.com/openai/v1", "k")
     assert check(groq) is None
-    assert _method(groq) == "function_calling"
+    assert _method(groq, "llama-3.3-70b-versatile") == "function_calling"
+    assert _method(groq, "openai/gpt-oss-120b") == "json_schema"
 
     gemini = AISettings(model_provider="gemini", gemini_api_key="", app_env="test")
     assert check(gemini) == "GEMINI_API_KEY is not set"
