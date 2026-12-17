@@ -323,6 +323,23 @@
             "title": "Description",
             "type": "string"
           },
+          "hidden": {
+            "default": false,
+            "description": "Hidden from the job board by Hirevine; takes no applications",
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "hidden_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Reason"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -557,6 +574,11 @@
           "current_version": {
             "title": "Current Version",
             "type": "integer"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",

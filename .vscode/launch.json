@@ -100,6 +100,30 @@
       "justMyCode": false
     },
     {
+      "name": "plan (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8008"],
+      "cwd": "${workspaceFolder}/services/plan",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "PLAN_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8008" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "admin (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8009"],
+      "cwd": "${workspaceFolder}/services/admin",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "ADMIN_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8009" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
       "name": "screening eval",
       "type": "debugpy",
       "request": "launch",
@@ -137,7 +161,7 @@
     },
     {
       "name": "backend (all services + gateway)",
-      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "gateway"],
+      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "plan (debug)", "admin (debug)", "gateway"],
       "stopAll": true
     }
   ]

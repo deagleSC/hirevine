@@ -7,6 +7,8 @@
     { "prefix": "/v1/builder", "service": "builder", "env": "BUILDER_URL", "local": "http://localhost:8004" },
     { "prefix": "/v1/application", "service": "application", "env": "APPLICATION_URL", "local": "http://localhost:8005" },
     { "prefix": "/v1/screening", "service": "screening", "env": "SCREENING_URL", "local": "http://localhost:8006" },
-    { "prefix": "/v1/notification", "service": "notification", "env": "NOTIFICATION_URL", "local": "http://localhost:8007" }
+    { "prefix": "/v1/notification", "service": "notification", "env": "NOTIFICATION_URL", "local": "http://localhost:8007" },
+    { "prefix": "/v1/plan", "service": "plan", "env": "PLAN_URL", "local": "http://localhost:8008" },
+    { "prefix": "/v1/admin", "service": "admin", "env": "ADMIN_URL", "local": "http://localhost:8009" }
   ]
 }

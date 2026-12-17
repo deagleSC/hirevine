@@ -9,14 +9,14 @@ from pydantic import BaseModel, Field
 Reason = Field(min_length=3, max_length=500, description="Why: kept in the audit log")
 
 
-class WithReason(BaseModel):
+class AdminWithReason(BaseModel):
     reason: str = Reason
 
 
 # ---- users and workspaces ------------------------------------------------------------------------
 
 
-class User(BaseModel):
+class AdminUser(BaseModel):
     id: uuid.UUID
     email: str
     display_name: str
@@ -27,7 +27,7 @@ class User(BaseModel):
     workspace_name: str | None
 
 
-class WorkspaceRow(BaseModel):
+class AdminWorkspaceRow(BaseModel):
     id: uuid.UUID
     name: str
     created_at: datetime
@@ -41,7 +41,7 @@ class WorkspaceRow(BaseModel):
     ai_spent_today_inr: float | None = None
 
 
-class Grant(BaseModel):
+class AdminGrant(BaseModel):
     id: uuid.UUID
     listings: int
     source: Literal["free_plan", "admin", "invite_link", "purchase"]
@@ -50,21 +50,21 @@ class Grant(BaseModel):
     created_at: datetime
 
 
-class CapChange(BaseModel):
+class AdminCapChange(BaseModel):
     applicant_cap: int
     reason: str
     actor_id: uuid.UUID
     created_at: datetime
 
 
-class ListingUsage(BaseModel):
+class AdminListingUsage(BaseModel):
     listing_id: uuid.UUID
     applicants: int
     cap: int
     cap_reached: bool
 
 
-class BudgetToday(BaseModel):
+class AdminBudgetToday(BaseModel):
     day: date
     workspace_spent_inr: float
     workspace_limit_inr: float
@@ -74,20 +74,20 @@ class BudgetToday(BaseModel):
     scope: str | None
 
 
-class WorkspacePlan(BaseModel):
+class AdminWorkspacePlan(BaseModel):
     plan_code: str
     plan_name: str
     listings_used: int
     listings_quota: int
     applicant_cap: int
     plan_applicant_cap: int
-    listings: list[ListingUsage]
-    grants: list[Grant]
-    cap_changes: list[CapChange]
-    budget: BudgetToday
+    listings: list[AdminListingUsage]
+    grants: list[AdminGrant]
+    cap_changes: list[AdminCapChange]
+    budget: AdminBudgetToday
 
 
-class Listing(BaseModel):
+class AdminListing(BaseModel):
     id: uuid.UUID
     workspace_id: uuid.UUID
     title: str
@@ -101,28 +101,28 @@ class Listing(BaseModel):
     hidden_reason: str | None
 
 
-class WorkspaceDetail(BaseModel):
-    workspace: WorkspaceRow
-    plan: WorkspacePlan
-    listings: list[Listing]
+class AdminWorkspaceDetail(BaseModel):
+    workspace: AdminWorkspaceRow
+    plan: AdminWorkspacePlan
+    listings: list[AdminListing]
 
 
-class AddGrant(WithReason):
+class AdminAddGrant(AdminWithReason):
     listings: int = Field(ge=-50, le=50, description="Listings to add (negative to correct a mistake)")
 
 
-class SetCap(WithReason):
+class AdminSetCap(AdminWithReason):
     applicant_cap: int = Field(ge=1, le=100000)
 
 
-class SetBudget(WithReason):
+class AdminSetBudget(AdminWithReason):
     limit_inr: float = Field(ge=0, le=1_000_000, description="Daily AI budget in rupees")
 
 
 # ---- AI usage ------------------------------------------------------------------------------------
 
 
-class UsageRow(BaseModel):
+class AdminUsageRow(BaseModel):
     day: date
     workspace_id: uuid.UUID | None
     service: str
@@ -134,7 +134,7 @@ class UsageRow(BaseModel):
     cost_inr: float
 
 
-class BudgetOverride(BaseModel):
+class AdminBudgetOverride(BaseModel):
     workspace_id: uuid.UUID | None
     limit_inr: float
     reason: str
@@ -142,18 +142,18 @@ class BudgetOverride(BaseModel):
     created_at: datetime
 
 
-class AiUsage(BaseModel):
+class AdminAiUsage(BaseModel):
     days: int
-    rows: list[UsageRow]
-    today: BudgetToday
+    rows: list[AdminUsageRow]
+    today: AdminBudgetToday
     workspace_default_limit_inr: float
-    budget_overrides: list[BudgetOverride]
+    budget_overrides: list[AdminBudgetOverride]
 
 
 # ---- jobs ----------------------------------------------------------------------------------------
 
 
-class Failure(BaseModel):
+class AdminFailure(BaseModel):
     id: uuid.UUID
     event_id: uuid.UUID
     consumer: str
@@ -165,16 +165,16 @@ class Failure(BaseModel):
     retried_at: datetime | None
 
 
-class ServiceJobs(BaseModel):
+class AdminServiceJobs(BaseModel):
     service: str
     reachable: bool
-    failures: list[Failure] = []
+    failures: list[AdminFailure] = []
     outbox_unsent: int = 0
     outbox_oldest: datetime | None = None
     outbox_last_error: str | None = None
 
 
-class RetryResult(BaseModel):
+class AdminRetryResult(BaseModel):
     id: uuid.UUID
     status: Literal["resolved", "already_handled", "failed"]
     error: str | None = None
@@ -183,7 +183,7 @@ class RetryResult(BaseModel):
 # ---- audit ---------------------------------------------------------------------------------------
 
 
-class AuditEntry(BaseModel):
+class AdminAuditEntry(BaseModel):
     id: uuid.UUID
     at: datetime
     actor_kind: Literal["admin", "system"]
@@ -197,14 +197,14 @@ class AuditEntry(BaseModel):
     detail: dict[str, Any]
 
 
-class AuditPage(BaseModel):
-    items: list[AuditEntry]
+class AdminAuditPage(BaseModel):
+    items: list[AdminAuditEntry]
     next_cursor: str | None
 
 
-class Overview(BaseModel):
-    ai_today: BudgetToday
+class AdminOverview(BaseModel):
+    ai_today: AdminBudgetToday
     open_failures: int
     outbox_unsent: int
     services_down: list[str]
-    recent: list[AuditEntry]
+    recent: list[AdminAuditEntry]
