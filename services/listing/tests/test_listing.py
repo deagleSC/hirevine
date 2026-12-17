@@ -1,0 +1,259 @@
+from __future__ import annotations
+
+import asyncio
+import uuid
+from typing import Any
+
+import httpx
+import pytest
+from httpx import AsyncClient
+
+from hirevine_core.db import Database
+from hirevine_events import Envelope
+from hirevine_events.consumers import handle
+from hirevine_events.dispatcher import RecordingDispatcher
+from hirevine_pipeline import default_pipeline
+from hirevine_testing import new_keypair, rls_gaps
+
+from app.config import Settings
+from tests.conftest import ADMIN_SVC, URLS, auth, builder_token
+
+JD = ("We are hiring a backend engineer to build our payments platform in Python and PostgreSQL. "
+      "You will design APIs, own reliability and mentor two engineers.")
+
+
+def test_every_table_has_rls_and_a_policy() -> None:
+    assert rls_gaps(URLS["admin"], "listing") == []
+
+
+async def new_listing(client: AsyncClient, headers: dict[str, str], **fields: Any) -> dict[str, Any]:
+    body = {"title": "Backend engineer", "description": JD, "location": "Bengaluru", "seniority": "senior"} | fields
+    r = await client.post("/v1/listing/listings", json=body, headers=headers)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+async def internal_create(client: AsyncClient, settings: Settings, ws: uuid.UUID, thread: uuid.UUID,
+                          **extra: Any) -> httpx.Response:
+    body = {"workspace_id": str(ws), "actor_id": str(uuid.uuid4()), "thread_id": str(thread),
+            "title": "Backend engineer", "description": JD, "location": "Pune", "seniority": "mid",
+            "definition": default_pipeline().model_dump(mode="json")} | extra
+    return await client.post("/internal/listings", json=body, headers=builder_token(settings))
+
+
+async def test_form_listing_starts_as_a_draft_with_five_steps(client: AsyncClient) -> None:
+    listing = await new_listing(client, auth("manager"))
+    assert listing["status"] == "draft" and listing["current_version"] == 1
+    assert [n["type"] for n in listing["pipeline"]["definition"]["nodes"]] == [
+        "resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"]
+    assert listing["can_publish"] is True and listing["blockers"] == []
+
+
+async def test_candidates_cannot_use_listings_and_workspaces_are_isolated(client: AsyncClient) -> None:
+    assert (await client.get("/v1/listing/listings", headers=auth("candidate"))).status_code == 403
+    listing = await new_listing(client, auth("manager"))
+    other = await client.get(f"/v1/listing/listings/{listing['id']}", headers=auth("manager"))
+    assert other.status_code == 404
+
+
+async def test_list_pages_by_newest(client: AsyncClient) -> None:
+    headers = auth("manager", uuid.uuid4())
+    ids = [(await new_listing(client, headers, title=f"Role {i}"))["id"] for i in range(3)]
+    page = (await client.get("/v1/listing/listings?limit=2", headers=headers)).json()
+    assert [i["id"] for i in page["items"]] == ids[::-1][:2] and page["next_cursor"]
+    rest = (await client.get(f"/v1/listing/listings?limit=2&cursor={page['next_cursor']}", headers=headers)).json()
+    assert [i["id"] for i in rest["items"]] == [ids[0]] and rest["next_cursor"] is None
+
+
+async def test_internal_create_is_for_builder_only_and_idempotent_per_thread(client: AsyncClient,
+                                                                             settings: Settings) -> None:
+    ws, thread = uuid.uuid4(), uuid.uuid4()
+    first = await internal_create(client, settings, ws, thread)
+    again = await internal_create(client, settings, ws, thread, title="Something else")
+    assert first.status_code == again.status_code == 201
+    assert first.json()["id"] == again.json()["id"] and again.json()["title"] == "Backend engineer"
+    assert first.json()["builder_thread_id"] == str(thread)
+    admin = settings.model_copy(update={"service_trusted_keys": "{}"})
+    r = await client.post("/internal/listings", json={}, headers=builder_token(admin, ADMIN_SVC, "admin"))
+    assert r.status_code == 403
+    forged = builder_token(settings, new_keypair("x"))
+    assert (await client.post("/internal/listings", json={}, headers=forged)).status_code == 401
+
+
+async def test_policy_flags_block_publish_until_edited_or_confirmed(client: AsyncClient, settings: Settings) -> None:
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    model_flag = {"field": "description", "quote": "digital native", "category": "age", "reason": "r",
+                  "suggestion": "s", "source": "model"}
+    stale_flag = model_flag | {"quote": "not in the text"}
+    created = await internal_create(client, settings, ws, uuid.uuid4(),
+                                    description=JD + " Male candidates preferred. Ideally a digital native.",
+                                    policy_flags=[model_flag, stale_flag])
+    listing = created.json()
+    quotes = [f["quote"] for f in listing["policy"]["open"]]
+    assert sorted(quotes) == ["Male candidates", "digital native"]
+    assert listing["can_publish"] is False and listing["blockers"][0]["code"] == "policy_flags_open"
+    r = await client.post(f"/v1/listing/listings/{listing['id']}/publish", headers=headers)
+    assert r.status_code == 409 and r.json()["code"] == "publish_blocked"
+
+    # Edit one line away; confirm the other (with a reason).
+    r = await client.patch(f"/v1/listing/listings/{listing['id']}", headers=headers,
+                           json={"description": JD + " Ideally a digital native."})
+    assert [f["quote"] for f in r.json()["policy"]["open"]] == ["digital native"]
+    key = r.json()["policy"]["open"][0]["key"]
+    short = await client.post(f"/v1/listing/listings/{listing['id']}/policy/confirm", headers=headers,
+                              json={"key": key, "reason": "no"})
+    assert short.status_code == 422
+    r = await client.post(f"/v1/listing/listings/{listing['id']}/policy/confirm", headers=headers,
+                          json={"key": key, "reason": "The role builds tools for first-time phone users"})
+    assert r.status_code == 200 and r.json()["policy"]["open"] == [] and r.json()["can_publish"] is True
+    assert r.json()["policy"]["confirmed"][0]["quote"] == "digital native"
+
+
+async def test_pipeline_text_is_checked_too(client: AsyncClient) -> None:
+    headers = auth("manager", uuid.uuid4())
+    listing = await new_listing(client, headers)
+    defn = listing["pipeline"]["definition"]
+    defn["nodes"][3]["context"] = "Only consider candidates under 30 years old"
+    r = await client.put(f"/v1/listing/listings/{listing['id']}/pipeline", headers=headers,
+                         json={"base_version": 1, "definition": defn})
+    assert r.status_code == 200
+    [flag] = r.json()["listing"]["policy"]["open"]
+    assert flag["field"] == "ai_interview.context" and flag["category"] == "age"
+
+
+async def test_form_save_versions_and_conflicts(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
+    headers = auth("manager", uuid.uuid4())
+    listing = await new_listing(client, headers)
+    defn = listing["pipeline"]["definition"]
+    url = f"/v1/listing/listings/{listing['id']}/pipeline"
+    same = await client.put(url, headers=headers, json={"base_version": 1, "definition": defn})
+    assert same.json()["changed"] is False and same.json()["listing"]["current_version"] == 1
+
+    defn["nodes"][2]["time_limit_minutes"] = 45
+    defn["nodes"] = [n for n in defn["nodes"] if n["type"] != "take_home"]
+    r = await client.put(url, headers=headers, json={"base_version": 1, "definition": defn})
+    body = r.json()
+    assert r.status_code == 200 and body["changed"] and body["listing"]["current_version"] == 2
+    assert "Remove the take-home assignment step" in body["changes"]
+    assert "Online assessment: time limit (minutes) 30 → 45" in body["changes"]
+    [event] = [e for e in dispatcher.sent if e.type == "pipeline.versioned"]
+    assert event.data["version"] == 2 and event.data["source"] == "form"
+
+    stale = await client.put(url, headers=headers, json={"base_version": 1, "definition": defn})
+    assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
+    assert stale.json()["current_version"] == 2
+
+    bad = [n for n in defn["nodes"] if n["type"] != "resume_analysis"]
+    r = await client.put(url, headers=headers, json={"base_version": 2, "definition": {"nodes": bad}})
+    assert r.status_code == 422
+
+    versions = (await client.get(f"/v1/listing/listings/{listing['id']}/versions", headers=headers)).json()
+    assert [(v["version"], v["source"]) for v in versions] == [(2, "form"), (1, "draft")]
+
+
+async def test_chat_patch_applies_once_and_checks_the_base_version(client: AsyncClient, settings: Settings) -> None:
+    ws = uuid.uuid4()
+    listing = (await internal_create(client, settings, ws, uuid.uuid4())).json()
+    url = f"/internal/listings/{listing['id']}/patches"
+    patch = {"workspace_id": str(ws), "actor_id": str(uuid.uuid4()), "patch_id": str(uuid.uuid4()),
+             "base_version": 1, "operations": [{"op": "remove_node", "node": "take_home"}],
+             "changes": ["Remove the take-home assignment step"]}
+    first = await client.post(url, json=patch, headers=builder_token(settings))
+    again = await client.post(url, json=patch, headers=builder_token(settings))
+    assert first.status_code == again.status_code == 200
+    assert first.json()["applied"] is True and first.json()["version"] == 2
+    assert again.json()["applied"] is False and again.json()["version"] == 2
+
+    stale = await client.post(url, json=patch | {"patch_id": str(uuid.uuid4())}, headers=builder_token(settings))
+    assert stale.status_code == 409 and stale.json()["code"] == "version_conflict"
+    invalid = patch | {"patch_id": str(uuid.uuid4()), "base_version": 2,
+                       "operations": [{"op": "update_take_home", "deadline_days": 3}]}
+    r = await client.post(url, json=invalid, headers=builder_token(settings))
+    assert r.status_code == 422 and r.json()["code"] == "patch_invalid"
+    got = await client.get(f"/internal/listings/{listing['id']}?workspace_id={ws}", headers=builder_token(settings))
+    assert got.json()["current_version"] == 2
+    # Another workspace can't reach it, even through the builder.
+    other = await client.get(f"/internal/listings/{listing['id']}?workspace_id={uuid.uuid4()}",
+                             headers=builder_token(settings))
+    assert other.status_code == 404
+
+
+async def test_publish_saga(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    a, b, c = [await new_listing(client, headers, title=t) for t in ("A", "B", "C")]
+    r = await client.post(f"/v1/listing/listings/{a['id']}/publish", headers=headers)
+    assert r.status_code == 200 and r.json()["status"] == "published" and r.json()["published_version"] == 1
+    [event] = [e for e in dispatcher.sent if e.type == "listing.published"]
+    assert event.data == {"listing_id": a["id"], "version": 1} and event.workspace_id == ws
+    again = await client.post(f"/v1/listing/listings/{a['id']}/publish", headers=headers)
+    assert again.status_code == 200 and len([e for e in dispatcher.sent if e.type == "listing.published"]) == 1
+
+    assert (await client.post(f"/v1/listing/listings/{b['id']}/publish", headers=headers)).status_code == 200
+    third = await client.post(f"/v1/listing/listings/{c['id']}/publish", headers=headers)
+    assert third.status_code == 409 and third.json()["code"] == "plan_limit"
+    assert third.json()["title"] == "The free plan allows 2 listings"
+    kept = (await client.get(f"/v1/listing/listings/{c['id']}", headers=headers)).json()
+    assert kept["status"] == "draft"
+
+    # Editing a published pipeline saves a new version that new applicants get.
+    defn = a["pipeline"]["definition"]
+    defn["nodes"][0]["threshold"] = 70
+    saved = await client.put(f"/v1/listing/listings/{a['id']}/pipeline", headers=headers,
+                             json={"base_version": 1, "definition": defn})
+    assert saved.json()["listing"]["published_version"] == 2
+
+
+async def test_two_free_slots_hold_under_concurrency(client: AsyncClient) -> None:
+    headers = auth("manager", uuid.uuid4())
+    drafts = [await new_listing(client, headers, title=f"R{i}") for i in range(5)]
+    results = await asyncio.gather(*(client.post(f"/v1/listing/listings/{d['id']}/publish", headers=headers)
+                                     for d in drafts))
+    assert sorted(r.status_code for r in results) == [200, 200, 409, 409, 409]
+
+
+async def test_failed_publish_releases_the_reservation(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.repo import listings as repo
+
+    headers = auth("manager", uuid.uuid4())
+    drafts = [await new_listing(client, headers, title=t) for t in ("A", "B", "C")]
+
+    async def boom(tx: Any, job_id: uuid.UUID) -> None:
+        raise RuntimeError("database went away")
+
+    with monkeypatch.context() as m:
+        m.setattr(repo, "mark_published", boom)
+        with pytest.raises(RuntimeError):  # a 500 from a real server; the test transport re-raises it
+            await client.post(f"/v1/listing/listings/{drafts[0]['id']}/publish", headers=headers)
+    # The failed listing's slot was released, so two others still fit.
+    for d in drafts[1:]:
+        assert (await client.post(f"/v1/listing/listings/{d['id']}/publish", headers=headers)).status_code == 200
+
+
+async def test_approved_patch_event_applies_once(client: AsyncClient, settings: Settings, db: Database,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.events import consumers
+
+    ws = uuid.uuid4()
+    listing = (await internal_create(client, settings, ws, uuid.uuid4())).json()
+    patch_id = uuid.uuid4()
+    calls: list[str] = []
+
+    async def fake_call(s: Any, service: str, base: str, method: str, path: str, **kw: Any) -> httpx.Response:
+        calls.append(path)
+        return httpx.Response(200, json={"operations": [{"op": "update_assessment", "time_limit_minutes": 45}],
+                                         "changes": ["Set the online assessment time limit (minutes) to 45"],
+                                         "actor_id": str(uuid.uuid4())}, request=httpx.Request(method, base + path))
+
+    monkeypatch.setattr(consumers, "call_internal", fake_call)
+    event = Envelope.new(type="pipeline.patch.approved", source="builder", subject=listing["id"], workspace_id=ws,
+                         data={"listing_id": listing["id"], "patch_id": patch_id, "base_version": 1})
+    results = await asyncio.gather(*(handle(db, consumers.apply_approved_patch, event) for _ in range(3)))
+    assert sorted(results) == [False, False, True]
+    assert calls == [f"/internal/patches/{patch_id}"]
+    got = (await client.get(f"/internal/listings/{listing['id']}?workspace_id={ws}",
+                            headers=builder_token(settings))).json()
+    assert got["current_version"] == 2
+    oa = next(n for n in got["definition"]["nodes"] if n["type"] == "online_assessment")
+    assert oa["time_limit_minutes"] == 45

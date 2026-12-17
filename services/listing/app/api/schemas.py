@@ -1,0 +1,198 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from hirevine_pipeline import DiffEntry, Operation, PipelineDefinition, PolicyFlag
+
+Seniority = Literal["intern", "junior", "mid", "senior", "lead", "principal"]
+Status = Literal["draft", "published", "closed"]
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+Summary = Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)]
+Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20000)]
+
+
+class ListingFields(BaseModel):
+    """Editable listing details. Omitted fields are left as they are."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title | None = None
+    summary: Summary | None = None
+    description: Description | None = None
+    location: Short | None = None
+    seniority: Seniority | None = None
+
+
+class NewListing(BaseModel):
+    """A listing started from the form instead of the chat: details plus the five default steps."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title
+    description: Description = ""
+    summary: Summary = ""
+    location: Short = ""
+    seniority: Seniority | None = None
+
+
+class FlagOut(BaseModel):
+    key: str
+    field: str
+    quote: str
+    category: str
+    category_label: str
+    reason: str
+    suggestion: str
+    source: str
+
+
+class Confirmation(BaseModel):
+    key: str
+    field: str
+    quote: str
+    category: str
+    reason: str
+    confirmed_by: uuid.UUID
+    confirmed_at: datetime
+
+
+class PolicyState(BaseModel):
+    open: list[FlagOut]
+    confirmed: list[Confirmation]
+
+
+class Blocker(BaseModel):
+    code: Literal["title_missing", "description_missing", "policy_flags_open", "not_draft"]
+    message: str
+
+
+class PipelineVersion(BaseModel):
+    version: int
+    parent_version: int | None
+    source: Literal["draft", "chat", "form"]
+    definition: PipelineDefinition
+    changes: list[str]
+    created_by: uuid.UUID
+    created_at: datetime
+
+
+class Listing(BaseModel):
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    title: str
+    summary: str
+    description: str
+    location: str
+    seniority: Seniority | None
+    status: Status
+    current_version: int
+    published_version: int | None
+    published_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    builder_thread_id: uuid.UUID | None
+    pipeline: PipelineVersion
+    policy: PolicyState
+    blockers: list[Blocker]
+    can_publish: bool
+
+
+class ListingSummary(BaseModel):
+    id: uuid.UUID
+    title: str
+    location: str
+    seniority: Seniority | None
+    status: Status
+    current_version: int
+    published_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    builder_thread_id: uuid.UUID | None
+
+
+class ListingPage(BaseModel):
+    items: list[ListingSummary]
+    next_cursor: str | None
+
+
+class VersionSummary(BaseModel):
+    version: int
+    parent_version: int | None
+    source: Literal["draft", "chat", "form"]
+    changes: list[str]
+    created_by: uuid.UUID
+    created_at: datetime
+
+
+class SavePipeline(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    base_version: int = Field(description="The version the form was editing; a newer version is a conflict")
+    definition: PipelineDefinition
+
+
+class SaveResult(BaseModel):
+    listing: Listing
+    changed: bool
+    changes: list[str]
+    diff: list[DiffEntry]
+
+
+class ConfirmFlag(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=500)] = Field(
+        description="Why this is a genuine requirement of the job")
+
+
+# ---- internal (builder) ------------------------------------------------------------------------
+
+
+class InternalCreate(BaseModel):
+    workspace_id: uuid.UUID
+    actor_id: uuid.UUID
+    thread_id: uuid.UUID
+    title: Title
+    summary: Summary = ""
+    description: Description
+    location: Short = ""
+    seniority: Seniority | None = None
+    definition: PipelineDefinition
+    policy_flags: list[PolicyFlag] = []
+
+
+class InternalPatch(BaseModel):
+    workspace_id: uuid.UUID
+    actor_id: uuid.UUID
+    patch_id: uuid.UUID
+    base_version: int
+    operations: list[Operation]
+    changes: list[str] = []
+
+
+class PatchResult(BaseModel):
+    listing_id: uuid.UUID
+    version: int
+    applied: bool = Field(description="False when this patch was already applied")
+    changes: list[str]
+    diff: list[DiffEntry]
+
+
+class InternalListing(BaseModel):
+    """What the builder agent sees: the listing, its current pipeline and where it stands."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    title: str
+    description: str
+    status: Status
+    current_version: int
+    definition: PipelineDefinition
+

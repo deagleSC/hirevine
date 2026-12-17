@@ -1,0 +1,1601 @@
+{
+  "components": {
+    "schemas": {
+      "AiInterviewNode": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_advance": {
+            "default": false,
+            "title": "Auto Advance",
+            "type": "boolean"
+          },
+          "context": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Context",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "default": 20,
+            "maximum": 45.0,
+            "minimum": 10.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "focus_areas": {
+            "default": [],
+            "items": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Focus Areas",
+            "type": "array"
+          },
+          "threshold": {
+            "default": 60,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "type": {
+            "const": "ai_interview",
+            "default": "ai_interview",
+            "title": "Type",
+            "type": "string"
+          },
+          "weight": {
+            "default": 30,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "title": "AiInterviewNode",
+        "type": "object"
+      },
+      "Blocker": {
+        "properties": {
+          "code": {
+            "enum": [
+              "title_missing",
+              "description_missing",
+              "policy_flags_open",
+              "not_draft"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Blocker",
+        "type": "object"
+      },
+      "ConfirmFlag": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why this is a genuine requirement of the job",
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "reason"
+        ],
+        "title": "ConfirmFlag",
+        "type": "object"
+      },
+      "Confirmation": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "confirmed_by": {
+            "format": "uuid",
+            "title": "Confirmed By",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "field",
+          "quote",
+          "category",
+          "reason",
+          "confirmed_by",
+          "confirmed_at"
+        ],
+        "title": "Confirmation",
+        "type": "object"
+      },
+      "Criterion": {
+        "additionalProperties": false,
+        "description": "One JD requirement resume analysis scores, with quoted evidence.",
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "must_have": {
+            "default": false,
+            "title": "Must Have",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "weight": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Criterion",
+        "type": "object"
+      },
+      "DiffEntry": {
+        "description": "One changed value. `path` is `<node>.<field>`, with list items by ID: `resume_analysis.criteria[c2].weight`.",
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "kind": {
+            "enum": [
+              "added",
+              "removed",
+              "changed",
+              "moved"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "node": {
+            "title": "Node",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "node"
+        ],
+        "title": "DiffEntry",
+        "type": "object"
+      },
+      "FlagOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "category_label": {
+            "title": "Category Label",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "suggestion": {
+            "title": "Suggestion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "field",
+          "quote",
+          "category",
+          "category_label",
+          "reason",
+          "suggestion",
+          "source"
+        ],
+        "title": "FlagOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Listing": {
+        "properties": {
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/Blocker"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "builder_thread_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Builder Thread Id"
+          },
+          "can_publish": {
+            "title": "Can Publish",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/PipelineVersion"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PolicyState"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Version"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "mid",
+                  "senior",
+                  "lead",
+                  "principal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "title",
+          "summary",
+          "description",
+          "location",
+          "seniority",
+          "status",
+          "current_version",
+          "published_version",
+          "published_at",
+          "created_at",
+          "updated_at",
+          "builder_thread_id",
+          "pipeline",
+          "policy",
+          "blockers",
+          "can_publish"
+        ],
+        "title": "Listing",
+        "type": "object"
+      },
+      "ListingFields": {
+        "additionalProperties": false,
+        "description": "Editable listing details. Omitted fields are left as they are.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "mid",
+                  "senior",
+                  "lead",
+                  "principal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "ListingFields",
+        "type": "object"
+      },
+      "ListingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ListingPage",
+        "type": "object"
+      },
+      "ListingSummary": {
+        "properties": {
+          "builder_thread_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Builder Thread Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "mid",
+                  "senior",
+                  "lead",
+                  "principal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "location",
+          "seniority",
+          "status",
+          "current_version",
+          "published_at",
+          "created_at",
+          "updated_at",
+          "builder_thread_id"
+        ],
+        "title": "ListingSummary",
+        "type": "object"
+      },
+      "NewListing": {
+        "additionalProperties": false,
+        "description": "A listing started from the form instead of the chat: details plus the five default steps.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description",
+            "type": "string"
+          },
+          "location": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Location",
+            "type": "string"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "mid",
+                  "senior",
+                  "lead",
+                  "principal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "summary": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "NewListing",
+        "type": "object"
+      },
+      "OnlineAssessmentNode": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_advance": {
+            "default": false,
+            "title": "Auto Advance",
+            "type": "boolean"
+          },
+          "difficulty": {
+            "default": "mixed",
+            "enum": [
+              "easy",
+              "medium",
+              "hard",
+              "mixed"
+            ],
+            "title": "Difficulty",
+            "type": "string"
+          },
+          "mcq_share": {
+            "default": 70,
+            "description": "Percent of questions that are multiple choice",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Mcq Share",
+            "type": "integer"
+          },
+          "question_count": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 5.0,
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "threshold": {
+            "default": 60,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "default": 30,
+            "maximum": 120.0,
+            "minimum": 10.0,
+            "title": "Time Limit Minutes",
+            "type": "integer"
+          },
+          "type": {
+            "const": "online_assessment",
+            "default": "online_assessment",
+            "title": "Type",
+            "type": "string"
+          },
+          "weight": {
+            "default": 20,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "integer"
+          },
+          "window_days": {
+            "default": 3,
+            "description": "Days the candidate has to start",
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "OnlineAssessmentNode",
+        "type": "object"
+      },
+      "OutcomeNode": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "outcome",
+            "default": "outcome",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "OutcomeNode",
+        "type": "object"
+      },
+      "PipelineDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "nodes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "ai_interview": "#/components/schemas/AiInterviewNode",
+                  "online_assessment": "#/components/schemas/OnlineAssessmentNode",
+                  "outcome": "#/components/schemas/OutcomeNode",
+                  "resume_analysis": "#/components/schemas/ResumeAnalysisNode",
+                  "take_home": "#/components/schemas/TakeHomeNode"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ResumeAnalysisNode"
+                },
+                {
+                  "$ref": "#/components/schemas/TakeHomeNode"
+                },
+                {
+                  "$ref": "#/components/schemas/OnlineAssessmentNode"
+                },
+                {
+                  "$ref": "#/components/schemas/AiInterviewNode"
+                },
+                {
+                  "$ref": "#/components/schemas/OutcomeNode"
+                }
+              ]
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodes"
+        ],
+        "title": "PipelineDefinition",
+        "type": "object"
+      },
+      "PipelineVersion": {
+        "properties": {
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/PipelineDefinition"
+          },
+          "parent_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version"
+          },
+          "source": {
+            "enum": [
+              "draft",
+              "chat",
+              "form"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "parent_version",
+          "source",
+          "definition",
+          "changes",
+          "created_by",
+          "created_at"
+        ],
+        "title": "PipelineVersion",
+        "type": "object"
+      },
+      "PolicyState": {
+        "properties": {
+          "confirmed": {
+            "items": {
+              "$ref": "#/components/schemas/Confirmation"
+            },
+            "title": "Confirmed",
+            "type": "array"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/FlagOut"
+            },
+            "title": "Open",
+            "type": "array"
+          }
+        },
+        "required": [
+          "open",
+          "confirmed"
+        ],
+        "title": "PolicyState",
+        "type": "object"
+      },
+      "ResumeAnalysisNode": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_advance": {
+            "default": false,
+            "title": "Auto Advance",
+            "type": "boolean"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/Criterion"
+            },
+            "maxItems": 15,
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          },
+          "threshold": {
+            "default": 60,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "type": {
+            "const": "resume_analysis",
+            "default": "resume_analysis",
+            "title": "Type",
+            "type": "string"
+          },
+          "weight": {
+            "default": 25,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criteria"
+        ],
+        "title": "ResumeAnalysisNode",
+        "type": "object"
+      },
+      "RubricItem": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "weight": {
+            "default": 3,
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RubricItem",
+        "type": "object"
+      },
+      "SavePipeline": {
+        "additionalProperties": false,
+        "properties": {
+          "base_version": {
+            "description": "The version the form was editing; a newer version is a conflict",
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/PipelineDefinition"
+          }
+        },
+        "required": [
+          "base_version",
+          "definition"
+        ],
+        "title": "SavePipeline",
+        "type": "object"
+      },
+      "SaveResult": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "diff": {
+            "items": {
+              "$ref": "#/components/schemas/DiffEntry"
+            },
+            "title": "Diff",
+            "type": "array"
+          },
+          "listing": {
+            "$ref": "#/components/schemas/Listing"
+          }
+        },
+        "required": [
+          "listing",
+          "changed",
+          "changes",
+          "diff"
+        ],
+        "title": "SaveResult",
+        "type": "object"
+      },
+      "TakeHomeNode": {
+        "additionalProperties": false,
+        "properties": {
+          "auto_advance": {
+            "default": false,
+            "title": "Auto Advance",
+            "type": "boolean"
+          },
+          "brief": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Brief",
+            "type": "string"
+          },
+          "deadline_days": {
+            "default": 5,
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Deadline Days",
+            "type": "integer"
+          },
+          "rubric": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RubricItem"
+            },
+            "maxItems": 10,
+            "title": "Rubric",
+            "type": "array"
+          },
+          "submission_types": {
+            "default": [
+              "github",
+              "document"
+            ],
+            "items": {
+              "enum": [
+                "github",
+                "document"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Submission Types",
+            "type": "array"
+          },
+          "threshold": {
+            "default": 60,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "type": {
+            "const": "take_home",
+            "default": "take_home",
+            "title": "Type",
+            "type": "string"
+          },
+          "weight": {
+            "default": 25,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "title": "TakeHomeNode",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionSummary": {
+        "properties": {
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "parent_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version"
+          },
+          "source": {
+            "enum": [
+              "draft",
+              "chat",
+              "form"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "parent_version",
+          "source",
+          "changes",
+          "created_by",
+          "created_at"
+        ],
+        "title": "VersionSummary",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Listings, versioned pipelines and the publish saga",
+    "title": "hirevine listing",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/listing/listings": {
+      "get": {
+        "operationId": "listing_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Listings",
+        "tags": [
+          "listing"
+        ]
+      },
+      "post": {
+        "description": "Start a listing from the form: the details given and the five default steps.",
+        "operationId": "listing_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewListing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Listing",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}": {
+      "get": {
+        "operationId": "listing_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Listing",
+        "tags": [
+          "listing"
+        ]
+      },
+      "patch": {
+        "operationId": "listing_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Listing",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}/pipeline": {
+      "put": {
+        "description": "Save the pipeline from the form view as a new version. `base_version` must be the current version,\nso a change made in chat meanwhile is never overwritten.",
+        "operationId": "listing_save_pipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePipeline"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Pipeline",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}/policy/confirm": {
+      "post": {
+        "description": "Confirm a flagged line is a genuine requirement of the job (with a reason), which unblocks publishing.",
+        "operationId": "listing_confirm_flag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Flag",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}/publish": {
+      "post": {
+        "description": "Publish saga: check the listing, reserve a slot on the plan, then mark it published and write\n`listing.published` in one transaction. If that transaction fails, the reservation is released.",
+        "operationId": "listing_publish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}/versions": {
+      "get": {
+        "operationId": "listing_versions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VersionSummary"
+                  },
+                  "title": "Response Listing Versions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Versions",
+        "tags": [
+          "listing"
+        ]
+      }
+    }
+  }
+}

@@ -2,6 +2,8 @@
   "$comment": "One public origin for every service. Each prefix is rewritten to the service that owns it, keeping the path. /internal/* is never routed. Add a line here when a service is added.",
   "routes": [
     { "prefix": "/v1/identity", "service": "identity", "env": "IDENTITY_URL", "local": "http://localhost:8001" },
-    { "prefix": "/v1/template", "service": "template", "env": "TEMPLATE_URL", "local": "http://localhost:8002" }
+    { "prefix": "/v1/template", "service": "template", "env": "TEMPLATE_URL", "local": "http://localhost:8002" },
+    { "prefix": "/v1/listing", "service": "listing", "env": "LISTING_URL", "local": "http://localhost:8003" },
+    { "prefix": "/v1/builder", "service": "builder", "env": "BUILDER_URL", "local": "http://localhost:8004" }
   ]
 }

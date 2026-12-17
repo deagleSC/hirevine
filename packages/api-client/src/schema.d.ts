@@ -4,6 +4,101 @@
  */
 
 export interface paths {
+    "/v1/builder/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Thread
+         * @description Start a builder conversation, or open the one that belongs to `listing_id`.
+         */
+        post: operations["builder_create_thread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/builder/threads/{thread_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Thread */
+        get: operations["builder_get_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/builder/threads/{thread_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Message
+         * @description One chat turn, streamed in the AI SDK UI message stream format that `useChat` reads.
+         */
+        post: operations["builder_send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/builder/threads/{thread_id}/proposals/{proposal_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Approve a proposed change. It is applied with a direct call while you wait; if the listing service
+         *     is unreachable, `pipeline.patch.approved` (already in the outbox) applies it as soon as it is back.
+         */
+        post: operations["builder_approve_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/builder/threads/{thread_id}/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["builder_reject_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/identity/me": {
         parameters: {
             query?: never;
@@ -112,6 +207,124 @@ export interface paths {
         patch: operations["identity_update_workspace"];
         trace?: never;
     };
+    "/v1/listing/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Listings */
+        get: operations["listing_list"];
+        put?: never;
+        /**
+         * Create Listing
+         * @description Start a listing from the form: the details given and the five default steps.
+         */
+        post: operations["listing_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listing/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Listing */
+        get: operations["listing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Listing */
+        patch: operations["listing_update"];
+        trace?: never;
+    };
+    "/v1/listing/listings/{listing_id}/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Pipeline
+         * @description Save the pipeline from the form view as a new version. `base_version` must be the current version,
+         *     so a change made in chat meanwhile is never overwritten.
+         */
+        put: operations["listing_save_pipeline"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listing/listings/{listing_id}/policy/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Flag
+         * @description Confirm a flagged line is a genuine requirement of the job (with a reason), which unblocks publishing.
+         */
+        post: operations["listing_confirm_flag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listing/listings/{listing_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish
+         * @description Publish saga: check the listing, reserve a slot on the plan, then mark it published and write
+         *     `listing.published` in one transaction. If that transaction fails, the reservation is released.
+         */
+        post: operations["listing_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listing/listings/{listing_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["listing_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/template/pings": {
         parameters: {
             query?: never;
@@ -170,10 +383,360 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiInterviewNode */
+        AiInterviewNode: {
+            /**
+             * Auto Advance
+             * @default false
+             */
+            auto_advance: boolean;
+            /**
+             * Context
+             * @default
+             */
+            context: string;
+            /**
+             * Duration Minutes
+             * @default 20
+             */
+            duration_minutes: number;
+            /**
+             * Focus Areas
+             * @default []
+             */
+            focus_areas: string[];
+            /**
+             * Threshold
+             * @default 60
+             */
+            threshold: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ai_interview";
+            /**
+             * Weight
+             * @default 30
+             */
+            weight: number;
+        };
+        /** Blocker */
+        Blocker: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "title_missing" | "description_missing" | "policy_flags_open" | "not_draft";
+            /** Message */
+            message: string;
+        };
+        /** ConfirmFlag */
+        ConfirmFlag: {
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @description Why this is a genuine requirement of the job
+             */
+            reason: string;
+        };
+        /** Confirmation */
+        Confirmation: {
+            /** Category */
+            category: string;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /**
+             * Confirmed By
+             * Format: uuid
+             */
+            confirmed_by: string;
+            /** Field */
+            field: string;
+            /** Key */
+            key: string;
+            /** Quote */
+            quote: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * Criterion
+         * @description One JD requirement resume analysis scores, with quoted evidence.
+         */
+        Criterion: {
+            /** Id */
+            id: string;
+            /**
+             * Must Have
+             * @default false
+             */
+            must_have: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Weight
+             * @default 3
+             */
+            weight: number;
+        };
+        /** Decision */
+        Decision: {
+            /**
+             * Listing Version
+             * @description The pipeline version the change produced, once applied
+             */
+            listing_version?: number | null;
+            proposal: components["schemas"]["Proposal"];
+        };
+        /**
+         * DiffEntry
+         * @description One changed value. `path` is `<node>.<field>`, with list items by ID: `resume_analysis.criteria[c2].weight`.
+         */
+        DiffEntry: {
+            /** After */
+            after?: unknown;
+            /** Before */
+            before?: unknown;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "added" | "removed" | "changed" | "moved";
+            /** Node */
+            node: string;
+            /** Path */
+            path: string;
+        };
+        /** FlagOut */
+        FlagOut: {
+            /** Category */
+            category: string;
+            /** Category Label */
+            category_label: string;
+            /** Field */
+            field: string;
+            /** Key */
+            key: string;
+            /** Quote */
+            quote: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+            /** Suggestion */
+            suggestion: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Listing */
+        Listing: {
+            /** Blockers */
+            blockers: components["schemas"]["Blocker"][];
+            /** Builder Thread Id */
+            builder_thread_id: string | null;
+            /** Can Publish */
+            can_publish: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current Version */
+            current_version: number;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            pipeline: components["schemas"]["PipelineVersion"];
+            policy: components["schemas"]["PolicyState"];
+            /** Published At */
+            published_at: string | null;
+            /** Published Version */
+            published_version: number | null;
+            /** Seniority */
+            seniority: ("intern" | "junior" | "mid" | "senior" | "lead" | "principal") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "closed";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+        };
+        /**
+         * ListingFields
+         * @description Editable listing details. Omitted fields are left as they are.
+         */
+        ListingFields: {
+            /** Description */
+            description?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Seniority */
+            seniority?: ("intern" | "junior" | "mid" | "senior" | "lead" | "principal") | null;
+            /** Summary */
+            summary?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** ListingPage */
+        ListingPage: {
+            /** Items */
+            items: components["schemas"]["ListingSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ListingSummary */
+        ListingSummary: {
+            /** Builder Thread Id */
+            builder_thread_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current Version */
+            current_version: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /** Published At */
+            published_at: string | null;
+            /** Seniority */
+            seniority: ("intern" | "junior" | "mid" | "senior" | "lead" | "principal") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "published" | "closed";
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * NewListing
+         * @description A listing started from the form instead of the chat: details plus the five default steps.
+         */
+        NewListing: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Seniority */
+            seniority?: ("intern" | "junior" | "mid" | "senior" | "lead" | "principal") | null;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** NewThread */
+        NewThread: {
+            /**
+             * Listing Id
+             * @description Open the chat for an existing listing (one thread each)
+             */
+            listing_id?: string | null;
+        };
+        /** OnlineAssessmentNode */
+        OnlineAssessmentNode: {
+            /**
+             * Auto Advance
+             * @default false
+             */
+            auto_advance: boolean;
+            /**
+             * Difficulty
+             * @default mixed
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard" | "mixed";
+            /**
+             * Mcq Share
+             * @description Percent of questions that are multiple choice
+             * @default 70
+             */
+            mcq_share: number;
+            /**
+             * Question Count
+             * @default 20
+             */
+            question_count: number;
+            /**
+             * Threshold
+             * @default 60
+             */
+            threshold: number;
+            /**
+             * Time Limit Minutes
+             * @default 30
+             */
+            time_limit_minutes: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "online_assessment";
+            /**
+             * Weight
+             * @default 20
+             */
+            weight: number;
+            /**
+             * Window Days
+             * @description Days the candidate has to start
+             * @default 3
+             */
+            window_days: number;
+        };
+        /** OutcomeNode */
+        OutcomeNode: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "outcome";
         };
         /** Ping */
         Ping: {
@@ -198,6 +761,158 @@ export interface components {
              * Format: uuid
              */
             workspace_id: string;
+        };
+        /** PipelineDefinition */
+        PipelineDefinition: {
+            /** Nodes */
+            nodes: (components["schemas"]["ResumeAnalysisNode"] | components["schemas"]["TakeHomeNode"] | components["schemas"]["OnlineAssessmentNode"] | components["schemas"]["AiInterviewNode"] | components["schemas"]["OutcomeNode"])[];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
+        /** PipelineVersion */
+        PipelineVersion: {
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            definition: components["schemas"]["PipelineDefinition"];
+            /** Parent Version */
+            parent_version: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "draft" | "chat" | "form";
+            /** Version */
+            version: number;
+        };
+        /** PolicyState */
+        PolicyState: {
+            /** Confirmed */
+            confirmed: components["schemas"]["Confirmation"][];
+            /** Open */
+            open: components["schemas"]["FlagOut"][];
+        };
+        /** Proposal */
+        Proposal: {
+            /** Applied Version */
+            applied_version: number | null;
+            /** Base Version */
+            base_version: number;
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Diff */
+            diff: {
+                [key: string]: unknown;
+            }[];
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Operations */
+            operations: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "applied" | "rejected" | "superseded" | "failed";
+        };
+        /** ResumeAnalysisNode */
+        ResumeAnalysisNode: {
+            /**
+             * Auto Advance
+             * @default false
+             */
+            auto_advance: boolean;
+            /** Criteria */
+            criteria: components["schemas"]["Criterion"][];
+            /**
+             * Threshold
+             * @default 60
+             */
+            threshold: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "resume_analysis";
+            /**
+             * Weight
+             * @default 25
+             */
+            weight: number;
+        };
+        /** RubricItem */
+        RubricItem: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Weight
+             * @default 3
+             */
+            weight: number;
+        };
+        /** SavePipeline */
+        SavePipeline: {
+            /**
+             * Base Version
+             * @description The version the form was editing; a newer version is a conflict
+             */
+            base_version: number;
+            definition: components["schemas"]["PipelineDefinition"];
+        };
+        /** SaveResult */
+        SaveResult: {
+            /** Changed */
+            changed: boolean;
+            /** Changes */
+            changes: string[];
+            /** Diff */
+            diff: components["schemas"]["DiffEntry"][];
+            listing: components["schemas"]["Listing"];
+        };
+        /** SendMessage */
+        SendMessage: {
+            /** Message Id */
+            message_id?: string | null;
+            /** Text */
+            text: string;
         };
         /** SignIn */
         SignIn: {
@@ -228,6 +943,70 @@ export interface components {
             /** Workspace Name */
             workspace_name?: string | null;
         };
+        /** TakeHomeNode */
+        TakeHomeNode: {
+            /**
+             * Auto Advance
+             * @default false
+             */
+            auto_advance: boolean;
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
+            /**
+             * Deadline Days
+             * @default 5
+             */
+            deadline_days: number;
+            /**
+             * Rubric
+             * @default []
+             */
+            rubric: components["schemas"]["RubricItem"][];
+            /**
+             * Submission Types
+             * @default [
+             *       "github",
+             *       "document"
+             *     ]
+             */
+            submission_types: ("github" | "document")[];
+            /**
+             * Threshold
+             * @default 60
+             */
+            threshold: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "take_home";
+            /**
+             * Weight
+             * @default 25
+             */
+            weight: number;
+        };
+        /** Thread */
+        Thread: {
+            /** Busy */
+            busy: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Listing Id */
+            listing_id: string | null;
+            /** Listing Status */
+            listing_status: string | null;
+            /** Messages */
+            messages: components["schemas"]["UIMessage"][];
+            /** Proposals */
+            proposals: components["schemas"]["Proposal"][];
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -241,6 +1020,23 @@ export interface components {
              */
             token_type: "Bearer";
             user: components["schemas"]["User"];
+        };
+        /**
+         * UIMessage
+         * @description A message in the AI SDK UI shape, so `useChat` starts from the stored conversation.
+         */
+        UIMessage: {
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
         };
         /** User */
         User: {
@@ -272,6 +1068,30 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VersionSummary */
+        VersionSummary: {
+            /** Changes */
+            changes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /** Parent Version */
+            parent_version: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "draft" | "chat" | "form";
+            /** Version */
+            version: number;
         };
         /** WhoAmI */
         WhoAmI: {
@@ -313,6 +1133,179 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    builder_create_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewThread"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_get_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Thread"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessage"];
+            };
+        };
+        responses: {
+            /** @description AI SDK UI message stream (server-sent events) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_approve_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decision"];
+                };
+            };
+            /** @description Approved; the listing applies it shortly */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_reject_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     identity_me: {
         parameters: {
             query?: never;
@@ -457,6 +1450,269 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewListing"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_save_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePipeline"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_confirm_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFlag"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionSummary"][];
                 };
             };
             /** @description Validation Error */

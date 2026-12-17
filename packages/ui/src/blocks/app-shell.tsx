@@ -129,11 +129,14 @@ export interface AppShellProps {
   Link?: LinkComponent;
   /** Start collapsed to the icon rail (tablet layouts and stories). */
   defaultOpen?: boolean;
+  /** Give the whole main area to the page, without padding or scrolling, for screens whose panels
+   *  scroll on their own (chat beside a canvas). */
+  fill?: boolean;
 }
 
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
  *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, title, actions, children, Link = PlainLink, defaultOpen = true }: AppShellProps) {
+export function AppShell({ product, nav, user, onSignOut, title, actions, children, Link = PlainLink, defaultOpen = true, fill = false }: AppShellProps) {
   return (
     <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
       <Sidebar collapsible="icon">
@@ -184,7 +187,11 @@ export function AppShell({ product, nav, user, onSignOut, title, actions, childr
           <h1 className="truncate font-heading text-base font-semibold">{title}</h1>
           <div className="ml-auto flex items-center gap-2">{actions}</div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div>
+        {fill ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div>
+        )}
       </SidebarInset>
     </SidebarProvider>
   );

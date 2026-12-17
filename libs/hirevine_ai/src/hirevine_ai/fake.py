@@ -1,7 +1,9 @@
 """A fake chat model that answers by output schema (ported from v1's fake OpenRouter, ADR 0007).
 
 With `with_structured_output(Schema)` it returns a valid instance built from the schema's fields:
-scripted answers first (`FakeChatModel.script(Schema, {...})`), otherwise defaults per field type.
+scripted answers first (`FakeChatModel.script(Schema, {...})`), then a responder registered for the
+schema (`FakeChatModel.respond(Schema, fn)`, which reads the prompt and returns field values: services
+use it for a useful offline mode), otherwise defaults per field type.
 Without a schema it echoes a short canned reply. Deterministic, no network.
 """
 
@@ -10,7 +12,7 @@ from __future__ import annotations
 import types
 import typing
 from collections import defaultdict, deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime
 from enum import Enum
 from typing import Any, ClassVar
@@ -71,11 +73,16 @@ def build[T: BaseModel](schema: type[T], overrides: dict[str, Any] | None = None
 
 class FakeChatModel(BaseChatModel):
     scripts: ClassVar[dict[str, deque[dict[str, Any]]]] = defaultdict(deque)
+    responders: ClassVar[dict[str, Callable[[list[BaseMessage]], dict[str, Any]]]] = {}
     calls: ClassVar[list[tuple[str, list[BaseMessage]]]] = []
 
     @classmethod
     def script(cls, schema: type[BaseModel], *answers: dict[str, Any]) -> None:
         cls.scripts[schema.__name__].extend(answers)
+
+    @classmethod
+    def respond(cls, schema: type[BaseModel], fn: Callable[[list[BaseMessage]], dict[str, Any]]) -> None:
+        cls.responders[schema.__name__] = fn
 
     @classmethod
     def reset(cls) -> None:
@@ -96,8 +103,12 @@ class FakeChatModel(BaseChatModel):
             raise TypeError("FakeChatModel supports Pydantic schemas only")
 
         def answer(messages: Any) -> BaseModel:
-            self.calls.append((schema.__name__, messages if isinstance(messages, list) else [messages]))
+            msgs = messages if isinstance(messages, list) else [messages]
+            self.calls.append((schema.__name__, msgs))
             queue = self.scripts.get(schema.__name__)
-            return build(schema, queue.popleft() if queue else None)
+            if queue:
+                return build(schema, queue.popleft())
+            responder = self.responders.get(schema.__name__)
+            return build(schema, responder(msgs) if responder else None)
 
         return RunnableLambda(answer)

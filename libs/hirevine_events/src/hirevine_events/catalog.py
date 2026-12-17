@@ -1,7 +1,8 @@
 """The event catalog: each event type, its version and the schema of its `data`.
 
 Only IDs and small values go in `data`, never personal data. A breaking change is a new event type.
-Each phase adds the events it needs; Phase 0 has the identity events and the platform test event.
+Each phase adds the events it needs: Phase 0 the identity events and the platform test event, Phase 1
+the pipeline and publish events.
 """
 
 from __future__ import annotations
@@ -32,6 +33,27 @@ class PlatformPingedV1(_Data):
     ping_id: uuid.UUID
 
 
+class PipelinePatchApprovedV1(_Data):
+    """The manager approved a pipeline change proposed in the builder chat. Listing fetches the patch
+    from builder's internal API and applies it, once (a no-op when the builder already applied it)."""
+
+    listing_id: uuid.UUID
+    patch_id: uuid.UUID
+    base_version: int
+
+
+class PipelineVersionedV1(_Data):
+    listing_id: uuid.UUID
+    version: int
+    parent_version: int | None
+    source: str
+
+
+class ListingPublishedV1(_Data):
+    listing_id: uuid.UUID
+    version: int
+
+
 @dataclass(frozen=True)
 class EventSpec:
     type: str
@@ -50,6 +72,13 @@ CATALOG: dict[str, EventSpec] = {
         EventSpec("user.deleted", 1, UserDeletedV1, "identity",
                   ("application", "screening", "assessment", "interview", "outcome", "notification"),
                   "A user deleted their account, and every service erases or anonymises their data"),
+        EventSpec("pipeline.patch.approved", 1, PipelinePatchApprovedV1, "builder", ("listing",),
+                  "The manager approved a pipeline change proposed in chat"),
+        EventSpec("pipeline.versioned", 1, PipelineVersionedV1, "listing", ("analytics",),
+                  "A new pipeline version was saved"),
+        EventSpec("listing.published", 1, ListingPublishedV1, "listing",
+                  ("builder", "assessment", "analytics", "notification"),
+                  "A listing is live, and assessment pre-generates its OA questions"),
         EventSpec("platform.pinged", 1, PlatformPingedV1, "template", ("template",),
                   "Test event for the delivery path"),
     )

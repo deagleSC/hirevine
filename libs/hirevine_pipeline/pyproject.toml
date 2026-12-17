@@ -1,0 +1,13 @@
+[project]
+name = "hirevine-pipeline"
+version = "0.1.0"
+description = "The pipeline definition, its typed edit operations (patches), the applier, diff and the policy rules"
+requires-python = ">=3.13"
+dependencies = ["pydantic>=2.14"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hirevine_pipeline"]

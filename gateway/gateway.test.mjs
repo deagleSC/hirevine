@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadRoutes, match, vercelConfig } from "./lib.mjs";
 
-const routes = loadRoutes({ IDENTITY_URL: "https://id.example.com/", TEMPLATE_URL: "https://tpl.example.com" });
+const routes = loadRoutes({
+  IDENTITY_URL: "https://id.example.com/",
+  TEMPLATE_URL: "https://tpl.example.com",
+  LISTING_URL: "https://listing.example.com",
+  BUILDER_URL: "https://builder.example.com",
+});
 
 test("prefixes route to their service and keep the path", () => {
   assert.equal(match(routes, "/v1/identity/sign-in").service, "identity");
@@ -26,4 +31,9 @@ test("vercel rewrites use the configured URLs", () => {
 
 test("a missing service URL fails the build", () => {
   assert.throws(() => loadRoutes({}), /IDENTITY_URL is not set/);
+});
+
+test("the Phase 1 services are routed", () => {
+  assert.equal(match(routes, "/v1/listing/listings").service, "listing");
+  assert.equal(match(routes, "/v1/builder/threads/x/messages").service, "builder");
 });

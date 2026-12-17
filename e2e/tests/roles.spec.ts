@@ -29,7 +29,8 @@ test("a manager signs up, lands on the hiring app, stays signed in and sends a t
   await page.reload();
   await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
 
-  // Outbox → Inngest → consumer, applied exactly once.
+  // Outbox → Inngest → consumer, applied exactly once (the developer check page).
+  await page.goto(`${MANAGER}/platform`);
   await page.getByRole("button", { name: "Send a test event" }).click();
   await expect(page.getByText("Delivered")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("deliveries")).toHaveText("1");

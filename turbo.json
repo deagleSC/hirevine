@@ -29,7 +29,9 @@
         "NEXT_PUBLIC_*",
         "VITE_*",
         "IDENTITY_URL",
-        "TEMPLATE_URL"
+        "TEMPLATE_URL",
+        "LISTING_URL",
+        "BUILDER_URL"
       ]
     },
     "dev": {
