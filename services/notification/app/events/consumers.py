@@ -1,0 +1,52 @@
+"""This service's event consumers: each event in the catalog marked for notification becomes one or two
+notifications. Idempotent through the inbox, and through a unique key per event and audience."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from hirevine_core.db import Tx
+from hirevine_events import Envelope, consumer
+
+from app.domain.compose import compose
+from app.repo import notifications as repo
+
+#: Set by main.build_app.
+DEPS: dict[str, Any] = {}
+
+
+async def _notify(tx: Tx, event: Envelope) -> None:
+    listing = event.data.get("listing_id")
+    title = await DEPS["listings"].title(uuid.UUID(str(listing))) if listing else ""
+    for n in compose(event.type, event.data, event.workspace_id, title):
+        await repo.add(tx, audience=n.audience, user_id=n.user_id, workspace_id=n.workspace_id, kind=n.kind,
+                       title=n.title, body=n.body, link=n.link, source_event_id=event.id)
+
+
+@consumer("application.submitted", name="notify-application-submitted")
+async def on_submitted(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("application.withdrawn", name="notify-application-withdrawn")
+async def on_withdrawn(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("stage.scored", name="notify-stage-scored")
+async def on_scored(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("stage.invited", name="notify-stage-invited")
+async def on_invited(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("user.deleted", name="erase-notifications")
+async def on_user_deleted(tx: Tx, event: Envelope) -> None:
+    await repo.delete_for_user(tx, uuid.UUID(event.data["user_id"]))
+
+
+CONSUMERS = [on_submitted, on_withdrawn, on_scored, on_invited, on_user_deleted]

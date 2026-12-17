@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from httpx import AsyncClient
+
+from hirevine_core.db import Database
+from hirevine_events import Envelope
+from hirevine_events.consumers import handle
+from hirevine_testing import rls_gaps
+
+from app.events.consumers import CONSUMERS
+from tests.conftest import URLS, auth
+
+
+def test_every_table_has_rls_and_a_policy() -> None:
+    assert rls_gaps(URLS["admin"], "notification") == []
+
+
+async def deliver(db: Database, type_: str, ws: uuid.UUID, data: dict[str, Any]) -> Envelope:
+    env = Envelope.new(type=type_, source="application", subject=data.get("application_id"), workspace_id=ws,
+                       data=data)
+    for c in CONSUMERS:
+        if c.event_type == type_:
+            await handle(db, c, env)
+            assert not await handle(db, c, env)
+    return env
+
+
+def ids(listing: uuid.UUID, candidate: uuid.UUID) -> dict[str, str]:
+    return {"application_id": str(uuid.uuid4()), "listing_id": str(listing), "candidate_id": str(candidate)}
+
+
+async def test_apply_notifies_the_manager_and_the_candidate_once(client: AsyncClient, db: Database) -> None:
+    ws, listing, candidate = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await deliver(db, "application.submitted", ws, ids(listing, candidate) | {"resume_id": str(uuid.uuid4()),
+                                                                              "pipeline_version": 1})
+    mgr = (await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()
+    assert [n["title"] for n in mgr["items"]] == ["New application for Backend engineer"] and mgr["unread"] == 1
+    assert mgr["items"][0]["link"].startswith(f"/listings/{listing}/candidates")
+    me = (await client.get("/v1/notification/notifications", headers=auth("candidate", candidate))).json()
+    assert me["items"][0]["title"] == "Application received: Backend engineer"
+    # Nobody else sees them
+    other = (await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=uuid.uuid4())))
+    assert other.json()["items"] == []
+    assert (await client.get("/v1/notification/notifications", headers=auth("candidate"))).json()["items"] == []
+
+
+async def test_invites_carry_the_deadline_in_ist_and_mark_read(client: AsyncClient, db: Database) -> None:
+    ws, listing, candidate = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    deadline = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
+    await deliver(db, "stage.invited", ws, ids(listing, candidate) | {
+        "stage_run_id": str(uuid.uuid4()), "node_type": "take_home", "deadline": deadline.isoformat()})
+    page = (await client.get("/v1/notification/notifications", headers=auth("candidate", candidate))).json()
+    n = page["items"][0]
+    assert n["title"] == "You're invited to the take-home assignment for Backend engineer"
+    assert "22 Dec, 5:30 PM IST" in n["body"]
+    r = await client.post("/v1/notification/notifications/read", json={}, headers=auth("candidate", candidate))
+    assert r.json() == {"unread": 0}
+
+
+async def test_scores_and_review_requests_go_to_the_manager(client: AsyncClient, db: Database) -> None:
+    ws, listing = uuid.uuid4(), uuid.uuid4()
+    base = {"application_id": str(uuid.uuid4()), "listing_id": str(listing), "node_type": "resume_analysis"}
+    await deliver(db, "stage.scored", ws, base | {"status": "scored", "score": 78.5})
+    await deliver(db, "stage.scored", ws, base | {"status": "needs_review", "reason": "unreadable"})
+    titles = [n["title"] for n in (await client.get("/v1/notification/notifications",
+                                                    headers=auth("manager", workspace_id=ws))).json()["items"]]
+    assert titles == ["A resume for Backend engineer needs you", "Resume analysed for Backend engineer"]
+
+
+async def test_stream_sends_the_count_then_new_notifications(client: AsyncClient, db: Database) -> None:
+    ws, listing, candidate = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+
+    async def later() -> None:
+        await asyncio.sleep(0.2)
+        await deliver(db, "application.submitted", ws, ids(listing, candidate) | {"resume_id": str(uuid.uuid4()),
+                                                                                  "pipeline_version": 1})
+
+    task = asyncio.create_task(later())
+    body = ""
+    async with client.stream("GET", "/v1/notification/stream", headers=auth("candidate", candidate)) as r:
+        assert r.headers["content-type"].startswith("text/event-stream")
+        async for chunk in r.aiter_text():
+            body += chunk
+    await task
+    events = [b for b in body.split("\n\n") if b.startswith("event:") or "\nevent:" in b]
+    kinds = [line.split(": ", 1)[1] for b in events for line in b.splitlines() if line.startswith("event:")]
+    assert kinds[0] == "unread" and "notification" in kinds
+    data = next(json.loads(b.split("data: ", 1)[1]) for b in events if "event: notification" in b)
+    assert data["title"] == "Application received: Backend engineer"

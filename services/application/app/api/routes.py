@@ -183,10 +183,10 @@ async def detail(application_id: uuid.UUID, request: Request, principal: Princip
         consents=consents)
 
 
-@public.post("/listings/{listing_id}/decisions", response_model=schemas.DecisionResult,
+@public.post("/listings/{listing_id}/decisions", response_model=schemas.StageDecisionResult,
              operation_id="application_decide")
-async def decide(listing_id: uuid.UUID, body: schemas.Decision, request: Request,
-                 principal: Principal = Manager) -> schemas.DecisionResult:
+async def decide(listing_id: uuid.UUID, body: schemas.StageDecision, request: Request,
+                 principal: Principal = Manager) -> schemas.StageDecisionResult:
     """Advance or stop candidates at their current stage. Stopping always takes this call: the AI never
     stops anyone. Candidates who can't be moved are listed in `skipped` with the reason."""
     if body.action == "stop" and body.all_recommended:
@@ -227,7 +227,7 @@ async def decide(listing_id: uuid.UUID, body: schemas.Decision, request: Request
             else:
                 await domain.stop(tx, _bus(request), app, run, actor_id=principal.user_id, note=body.note or None)
                 changed.append(aid)
-    return schemas.DecisionResult(changed=changed, skipped=skipped)
+    return schemas.StageDecisionResult(changed=changed, skipped=skipped)
 
 
 @public.post("/stage-runs/{run_id}/override", response_model=schemas.ApplicationDetail,

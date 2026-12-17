@@ -99,7 +99,8 @@ async def test_apply_refusals(client: AsyncClient, services: FakeServices, setti
     # Someone else's resume
     other = services.add_resume(uuid.uuid4())
     r = await client.post("/v1/application/applications", headers=auth("candidate", candidate),
-                          json={"listing_id": str(listing.id), "resume_id": str(other.id), "consent": consent(settings)})
+                          json={"listing_id": str(listing.id), "resume_id": str(other.id),
+                                "consent": consent(settings)})
     assert r.status_code == 404
     # An old notice
     r = await client.post("/v1/application/applications", headers=auth("candidate", candidate),
@@ -218,7 +219,8 @@ async def test_withdraw_and_workspace_isolation(client: AsyncClient, services: F
     assert (await client.get(f"/v1/application/applications/{app_id}",
                              headers=auth("manager", workspace_id=uuid.uuid4()))).status_code == 404
 
-    r = await client.post(f"/v1/application/applications/mine/{app_id}/withdraw", headers=auth("candidate", candidate))
+    r = await client.post(f"/v1/application/applications/mine/{app_id}/withdraw",
+                          headers=auth("candidate", candidate))
     assert r.json()["status"] == "withdrawn" and r.json()["current_stage"]["state"] == "withdrawn"
     assert any(e.type == "application.withdrawn" for e in dispatcher.sent)
     detail = (await client.get(f"/v1/application/applications/{app_id}",

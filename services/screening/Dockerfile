@@ -10,7 +10,7 @@ COPY services ./services
 RUN uv sync --frozen --no-dev --package hirevine-screening
 
 FROM python:3.13-slim
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app && mkdir -p /data/storage && chown app /data/storage
 COPY --from=build /repo/.venv /repo/.venv
 COPY --from=build /repo/libs /repo/libs
 COPY --from=build --chown=app /repo/services/screening /repo/services/screening

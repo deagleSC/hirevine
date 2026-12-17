@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import uuid
@@ -28,7 +29,7 @@ os.environ.update(
     STORAGE_LOCAL_DIR=STORAGE_DIR,
     STORAGE_PUBLIC_URL="http://test",
     STORAGE_SIGNING_SECRET="test-secret",
-    SCREENING_SERVICE_TRUSTED_KEYS='{"application": %s}' % __import__("json").dumps(APPLICATION_SVC.public_pem),
+    SCREENING_SERVICE_TRUSTED_KEYS=json.dumps({"application": APPLICATION_SVC.public_pem}),
 )
 
 from hirevine_core.db import Database  # noqa: E402

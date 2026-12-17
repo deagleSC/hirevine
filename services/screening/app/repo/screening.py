@@ -88,7 +88,8 @@ async def analysis(tx: Tx, application_id: uuid.UUID) -> dict[str, Any] | None:
 async def erase_analyses_for(tx: Tx, candidate_id: uuid.UUID) -> None:
     """Account deleted: keep the de-identified decision record (score, criteria scores, flags), drop the text."""
     await tx.execute(
-        "delete from resume_chunks where application_id in (select application_id from analyses where candidate_id = :c)",
+        "delete from resume_chunks where application_id in "
+        "(select application_id from analyses where candidate_id = :c)",
         {"c": candidate_id})
     await tx.execute(
         "update analyses set redacted_lines = '[]', profile = null, summary = '', "

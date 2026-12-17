@@ -188,7 +188,8 @@ def public_steps(definition: dict[str, Any]) -> list[schemas.PublicStep]:
                 detail = (f"A {n.time_limit_minutes}-minute test of {n.question_count} questions, started within "
                           f"{n.window_days} days of the invite.")
             case "ai_interview":
-                detail = f"A {n.duration_minutes}-minute voice interview with an AI interviewer. A typed option is available."
+                detail = (f"A {n.duration_minutes}-minute voice interview with an AI interviewer. A typed option is "
+                          "available.")
             case _:
                 detail = "Everyone gets a decision and feedback when the role closes."
         steps.append(schemas.PublicStep(type=n.type, label=NODE_LABELS[n.type], detail=detail))

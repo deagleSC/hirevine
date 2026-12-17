@@ -56,7 +56,7 @@ class CandidateApplication(BaseModel):
     applied_at: datetime
     current_stage: CandidateStage | None
     stages: list[CandidateStage]
-    existing: bool = Field(False, description="True when the candidate had already applied and this is that application")
+    existing: bool = Field(False, description="True when the candidate had already applied: this is that application")
 
 
 class IndiaFields(BaseModel):
@@ -121,7 +121,7 @@ class ApplicationDetail(BoardRow):
     consents: list[dict[str, str | datetime | None]]
 
 
-class Decision(BaseModel):
+class StageDecision(BaseModel):
     """Advance or stop candidates at their current stage. Name them, or advance everyone recommended."""
 
     model_config = ConfigDict(extra="forbid")
@@ -137,7 +137,7 @@ class Skipped(BaseModel):
     reason: str
 
 
-class DecisionResult(BaseModel):
+class StageDecisionResult(BaseModel):
     changed: list[uuid.UUID]
     skipped: list[Skipped]
 

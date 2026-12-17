@@ -1,6 +1,7 @@
 // Writes .env for local development: database URLs, per-service passwords and fresh Ed25519 keys.
 // Safe to re-run: an existing .env keeps its values and only gets the ones it is missing (for example
-// after a new service is added). Pass --force to regenerate everything. Never commit .env.
+// after a new service is added); the service trust lists are rewritten in place, since they grow when a
+// service starts calling another. Pass --force to regenerate everything. Never commit .env.
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -40,6 +41,9 @@ const templateKey = keyFor("TEMPLATE");
 const adminKey = keyFor("ADMIN");
 const listingKey = keyFor("LISTING");
 const builderKey = keyFor("BUILDER");
+const applicationKey = keyFor("APPLICATION");
+const screeningKey = keyFor("SCREENING");
+const notificationKey = keyFor("NOTIFICATION");
 // Public keys for the trust lists: derive them from the private key when it came from .env.
 const pub = (k) => k.pub ?? createPublicKey(createPrivateKey(k.priv)).export({ type: "spki", format: "pem" }).toString();
 
@@ -54,6 +58,9 @@ const entries = [
   ["TEMPLATE_DATABASE_URL", `postgresql://svc_template:${password}@localhost:5432/hirevine`],
   ["LISTING_DATABASE_URL", `postgresql://svc_listing:${password}@localhost:5432/hirevine`],
   ["BUILDER_DATABASE_URL", `postgresql://svc_builder:${password}@localhost:5432/hirevine`],
+  ["APPLICATION_DATABASE_URL", `postgresql://svc_application:${password}@localhost:5432/hirevine`],
+  ["SCREENING_DATABASE_URL", `postgresql://svc_screening:${password}@localhost:5432/hirevine`],
+  ["NOTIFICATION_DATABASE_URL", `postgresql://svc_notification:${password}@localhost:5432/hirevine`],
   [""],
   ["# Access tokens: identity signs, every service verifies against its JWKS."],
   ["IDENTITY_JWT_PRIVATE_KEY", q(identityKey.priv)],
@@ -66,13 +73,25 @@ const entries = [
   ["TEMPLATE_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ admin: pub(adminKey) }))],
   ["LISTING_SERVICE_SIGNING_KEY", q(listingKey.priv)],
   ["BUILDER_SERVICE_SIGNING_KEY", q(builderKey.priv)],
-  ["LISTING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey) }))],
+  ["APPLICATION_SERVICE_SIGNING_KEY", q(applicationKey.priv)],
+  ["SCREENING_SERVICE_SIGNING_KEY", q(screeningKey.priv)],
+  ["NOTIFICATION_SERVICE_SIGNING_KEY", q(notificationKey.priv)],
+  ["LISTING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey), application: pub(applicationKey), screening: pub(screeningKey), notification: pub(notificationKey) }))],
   ["BUILDER_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ listing: pub(listingKey) }))],
+  ["IDENTITY_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ application: pub(applicationKey), screening: pub(screeningKey), listing: pub(listingKey) }))],
+  ["SCREENING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ application: pub(applicationKey) }))],
   [""],
   ["# Events: the Inngest dev server from docker compose. Use EVENT_DISPATCHER=inline to run without it."],
   ["EVENT_DISPATCHER", "inngest"],
   ["INNGEST_DEV", "true"],
   ["INNGEST_BASE_URL", "http://localhost:8288"],
+  [""],
+  ["# Resume files. local: a folder, uploaded through the gateway with signed links. Hosted environments set"],
+  ["# STORAGE_BACKEND=supabase with SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and a private STORAGE_BUCKET."],
+  ["STORAGE_BACKEND", "local"],
+  ["STORAGE_LOCAL_DIR", `${new URL("../.storage", import.meta.url).pathname}`],
+  ["STORAGE_PUBLIC_URL", "http://localhost:8080"],
+  ["STORAGE_SIGNING_SECRET", existing?.STORAGE_SIGNING_SECRET || randomBytes(32).toString("hex")],
   [""],
   ["# Models: the fake model answers by schema (the builder adds an offline mode that reads simple requests)."],
   ["# Real models: set MODEL_PROVIDER to openrouter, openai (any OpenAI-compatible endpoint), anthropic,"],
@@ -91,13 +110,25 @@ const entries = [
 ];
 
 if (existing) {
-  const missing = entries.filter(([k, v]) => v !== undefined && !(k in existing));
-  if (!missing.length) {
-    console.log(".env is up to date (pass --force to regenerate it)");
-    process.exit(0);
+  // Trust lists follow the services' keys: rewrite them where they changed.
+  let text = readFileSync(path, "utf8");
+  const updated = [];
+  for (const [k, v] of entries) {
+    if (k.endsWith("_SERVICE_TRUSTED_KEYS") && k in existing && existing[k] !== v) {
+      text = text.replace(new RegExp(`^${k}=.*$`, "m"), () => `${k}=${v}`);
+      updated.push(k);
+    }
   }
-  appendFileSync(path, `\n# Added by \`pnpm setup:env\`\n${missing.map(([k, v]) => `${k}=${v}`).join("\n")}\n`);
-  console.log(`added ${missing.length} new value(s) to .env: ${missing.map(([k]) => k).join(", ")}`);
+  if (updated.length) writeFileSync(path, text, { mode: 0o600 });
+  const missing = entries.filter(([k, v]) => v !== undefined && k && !k.startsWith("#") && !(k in existing));
+  if (missing.length) {
+    appendFileSync(path, `\n# Added by \`pnpm setup:env\`\n${missing.map(([k, v]) => `${k}=${v}`).join("\n")}\n`);
+  }
+  if (!missing.length && !updated.length) {
+    console.log(".env is up to date (pass --force to regenerate it)");
+  } else {
+    console.log(`.env: added ${missing.map(([k]) => k).join(", ") || "nothing"}; updated ${updated.join(", ") || "nothing"}`);
+  }
   process.exit(0);
 }
 

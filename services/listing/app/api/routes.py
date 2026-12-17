@@ -12,8 +12,8 @@ from fastapi import APIRouter, Query, Request, status
 
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
-from hirevine_core.http import call_internal
 from hirevine_core.errors import Problem
+from hirevine_core.http import call_internal
 from hirevine_events import EventBus
 from hirevine_pipeline import default_pipeline
 

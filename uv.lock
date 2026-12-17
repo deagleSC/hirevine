@@ -11,6 +11,7 @@ members = [
     "hirevine-events",
     "hirevine-identity",
     "hirevine-listing",
+    "hirevine-notification",
     "hirevine-pipeline",
     "hirevine-screening",
     "hirevine-storage",
@@ -696,6 +697,21 @@ requires-dist = [
     { name = "hirevine-core", editable = "libs/hirevine_core" },
     { name = "hirevine-events", editable = "libs/hirevine_events" },
     { name = "hirevine-pipeline", editable = "libs/hirevine_pipeline" },
+]
+
+[[package]]
+name = "hirevine-notification"
+version = "0.1.0"
+source = { virtual = "services/notification" }
+dependencies = [
+    { name = "hirevine-core" },
+    { name = "hirevine-events" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "hirevine-core", editable = "libs/hirevine_core" },
+    { name = "hirevine-events", editable = "libs/hirevine_events" },
 ]
 
 [[package]]

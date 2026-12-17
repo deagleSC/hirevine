@@ -40,7 +40,8 @@ from app.graphs.schemas import (
 EDUCATION = re.compile(r"\b(?:degree|education|bachelor|master|phd|b\.?tech|m\.?tech|mba|graduate|diploma)\b",
                        re.IGNORECASE)
 _WORD = re.compile(r"[a-z]+")
-_STOPWORDS = frozenset("the and of to in for with a on at by as is was were an from our my i we".split())
+_STOPWORDS = frozenset(["the", "and", "of", "to", "in", "for", "with", "a", "on", "at", "by", "as", "is", "was",
+                        "were", "an", "from", "our", "my", "i", "we"])
 
 
 class State(TypedDict, total=False):

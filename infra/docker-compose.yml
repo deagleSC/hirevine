@@ -5,7 +5,8 @@
 #       (`pnpm dev:services`, or the VS Code launch configs).
 #
 #   pnpm backend:up (the same with --profile backend up -d --build)
-#       Also migrations, the identity, template, listing and builder services and the gateway, in containers.
+#       Also migrations, every service (identity, template, listing, builder, application, screening,
+#       notification) and the gateway, in containers.
 #
 # Either way, `pnpm dev` then starts the web apps. Values come from ../.env (`pnpm setup:env`).
 name: hirevine
@@ -42,6 +43,9 @@ services:
       -u http://template:8000/api/inngest
       -u http://listing:8000/api/inngest
       -u http://builder:8000/api/inngest
+      -u http://application:8000/api/inngest
+      -u http://screening:8000/api/inngest
+      -u http://notification:8000/api/inngest
     ports: ["8288:8288"]
     extra_hosts: ["host.docker.internal:host-gateway"]
 
@@ -80,6 +84,7 @@ services:
       LISTING_DATABASE_URL: postgresql://svc_listing:${DB_SERVICE_PASSWORD}@postgres:5432/hirevine
       JWKS_URL: http://identity:8000/v1/identity/jwks.json
       LISTING_BUILDER_URL: http://builder:8000
+      LISTING_IDENTITY_URL: http://identity:8000
       INNGEST_BASE_URL: http://inngest:8288
       INNGEST_SERVE_ORIGIN: http://listing:8000
     ports: ["8003:8000"]
@@ -95,6 +100,45 @@ services:
       INNGEST_SERVE_ORIGIN: http://builder:8000
     ports: ["8004:8000"]
 
+  application:
+    <<: *service
+    build: { context: .., dockerfile: services/application/Dockerfile }
+    environment:
+      APPLICATION_DATABASE_URL: postgresql://svc_application:${DB_SERVICE_PASSWORD}@postgres:5432/hirevine
+      JWKS_URL: http://identity:8000/v1/identity/jwks.json
+      APPLICATION_LISTING_URL: http://listing:8000
+      APPLICATION_SCREENING_URL: http://screening:8000
+      APPLICATION_IDENTITY_URL: http://identity:8000
+      INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_SERVE_ORIGIN: http://application:8000
+    ports: ["8005:8000"]
+
+  screening:
+    <<: *service
+    build: { context: .., dockerfile: services/screening/Dockerfile }
+    environment:
+      SCREENING_DATABASE_URL: postgresql://svc_screening:${DB_SERVICE_PASSWORD}@postgres:5432/hirevine
+      JWKS_URL: http://identity:8000/v1/identity/jwks.json
+      SCREENING_LISTING_URL: http://listing:8000
+      SCREENING_IDENTITY_URL: http://identity:8000
+      INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_SERVE_ORIGIN: http://screening:8000
+      # Resumes go in a volume; the browser uploads through the gateway on :8080.
+      STORAGE_LOCAL_DIR: /data/storage
+    volumes: [storage:/data/storage]
+    ports: ["8006:8000"]
+
+  notification:
+    <<: *service
+    build: { context: .., dockerfile: services/notification/Dockerfile }
+    environment:
+      NOTIFICATION_DATABASE_URL: postgresql://svc_notification:${DB_SERVICE_PASSWORD}@postgres:5432/hirevine
+      JWKS_URL: http://identity:8000/v1/identity/jwks.json
+      NOTIFICATION_LISTING_URL: http://listing:8000
+      INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_SERVE_ORIGIN: http://notification:8000
+    ports: ["8007:8000"]
+
   gateway:
     image: node:22-alpine
     working_dir: /gateway
@@ -105,9 +149,13 @@ services:
       TEMPLATE_URL: http://template:8000
       LISTING_URL: http://listing:8000
       BUILDER_URL: http://builder:8000
+      APPLICATION_URL: http://application:8000
+      SCREENING_URL: http://screening:8000
+      NOTIFICATION_URL: http://notification:8000
     ports: ["8080:8080"]
-    depends_on: [identity, template, listing, builder]
+    depends_on: [identity, template, listing, builder, application, screening, notification]
     profiles: [backend]
 
 volumes:
   pgdata:
+  storage:

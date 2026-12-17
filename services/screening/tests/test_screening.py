@@ -114,7 +114,8 @@ async def test_analysis_scores_with_verified_quotes_and_redacts(client: AsyncCli
     # Another workspace and candidates can't read it
     assert (await client.get(f"/v1/screening/reports/{app_id}",
                              headers=auth("manager", workspace_id=uuid.uuid4()))).status_code == 404
-    assert (await client.get(f"/v1/screening/reports/{app_id}", headers=auth("candidate", candidate))).status_code == 403
+    assert (await client.get(f"/v1/screening/reports/{app_id}",
+                             headers=auth("candidate", candidate))).status_code == 403
 
 
 async def test_injected_lines_are_flagged_and_never_evidence(client: AsyncClient, db: Database,
