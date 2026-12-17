@@ -13,6 +13,8 @@
     { "label": "test: e2e (needs backend running)", "type": "shell", "command": "pnpm test:e2e", "group": "test", "problemMatcher": [] },
     { "label": "eval: builder (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:builder", "group": "test", "problemMatcher": [] },
     { "label": "eval: builder (offline harness check)", "type": "shell", "command": "pnpm eval:builder -- --offline", "group": "test", "problemMatcher": [] },
+    { "label": "eval: screening (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:screening", "group": "test", "problemMatcher": [] },
+    { "label": "eval: screening (offline harness check)", "type": "shell", "command": "pnpm eval:screening -- --offline", "group": "test", "problemMatcher": [] },
     {
       "label": "test: event delivery (needs backend running)",
       "type": "shell",
