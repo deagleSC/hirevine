@@ -1,6 +1,6 @@
 import { cn } from "@hirevine/ui/lib/utils";
 
-/** The hirevine sprout mark (docs/design-system/logos/hirevine-mark.svg), inline so no app needs an asset. */
+/** The Hirevine sprout mark (docs/design-system/logos/hirevine-mark.svg), inline so no app needs an asset. */
 export function HirevineMark({ size = 64, className, title }: { size?: number; className?: string; title?: string }) {
   return (
     <svg
@@ -21,12 +21,12 @@ export function HirevineMark({ size = 64, className, title }: { size?: number; c
   );
 }
 
-/** Mark plus the lowercase wordmark. */
+/** Mark plus the wordmark. */
 export function HirevineLogo({ className, size = 24 }: { className?: string; size?: number }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-heading text-lg font-semibold tracking-tight", className)}>
       <HirevineMark size={size} />
-      hirevine
+      Hirevine
     </span>
   );
 }

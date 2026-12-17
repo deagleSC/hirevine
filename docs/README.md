@@ -1,4 +1,4 @@
-# hirevine docs
+# Hirevine docs
 
 The rebuild on `refactor/mvp` runs in three parts, and every doc uses the same names for them:
 

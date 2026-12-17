@@ -1,4 +1,4 @@
-# MCP vs in-process tool registry for hirevine agents
+# MCP vs in-process tool registry for Hirevine agents
 
 Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/ScZGSSNmFmgXrYpUBTbJLh); this file is an exported copy.
 

@@ -8,7 +8,7 @@ const meta = {
   title: "Blocks/Auth",
   component: AuthForm,
   parameters: { layout: "fullscreen" },
-  args: { mode: "sign-in", title: "Sign in to hirevine", description: "For hiring managers and their teams.", onSubmit: () => {} },
+  args: { mode: "sign-in", title: "Sign in to Hirevine", description: "For hiring managers and their teams.", onSubmit: () => {} },
   render: (args) => (
     <AuthLayout tagline="Hiring that shows its work.">
       <AuthForm {...args} />

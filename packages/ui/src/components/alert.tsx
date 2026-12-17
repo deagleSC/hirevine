@@ -2,7 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@hirevine/ui/lib/utils"
 
-// hirevine edit (design system section 6): note variants, and the icon sits inside AlertTitle.
+// Hirevine edit (design system section 6): note variants, and the icon sits inside AlertTitle.
 const note = "border-current/20 [&_[data-slot=alert-description]]:text-current"
 
 const alertVariants = cva(

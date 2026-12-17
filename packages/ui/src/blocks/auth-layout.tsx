@@ -11,14 +11,14 @@ export function AuthLayout({ tagline, children, homeHref = "/" }: { tagline: str
         <div className="flex max-w-sm flex-col items-center gap-6 text-center">
           <HirevineMark size={88} />
           <div>
-            <p className="font-heading text-2xl font-semibold tracking-tight">hirevine</p>
+            <p className="font-heading text-2xl font-semibold tracking-tight">Hirevine</p>
             <p className="mt-2 text-muted-foreground">{tagline}</p>
           </div>
         </div>
       </div>
       <main className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center lg:justify-start">
-          <a href={homeHref} className="rounded-md lg:hidden" aria-label="hirevine home">
+          <a href={homeHref} className="rounded-md lg:hidden" aria-label="Hirevine home">
             <HirevineLogo />
           </a>
         </div>

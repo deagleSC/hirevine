@@ -6,7 +6,7 @@ import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 import { APP_URLS } from "./env";
 import { HomePage } from "./routes/home";
 
-const TAGLINE = "Operations for hirevine.";
+const TAGLINE = "Operations for Hirevine.";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
