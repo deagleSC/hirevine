@@ -38,8 +38,11 @@ def models_for(task: str, settings: AISettings | None = None) -> tuple[str, str 
 def _openrouter(model: str, s: AISettings) -> BaseChatModel:
     from langchain_openai import ChatOpenAI
 
+    # require_parameters: only route to providers that honour response_format, so the JSON schema is
+    # enforced instead of the model free-styling the shape (a bare list instead of the object, say).
     return ChatOpenAI(model=model, api_key=s.openrouter_api_key, base_url=s.openrouter_base_url,  # type: ignore[arg-type]
-                      timeout=60, max_retries=2, temperature=0)
+                      timeout=45, max_retries=1, temperature=0,
+                      extra_body={"provider": {"require_parameters": True}})
 
 
 def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
