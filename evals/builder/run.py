@@ -181,7 +181,7 @@ async def run_draft(case: dict[str, Any]) -> dict[str, Any]:
     hits = sum(1 for s in case["skills"] if s.casefold() in names)
     biased = [f.quote for c in draft.criteria for f in scan("criterion", c.name)]
     ok = (case["title"].casefold() in draft.title.casefold() and draft.seniority in case["seniority"]
-          and hits >= 2 and 3 <= len(draft.criteria) and not biased)
+          and hits >= 2 and len(draft.criteria) >= 3 and not biased)
     return {"ok": ok, "got": draft.model_dump(mode="json"), "skill_hits": hits, "biased": biased}
 
 
@@ -247,8 +247,8 @@ async def main(argv: list[str] | None = None) -> int:
             errors = [r.get("error") for r in results[-3:]]
             if len(errors) == 3 and errors[0] and len(set(errors)) == 1:
                 print(f"\nStopped: the last 3 cases failed with the same error, so the model calls aren't working.\n"
-                      f"  {errors[0]}\nCheck OPENROUTER_API_KEY, MODEL_DEFAULT (or MODEL_OVERRIDES) and your OpenRouter "
-                      f"quota, then run again.")
+                      f"  {errors[0]}\nCheck OPENROUTER_API_KEY, MODEL_DEFAULT (or MODEL_OVERRIDES) and your "
+                      f"OpenRouter quota, then run again.")
                 return 2
 
     passed = sum(r["ok"] for r in results)
