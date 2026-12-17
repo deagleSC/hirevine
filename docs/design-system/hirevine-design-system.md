@@ -16,7 +16,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, Astro Vista's soft shadow.
 5. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
 6. **Radius is 0.5rem** (Astro Vista), so buttons and inputs are 6px, cards and panes 12px.
-7. **Note cards** for callouts, colour-coded by meaning (section 7, Note), and **full-height app panes** for candidate screens (section 7, AppPane).
+7. **Note cards** for callouts, colour-coded by meaning (section 7, Note), and **full-height app panes** for candidate screens (section 7, AppPane). **Empty states** sit where the content would start, left-aligned, never floating mid-page (section 7, Empty).
 8. **Logo and voice** are Hirevine's own (see the Hirevine brand kit).
 
 ## 2. Colour
@@ -269,6 +269,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
 | Callouts | `alert` with the note variants (see *Note*) |
+| Empty states | `empty` with an `align` option (see *Empty*) |
 | Analytics | shadcn charts (`chart`): area, radial, bar (horizontal and histogram with a reference line), radar, line, pie (donut) |
 | Forms and settings | `form`, `input`, `select`, `textarea`, `switch` |
 | Confirmations | `alert-dialog` |
@@ -457,6 +458,19 @@ A colour-coded callout for information that sits above or inside a screen: deadl
 - One optional action on the right, as an outline button in the note's own colour. On mobile the action wraps below the text.
 - Use a note instead of a side card for things like due dates and next steps: put it at the top of the screen it belongs to.
 - Consumer provides: variant, icon, title, optional description, optional action.
+
+### Empty
+
+What a screen or region shows when it has nothing in it yet. Built on shadcn `Empty` (`EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent`) with an `align` option.
+
+**Install:** `npx shadcn@latest add empty`, then add `align` (`start` by default, or `center`) to `Empty`.
+
+- **An empty state starts where the content would start.** On a page or a section, use the default `start` layout: a borderless card panel that fills the width of the content column, sits right under the heading, and is left-aligned. It never floats in the middle of a page.
+- **Centre only inside edges.** Use `align="center"` only inside a region that already has edges of its own: a table body, a board column, a pane, a dialog or a popover.
+- **Order:** an icon in a 40px muted tile (Lucide at 20px, in muted text colour), a title that says what is missing ("No applications yet"), one or two sentences on what will appear and how, then actions.
+- **Actions:** at most one primary action that fills the space (Copy link, Create listing) and one ghost action. With no useful action, leave it out; don't add a button for the sake of it. Filtered views get an outline "Clear filters".
+- Not for errors (use a `danger` `Note`) or loading (use `Skeleton`).
+- Consumer provides: icon, title, description, optional actions, align.
 
 ### AppPane
 
