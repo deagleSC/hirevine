@@ -60,7 +60,7 @@ class ListingDraft(BaseModel):
 class PatchProposal(BaseModel):
     """propose_patch: the smallest list of operations that does what the manager asked."""
 
-    operations: Annotated[list[Operation], Field(max_length=20)] = Field(
+    operations: Annotated[list[Operation], Field(max_length=8)] = Field(
         description="Operations in order. Empty when the request is a question, is unclear, can't be done with "
                     "these operations, or would screen on a protected trait.")
     reply: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=800)] = Field(

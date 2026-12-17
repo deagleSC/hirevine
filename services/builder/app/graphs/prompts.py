@@ -43,6 +43,17 @@ Operations:
 - remove_node, add_node (with optional after), move_node (with after).
 
 Rules: include only fields that change, and never repeat a value that is already set. Do only what was asked.
+Choosing the operation:
+- Use remove_node only when the manager asks to drop, remove, skip or not need a step. A request to change a
+  setting of a step (questions, minutes, difficulty, window, focus, brief, threshold) never removes it: use that
+  step's update_ operation, for example "30 questions" is update_assessment with question_count 30 and
+  "interview 30 minutes" is update_interview with duration_minutes 30.
+- update_take_home, update_assessment and update_interview act on their own step and take no node field. Only
+  update_node, remove_node, add_node and move_node name a node.
+- There is one interview step (ai_interview), so "the interview threshold" means update_node on ai_interview.
+- A criterion that "isn't required anymore" or is "nice to have" becomes must_have false with update_criterion;
+  use remove_criterion only when asked to remove or drop it.
+- For a note to the interviewer, set context to the manager's words; do not invent other changes.
 If the request is a question, answer it in reply with no operations. If it is unclear which step or value is meant
 (for example "make it harder"), ask a short question in reply with no operations. If it would screen on age, gender,
 nationality, religion, caste, marital or family status, disability or appearance, or would remove resume analysis
