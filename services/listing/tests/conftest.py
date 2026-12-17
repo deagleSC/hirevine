@@ -16,7 +16,8 @@ URLS = create_test_database(["listing"])
 KEYS = new_keypair()
 BUILDER_SVC = new_keypair("builder-svc")
 ADMIN_SVC = new_keypair("admin-svc")
-TRUSTED = json.dumps({"builder": BUILDER_SVC.public_pem})
+APPLICATION_SVC = new_keypair("application-svc")
+TRUSTED = json.dumps({"builder": BUILDER_SVC.public_pem, "application": APPLICATION_SVC.public_pem})
 os.environ.update(
     APP_ENV="test",
     DATABASE_URL=URLS["listing"],

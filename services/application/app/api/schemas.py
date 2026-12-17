@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+NodeType = Literal["resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"]
+RunStatus = Literal["invited", "in_progress", "submitted", "scored", "failed", "missed", "advanced", "stopped",
+                    "withdrawn"]
+NoticePeriod = Literal[0, 15, 30, 60, 90]
+Ctc = Annotated[Decimal, Field(ge=0, le=100_000_000, max_digits=12, decimal_places=2)]
+
+
+class Consent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ai_processing: Literal[True] = Field(description="The candidate agreed to AI processing of this application")
+    version: str = Field(description="The version of the notice the candidate was shown")
+
+
+class NewApplication(BaseModel):
+    """Apply to a published listing with an uploaded resume. CTC is in lakhs per annum; a value above 1,000 is
+    read as rupees and converted (product spec, edge cases)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    listing_id: uuid.UUID
+    resume_id: uuid.UUID
+    consent: Consent
+    current_ctc_lpa: Ctc | None = None
+    expected_ctc_lpa: Ctc | None = None
+    notice_period_days: NoticePeriod | None = None
+    current_city: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    willing_to_relocate: bool | None = None
+
+
+class CandidateStage(BaseModel):
+    """A stage as the candidate sees it: no scores, and a stop reads as "Under review" until release."""
+
+    node_type: NodeType
+    label: str
+    state: Literal["upcoming", "action", "review", "done", "missed", "waiting", "withdrawn"]
+    status_text: str
+    deadline: datetime | None
+
+
+class CandidateApplication(BaseModel):
+    id: uuid.UUID
+    listing_id: uuid.UUID
+    listing_title: str
+    company: str
+    status: Literal["active", "withdrawn"]
+    applied_at: datetime
+    current_stage: CandidateStage | None
+    stages: list[CandidateStage]
+    existing: bool = Field(False, description="True when the candidate had already applied and this is that application")
+
+
+class IndiaFields(BaseModel):
+    current_ctc_lpa: Decimal | None
+    expected_ctc_lpa: Decimal | None
+    notice_period_days: int | None
+    current_city: str
+    willing_to_relocate: bool | None
+
+
+class StageRun(BaseModel):
+    id: uuid.UUID
+    node_type: NodeType
+    label: str
+    status: RunStatus
+    score: float | None
+    ai_score: float | None
+    threshold: int | None
+    recommendation: Literal["advance", "stop"] | None
+    reason: str | None
+    override_note: str | None
+    overridden_at: datetime | None
+    deadline: datetime | None
+    decided_at: datetime | None
+    scored_at: datetime | None
+    created_at: datetime
+
+
+class BoardRow(BaseModel):
+    application_id: uuid.UUID
+    candidate_id: uuid.UUID
+    candidate_name: str
+    candidate_email: str
+    status: Literal["active", "withdrawn"]
+    applied_at: datetime
+    pipeline_version: int
+    resume_id: uuid.UUID
+    resume_score: float | None
+    current: StageRun | None = Field(description="The stage the candidate is at now")
+    fields: IndiaFields
+
+
+class Board(BaseModel):
+    listing_id: uuid.UUID
+    rows: list[BoardRow]
+    counts: dict[str, int] = Field(description="Rows per stage at the candidate's current stage, plus withdrawn")
+
+
+class HistoryEntry(BaseModel):
+    node_type: NodeType
+    from_status: str | None
+    to_status: str
+    actor: str
+    note: str | None
+    at: datetime
+
+
+class ApplicationDetail(BoardRow):
+    listing_title: str
+    stages: list[StageRun]
+    history: list[HistoryEntry]
+    consents: list[dict[str, str | datetime | None]]
+
+
+class Decision(BaseModel):
+    """Advance or stop candidates at their current stage. Name them, or advance everyone recommended."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["advance", "stop"]
+    application_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    all_recommended: bool = Field(False, description="Advance every candidate the AI recommends at their stage")
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class Skipped(BaseModel):
+    application_id: uuid.UUID
+    reason: str
+
+
+class DecisionResult(BaseModel):
+    changed: list[uuid.UUID]
+    skipped: list[Skipped]
+
+
+class Override(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    score: Annotated[float, Field(ge=0, le=100)]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)] = Field(
+        description="Why the score was changed; shown in the audit trail with the AI's score")

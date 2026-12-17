@@ -1,3 +1,3 @@
-"""AI building blocks shared by every graph. Phase 0 ships the model factory and the tool registry;
-evidence checks, the injection scanner, redaction and the Langfuse callback land with the phases that
-first need them (Phase 1 and 2)."""
+"""AI building blocks shared by every graph: the model factory (models), the fake model (fake), the tool
+registry (tools), and the checks every scoring graph runs on candidate text: redaction (redact), the
+injection scanner (injection), quote verification (evidence) and chunking (chunk)."""

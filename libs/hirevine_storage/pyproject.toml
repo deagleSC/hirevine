@@ -1,0 +1,13 @@
+[project]
+name = "hirevine-storage"
+version = "0.1.0"
+description = "File storage behind one interface: a local folder for development, Supabase Storage now, S3 later"
+requires-python = ">=3.13"
+dependencies = ["httpx>=0.29", "pydantic-settings>=2.12"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hirevine_storage"]

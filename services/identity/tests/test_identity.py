@@ -194,3 +194,26 @@ async def test_seed_is_refused_outside_local_and_test(settings: Settings, monkey
     monkeypatch.setattr(cli, "get_settings", lambda: settings.model_copy(update={"app_env": "production"}))
     with pytest.raises(SystemExit, match="seed only runs"):
         await cli.seed()
+
+
+def service_auth(settings: Settings, name: str, key) -> dict[str, str]:
+    from hirevine_core.auth import issue_service_token
+
+    s = settings.model_copy(update={"service_name": name, "service_signing_key": key.private_pem})
+    return {"authorization": f"Bearer {issue_service_token(s, 'identity')}"}
+
+
+async def test_internal_user_and_workspace_are_for_named_services(client: AsyncClient, settings: Settings) -> None:
+    from tests.conftest import APPLICATION_SVC, LISTING_SVC
+
+    manager = await sign_up(client, "manager", workspace_name="Acme Labs")
+    user_id, ws_id = manager["user"]["id"], manager["user"]["workspace"]["id"]
+    r = await client.get(f"/internal/users/{user_id}", headers=service_auth(settings, "application", APPLICATION_SVC))
+    assert r.status_code == 200 and r.json()["display_name"] == manager["user"]["display_name"]
+    r = await client.get(f"/internal/workspaces/{ws_id}", headers=service_auth(settings, "listing", LISTING_SVC))
+    assert r.status_code == 200 and r.json()["name"] == "Acme Labs"
+    # listing may not read users, and nobody reaches them without a service token
+    assert (await client.get(f"/internal/users/{user_id}",
+                             headers=service_auth(settings, "listing", LISTING_SVC))).status_code == 403
+    assert (await client.get(f"/internal/users/{user_id}",
+                             headers={"authorization": f"Bearer {manager['access_token']}"})).status_code in (401, 403)

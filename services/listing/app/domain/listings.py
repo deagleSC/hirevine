@@ -13,7 +13,7 @@ from hirevine_core.db import Tx
 from hirevine_core.errors import Problem
 from hirevine_events import EventBus
 from hirevine_pipeline import PatchError, PipelineDefinition, PolicyFlag, apply_patch, diff
-from hirevine_pipeline.definition import text_fields
+from hirevine_pipeline.definition import NODE_LABELS, text_fields
 from hirevine_pipeline.patches import DiffEntry, Operation, summarize
 from hirevine_pipeline.policy import CATEGORY_LABELS, merge, quote_in, scan
 
@@ -88,7 +88,8 @@ def view(job: dict[str, Any], ver: dict[str, Any]) -> schemas.Listing:
     policy = policy_state(job, pipeline.definition)
     blocks = blockers(job, policy)
     return schemas.Listing(
-        id=job["id"], workspace_id=job["workspace_id"], title=job["title"], summary=job["summary"],
+        id=job["id"], workspace_id=job["workspace_id"], title=job["title"], company=job["company"],
+        summary=job["summary"],
         description=job["description"], location=job["location"], seniority=job["seniority"], status=job["status"],
         current_version=job["current_version"], published_version=job["published_version"],
         published_at=job["published_at"], created_at=job["created_at"], updated_at=job["updated_at"],
@@ -168,3 +169,31 @@ async def apply_chat_patch(tx: Tx, bus: EventBus, job_id: uuid.UUID, *, patch_id
 def confirmation(flag: schemas.FlagOut, reason: str, actor_id: uuid.UUID) -> dict[str, Any]:
     return {"key": flag.key, "field": flag.field, "quote": flag.quote, "category": flag.category,
             "reason": reason, "confirmed_by": str(actor_id), "confirmed_at": datetime.now(UTC).isoformat()}
+
+
+# ---- public board ------------------------------------------------------------------------------
+
+
+def public_steps(definition: dict[str, Any]) -> list[schemas.PublicStep]:
+    """The pipeline in a candidate's words: what each step asks of them. No thresholds or weights."""
+    defn = PipelineDefinition.model_validate(definition)
+    steps: list[schemas.PublicStep] = []
+    for n in defn.nodes:
+        match n.type:
+            case "resume_analysis":
+                detail = "Your resume is read against the role's requirements. Each finding quotes your resume."
+            case "take_home":
+                detail = f"A short assignment, due {n.deadline_days} days after you're invited."
+            case "online_assessment":
+                detail = (f"A {n.time_limit_minutes}-minute test of {n.question_count} questions, started within "
+                          f"{n.window_days} days of the invite.")
+            case "ai_interview":
+                detail = f"A {n.duration_minutes}-minute voice interview with an AI interviewer. A typed option is available."
+            case _:
+                detail = "Everyone gets a decision and feedback when the role closes."
+        steps.append(schemas.PublicStep(type=n.type, label=NODE_LABELS[n.type], detail=detail))
+    return steps
+
+
+def public_summary(job: dict[str, Any]) -> schemas.PublicListingSummary:
+    return schemas.PublicListingSummary(**{k: job[k] for k in schemas.PublicListingSummary.model_fields})

@@ -1,0 +1,14 @@
+[project]
+name = "hirevine-application"
+version = "0.1.0"
+description = "Applications, consents, stage runs and the stage-run state machine"
+requires-python = ">=3.13,<3.14"
+dependencies = ["hirevine-core", "hirevine-events", "hirevine-pipeline"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }
+hirevine-pipeline = { workspace = true }
