@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Search, Users } from "lucide-react";
 import { useState } from "react";
@@ -58,6 +58,8 @@ export function UsersPage() {
   const query = useDebounced(q);
   const users = useQuery({
     queryKey: ["users", query],
+    // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
+    placeholderData: keepPreviousData,
     queryFn: () => unwrap(api.GET("/v1/admin/users", { params: { query: { q: query } } })),
   });
   return (

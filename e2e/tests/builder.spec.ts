@@ -43,8 +43,9 @@ test("the free plan publishes 2 listings and keeps the third as a draft", async 
     if (i < 2) {
       await expect(page.getByText("Listing published")).toBeVisible();
     } else {
-      await expect(page.getByText("The free plan allows 2 listings")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Contact us" })).toBeVisible();
+      await expect(page.getByText("Your plan allows 2 listings")).toBeVisible();
+      await expect(page.getByRole("link", { name: "See your plan" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "contact us" })).toBeVisible();
     }
   }
   await page.goto(MANAGER);

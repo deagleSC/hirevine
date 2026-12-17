@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BriefcaseBusiness, Search } from "lucide-react";
 import { useState } from "react";
@@ -23,6 +23,8 @@ export function ListingsPage() {
   const query = useDebounced(q);
   const listings = useQuery({
     queryKey: ["listings", query, show],
+    // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
+    placeholderData: keepPreviousData,
     queryFn: () =>
       unwrap(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}) } } })),
   });
