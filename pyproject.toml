@@ -19,6 +19,7 @@ hirevine-events = { workspace = true }
 hirevine-testing = { workspace = true }
 hirevine-ai = { workspace = true }
 hirevine-pipeline = { workspace = true }
+hirevine-storage = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -46,5 +47,5 @@ asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 
 [tool.ruff.lint.isort]
-known-first-party = ["hirevine_core", "hirevine_events", "hirevine_ai", "hirevine_pipeline", "hirevine_testing"]
+known-first-party = ["hirevine_core", "hirevine_events", "hirevine_ai", "hirevine_pipeline", "hirevine_storage", "hirevine_testing"]
 known-local-folder = ["app", "tests"]

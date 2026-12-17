@@ -86,6 +86,7 @@ class Listing(BaseModel):
     id: uuid.UUID
     workspace_id: uuid.UUID
     title: str
+    company: str = Field(description="The workspace name, copied when the listing is published")
     summary: str
     description: str
     location: str
@@ -196,3 +197,51 @@ class InternalListing(BaseModel):
     current_version: int
     definition: PipelineDefinition
 
+
+
+# ---- public job board --------------------------------------------------------------------------
+
+
+class PublicStep(BaseModel):
+    """One step of the pipeline as a candidate sees it before applying."""
+
+    type: str
+    label: str
+    detail: str
+
+
+class PublicListingSummary(BaseModel):
+    id: uuid.UUID
+    title: str
+    company: str
+    location: str
+    seniority: Seniority | None
+    summary: str
+    published_at: datetime
+
+
+class PublicListingPage(BaseModel):
+    items: list[PublicListingSummary]
+    next_cursor: str | None
+
+
+class PublicListing(PublicListingSummary):
+    description: str
+    open: bool = Field(description="False once the listing is closed: it no longer takes applications")
+    steps: list[PublicStep]
+
+
+# ---- internal (application, screening, notification) -------------------------------------------
+
+
+class ServiceListing(BaseModel):
+    """A listing as other services need it: where it stands, and the pipeline of one version."""
+
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    title: str
+    company: str
+    status: Status
+    current_version: int
+    version: int
+    definition: PipelineDefinition

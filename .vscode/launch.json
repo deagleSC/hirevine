@@ -64,6 +64,53 @@
       "justMyCode": false
     },
     {
+      "name": "application (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8005"],
+      "cwd": "${workspaceFolder}/services/application",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "APPLICATION_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8005" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "screening (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8006"],
+      "cwd": "${workspaceFolder}/services/screening",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "SCREENING_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8006" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "notification (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8007"],
+      "cwd": "${workspaceFolder}/services/notification",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "NOTIFICATION_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8007" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "screening eval",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evals/screening/run.py",
+      "args": ["--offline", "--only", "screening"],
+      "cwd": "${workspaceFolder}/services/screening",
+      "envFile": "${workspaceFolder}/.env",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
       "name": "gateway",
       "type": "node",
       "request": "launch",
@@ -90,7 +137,7 @@
     },
     {
       "name": "backend (all services + gateway)",
-      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "gateway"],
+      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "gateway"],
       "stopAll": true
     }
   ]

@@ -1,0 +1,2 @@
+# Offline runs check the harness, not a model: keep them out of git.
+*_offline_*.json

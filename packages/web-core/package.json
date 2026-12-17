@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react.tsx",
-    "./screens": "./src/screens.tsx"
+    "./screens": "./src/screens.tsx",
+    "./notifications": "./src/notifications.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

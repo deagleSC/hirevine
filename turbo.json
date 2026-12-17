@@ -31,7 +31,10 @@
         "IDENTITY_URL",
         "TEMPLATE_URL",
         "LISTING_URL",
-        "BUILDER_URL"
+        "BUILDER_URL",
+        "APPLICATION_URL",
+        "SCREENING_URL",
+        "NOTIFICATION_URL"
       ]
     },
     "dev": {

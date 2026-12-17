@@ -16,14 +16,17 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 ## Progress
 
-Phases 0 and 1 of the demo phase are merged into `refactor/mvp`; Phase 2 (job board, apply, resume analysis) is next and not started.
+Phases 0 and 1 of the demo phase are merged into `refactor/mvp`. Phase 2 (job board, apply, resume analysis) is built and in review: advance and notify work end to end, and the screening evals pass offline and are waiting for a run on the real model.
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
+| 2. Job board, apply, resume analysis | In review | Branch `feat/phase-2-apply-and-screening` | Apply → scored → advanced → candidate notified passes end to end (about 9 seconds). Screening, bias and injection evals pass every gate in the offline harness; the real-model run is pending |
 | 1. Pipeline builder | Done | [PR 52](https://github.com/deagleSC/hirevine/pull/52), Dec 17, 2026 | JD to published 5-node pipeline in about 5 seconds in the e2e test (bound: 5 minutes); third listing refused with the draft kept. Builder eval 95 to 97% (58/61 and 59/61) on `openai/gpt-oss-20b` with `gpt-oss-120b` as fallback; target 90% |
 | 0. Platform foundations | Done | [PR 46](https://github.com/deagleSC/hirevine/pull/46), followed by PRs 48 to 51 (seed accounts, sidebar logo, name, empty states) | Three roles sign in; test event delivered exactly once; Storybook a11y green in dark and light |
 
 Phase 1 also made the model provider a setting: `MODEL_PROVIDER` in `.env` picks OpenRouter, any OpenAI-compatible endpoint, Anthropic, Gemini, Bedrock, Groq or another LangChain provider with no code change, so the later AWS move to Bedrock is configuration plus an eval run. Details: [Phase 1: pipeline builder](../engineering/phase-1-pipeline-builder.md).
+
+Phase 2 put the job board in the candidate app rather than the Next.js marketing site, and moved resume embeddings to Phase 6, where they are first used. Details: [Phase 2: job board, apply, resume analysis](../engineering/phase-2-apply-and-screening.md).
 
 
 ## Where the product stands

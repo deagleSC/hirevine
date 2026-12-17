@@ -1,0 +1,149 @@
+"""SQL for the application schema only."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import datetime
+from typing import Any
+
+from hirevine_core.db import Tx
+
+_APP = ("id, workspace_id, job_id, candidate_id, resume_id, listing_title, company, candidate_name, candidate_email, "
+        "pipeline_version, stages, current_ctc_lpa, expected_ctc_lpa, notice_period_days, current_city, "
+        "willing_to_relocate, status, withdrawn_at, created_at, updated_at")
+_RUN = ("id, application_id, workspace_id, job_id, candidate_id, node_type, position, status, score, ai_score, "
+        "recommendation, reason, override_note, overridden_by, overridden_at, deadline, decided_by, decided_at, "
+        "scored_at, created_at, updated_at")
+
+
+async def create(tx: Tx, fields: dict[str, Any]) -> dict[str, Any] | None:
+    """Insert an application. None when this candidate already applied to this listing."""
+    cols = ", ".join(fields)
+    vals = ", ".join(f"cast(:{k} as jsonb)" if k == "stages" else f":{k}" for k in fields)
+    params = {**fields, "stages": json.dumps(fields["stages"])}
+    return await tx.fetch_one(
+        f"insert into applications ({cols}) values ({vals}) on conflict (job_id, candidate_id) do nothing "
+        f"returning {_APP}", params)
+
+
+async def get(tx: Tx, application_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any] | None:
+    lock = " for update" if for_update else ""
+    return await tx.fetch_one(f"select {_APP} from applications where id = :id{lock}", {"id": application_id})
+
+
+async def by_candidate_and_job(tx: Tx, candidate_id: uuid.UUID, job_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(f"select {_APP} from applications where candidate_id = :c and job_id = :j",
+                              {"c": candidate_id, "j": job_id})
+
+
+async def for_candidate(tx: Tx, candidate_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all(f"select {_APP} from applications where candidate_id = :c order by created_at desc",
+                              {"c": candidate_id})
+
+
+async def for_job(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all(f"select {_APP} from applications where job_id = :j order by created_at", {"j": job_id})
+
+
+async def for_user(tx: Tx, user_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all(f"select {_APP} from applications where candidate_id = :c", {"c": user_id})
+
+
+async def set_status(tx: Tx, application_id: uuid.UUID, status: str) -> None:
+    await tx.execute(
+        "update applications set status = :s, withdrawn_at = case when :s = 'withdrawn' then now() end, "
+        "updated_at = now() where id = :id", {"s": status, "id": application_id})
+
+
+async def anonymise(tx: Tx, application_id: uuid.UUID) -> None:
+    """Account deleted: keep the decision record, drop what identifies the person."""
+    await tx.execute(
+        "update applications set candidate_name = '', candidate_email = '', current_ctc_lpa = null, "
+        "expected_ctc_lpa = null, notice_period_days = null, current_city = '', willing_to_relocate = null, "
+        "updated_at = now() where id = :id", {"id": application_id})
+
+
+async def add_consent(tx: Tx, *, application_id: uuid.UUID, workspace_id: uuid.UUID, candidate_id: uuid.UUID,
+                      kind: str, version: str) -> None:
+    await tx.execute(
+        "insert into consents (application_id, workspace_id, candidate_id, kind, version) "
+        "values (:a, :w, :c, :k, :v) on conflict (application_id, kind) do nothing",
+        {"a": application_id, "w": workspace_id, "c": candidate_id, "k": kind, "v": version})
+
+
+async def withdraw_consents(tx: Tx, application_id: uuid.UUID) -> None:
+    await tx.execute("update consents set withdrawn_at = now() where application_id = :a and withdrawn_at is null",
+                     {"a": application_id})
+
+
+async def consents(tx: Tx, application_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all("select kind, version, given_at, withdrawn_at from consents where application_id = :a",
+                              {"a": application_id})
+
+
+# ---- stage runs ---------------------------------------------------------------------------------
+
+
+async def add_run(tx: Tx, *, app: dict[str, Any], node_type: str, position: int, status: str,
+                  deadline: datetime | None) -> dict[str, Any] | None:
+    return await tx.fetch_one(
+        f"insert into stage_runs (application_id, workspace_id, job_id, candidate_id, node_type, position, status, "
+        f"deadline) values (:a, :w, :j, :c, :n, :p, :s, :d) on conflict (application_id, node_type) do nothing "
+        f"returning {_RUN}",
+        {"a": app["id"], "w": app["workspace_id"], "j": app["job_id"], "c": app["candidate_id"], "n": node_type,
+         "p": position, "s": status, "d": deadline})
+
+
+async def run(tx: Tx, run_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any] | None:
+    lock = " for update" if for_update else ""
+    return await tx.fetch_one(f"select {_RUN} from stage_runs where id = :id{lock}", {"id": run_id})
+
+
+async def run_for(tx: Tx, application_id: uuid.UUID, node_type: str, *,
+                  for_update: bool = False) -> dict[str, Any] | None:
+    lock = " for update" if for_update else ""
+    return await tx.fetch_one(f"select {_RUN} from stage_runs where application_id = :a and node_type = :n{lock}",
+                              {"a": application_id, "n": node_type})
+
+
+async def runs_for(tx: Tx, application_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+    if not application_ids:
+        return []
+    return await tx.fetch_all(
+        f"select {_RUN} from stage_runs where application_id = any(:ids) order by application_id, position",
+        {"ids": application_ids})
+
+
+async def update_run(tx: Tx, run_id: uuid.UUID, fields: dict[str, Any]) -> None:
+    sets = ", ".join(f"{k} = :{k}" for k in fields)
+    await tx.execute(f"update stage_runs set {sets}, updated_at = now() where id = :id", {**fields, "id": run_id})
+
+
+async def add_history(tx: Tx, run: dict[str, Any], to_status: str, *, actor: str, actor_id: uuid.UUID | None,
+                      note: str | None = None, from_status: str | None = None) -> None:
+    await tx.execute(
+        "insert into stage_run_history (stage_run_id, workspace_id, candidate_id, from_status, to_status, actor, "
+        "actor_id, note) values (:r, :w, :c, :f, :t, :a, :aid, :n)",
+        {"r": run["id"], "w": run["workspace_id"], "c": run["candidate_id"],
+         "f": from_status if from_status is not None else run.get("status"), "t": to_status, "a": actor,
+         "aid": actor_id, "n": note})
+
+
+async def history(tx: Tx, application_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all(
+        "select h.stage_run_id, r.node_type, h.from_status, h.to_status, h.actor, h.actor_id, h.note, h.at "
+        "from stage_run_history h join stage_runs r on r.id = h.stage_run_id where r.application_id = :a "
+        "order by h.at, h.id", {"a": application_id})
+
+
+# ---- plan stub (until the plan service ships in Phase 3) -----------------------------------------
+
+
+async def stub_admit(tx: Tx, job_id: uuid.UUID, workspace_id: uuid.UUID, cap: int) -> bool:
+    row = await tx.fetch_one(
+        "insert into plan_stub_applicants (job_id, workspace_id, admitted) values (:j, :w, 1) "
+        "on conflict (job_id) do update set admitted = plan_stub_applicants.admitted + 1, updated_at = now() "
+        "where plan_stub_applicants.admitted < :cap returning admitted",
+        {"j": job_id, "w": workspace_id, "cap": cap})
+    return row is not None

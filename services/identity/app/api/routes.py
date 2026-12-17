@@ -5,11 +5,12 @@ returned in the body and kept in memory by the apps."""
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Request, Response, status
 
-from hirevine_core.auth import CurrentPrincipal, Principal, require_role
+from hirevine_core.auth import CurrentPrincipal, Principal, require_role, require_service
 from hirevine_core.errors import Problem
 
 from app.api.schemas import SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
@@ -141,3 +142,31 @@ async def update_workspace(body: WorkspaceUpdate, request: Request,
 async def jwks(request: Request, response: Response) -> dict[str, Any]:
     response.headers["cache-control"] = "public, max-age=300"
     return request.app.state.signer.jwks
+
+
+# ---- internal: other services (never routed by the gateway) -------------------------------------
+
+internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
+
+
+@internal.get("/users/{user_id}")
+async def internal_user(user_id: uuid.UUID, request: Request,
+                        caller: str = require_service("application", "screening")) -> dict[str, Any]:
+    """A candidate's name and email: application shows them to the manager, and screening redacts the name
+    from the resume wherever it appears."""
+    async with request.app.state.db.transaction() as tx:
+        user = await accounts.find_user(tx, user_id)
+    if user is None:
+        raise Problem(404, "not_found", "No such user")
+    return {"id": str(user["id"]), "email": user["email"], "display_name": user["display_name"], "role": user["role"]}
+
+
+@internal.get("/workspaces/{workspace_id}")
+async def internal_workspace(workspace_id: uuid.UUID, request: Request,
+                             caller: str = require_service("listing")) -> dict[str, Any]:
+    """The workspace name, which listing copies onto a published listing as the company."""
+    async with request.app.state.db.transaction() as tx:
+        row = await accounts.get_workspace(tx, workspace_id)
+    if row is None:
+        raise Problem(404, "not_found", "No such workspace")
+    return {"id": str(row["id"]), "name": row["name"]}

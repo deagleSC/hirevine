@@ -1,0 +1,72 @@
+"""What each event says, to whom. Events carry IDs only, so the listing title comes from the listing
+service. Links are paths inside the app the audience uses (manager app for workspaces, candidate app for
+candidates). Dates are shown in IST."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
+
+INVITES = {
+    "take_home": "the take-home assignment",
+    "online_assessment": "the online assessment",
+    "ai_interview": "the AI interview",
+}
+
+
+@dataclass(frozen=True)
+class Note:
+    audience: str  # user | workspace
+    user_id: uuid.UUID | None
+    workspace_id: uuid.UUID | None
+    kind: str
+    title: str
+    body: str
+    link: str
+
+
+def _ist(value: Any) -> str:
+    when = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    return when.astimezone(IST).strftime("%-d %b, %-I:%M %p IST")
+
+
+def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | None, title: str) -> list[Note]:
+    role = title or "a role"
+    listing, application = data.get("listing_id"), data.get("application_id")
+    board = f"/listings/{listing}/candidates?application={application}"
+    mine = f"/applications/{application}"
+    candidate = uuid.UUID(str(data["candidate_id"])) if data.get("candidate_id") else None
+
+    def ws(kind: str, t: str, body: str) -> Note:
+        return Note("workspace", None, workspace_id, kind, t, body, board)
+
+    def user(kind: str, t: str, body: str) -> Note:
+        return Note("user", candidate, None, kind, t, body, mine)
+
+    match event_type:
+        case "application.submitted":
+            return [ws("application_new", f"New application for {role}", "Resume analysis has started."),
+                    user("application_received", f"Application received: {role}",
+                         "Your resume is being reviewed. We'll tell you about the next step here.")]
+        case "application.withdrawn":
+            return [ws("application_withdrawn", f"A candidate withdrew from {role}",
+                       "They are no longer in the ranking.")]
+        case "stage.scored" if data.get("status") == "needs_review":
+            return [ws("stage_needs_review", f"A resume for {role} needs you",
+                       "It couldn't be scored automatically. Score it by hand on the board.")]
+        case "stage.scored":
+            score = data.get("score")
+            words = f"Score {float(score):g} of 100." if score is not None else "Scored."
+            return [ws("stage_scored", f"Resume analysed for {role}", f"{words} Review the evidence on the board.")]
+        case "stage.invited" if data.get("node_type") == "outcome":
+            return [user("stage_invited", f"You're through to the final decision for {role}",
+                         "Everyone gets a decision and feedback when the role closes.")]
+        case "stage.invited":
+            step = INVITES.get(str(data.get("node_type")), "the next step")
+            due = f" Due by {_ist(data['deadline'])}." if data.get("deadline") else ""
+            return [user("stage_invited", f"You're invited to {step} for {role}", f"Open it when you're ready.{due}")]
+    return []

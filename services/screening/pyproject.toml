@@ -1,0 +1,22 @@
+[project]
+name = "hirevine-screening"
+version = "0.1.0"
+description = "Resume upload and analysis: parse, redact, injection scan, score each criterion with a verified quote"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "hirevine-storage",
+  "langgraph>=1.0", "pymupdf>=1.26", "python-docx>=1.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }
+hirevine-ai = { workspace = true }
+hirevine-pipeline = { workspace = true }
+hirevine-storage = { workspace = true }
+
+[dependency-groups]
+dev = ["pymupdf>=1.26", "python-docx>=1.2"]

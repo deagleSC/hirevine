@@ -4,6 +4,159 @@
  */
 
 export interface paths {
+    "/v1/application/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply
+         * @description Apply with an uploaded resume and consent to AI processing. Applying twice returns the first
+         *     application (200, `existing: true`). Resume analysis starts at once.
+         */
+        post: operations["application_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/applications/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["application_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/applications/mine/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine One */
+        get: operations["application_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/applications/mine/{application_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw
+         * @description Withdraw an application: it leaves the ranking and consent to AI processing is withdrawn with it.
+         */
+        post: operations["application_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["application_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/listings/{listing_id}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description Every candidate for a listing with the stage they're at, their scores and the AI's recommendation.
+         */
+        get: operations["application_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/listings/{listing_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description Advance or stop candidates at their current stage. Stopping always takes this call: the AI never
+         *     stops anyone. Candidates who can't be moved are listed in `skipped` with the reason.
+         */
+        post: operations["application_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/stage-runs/{run_id}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Override
+         * @description Score a stage by hand: the AI's score is kept beside it, and the note goes in the audit trail.
+         */
+        post: operations["application_override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/builder/threads": {
         parameters: {
             query?: never;
@@ -325,6 +478,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listing/public/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description Published listings, newest first. `q` matches words in the title, company, location or summary.
+         */
+        get: operations["listing_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listing/public/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board Listing
+         * @description One listing's public page. Drafts don't exist here; a closed listing shows but takes no applications.
+         */
+        get: operations["listing_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notification/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notifications */
+        get: operations["notification_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notification/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["notification_mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notification/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream
+         * @description Server-sent events: `unread` (the count) on connect and on change, and `notification` for each new
+         *     one. A connection lasts about four minutes; the client reconnects (and polls if streaming fails).
+         */
+        get: operations["notification_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screening/reports/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report */
+        get: operations["screening_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screening/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Upload
+         * @description Start a resume upload: returns a short-lived URL the browser sends the file to.
+         */
+        post: operations["screening_start_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screening/resumes/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Resumes
+         * @description The candidate's recent readable resumes, newest first, to reuse when applying again.
+         */
+        get: operations["screening_my_resumes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/screening/resumes/{resume_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Upload
+         * @description Check the uploaded file: a PDF or DOCX with readable text, not password-protected, at most 10 MB.
+         *     A refused file comes back with `status: rejected` and the reason.
+         */
+        post: operations["screening_complete_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/template/pings": {
         parameters: {
             query?: never;
@@ -421,6 +747,55 @@ export interface components {
              */
             weight: number;
         };
+        /** ApplicationDetail */
+        ApplicationDetail: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            /** Candidate Email */
+            candidate_email: string;
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            /** Candidate Name */
+            candidate_name: string;
+            /** Consents */
+            consents: {
+                [key: string]: string | null;
+            }[];
+            /** @description The stage the candidate is at now */
+            current: components["schemas"]["StageRun"] | null;
+            fields: components["schemas"]["IndiaFields"];
+            /** History */
+            history: components["schemas"]["HistoryEntry"][];
+            /** Listing Title */
+            listing_title: string;
+            /** Pipeline Version */
+            pipeline_version: number;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Resume Score */
+            resume_score: number | null;
+            /** Stages */
+            stages: components["schemas"]["StageRun"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+        };
         /** Blocker */
         Blocker: {
             /**
@@ -430,6 +805,120 @@ export interface components {
             code: "title_missing" | "description_missing" | "policy_flags_open" | "not_draft";
             /** Message */
             message: string;
+        };
+        /** Board */
+        Board: {
+            /**
+             * Counts
+             * @description Rows per stage at the candidate's current stage, plus withdrawn
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Rows */
+            rows: components["schemas"]["BoardRow"][];
+        };
+        /** BoardRow */
+        BoardRow: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            /** Candidate Email */
+            candidate_email: string;
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            /** Candidate Name */
+            candidate_name: string;
+            /** @description The stage the candidate is at now */
+            current: components["schemas"]["StageRun"] | null;
+            fields: components["schemas"]["IndiaFields"];
+            /** Pipeline Version */
+            pipeline_version: number;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Resume Score */
+            resume_score: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+        };
+        /** CandidateApplication */
+        CandidateApplication: {
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            /** Company */
+            company: string;
+            current_stage: components["schemas"]["CandidateStage"] | null;
+            /**
+             * Existing
+             * @description True when the candidate had already applied: this is that application
+             * @default false
+             */
+            existing: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Listing Title */
+            listing_title: string;
+            /** Stages */
+            stages: components["schemas"]["CandidateStage"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+        };
+        /**
+         * CandidateStage
+         * @description A stage as the candidate sees it: no scores, and a stop reads as "Under review" until release.
+         */
+        CandidateStage: {
+            /** Deadline */
+            deadline: string | null;
+            /** Label */
+            label: string;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "upcoming" | "action" | "review" | "done" | "missed" | "waiting" | "withdrawn";
+            /** Status Text */
+            status_text: string;
         };
         /** ConfirmFlag */
         ConfirmFlag: {
@@ -464,6 +953,20 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Consent */
+        Consent: {
+            /**
+             * Ai Processing
+             * @description The candidate agreed to AI processing of this application
+             * @constant
+             */
+            ai_processing: true;
+            /**
+             * Version
+             * @description The version of the notice the candidate was shown
+             */
+            version: string;
+        };
         /**
          * Criterion
          * @description One JD requirement resume analysis scores, with quoted evidence.
@@ -482,6 +985,33 @@ export interface components {
              * Weight
              * @default 3
              */
+            weight: number;
+        };
+        /** CriterionEvidence */
+        CriterionEvidence: {
+            /** Criterion Id */
+            criterion_id: string;
+            /** Line No */
+            line_no: number | null;
+            /** Must Have */
+            must_have: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Quote
+             * @description Verified text from the redacted resume; empty when there is no evidence
+             */
+            quote: string;
+            /** Rationale */
+            rationale: string;
+            /**
+             * Score
+             * @description 0 to 4
+             */
+            score: number;
+            /** Verified */
+            verified: boolean;
+            /** Weight */
             weight: number;
         };
         /** Decision */
@@ -536,6 +1066,49 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoryEntry */
+        HistoryEntry: {
+            /** Actor */
+            actor: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** From Status */
+            from_status: string | null;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
+            /** Note */
+            note: string | null;
+            /** To Status */
+            to_status: string;
+        };
+        /** IndiaFields */
+        IndiaFields: {
+            /** Current City */
+            current_city: string;
+            /** Current Ctc Lpa */
+            current_ctc_lpa: string | null;
+            /** Expected Ctc Lpa */
+            expected_ctc_lpa: string | null;
+            /** Notice Period Days */
+            notice_period_days: number | null;
+            /** Willing To Relocate */
+            willing_to_relocate: boolean | null;
+        };
+        /** InjectionFlag */
+        InjectionFlag: {
+            /** Excerpt */
+            excerpt: string;
+            /** Kind */
+            kind: string;
+            /** Line No */
+            line_no: number | null;
+        };
         /** Listing */
         Listing: {
             /** Blockers */
@@ -544,6 +1117,11 @@ export interface components {
             builder_thread_id: string | null;
             /** Can Publish */
             can_publish: boolean;
+            /**
+             * Company
+             * @description The workspace name, copied when the listing is published
+             */
+            company: string;
             /**
              * Created At
              * Format: date-time
@@ -646,6 +1224,45 @@ export interface components {
              */
             updated_at: string;
         };
+        /** MarkRead */
+        MarkRead: {
+            /**
+             * Ids
+             * @description Leave out to mark everything read
+             */
+            ids?: string[] | null;
+        };
+        /**
+         * NewApplication
+         * @description Apply to a published listing with an uploaded resume. CTC is in lakhs per annum; a value above 1,000 is
+         *     read as rupees and converted (product spec, edge cases).
+         */
+        NewApplication: {
+            consent: components["schemas"]["Consent"];
+            /**
+             * Current City
+             * @default
+             */
+            current_city: string;
+            /** Current Ctc Lpa */
+            current_ctc_lpa?: number | string | null;
+            /** Expected Ctc Lpa */
+            expected_ctc_lpa?: number | string | null;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Notice Period Days */
+            notice_period_days?: (0 | 15 | 30 | 60 | 90) | null;
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Willing To Relocate */
+            willing_to_relocate?: boolean | null;
+        };
         /**
          * NewListing
          * @description A listing started from the form instead of the chat: details plus the five default steps.
@@ -671,6 +1288,21 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * NewResume
+         * @description Start an upload: the browser then sends the file to `upload.url` and calls `complete`.
+         */
+        NewResume: {
+            /**
+             * Content Type
+             * @default
+             */
+            content_type: string;
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /** NewThread */
         NewThread: {
             /**
@@ -678,6 +1310,41 @@ export interface components {
              * @description Open the chat for an existing listing (one thread each)
              */
             listing_id?: string | null;
+        };
+        /** Notification */
+        Notification: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Link
+             * @description A path in the app the reader uses
+             */
+            link: string;
+            /** Read */
+            read: boolean;
+            /** Title */
+            title: string;
+        };
+        /** NotificationPage */
+        NotificationPage: {
+            /** Items */
+            items: components["schemas"]["Notification"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Unread */
+            unread: number;
         };
         /** OnlineAssessmentNode */
         OnlineAssessmentNode: {
@@ -737,6 +1404,16 @@ export interface components {
              * @enum {string}
              */
             type: "outcome";
+        };
+        /** Override */
+        Override: {
+            /**
+             * Note
+             * @description Why the score was changed; shown in the audit trail with the AI's score
+             */
+            note: string;
+            /** Score */
+            score: number;
         };
         /** Ping */
         Ping: {
@@ -846,6 +1523,154 @@ export interface components {
              */
             status: "pending" | "approved" | "applied" | "rejected" | "superseded" | "failed";
         };
+        /** PublicListing */
+        PublicListing: {
+            /** Company */
+            company: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /**
+             * Open
+             * @description False once the listing is closed: it no longer takes applications
+             */
+            open: boolean;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Seniority */
+            seniority: ("intern" | "junior" | "mid" | "senior" | "lead" | "principal") | null;
+            /** Steps */
+            steps: components["schemas"]["PublicStep"][];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** PublicListingPage */
+        PublicListingPage: {
+            /** Items */
+            items: components["schemas"]["PublicListingSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** PublicListingSummary */
+        PublicListingSummary: {
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Seniority */
+            seniority: ("intern" | "junior" | "mid" | "senior" | "lead" | "principal") | null;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PublicStep
+         * @description One step of the pipeline as a candidate sees it before applying.
+         */
+        PublicStep: {
+            /** Detail */
+            detail: string;
+            /** Label */
+            label: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * Report
+         * @description Resume analysis for one application, for the manager. The resume text shown is the redacted text the
+         *     model saw, so every quote can be found in it.
+         */
+        Report: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionEvidence"][];
+            /** Flags */
+            flags: string[];
+            /** Injection Flags */
+            injection_flags: components["schemas"]["InjectionFlag"][];
+            /** Language */
+            language: string;
+            /** Model Id */
+            model_id: string | null;
+            /** Profile */
+            profile: {
+                [key: string]: unknown;
+            } | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Redacted Lines */
+            redacted_lines: string[];
+            /** Redaction Counts */
+            redaction_counts: {
+                [key: string]: number;
+            };
+            /** Score */
+            score: number | null;
+            /** Scored At */
+            scored_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "scored" | "needs_review";
+            /** Summary */
+            summary: string;
+        };
+        /** Resume */
+        Resume: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Reason
+             * @description Why the file was refused, in words the candidate can act on
+             */
+            reason?: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "uploading" | "ready" | "rejected";
+        };
         /** ResumeAnalysisNode */
         ResumeAnalysisNode: {
             /**
@@ -870,6 +1695,11 @@ export interface components {
              * @default 25
              */
             weight: number;
+        };
+        /** ResumeUpload */
+        ResumeUpload: {
+            resume: components["schemas"]["Resume"];
+            upload: components["schemas"]["UploadTarget"];
         };
         /** RubricItem */
         RubricItem: {
@@ -942,6 +1772,92 @@ export interface components {
             role: "manager" | "candidate";
             /** Workspace Name */
             workspace_name?: string | null;
+        };
+        /** Skipped */
+        Skipped: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * StageDecision
+         * @description Advance or stop candidates at their current stage. Name them, or advance everyone recommended.
+         */
+        StageDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "advance" | "stop";
+            /**
+             * All Recommended
+             * @description Advance every candidate the AI recommends at their stage
+             * @default false
+             */
+            all_recommended: boolean;
+            /** Application Ids */
+            application_ids?: string[];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** StageDecisionResult */
+        StageDecisionResult: {
+            /** Changed */
+            changed: string[];
+            /** Skipped */
+            skipped: components["schemas"]["Skipped"][];
+        };
+        /** StageRun */
+        StageRun: {
+            /** Ai Score */
+            ai_score: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deadline */
+            deadline: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
+            /** Overridden At */
+            overridden_at: string | null;
+            /** Override Note */
+            override_note: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Recommendation */
+            recommendation: ("advance" | "stop") | null;
+            /** Score */
+            score: number | null;
+            /** Scored At */
+            scored_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "in_progress" | "submitted" | "scored" | "failed" | "missed" | "advanced" | "stopped" | "withdrawn";
+            /** Threshold */
+            threshold: number | null;
         };
         /** TakeHomeNode */
         TakeHomeNode: {
@@ -1038,6 +1954,27 @@ export interface components {
              */
             role: "user" | "assistant";
         };
+        /** Unread */
+        Unread: {
+            /** Unread */
+            unread: number;
+        };
+        /** UploadTarget */
+        UploadTarget: {
+            /** Expires In */
+            expires_in: number;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "PUT" | "POST";
+            /** Url */
+            url: string;
+        };
         /** User */
         User: {
             /** Display Name */
@@ -1133,6 +2070,253 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    application_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewApplication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplication"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplication"][];
+                };
+            };
+        };
+    };
+    application_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplication"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateApplication"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageDecisionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_override: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Override"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     builder_create_thread: {
         parameters: {
             query?: never;
@@ -1713,6 +2897,270 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_board: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicListingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicListing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_mark_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unread"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notification_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    screening_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    screening_start_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewResume"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeUpload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    screening_my_resumes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resume"][];
+                };
+            };
+        };
+    };
+    screening_complete_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Resume"];
                 };
             };
             /** @description Validation Error */

@@ -11,7 +11,7 @@ from hirevine_core.auth import AccessTokenVerifier, JwksCache
 from hirevine_core.db import Database
 from hirevine_events import EventBus
 
-from app.api.routes import router
+from app.api.routes import internal, router
 from app.config import Settings, get_settings
 from app.domain.auth import AuthService
 from app.domain.tokens import Signer
@@ -27,7 +27,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
     # Identity checks its own tokens against its own keys, with no HTTP round trip.
     verifier = AccessTokenVerifier(settings, JwksCache(inline=json.dumps(signer.jwks)))
     app = create_service_app(
-        settings, routers=[router], db=db, mount_events=bus.mount, verifier=verifier,
+        settings, routers=[router, internal], db=db, mount_events=bus.mount, verifier=verifier,
         # Session responses carry tokens, which must never be stored for replay.
         idempotency_exclude=AUTH_PATHS,
         description="Sign-up, sign-in, refresh, sign-out, profile and workspace; publishes the JWKS",

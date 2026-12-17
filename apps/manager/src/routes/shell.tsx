@@ -1,17 +1,41 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
 import { BriefcaseBusiness } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
+import { NotificationBell } from "@hirevine/ui/blocks/notification-bell";
+import { authFetch } from "@hirevine/web-core";
+import { useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { auth } from "../api";
+import { API_URL } from "../env";
 
-const Link: LinkComponent = ({ href, className, children }) => (
-  <RouterLink to={href} className={className}>
-    {children}
-  </RouterLink>
-);
+const fetcher = authFetch(auth);
+
+/** Links from the shell and from notifications. A notification can carry a query
+ *  (`/listings/…/candidates?application=…`), which the router takes as a search object. */
+const Link: LinkComponent = ({ href, className, children }) => {
+  const [to, query] = href.split("?", 2);
+  const search = query ? Object.fromEntries(new URLSearchParams(query)) : undefined;
+  return (
+    <RouterLink to={to} search={search as never} className={className}>
+      {children}
+    </RouterLink>
+  );
+};
+
+/** New applications and scores arrive live: the bell updates and open boards refetch. */
+function Bell() {
+  const queryClient = useQueryClient();
+  const n = useNotifications({
+    baseUrl: API_URL || window.location.origin,
+    fetch: fetcher,
+    onNotification: () => void queryClient.invalidateQueries({ queryKey: ["board"] }),
+  });
+  return <NotificationBell items={n.items} unread={n.unread} live={n.live} onMarkAllRead={() => void n.markAllRead()} Link={Link} />;
+}
 
 /** The manager app's shell: sidebar with Listings, the user menu and a top bar. */
 export function ManagerShell({ title, actions, fill, children }: {
@@ -25,7 +49,12 @@ export function ManagerShell({ title, actions, fill, children }: {
     <AppShell
       product="Hiring"
       title={title}
-      actions={actions}
+      actions={
+        <>
+          {actions}
+          <Bell />
+        </>
+      }
       fill={fill}
       Link={Link}
       nav={[{ title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") }]}

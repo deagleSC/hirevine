@@ -383,12 +383,40 @@ The role pipeline as a kanban board. Built only from shadcn parts (`Card`, `Badg
 
 ### ScoreCard
 
-Rubric score for a take-home, assessment or AI interview. Built from shadcn `Card`, `Progress`, `Badge` and `Sheet`.
+Rubric score for one stage: resume analysis now, then take-home, assessment and AI interview. Built from shadcn `Card`, `Progress` and `Badge` (`packages/ui/src/blocks/score-card.tsx`).
 
-- Overall score at the top, then one row per criterion with a `Progress` bar, the score and a one-line piece of evidence.
-- AI scores show a `violet` "AI scored, needs review" badge until a recruiter confirms. Adjusting a score asks for a short reason, which is logged.
-- Clicking a criterion opens the evidence (code lines, transcript timestamps) in a `Sheet`.
-- Consumer provides: criteria with score, max and evidence; overall score; confirm and adjust handlers.
+- Overall score out of 100 at the top, the stage's threshold and the recommendation ("Recommended to advance" or "Below the threshold") under it.
+- One row per criterion: a check or open circle, the name, a "Must-have" badge where it applies, `score / max`, a thin `Progress` bar, then the verified quote in a muted block with its location ("Line 12"). No verified quote reads "No evidence found". The model's one-line rationale sits below in small muted text.
+- AI scores carry a `violet` "AI scored" badge. When a person changes the score the badge becomes "Changed by you" and the AI's score and the reason stay visible on the card.
+- Flags (possible prompt injection, a missing must-have, a non-English resume) are `warning` badges with an icon above the criteria.
+- Choosing a criterion calls `onSelectCriterion`, which the manager's candidate sheet uses to scroll the redacted resume to the quoted line and highlight it in violet.
+- Consumer provides: title, score (or null while scoring), threshold, recommendation, criteria, flags, override, an optional footer (the "Change score" button).
+
+### StageBadge and StageStatusBadge
+
+The stage a candidate is at and where it stands, wherever stages appear (job page, tracker, board, history). `packages/ui/src/blocks/stage-badge.tsx`.
+
+- **One colour per stage:** `violet` resume analysis (the AI screen), `teal` take-home and online assessment, `rose` AI interview, `secondary` outcome. Every badge has the stage's Lucide icon (`FileText`, `NotebookPen`, `Clock`, `MessagesSquare`, `Flag`), so colour is never the only signal. `short` gives "Resume", "Take-home", "Assessment", "Interview".
+- **Status:** Invited and In progress (`info`), Scoring and Scored (`outline`), Needs you and Missed (`warning`), Advanced (`success`), Stopped and Withdrawn (`secondary`), each with an icon.
+- Candidates never see "Stopped": their tracker uses its own wording ("Your turn", "Under review", "Completed", "Not started"), because a stop stays private until outcomes are released.
+
+### NotificationBell
+
+The in-app notification centre in the top bar of the manager and candidate apps. Built on shadcn `Popover` and `ScrollArea` (`packages/ui/src/blocks/notification-bell.tsx`); the data comes from `useNotifications` in `@hirevine/web-core/notifications`.
+
+- A ghost icon button; unread count in a small primary badge (9+ above nine). Its label says the count ("Notifications, 2 unread").
+- The popover is named by its "Notifications" heading. Each item is a link to where it happened (the candidate's sheet on the board, or the candidate's application), with title, one line of body and "12 min ago"; unread items have a faint primary tint.
+- Opening it marks nothing; "Mark all read" does. When the live stream is down the header says "Updates every 30 seconds".
+- Consumer provides: items, unread count, `onMarkAllRead`, `Link`, `live`.
+
+### Candidate board
+
+The manager's table of everyone who applied to a listing (`apps/manager/src/routes/candidates.tsx`).
+
+- Stage filter as ghost buttons with counts; the primary action in the top bar is "Advance N recommended".
+- Columns: checkbox, candidate (name as a link-coloured button that opens the sheet, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. CTC, notice and date hide on smaller screens.
+- Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and takes an optional note for the audit trail. Candidates who can't be moved are listed in a `warning` note with the reason.
+- The candidate sheet (`Sheet`, right, up to 2xl): score card, injection note, the line-numbered resume as the AI saw it with "N emails hidden" badges, their answers, and the history.
 
 ### VoiceInterview
 

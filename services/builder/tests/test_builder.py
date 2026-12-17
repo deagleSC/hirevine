@@ -144,6 +144,18 @@ async def test_ambiguous_and_biased_requests_change_nothing(client: AsyncClient)
     assert parts(stream, "data-proposal") == [] and "protected trait" in reply_text(stream)
 
 
+async def test_off_topic_requests_are_declined_not_answered(client: AsyncClient) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    FakeChatModel.script(PatchProposal, {"operations": [], "on_topic": False,
+                                         "reply": "To reverse a linked list, keep three pointers..."})
+    stream = await say(client, headers, thread["id"], "reverse a linked list")
+    assert parts(stream, "data-proposal") == []
+    assert reply_text(stream).startswith("That isn't something I can help with here")
+    assert "pointers" not in reply_text(stream)
+
+
 async def test_invalid_operations_get_one_retry(client: AsyncClient) -> None:
     headers = auth()
     thread = await new_thread(client, headers)

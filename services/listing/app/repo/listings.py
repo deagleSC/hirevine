@@ -10,7 +10,7 @@ from typing import Any
 from hirevine_core.db import Tx
 
 _JOB = ("id, workspace_id, created_by, title, summary, description, location, seniority, status, current_version, "
-        "published_version, published_at, policy_flags, policy_confirmations, builder_thread_id, created_at, "
+        "published_version, published_at, company, policy_flags, policy_confirmations, builder_thread_id, created_at, "
         "updated_at")
 
 
@@ -89,10 +89,30 @@ async def add_version(tx: Tx, *, job_id: uuid.UUID, workspace_id: uuid.UUID, ver
          "u": created_by})
 
 
-async def mark_published(tx: Tx, job_id: uuid.UUID) -> dict[str, Any] | None:
+async def mark_published(tx: Tx, job_id: uuid.UUID, company: str = "") -> dict[str, Any] | None:
     return await tx.fetch_one(
         f"update jobs set status = 'published', published_version = current_version, published_at = now(), "
-        f"updated_at = now() where id = :id and status = 'draft' returning {_JOB}", {"id": job_id})
+        f"company = :company, updated_at = now() where id = :id and status = 'draft' returning {_JOB}",
+        {"id": job_id, "company": company})
+
+
+# ---- public board ------------------------------------------------------------------------------
+
+
+async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
+    """Published listings, newest first, optionally matching words in the title, company, location or
+    summary. Every word must match somewhere."""
+    where = ["status = 'published'"]
+    params: dict[str, Any] = {"limit": limit}
+    for i, word in enumerate(query.split()[:6]):
+        params[f"w{i}"] = "%" + word.replace("\\", "").replace("%", "").replace("_", "") + "%"
+        where.append(f"(title ilike :w{i} or company ilike :w{i} or location ilike :w{i} or summary ilike :w{i})")
+    if before:
+        where.append("(published_at, id) < (:before_at, :before_id)")
+        params |= {"before_at": before[0], "before_id": before[1]}
+    return await tx.fetch_all(
+        f"select {_JOB} from jobs where {' and '.join(where)} order by published_at desc, id desc limit :limit",
+        params)
 
 
 # ---- plan stub (until the plan service ships in Phase 3) -----------------------------------------

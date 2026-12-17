@@ -37,3 +37,4 @@ test-results/
 playwright-report/
 e2e/.admin.json
 gitleaks.yml
+.storage/

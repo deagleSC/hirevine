@@ -57,6 +57,133 @@
         "title": "AiInterviewNode",
         "type": "object"
       },
+      "ApplicationDetail": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "candidate_email": {
+            "title": "Candidate Email",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "consents": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Consents",
+            "type": "array"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stage the candidate is at now"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/IndiaFields"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "pipeline_version": {
+            "title": "Pipeline Version",
+            "type": "integer"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "resume_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Score"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageRun"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_id",
+          "candidate_name",
+          "candidate_email",
+          "status",
+          "applied_at",
+          "pipeline_version",
+          "resume_id",
+          "resume_score",
+          "current",
+          "fields",
+          "listing_title",
+          "stages",
+          "history",
+          "consents"
+        ],
+        "title": "ApplicationDetail",
+        "type": "object"
+      },
       "Blocker": {
         "properties": {
           "code": {
@@ -79,6 +206,249 @@
           "message"
         ],
         "title": "Blocker",
+        "type": "object"
+      },
+      "Board": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Rows per stage at the candidate's current stage, plus withdrawn",
+            "title": "Counts",
+            "type": "object"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "listing_id",
+          "rows",
+          "counts"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
+      "BoardRow": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "candidate_email": {
+            "title": "Candidate Email",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stage the candidate is at now"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/IndiaFields"
+          },
+          "pipeline_version": {
+            "title": "Pipeline Version",
+            "type": "integer"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "resume_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Score"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_id",
+          "candidate_name",
+          "candidate_email",
+          "status",
+          "applied_at",
+          "pipeline_version",
+          "resume_id",
+          "resume_score",
+          "current",
+          "fields"
+        ],
+        "title": "BoardRow",
+        "type": "object"
+      },
+      "CandidateApplication": {
+        "properties": {
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "current_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "existing": {
+            "default": false,
+            "description": "True when the candidate had already applied: this is that application",
+            "title": "Existing",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateStage"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "listing_title",
+          "company",
+          "status",
+          "applied_at",
+          "current_stage",
+          "stages"
+        ],
+        "title": "CandidateApplication",
+        "type": "object"
+      },
+      "CandidateStage": {
+        "description": "A stage as the candidate sees it: no scores, and a stop reads as \"Under review\" until release.",
+        "properties": {
+          "deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "node_type": {
+            "enum": [
+              "resume_analysis",
+              "take_home",
+              "online_assessment",
+              "ai_interview",
+              "outcome"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "upcoming",
+              "action",
+              "review",
+              "done",
+              "missed",
+              "waiting",
+              "withdrawn"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "status_text": {
+            "title": "Status Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_type",
+          "label",
+          "state",
+          "status_text",
+          "deadline"
+        ],
+        "title": "CandidateStage",
         "type": "object"
       },
       "ConfirmFlag": {
@@ -148,6 +518,28 @@
         "title": "Confirmation",
         "type": "object"
       },
+      "Consent": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_processing": {
+            "const": true,
+            "description": "The candidate agreed to AI processing of this application",
+            "title": "Ai Processing",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version of the notice the candidate was shown",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ai_processing",
+          "version"
+        ],
+        "title": "Consent",
+        "type": "object"
+      },
       "Criterion": {
         "additionalProperties": false,
         "description": "One JD requirement resume analysis scores, with quoted evidence.",
@@ -181,6 +573,68 @@
           "name"
         ],
         "title": "Criterion",
+        "type": "object"
+      },
+      "CriterionEvidence": {
+        "properties": {
+          "criterion_id": {
+            "title": "Criterion Id",
+            "type": "string"
+          },
+          "line_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line No"
+          },
+          "must_have": {
+            "title": "Must Have",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quote": {
+            "description": "Verified text from the redacted resume; empty when there is no evidence",
+            "title": "Quote",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "score": {
+            "description": "0 to 4",
+            "title": "Score",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criterion_id",
+          "name",
+          "weight",
+          "must_have",
+          "score",
+          "rationale",
+          "quote",
+          "line_no",
+          "verified"
+        ],
+        "title": "CriterionEvidence",
         "type": "object"
       },
       "Decision": {
@@ -304,6 +758,157 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HistoryEntry": {
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "node_type": {
+            "enum": [
+              "resume_analysis",
+              "take_home",
+              "online_assessment",
+              "ai_interview",
+              "outcome"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "to_status": {
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_type",
+          "from_status",
+          "to_status",
+          "actor",
+          "note",
+          "at"
+        ],
+        "title": "HistoryEntry",
+        "type": "object"
+      },
+      "IndiaFields": {
+        "properties": {
+          "current_city": {
+            "title": "Current City",
+            "type": "string"
+          },
+          "current_ctc_lpa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Ctc Lpa"
+          },
+          "expected_ctc_lpa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Ctc Lpa"
+          },
+          "notice_period_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Period Days"
+          },
+          "willing_to_relocate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Willing To Relocate"
+          }
+        },
+        "required": [
+          "current_ctc_lpa",
+          "expected_ctc_lpa",
+          "notice_period_days",
+          "current_city",
+          "willing_to_relocate"
+        ],
+        "title": "IndiaFields",
+        "type": "object"
+      },
+      "InjectionFlag": {
+        "properties": {
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line No"
+          }
+        },
+        "required": [
+          "kind",
+          "line_no",
+          "excerpt"
+        ],
+        "title": "InjectionFlag",
+        "type": "object"
+      },
       "Listing": {
         "properties": {
           "blockers": {
@@ -328,6 +933,11 @@
           "can_publish": {
             "title": "Can Publish",
             "type": "boolean"
+          },
+          "company": {
+            "description": "The workspace name, copied when the listing is published",
+            "title": "Company",
+            "type": "string"
           },
           "created_at": {
             "format": "date-time",
@@ -431,6 +1041,7 @@
           "id",
           "workspace_id",
           "title",
+          "company",
           "summary",
           "description",
           "location",
@@ -650,6 +1261,123 @@
         "title": "ListingSummary",
         "type": "object"
       },
+      "MarkRead": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave out to mark everything read",
+            "title": "Ids"
+          }
+        },
+        "title": "MarkRead",
+        "type": "object"
+      },
+      "NewApplication": {
+        "additionalProperties": false,
+        "description": "Apply to a published listing with an uploaded resume. CTC is in lakhs per annum; a value above 1,000 is\nread as rupees and converted (product spec, edge cases).",
+        "properties": {
+          "consent": {
+            "$ref": "#/components/schemas/Consent"
+          },
+          "current_city": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Current City",
+            "type": "string"
+          },
+          "current_ctc_lpa": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Ctc Lpa"
+          },
+          "expected_ctc_lpa": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Ctc Lpa"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "notice_period_days": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  15,
+                  30,
+                  60,
+                  90
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Period Days"
+          },
+          "resume_id": {
+            "format": "uuid",
+            "title": "Resume Id",
+            "type": "string"
+          },
+          "willing_to_relocate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Willing To Relocate"
+          }
+        },
+        "required": [
+          "listing_id",
+          "resume_id",
+          "consent"
+        ],
+        "title": "NewApplication",
+        "type": "object"
+      },
       "NewListing": {
         "additionalProperties": false,
         "description": "A listing started from the form instead of the chat: details plus the five default steps.",
@@ -703,6 +1431,34 @@
         "title": "NewListing",
         "type": "object"
       },
+      "NewResume": {
+        "additionalProperties": false,
+        "description": "Start an upload: the browser then sends the file to `upload.url` and calls `complete`.",
+        "properties": {
+          "content_type": {
+            "default": "",
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "size_bytes"
+        ],
+        "title": "NewResume",
+        "type": "object"
+      },
       "NewThread": {
         "additionalProperties": false,
         "properties": {
@@ -721,6 +1477,85 @@
           }
         },
         "title": "NewThread",
+        "type": "object"
+      },
+      "Notification": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "description": "A path in the app the reader uses",
+            "title": "Link",
+            "type": "string"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "link",
+          "read",
+          "created_at"
+        ],
+        "title": "Notification",
+        "type": "object"
+      },
+      "NotificationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "unread",
+          "next_cursor"
+        ],
+        "title": "NotificationPage",
         "type": "object"
       },
       "OnlineAssessmentNode": {
@@ -807,6 +1642,30 @@
           }
         },
         "title": "OutcomeNode",
+        "type": "object"
+      },
+      "Override": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "description": "Why the score was changed; shown in the audit trail with the AI's score",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Note",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "score",
+          "note"
+        ],
+        "title": "Override",
         "type": "object"
       },
       "Ping": {
@@ -1096,6 +1955,398 @@
         "title": "Proposal",
         "type": "object"
       },
+      "PublicListing": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "open": {
+            "description": "False once the listing is closed: it no longer takes applications",
+            "title": "Open",
+            "type": "boolean"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "mid",
+                  "senior",
+                  "lead",
+                  "principal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PublicStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "location",
+          "seniority",
+          "summary",
+          "published_at",
+          "description",
+          "open",
+          "steps"
+        ],
+        "title": "PublicListing",
+        "type": "object"
+      },
+      "PublicListingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicListingSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "PublicListingPage",
+        "type": "object"
+      },
+      "PublicListingSummary": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intern",
+                  "junior",
+                  "mid",
+                  "senior",
+                  "lead",
+                  "principal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "location",
+          "seniority",
+          "summary",
+          "published_at"
+        ],
+        "title": "PublicListingSummary",
+        "type": "object"
+      },
+      "PublicStep": {
+        "description": "One step of the pipeline as a candidate sees it before applying.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "detail"
+        ],
+        "title": "PublicStep",
+        "type": "object"
+      },
+      "Report": {
+        "description": "Resume analysis for one application, for the manager. The resume text shown is the redacted text the\nmodel saw, so every quote can be found in it.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionEvidence"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "injection_flags": {
+            "items": {
+              "$ref": "#/components/schemas/InjectionFlag"
+            },
+            "title": "Injection Flags",
+            "type": "array"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "redacted_lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Redacted Lines",
+            "type": "array"
+          },
+          "redaction_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Redaction Counts",
+            "type": "object"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "scored_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored At"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "scored",
+              "needs_review"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "status",
+          "reason",
+          "score",
+          "criteria",
+          "flags",
+          "injection_flags",
+          "redaction_counts",
+          "redacted_lines",
+          "profile",
+          "summary",
+          "language",
+          "model_id",
+          "prompt_version",
+          "scored_at"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "Resume": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the file was refused, in words the candidate can act on",
+            "title": "Reason"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "uploading",
+              "ready",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "size_bytes",
+          "status",
+          "created_at"
+        ],
+        "title": "Resume",
+        "type": "object"
+      },
       "ResumeAnalysisNode": {
         "additionalProperties": false,
         "properties": {
@@ -1138,6 +2389,22 @@
           "criteria"
         ],
         "title": "ResumeAnalysisNode",
+        "type": "object"
+      },
+      "ResumeUpload": {
+        "properties": {
+          "resume": {
+            "$ref": "#/components/schemas/Resume"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadTarget"
+          }
+        },
+        "required": [
+          "resume",
+          "upload"
+        ],
+        "title": "ResumeUpload",
         "type": "object"
       },
       "RubricItem": {
@@ -1322,6 +2589,271 @@
           "role"
         ],
         "title": "SignUp",
+        "type": "object"
+      },
+      "Skipped": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "reason"
+        ],
+        "title": "Skipped",
+        "type": "object"
+      },
+      "StageDecision": {
+        "additionalProperties": false,
+        "description": "Advance or stop candidates at their current stage. Name them, or advance everyone recommended.",
+        "properties": {
+          "action": {
+            "enum": [
+              "advance",
+              "stop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "all_recommended": {
+            "default": false,
+            "description": "Advance every candidate the AI recommends at their stage",
+            "title": "All Recommended",
+            "type": "boolean"
+          },
+          "application_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Application Ids",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "StageDecision",
+        "type": "object"
+      },
+      "StageDecisionResult": {
+        "properties": {
+          "changed": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/Skipped"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changed",
+          "skipped"
+        ],
+        "title": "StageDecisionResult",
+        "type": "object"
+      },
+      "StageRun": {
+        "properties": {
+          "ai_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Score"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "node_type": {
+            "enum": [
+              "resume_analysis",
+              "take_home",
+              "online_assessment",
+              "ai_interview",
+              "outcome"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "overridden_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overridden At"
+          },
+          "override_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Note"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "scored_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored At"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "in_progress",
+              "submitted",
+              "scored",
+              "failed",
+              "missed",
+              "advanced",
+              "stopped",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "id",
+          "node_type",
+          "label",
+          "status",
+          "score",
+          "ai_score",
+          "threshold",
+          "recommendation",
+          "reason",
+          "override_note",
+          "overridden_at",
+          "deadline",
+          "decided_at",
+          "scored_at",
+          "created_at"
+        ],
+        "title": "StageRun",
         "type": "object"
       },
       "TakeHomeNode": {
@@ -1513,6 +3045,54 @@
           "parts"
         ],
         "title": "UIMessage",
+        "type": "object"
+      },
+      "Unread": {
+        "properties": {
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "title": "Unread",
+        "type": "object"
+      },
+      "UploadTarget": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "enum": [
+              "PUT",
+              "POST"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "method",
+          "headers",
+          "expires_in"
+        ],
+        "title": "UploadTarget",
         "type": "object"
       },
       "User": {
@@ -1745,6 +3325,355 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/application/applications": {
+      "post": {
+        "description": "Apply with an uploaded resume and consent to AI processing. Applying twice returns the first\napplication (200, `existing: true`). Resume analysis starts at once.",
+        "operationId": "application_apply",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewApplication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateApplication"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/applications/mine": {
+      "get": {
+        "operationId": "application_mine",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateApplication"
+                  },
+                  "title": "Response Application Mine",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mine",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/applications/mine/{application_id}": {
+      "get": {
+        "operationId": "application_mine_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateApplication"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mine One",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/applications/mine/{application_id}/withdraw": {
+      "post": {
+        "description": "Withdraw an application: it leaves the ranking and consent to AI processing is withdrawn with it.",
+        "operationId": "application_withdraw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateApplication"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/applications/{application_id}": {
+      "get": {
+        "operationId": "application_detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detail",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/board": {
+      "get": {
+        "description": "Every candidate for a listing with the stage they're at, their scores and the AI's recommendation.",
+        "operationId": "application_board",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Board"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/decisions": {
+      "post": {
+        "description": "Advance or stop candidates at their current stage. Stopping always takes this call: the AI never\nstops anyone. Candidates who can't be moved are listed in `skipped` with the reason.",
+        "operationId": "application_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StageDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StageDecisionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/stage-runs/{run_id}/override": {
+      "post": {
+        "description": "Score a stage by hand: the AI's score is kept beside it, and the note goes in the audit trail.",
+        "operationId": "application_override",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Override"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Override",
+        "tags": [
+          "application"
+        ]
+      }
+    },
     "/v1/builder/threads": {
       "post": {
         "description": "Start a builder conversation, or open the one that belongs to `listing_id`.",
@@ -2572,6 +4501,398 @@
         "summary": "List Versions",
         "tags": [
           "listing"
+        ]
+      }
+    },
+    "/v1/listing/public/listings": {
+      "get": {
+        "description": "Published listings, newest first. `q` matches words in the title, company, location or summary.",
+        "operationId": "listing_board",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicListingPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/public/listings/{listing_id}": {
+      "get": {
+        "description": "One listing's public page. Drafts don't exist here; a closed listing shows but takes no applications.",
+        "operationId": "listing_board_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicListing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Board Listing",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/notification/notifications": {
+      "get": {
+        "operationId": "notification_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Notifications",
+        "tags": [
+          "notification"
+        ]
+      }
+    },
+    "/v1/notification/notifications/read": {
+      "post": {
+        "operationId": "notification_mark_read",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unread"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Read",
+        "tags": [
+          "notification"
+        ]
+      }
+    },
+    "/v1/notification/stream": {
+      "get": {
+        "description": "Server-sent events: `unread` (the count) on connect and on change, and `notification` for each new\none. A connection lasts about four minutes; the client reconnects (and polls if streaming fails).",
+        "operationId": "notification_stream",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stream",
+        "tags": [
+          "notification"
+        ]
+      }
+    },
+    "/v1/screening/reports/{application_id}": {
+      "get": {
+        "operationId": "screening_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "screening"
+        ]
+      }
+    },
+    "/v1/screening/resumes": {
+      "post": {
+        "description": "Start a resume upload: returns a short-lived URL the browser sends the file to.",
+        "operationId": "screening_start_upload",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewResume"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Upload",
+        "tags": [
+          "screening"
+        ]
+      }
+    },
+    "/v1/screening/resumes/mine": {
+      "get": {
+        "description": "The candidate's recent readable resumes, newest first, to reuse when applying again.",
+        "operationId": "screening_my_resumes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Resume"
+                  },
+                  "title": "Response Screening My Resumes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Resumes",
+        "tags": [
+          "screening"
+        ]
+      }
+    },
+    "/v1/screening/resumes/{resume_id}/complete": {
+      "post": {
+        "description": "Check the uploaded file: a PDF or DOCX with readable text, not password-protected, at most 10 MB.\nA refused file comes back with `status: rejected` and the reason.",
+        "operationId": "screening_complete_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resume_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resume Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resume"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Upload",
+        "tags": [
+          "screening"
         ]
       }
     },

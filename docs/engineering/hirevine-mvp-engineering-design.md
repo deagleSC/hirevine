@@ -558,7 +558,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | --- | --- | --- |
 | 0. Platform foundations | Monorepo; `libs/` shared libraries; service template; gateway; Mumbai database with a migration runner; identity service with email and password auth; `packages/ui` with shadcn components and blocks; three Vite apps, Storybook and the Next.js site; docker compose; CI; tracing and error tracking | Three roles sign in and land on their app; a test event goes outbox → Inngest → consumer exactly once; the template service runs on Vercel and in Docker; Storybook is deployed with every packages/ui component passing a11y checks |
 | 1. Pipeline builder | listing and builder services; `builder_agent` and `jd_policy_check` graphs; AI SDK stream; chat UI with AI Elements; pipeline form view; publish saga against a stubbed plan service | Paste a JD and publish a 5-node pipeline in under 5 minutes; builder eval at 90% or more (done Dec 17, 2026 in PR 52: about 5 seconds in e2e; eval 95 to 97%) |
-| 2. Job board, apply, resume analysis | Public job board read model and Next.js pages with search only, no filter panel (JobPosting data); application service with the stage-run state machine; screening service with `resume_analysis`; notification service with SSE; candidate board UI | Resume eval ranks as expected; injection and bias evals pass; advance and notify work end to end |
+| 2. Job board, apply, resume analysis | Public job board read model and Next.js pages with search only, no filter panel (JobPosting data); application service with the stage-run state machine; screening service with `resume_analysis`; notification service with SSE; candidate board UI | Resume eval ranks as expected; injection and bias evals pass; advance and notify work end to end (in review: journey passes; evals pass offline, real-model run pending. The board lives in the candidate app, embeddings move to Phase 6) |
 | 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page |
 | 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target |
 | 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores |
@@ -754,6 +754,10 @@ Managers may want to work with Hirevine from the AI assistant they already use (
 - **Per-user OAuth 2.1 in the identity service:** protected resource and authorization server metadata, S256 PKCE, audience-bound tokens, Client ID Metadata Documents first with dynamic client registration as a fallback, and no token passthrough (the MCP server exchanges its token for an ordinary access JWT with an `act` claim naming the client).
 - **Read and draft tools only:** list listings and candidates, read reports, draft a listing from a JD, propose a pipeline change for approval in the app, add a note. Advancing, stopping, overriding and releasing stay in the manager app.
 - **Redacted view:** candidate labels instead of names, no contact details or CTC, candidate text marked as untrusted. Writes appear in the audit log with the client named, and a Connected AI apps page lets the manager revoke access.
+
+### Mobile dialogs as bottom drawers
+
+After the demo phase, every modal on phone widths opens as a shadcn `Drawer` from the bottom of the screen instead of a centred `Dialog` (publish, advance and stop confirmations, keep-with-a-reason, withdraw, score override). One responsive wrapper in `packages/ui` picks `Dialog` at `md` and up and `Drawer` below, so screens change their import, not their markup. Noted Dec 17, 2026.
 
 ### Data model additions
 

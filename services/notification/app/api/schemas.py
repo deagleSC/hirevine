@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Notification(BaseModel):
+    id: uuid.UUID
+    kind: str
+    title: str
+    body: str
+    link: str = Field(description="A path in the app the reader uses")
+    read: bool
+    created_at: datetime
+
+
+class NotificationPage(BaseModel):
+    items: list[Notification]
+    unread: int
+    next_cursor: str | None
+
+
+class MarkRead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[uuid.UUID] | None = Field(None, max_length=200, description="Leave out to mark everything read")
+
+
+class Unread(BaseModel):
+    unread: int
+
+
+StreamEvent = Literal["unread", "notification"]

@@ -12,6 +12,7 @@ The rebuild on `refactor/mvp` runs in three parts, and every doc uses the same n
 | [MVP product spec](product/hirevine-mvp-product-spec.md) | Users, scope, out of scope, pipeline behaviour, plans and limits, edge cases, compliance |
 | [MVP engineering design](engineering/hirevine-mvp-engineering-design.md) | Architecture, engineering principles, event-driven design, tech stack, data model, implementation plan, Beyond MVP, decision log |
 | [Phase 1: pipeline builder](engineering/phase-1-pipeline-builder.md) | What Phase 1 shipped, model provider settings, builder eval results, and what the manager sees when something fails |
+| [Phase 2: job board, apply, resume analysis](engineering/phase-2-apply-and-screening.md) | What Phase 2 shipped, the resume analysis graph and stage states, storage settings, screening eval gates and results, and failure handling |
 | [MCP vs in-process tool registry](engineering/mcp-vs-tool-registry.md) | Why agents use an in-process tool registry now, and when an MCP server comes in |
 | [Design system](design-system/hirevine-design-system.md) and [brand kit](design-system/hirevine-brand-kit.md) | shadcn setup, tokens, blocks per screen, brand and logos |
 

@@ -11,8 +11,9 @@ from typing import Any
 from fastapi import APIRouter, Query, Request, status
 
 from hirevine_core.auth import Principal, require_role, require_service
-from hirevine_core.db import Database
+from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
+from hirevine_core.http import call_internal
 from hirevine_events import EventBus
 from hirevine_pipeline import default_pipeline
 
@@ -173,12 +174,13 @@ async def publish(listing_id: uuid.UUID, request: Request, principal: Principal 
         raise Problem(409, "publish_blocked", current.blockers[0].message,
                       blockers=[b.model_dump() for b in current.blockers])
 
+    company = await _workspace_name(request, workspace_id)
     if not await plan.reserve(listing_id, workspace_id):
         raise Problem(409, "plan_limit", "The free plan allows 2 listings",
                       detail="Your draft is saved. Contact us to raise your limit.")
     try:
         async with db.transaction(principal.claims()) as tx:
-            job = await listings.mark_published(tx, listing_id)
+            job = await listings.mark_published(tx, listing_id, company)
             if job is None:  # published by a concurrent request: keep the reservation, it is the same listing
                 job, ver = await domain.load(tx, listing_id)
                 return domain.view(job, ver)
@@ -190,6 +192,81 @@ async def publish(listing_id: uuid.UUID, request: Request, principal: Principal 
         await plan.release(listing_id, workspace_id)
         raise
     return domain.view(job, ver)
+
+
+async def _workspace_name(request: Request, workspace_id: uuid.UUID) -> str:
+    """The company name shown on the job board. Best effort: a listing publishes without it."""
+    settings = request.app.state.settings
+    try:
+        resp = await call_internal(settings, "identity", settings.identity_url, "GET",
+                                   f"/internal/workspaces/{workspace_id}")
+        if resp.status_code == 200:
+            return str(resp.json().get("name", ""))[:120]
+    except Exception:
+        log.warning("could not read the workspace name for %s", workspace_id)
+    return ""
+
+
+# ---- public job board (no sign-in) -------------------------------------------------------------
+
+
+def _board_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
+    if not cursor:
+        return None
+    try:
+        micros, _, ident = cursor.partition("_")
+        return datetime.fromtimestamp(int(micros) / 1_000_000, UTC), uuid.UUID(ident)
+    except ValueError:
+        raise Problem(400, "bad_cursor", "This page link is not valid") from None
+
+
+@public.get("/public/listings", response_model=schemas.PublicListingPage, operation_id="listing_board")
+async def board(request: Request, q: str = Query("", max_length=100), limit: int = Query(20, ge=1, le=50),
+                cursor: str | None = None) -> schemas.PublicListingPage:
+    """Published listings, newest first. `q` matches words in the title, company, location or summary."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        rows = await listings.board(tx, query=q, limit=limit + 1, before=_board_cursor(cursor))
+    more = len(rows) > limit
+    rows = rows[:limit]
+    last = rows[-1] if rows and more else None
+    return schemas.PublicListingPage(
+        items=[domain.public_summary(r) for r in rows],
+        next_cursor=f"{round(last['published_at'].timestamp() * 1_000_000)}_{last['id']}" if last else None)
+
+
+@public.get("/public/listings/{listing_id}", response_model=schemas.PublicListing, operation_id="listing_board_get")
+async def board_listing(listing_id: uuid.UUID, request: Request) -> schemas.PublicListing:
+    """One listing's public page. Drafts don't exist here; a closed listing shows but takes no applications."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        job = await listings.get(tx, listing_id)
+        if job is None or job["status"] == "draft" or job["published_at"] is None:
+            raise Problem(404, "not_found", "This job isn't on Hirevine")
+        ver = await listings.version(tx, listing_id, job["current_version"])
+    assert ver is not None
+    return schemas.PublicListing(**domain.public_summary(job).model_dump(), description=job["description"],
+                                 open=job["status"] == "published", steps=domain.public_steps(ver["definition"]))
+
+
+# ---- internal: other services -------------------------------------------------------------------
+
+
+@internal.get("/listings/{listing_id}/service-view", response_model=schemas.ServiceListing)
+async def service_view(listing_id: uuid.UUID, request: Request, version: int | None = None,
+                       caller: str = require_service("application", "screening", "notification")
+                       ) -> schemas.ServiceListing:
+    """A listing for another service: its status and the pipeline of `version` (default: the current one,
+    which new applicants get)."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        job = await listings.get(tx, listing_id)
+        if job is None:
+            raise Problem(404, "not_found", "No such listing")
+        v = version or job["current_version"]
+        ver = await listings.version(tx, listing_id, v)
+        if ver is None:
+            raise Problem(404, "not_found", "No such pipeline version")
+    return schemas.ServiceListing(id=job["id"], workspace_id=job["workspace_id"], title=job["title"],
+                                  company=job["company"], status=job["status"],
+                                  current_version=job["current_version"], version=v, definition=ver["definition"])
 
 
 # ---- internal: the builder agent's tools --------------------------------------------------------

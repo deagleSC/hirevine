@@ -7,6 +7,9 @@ const routes = loadRoutes({
   TEMPLATE_URL: "https://tpl.example.com",
   LISTING_URL: "https://listing.example.com",
   BUILDER_URL: "https://builder.example.com",
+  APPLICATION_URL: "https://application.example.com",
+  SCREENING_URL: "https://screening.example.com",
+  NOTIFICATION_URL: "https://notification.example.com",
 });
 
 test("prefixes route to their service and keep the path", () => {

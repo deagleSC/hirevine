@@ -1,0 +1,247 @@
+"""Public routes under /v1/application (through the gateway)."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+
+from fastapi import APIRouter, Request, Response, status
+
+from hirevine_core.auth import Principal, require_role
+from hirevine_core.db import SYSTEM_CLAIMS, Database
+from hirevine_core.errors import Problem
+from hirevine_events import EventBus
+
+from app.api import schemas
+from app.config import Settings
+from app.domain import applications as domain
+from app.domain import stages as sm
+from app.domain.clients import Services
+from app.repo import applications as repo
+
+log = logging.getLogger("hirevine.application")
+
+public = APIRouter(prefix="/v1/application", tags=["application"])
+
+Candidate = require_role("candidate")
+Manager = require_role("manager")
+
+
+def _db(request: Request) -> Database:
+    return request.app.state.db
+
+
+def _bus(request: Request) -> EventBus:
+    return request.app.state.bus
+
+
+def _services(request: Request) -> Services:
+    return request.app.state.services
+
+
+def _settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+class _AlreadyApplied(Exception):
+    pass
+
+
+# ---- candidates ----------------------------------------------------------------------------------
+
+
+@public.post("/applications", response_model=schemas.CandidateApplication, status_code=status.HTTP_201_CREATED,
+             operation_id="application_apply")
+async def apply(body: schemas.NewApplication, request: Request, response: Response,
+                principal: Principal = Candidate) -> schemas.CandidateApplication:
+    """Apply with an uploaded resume and consent to AI processing. Applying twice returns the first
+    application (200, `existing: true`). Resume analysis starts at once."""
+    db, bus, services, settings = _db(request), _bus(request), _services(request), _settings(request)
+    candidate_id = principal.user_id
+
+    async with db.transaction(principal.claims()) as tx:
+        existing = await repo.by_candidate_and_job(tx, candidate_id, body.listing_id)
+        if existing:
+            response.status_code = status.HTTP_200_OK
+            return domain.candidate_view(existing, await repo.runs_for(tx, [existing["id"]]), existing=True)
+
+    if body.consent.version != settings.consent_version:
+        raise Problem(409, "consent_outdated", "The notice has changed since you opened this page",
+                      detail="Reload the page, read the notice and apply again.")
+    listing = await services.listing(body.listing_id)
+    if listing is None or listing.status == "draft":
+        raise Problem(404, "listing_not_found", "This job isn't on Hirevine")
+    if listing.status != "published":
+        raise Problem(409, "listing_closed", "This job is no longer taking applications")
+    resume = await services.resume(body.resume_id, candidate_id)
+    if resume is None or resume.candidate_id != candidate_id:
+        raise Problem(404, "resume_not_found", "Upload your resume again")
+    if resume.status != "ready":
+        raise Problem(409, "resume_not_ready", resume.reason or "This resume couldn't be read. Upload another file.")
+    who = await services.user(candidate_id)
+
+    fields = {
+        "workspace_id": listing.workspace_id, "job_id": listing.id, "candidate_id": candidate_id,
+        "resume_id": resume.id, "listing_title": listing.title, "company": listing.company,
+        "candidate_name": who.display_name if who else "", "candidate_email": who.email if who else "",
+        "pipeline_version": listing.version, "stages": sm.stage_snapshot(listing.definition),
+        "current_ctc_lpa": domain.lakhs(body.current_ctc_lpa), "expected_ctc_lpa": domain.lakhs(body.expected_ctc_lpa),
+        "notice_period_days": body.notice_period_days, "current_city": body.current_city,
+        "willing_to_relocate": body.willing_to_relocate,
+    }
+    try:
+        # System claims: the applicant cap is counted in a table only the service itself reaches.
+        async with db.transaction(SYSTEM_CLAIMS) as tx:
+            if not await repo.stub_admit(tx, listing.id, listing.workspace_id, settings.applicant_cap):
+                raise Problem(409, "applications_closed", "This job has reached its applicant limit",
+                              detail="It is no longer taking applications.")
+            app = await repo.create(tx, fields)
+            if app is None:
+                raise _AlreadyApplied
+            await repo.add_consent(tx, application_id=app["id"], workspace_id=app["workspace_id"],
+                                   candidate_id=candidate_id, kind="ai_processing", version=body.consent.version)
+            run = await repo.add_run(tx, app=app, node_type="resume_analysis", position=0, status="submitted",
+                                     deadline=None)
+            assert run is not None
+            await repo.add_history(tx, run, "submitted", actor="candidate", actor_id=candidate_id, from_status="")
+            await bus.publish(tx, bus.event(
+                "application.submitted", subject=app["id"], workspace_id=app["workspace_id"],
+                data={"application_id": app["id"], "listing_id": app["job_id"], "candidate_id": candidate_id,
+                      "resume_id": resume.id, "pipeline_version": app["pipeline_version"]}))
+            return domain.candidate_view(app, [run])
+    except _AlreadyApplied:  # a concurrent request applied first; nothing above was kept
+        async with db.transaction(principal.claims()) as tx:
+            existing = await repo.by_candidate_and_job(tx, candidate_id, body.listing_id)
+            assert existing is not None
+            response.status_code = status.HTTP_200_OK
+            return domain.candidate_view(existing, await repo.runs_for(tx, [existing["id"]]), existing=True)
+
+
+@public.get("/applications/mine", response_model=list[schemas.CandidateApplication],
+            operation_id="application_mine")
+async def mine(request: Request, principal: Principal = Candidate) -> list[schemas.CandidateApplication]:
+    async with _db(request).transaction(principal.claims()) as tx:
+        apps = await repo.for_candidate(tx, principal.user_id)
+        runs = await repo.runs_for(tx, [a["id"] for a in apps])
+    return [domain.candidate_view(a, [r for r in runs if r["application_id"] == a["id"]]) for a in apps]
+
+
+@public.get("/applications/mine/{application_id}", response_model=schemas.CandidateApplication,
+            operation_id="application_mine_get")
+async def mine_one(application_id: uuid.UUID, request: Request,
+                   principal: Principal = Candidate) -> schemas.CandidateApplication:
+    async with _db(request).transaction(principal.claims()) as tx:
+        app = domain.require_candidate(principal, await repo.get(tx, application_id))
+        return domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]))
+
+
+@public.post("/applications/mine/{application_id}/withdraw", response_model=schemas.CandidateApplication,
+             operation_id="application_withdraw")
+async def withdraw(application_id: uuid.UUID, request: Request,
+                   principal: Principal = Candidate) -> schemas.CandidateApplication:
+    """Withdraw an application: it leaves the ranking and consent to AI processing is withdrawn with it."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        app = domain.require_candidate(principal, await repo.get(tx, application_id, for_update=True))
+        await domain.withdraw(tx, _bus(request), app, actor="candidate", actor_id=principal.user_id)
+        app = await repo.get(tx, application_id)
+        assert app is not None
+        return domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]))
+
+
+# ---- managers ------------------------------------------------------------------------------------
+
+
+@public.get("/listings/{listing_id}/board", response_model=schemas.Board, operation_id="application_board")
+async def board(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.Board:
+    """Every candidate for a listing with the stage they're at, their scores and the AI's recommendation."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        apps = await repo.for_job(tx, listing_id)
+        runs = await repo.runs_for(tx, [a["id"] for a in apps])
+    rows = [domain.board_row(a, [r for r in runs if r["application_id"] == a["id"]]) for a in apps]
+    counts: dict[str, int] = {}
+    for row in rows:
+        key = "withdrawn" if row.status == "withdrawn" else (row.current.node_type if row.current else "none")
+        counts[key] = counts.get(key, 0) + 1
+    return schemas.Board(listing_id=listing_id, rows=rows, counts=counts)
+
+
+@public.get("/applications/{application_id}", response_model=schemas.ApplicationDetail,
+            operation_id="application_detail")
+async def detail(application_id: uuid.UUID, request: Request, principal: Principal = Manager
+                 ) -> schemas.ApplicationDetail:
+    async with _db(request).transaction(principal.claims()) as tx:
+        app = await repo.get(tx, application_id)
+        if app is None:
+            raise Problem(404, "not_found", "No such application")
+        runs = await repo.runs_for(tx, [app["id"]])
+        hist = await repo.history(tx, app["id"])
+        consents = await repo.consents(tx, app["id"])
+    row = domain.board_row(app, runs)
+    return schemas.ApplicationDetail(
+        **row.model_dump(), listing_title=app["listing_title"], stages=[domain.stage_run(app, r) for r in runs],
+        history=[schemas.HistoryEntry(**{k: h[k] for k in schemas.HistoryEntry.model_fields}) for h in hist],
+        consents=consents)
+
+
+@public.post("/listings/{listing_id}/decisions", response_model=schemas.StageDecisionResult,
+             operation_id="application_decide")
+async def decide(listing_id: uuid.UUID, body: schemas.StageDecision, request: Request,
+                 principal: Principal = Manager) -> schemas.StageDecisionResult:
+    """Advance or stop candidates at their current stage. Stopping always takes this call: the AI never
+    stops anyone. Candidates who can't be moved are listed in `skipped` with the reason."""
+    if body.action == "stop" and body.all_recommended:
+        raise Problem(400, "stop_needs_names", "Name the candidates to stop")
+    changed: list[uuid.UUID] = []
+    skipped: list[schemas.Skipped] = []
+    async with _db(request).transaction(principal.claims()) as tx:
+        apps = {a["id"]: a for a in await repo.for_job(tx, listing_id)}
+        runs = await repo.runs_for(tx, list(apps))
+        current = {aid: domain.current_run([r for r in runs if r["application_id"] == aid]) for aid in apps}
+        if body.all_recommended:
+            targets = [aid for aid, r in current.items()
+                       if r and r["status"] == "scored" and r["recommendation"] == "advance"
+                       and apps[aid]["status"] == "active"]
+        else:
+            targets = list(dict.fromkeys(body.application_ids))
+        for aid in targets:
+            app, run = apps.get(aid), current.get(aid)
+            if app is None or run is None:
+                skipped.append(schemas.Skipped(application_id=aid, reason="Not an application for this listing"))
+                continue
+            run = await repo.run(tx, run["id"], for_update=True)
+            assert run is not None
+            if app["status"] != "active":
+                skipped.append(schemas.Skipped(application_id=aid, reason="Withdrawn"))
+            elif run["node_type"] == "outcome":
+                skipped.append(schemas.Skipped(application_id=aid, reason="Already at the final decision"))
+            elif body.action == "advance" and run["status"] != "scored":
+                skipped.append(schemas.Skipped(application_id=aid,
+                                               reason=f"Not scored yet ({sm.label_status(run['status'])})"))
+            elif body.action == "stop" and run["status"] not in ("scored", "failed", "missed"):
+                skipped.append(schemas.Skipped(application_id=aid,
+                                               reason=f"Can't stop a {sm.label_status(run['status'])} stage"))
+            elif body.action == "advance":
+                await domain.advance(tx, _bus(request), app, run, by="manager", actor_id=principal.user_id,
+                                     note=body.note or None)
+                changed.append(aid)
+            else:
+                await domain.stop(tx, _bus(request), app, run, actor_id=principal.user_id, note=body.note or None)
+                changed.append(aid)
+    return schemas.StageDecisionResult(changed=changed, skipped=skipped)
+
+
+@public.post("/stage-runs/{run_id}/override", response_model=schemas.ApplicationDetail,
+             operation_id="application_override")
+async def override(run_id: uuid.UUID, body: schemas.Override, request: Request,
+                   principal: Principal = Manager) -> schemas.ApplicationDetail:
+    """Score a stage by hand: the AI's score is kept beside it, and the note goes in the audit trail."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        run = await repo.run(tx, run_id, for_update=True)
+        if run is None:
+            raise Problem(404, "not_found", "No such stage")
+        app = await repo.get(tx, run["application_id"])
+        assert app is not None
+        if run["status"] not in ("scored", "failed"):
+            raise Problem(409, "not_overridable", "Only a scored stage, or one that couldn't be scored, can be changed")
+        await domain.override(tx, run, app, body, principal.user_id)
+    return await detail(app["id"], request, principal)

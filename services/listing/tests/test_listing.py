@@ -219,7 +219,7 @@ async def test_failed_publish_releases_the_reservation(client: AsyncClient, monk
     headers = auth("manager", uuid.uuid4())
     drafts = [await new_listing(client, headers, title=t) for t in ("A", "B", "C")]
 
-    async def boom(tx: Any, job_id: uuid.UUID) -> None:
+    async def boom(tx: Any, job_id: uuid.UUID, company: str = "") -> None:
         raise RuntimeError("database went away")
 
     with monkeypatch.context() as m:
@@ -257,3 +257,35 @@ async def test_approved_patch_event_applies_once(client: AsyncClient, settings: 
     assert got["current_version"] == 2
     oa = next(n for n in got["definition"]["nodes"] if n["type"] == "online_assessment")
     assert oa["time_limit_minutes"] == 45
+
+
+async def test_public_board_shows_published_listings_only_and_searches(client: AsyncClient) -> None:
+    headers = auth("manager", uuid.uuid4())
+    draft = await new_listing(client, headers, title="Hidden draft zebra")
+    live = await new_listing(client, headers, title="Data engineer zebra", location="Pune")
+    assert (await client.post(f"/v1/listing/listings/{live['id']}/publish", headers=headers)).status_code == 200
+    board = (await client.get("/v1/listing/public/listings", params={"q": "zebra"})).json()
+    assert [i["id"] for i in board["items"]] == [live["id"]]
+    assert (await client.get("/v1/listing/public/listings", params={"q": "zebra mumbai"})).json()["items"] == []
+    page = (await client.get(f"/v1/listing/public/listings/{live['id']}")).json()
+    assert page["open"] is True and page["title"] == "Data engineer zebra"
+    assert [s["type"] for s in page["steps"]] == ["resume_analysis", "take_home", "online_assessment", "ai_interview",
+                                                  "outcome"]
+    assert "threshold" not in str(page["steps"])
+    assert (await client.get(f"/v1/listing/public/listings/{draft['id']}")).status_code == 404
+
+
+async def test_service_view_is_for_application_screening_and_notification(client: AsyncClient,
+                                                                          settings: Settings) -> None:
+    from tests.conftest import APPLICATION_SVC
+
+    listing = await new_listing(client, auth("manager"))
+    ok = builder_token(settings, APPLICATION_SVC, "application")
+    r = await client.get(f"/internal/listings/{listing['id']}/service-view", headers=ok)
+    assert r.status_code == 200 and r.json()["version"] == 1 and r.json()["status"] == "draft"
+    assert r.json()["definition"]["nodes"][0]["type"] == "resume_analysis"
+    assert (await client.get(f"/internal/listings/{listing['id']}/service-view?version=9",
+                             headers=builder_token(settings, APPLICATION_SVC, "application"))).status_code == 404
+    # The builder is not allowed this route.
+    r = await client.get(f"/internal/listings/{listing['id']}/service-view", headers=builder_token(settings))
+    assert r.status_code == 403

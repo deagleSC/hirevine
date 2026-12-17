@@ -1,0 +1,238 @@
+from __future__ import annotations
+
+import asyncio
+import uuid
+from typing import Any
+
+from httpx import AsyncClient
+
+from hirevine_core.db import Database
+from hirevine_events import Envelope
+from hirevine_events.consumers import handle
+from hirevine_events.dispatcher import RecordingDispatcher
+from hirevine_testing import rls_gaps
+
+from app.config import Settings
+from app.events.consumers import CONSUMERS
+from tests.conftest import URLS, FakeServices, auth
+
+
+def test_every_table_has_rls_and_a_policy() -> None:
+    assert rls_gaps(URLS["admin"], "application") == []
+
+
+def consent(settings: Settings) -> dict[str, Any]:
+    return {"ai_processing": True, "version": settings.consent_version}
+
+
+async def apply(client: AsyncClient, services: FakeServices, settings: Settings, *, listing=None,
+                candidate: uuid.UUID | None = None, **fields: Any):
+    candidate = candidate or uuid.uuid4()
+    listing = listing or services.add_listing()
+    resume = services.add_resume(candidate)
+    body = {"listing_id": str(listing.id), "resume_id": str(resume.id), "consent": consent(settings)} | fields
+    return await client.post("/v1/application/applications", json=body, headers=auth("candidate", candidate)), candidate
+
+
+async def deliver(db: Database, type_: str, workspace_id: uuid.UUID, data: dict[str, Any]) -> None:
+    env = Envelope.new(type=type_, source="screening", subject=data.get("application_id"), data=data,
+                       workspace_id=workspace_id)
+    for c in CONSUMERS:
+        if c.event_type == type_:
+            await handle(db, c, env)
+
+
+async def scored(db: Database, listing, application_id: str, score: float | None, status: str = "scored") -> None:
+    await deliver(db, "stage.scored", listing.workspace_id,
+                  {"application_id": application_id, "listing_id": str(listing.id), "node_type": "resume_analysis",
+                   "status": status, "score": score, "reason": None if status == "scored" else "unreadable"})
+
+
+async def test_apply_records_consent_and_starts_resume_analysis(client: AsyncClient, services: FakeServices,
+                                                                settings: Settings,
+                                                                dispatcher: RecordingDispatcher) -> None:
+    r, candidate = await apply(client, services, settings, current_ctc_lpa=1800000, expected_ctc_lpa=24,
+                               notice_period_days=30, current_city="Pune")
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["existing"] is False and body["current_stage"]["node_type"] == "resume_analysis"
+    assert body["current_stage"]["status_text"] == "Under review"
+    assert [s["state"] for s in body["stages"]] == ["review", "upcoming", "upcoming", "upcoming", "upcoming"]
+    sent = [e for e in dispatcher.sent if e.type == "application.submitted"]
+    assert len(sent) == 1 and sent[0].data["candidate_id"] == str(candidate)
+    assert "asha" not in str(sent[0].data).lower()  # no personal data in events
+
+    # Applying again shows the first application
+    again, _ = await apply(client, services, settings, listing=services.listings[uuid.UUID(body["listing_id"])],
+                           candidate=candidate)
+    assert again.status_code == 200 and again.json()["existing"] is True and again.json()["id"] == body["id"]
+
+    mine = (await client.get("/v1/application/applications/mine", headers=auth("candidate", candidate))).json()
+    assert [a["id"] for a in mine] == [body["id"]]
+
+
+async def test_ctc_in_rupees_is_read_as_lakhs_and_shown_to_the_manager(client: AsyncClient, services: FakeServices,
+                                                                       settings: Settings) -> None:
+    listing = services.add_listing()
+    r, _ = await apply(client, services, settings, listing=listing, current_ctc_lpa=1800000, expected_ctc_lpa=24)
+    board = (await client.get(f"/v1/application/listings/{listing.id}/board",
+                              headers=auth("manager", workspace_id=listing.workspace_id))).json()
+    fields = board["rows"][0]["fields"]
+    assert float(fields["current_ctc_lpa"]) == 18.0 and float(fields["expected_ctc_lpa"]) == 24.0
+    assert board["rows"][0]["candidate_name"] == "Asha Rao"
+
+
+async def test_apply_refusals(client: AsyncClient, services: FakeServices, settings: Settings) -> None:
+    closed = services.add_listing(status="closed")
+    r, _ = await apply(client, services, settings, listing=closed)
+    assert r.status_code == 409 and r.json()["code"] == "listing_closed"
+    draft = services.add_listing(status="draft")
+    r, _ = await apply(client, services, settings, listing=draft)
+    assert r.status_code == 404
+
+    listing = services.add_listing()
+    candidate = uuid.uuid4()
+    bad = services.add_resume(candidate, status="rejected")
+    r = await client.post("/v1/application/applications", headers=auth("candidate", candidate),
+                          json={"listing_id": str(listing.id), "resume_id": str(bad.id), "consent": consent(settings)})
+    assert r.status_code == 409 and "password" in r.json()["title"]
+    # Someone else's resume
+    other = services.add_resume(uuid.uuid4())
+    r = await client.post("/v1/application/applications", headers=auth("candidate", candidate),
+                          json={"listing_id": str(listing.id), "resume_id": str(other.id),
+                                "consent": consent(settings)})
+    assert r.status_code == 404
+    # An old notice
+    r = await client.post("/v1/application/applications", headers=auth("candidate", candidate),
+                          json={"listing_id": str(listing.id), "resume_id": str(bad.id),
+                                "consent": {"ai_processing": True, "version": "old"}})
+    assert r.status_code == 409 and r.json()["code"] == "consent_outdated"
+    # Consent is required
+    r = await client.post("/v1/application/applications", headers=auth("candidate", candidate),
+                          json={"listing_id": str(listing.id), "resume_id": str(bad.id),
+                                "consent": {"ai_processing": False, "version": settings.consent_version}})
+    assert r.status_code == 422
+    # Managers don't apply
+    r = await client.post("/v1/application/applications", headers=auth("manager", workspace_id=uuid.uuid4()),
+                          json={})
+    assert r.status_code == 403
+
+
+async def test_applicant_cap_holds_under_concurrency(client: AsyncClient, services: FakeServices,
+                                                     settings: Settings) -> None:
+    listing = services.add_listing()  # the test cap is 3
+    results = await asyncio.gather(*(apply(client, services, settings, listing=listing) for _ in range(6)))
+    codes = sorted(r.status_code for r, _ in results)
+    assert codes == [201, 201, 201, 409, 409, 409]
+    assert {r.json()["code"] for r, _ in results if r.status_code == 409} == {"applications_closed"}
+
+
+async def test_score_recommends_and_manager_advances_or_stops(client: AsyncClient, services: FakeServices,
+                                                              settings: Settings, db: Database,
+                                                              dispatcher: RecordingDispatcher) -> None:
+    listing = services.add_listing(threshold=60)
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    (a, ca), (b, cb) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
+    a_id, b_id = a.json()["id"], b.json()["id"]
+    await scored(db, listing, a_id, 78.5)
+    await scored(db, listing, b_id, 41)
+    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
+    by_id = {r["application_id"]: r for r in board["rows"]}
+    assert by_id[a_id]["current"]["recommendation"] == "advance" and by_id[a_id]["resume_score"] == 78.5
+    assert by_id[b_id]["current"]["recommendation"] == "stop"
+    # A repeated or late event changes nothing
+    await scored(db, listing, a_id, 10)
+    assert (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()[
+        "rows"][0]["resume_score"] in (78.5, 41.0)
+
+    dispatcher.sent.clear()
+    r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                          json={"action": "advance", "all_recommended": True})
+    assert r.json() == {"changed": [a_id], "skipped": []}
+    types = sorted(e.type for e in dispatcher.sent)
+    assert types == ["stage.advanced", "stage.invited"]
+    invited = next(e for e in dispatcher.sent if e.type == "stage.invited")
+    assert invited.data["node_type"] == "take_home" and invited.data["deadline"]
+
+    r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                          json={"action": "stop", "application_ids": [b_id], "note": "Not enough Python"})
+    assert r.json()["changed"] == [b_id]
+    # The candidate sees "Under review", not the stop, and never a score
+    b_view = (await client.get(f"/v1/application/applications/mine/{b_id}", headers=auth("candidate", cb))).json()
+    assert b_view["current_stage"]["status_text"] == "Under review" and "score" not in str(b_view)
+    a_view = (await client.get(f"/v1/application/applications/mine/{a_id}", headers=auth("candidate", ca))).json()
+    assert a_view["current_stage"]["node_type"] == "take_home" and a_view["current_stage"]["state"] == "action"
+
+    # Advancing again skips with a reason; stop needs names
+    r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                          json={"action": "advance", "application_ids": [a_id]})
+    assert r.json()["skipped"][0]["reason"].startswith("Not scored yet")
+    r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                          json={"action": "stop", "all_recommended": True})
+    assert r.status_code == 400
+
+    detail = (await client.get(f"/v1/application/applications/{b_id}", headers=manager)).json()
+    assert [h["to_status"] for h in detail["history"]] == ["submitted", "scored", "stopped"]
+    assert detail["history"][-1]["note"] == "Not enough Python"
+
+
+async def test_auto_advance_only_above_threshold(client: AsyncClient, services: FakeServices, settings: Settings,
+                                                 db: Database) -> None:
+    listing = services.add_listing(auto_advance=True, threshold=70)
+    (hi, _), (lo, _) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
+    await scored(db, listing, hi.json()["id"], 90)
+    await scored(db, listing, lo.json()["id"], 50)
+    board = (await client.get(f"/v1/application/listings/{listing.id}/board",
+                              headers=auth("manager", workspace_id=listing.workspace_id))).json()
+    stage = {r["application_id"]: r["current"]["node_type"] for r in board["rows"]}
+    assert stage == {hi.json()["id"]: "take_home", lo.json()["id"]: "resume_analysis"}
+
+
+async def test_unscorable_resume_fails_and_the_manager_scores_it(client: AsyncClient, services: FakeServices,
+                                                                 settings: Settings, db: Database) -> None:
+    listing = services.add_listing()
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    r, _ = await apply(client, services, settings, listing=listing)
+    app_id = r.json()["id"]
+    await scored(db, listing, app_id, None, status="needs_review")
+    row = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()["rows"][0]
+    assert row["current"]["status"] == "failed" and row["current"]["reason"] == "unreadable"
+    r = await client.post(f"/v1/application/stage-runs/{row['current']['id']}/override", headers=manager,
+                          json={"score": 72, "note": "Read the resume myself: strong payments work"})
+    assert r.status_code == 200, r.text
+    cur = r.json()["current"]
+    assert cur["status"] == "scored" and cur["score"] == 72 and cur["ai_score"] is None
+    assert cur["recommendation"] == "advance" and "strong payments" in cur["override_note"]
+
+
+async def test_withdraw_and_workspace_isolation(client: AsyncClient, services: FakeServices, settings: Settings,
+                                                dispatcher: RecordingDispatcher) -> None:
+    listing = services.add_listing()
+    r, candidate = await apply(client, services, settings, listing=listing)
+    app_id = r.json()["id"]
+    # Another candidate and another workspace see nothing
+    assert (await client.get(f"/v1/application/applications/mine/{app_id}",
+                             headers=auth("candidate"))).status_code == 404
+    other = await client.get(f"/v1/application/listings/{listing.id}/board",
+                             headers=auth("manager", workspace_id=uuid.uuid4()))
+    assert other.json()["rows"] == []
+    assert (await client.get(f"/v1/application/applications/{app_id}",
+                             headers=auth("manager", workspace_id=uuid.uuid4()))).status_code == 404
+
+    r = await client.post(f"/v1/application/applications/mine/{app_id}/withdraw",
+                          headers=auth("candidate", candidate))
+    assert r.json()["status"] == "withdrawn" and r.json()["current_stage"]["state"] == "withdrawn"
+    assert any(e.type == "application.withdrawn" for e in dispatcher.sent)
+    detail = (await client.get(f"/v1/application/applications/{app_id}",
+                               headers=auth("manager", workspace_id=listing.workspace_id))).json()
+    assert detail["consents"][0]["withdrawn_at"] is not None
+
+
+async def test_account_deletion_withdraws_and_anonymises(client: AsyncClient, services: FakeServices,
+                                                         settings: Settings, db: Database) -> None:
+    listing = services.add_listing()
+    r, candidate = await apply(client, services, settings, listing=listing, current_city="Pune")
+    await deliver(db, "user.deleted", listing.workspace_id, {"user_id": str(candidate)})
+    row = (await client.get(f"/v1/application/listings/{listing.id}/board",
+                            headers=auth("manager", workspace_id=listing.workspace_id))).json()["rows"][0]
+    assert row["status"] == "withdrawn" and row["candidate_name"] == "" and row["fields"]["current_city"] == ""

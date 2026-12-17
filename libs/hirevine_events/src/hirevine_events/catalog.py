@@ -2,14 +2,15 @@
 
 Only IDs and small values go in `data`, never personal data. A breaking change is a new event type.
 Each phase adds the events it needs: Phase 0 the identity events and the platform test event, Phase 1
-the pipeline and publish events.
+the pipeline and publish events, Phase 2 the application and stage events.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -54,6 +55,61 @@ class ListingPublishedV1(_Data):
     version: int
 
 
+class ApplicationSubmittedV1(_Data):
+    """A candidate applied. Screening analyses the resume; notification tells the manager and the candidate."""
+
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    candidate_id: uuid.UUID
+    resume_id: uuid.UUID
+    pipeline_version: int
+
+
+class ApplicationWithdrawnV1(_Data):
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    candidate_id: uuid.UUID
+
+
+NodeTypeName = Literal["resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"]
+
+
+class StageInvitedV1(_Data):
+    """A candidate was invited to a node: the node's service prepares it and the candidate is told."""
+
+    stage_run_id: uuid.UUID
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    candidate_id: uuid.UUID
+    node_type: NodeTypeName
+    deadline: datetime | None = None
+
+
+class StageScoredV1(_Data):
+    """A node's score and evidence are ready (`status` scored), or the node could not be scored and needs a
+    person (`status` needs_review, with a reason such as unreadable or model_failed). One schema for every
+    node type; each node service publishes it only for its own nodes."""
+
+    stage_run_id: uuid.UUID | None = None
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    node_type: NodeTypeName
+    status: Literal["scored", "needs_review"]
+    score: float | None = None
+    reason: str | None = None
+
+
+class StageDecidedV1(_Data):
+    """The manager (or auto-advance) moved a candidate on, or stopped them, at a node."""
+
+    stage_run_id: uuid.UUID
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    candidate_id: uuid.UUID
+    node_type: NodeTypeName
+    by: Literal["manager", "auto"]
+
+
 @dataclass(frozen=True)
 class EventSpec:
     type: str
@@ -79,6 +135,19 @@ CATALOG: dict[str, EventSpec] = {
         EventSpec("listing.published", 1, ListingPublishedV1, "listing",
                   ("builder", "assessment", "analytics", "notification"),
                   "A listing is live, and assessment pre-generates its OA questions"),
+        EventSpec("application.submitted", 1, ApplicationSubmittedV1, "application",
+                  ("screening", "analytics", "notification"), "A candidate applied, and resume analysis starts"),
+        EventSpec("application.withdrawn", 1, ApplicationWithdrawnV1, "application", ("analytics", "notification"),
+                  "A candidate withdrew an application, which leaves the ranking"),
+        EventSpec("stage.invited", 1, StageInvitedV1, "application", ("assessment", "interview", "notification"),
+                  "A candidate was invited to a node"),
+        EventSpec("stage.scored", 1, StageScoredV1, "screening",
+                  ("application", "outcome", "analytics", "notification"),
+                  "A node's score and evidence are ready, or it needs a person to score it"),
+        EventSpec("stage.advanced", 1, StageDecidedV1, "application", ("analytics", "notification"),
+                  "The manager moved a candidate to the next node"),
+        EventSpec("stage.stopped", 1, StageDecidedV1, "application", ("analytics",),
+                  "The manager stopped a candidate at a node"),
         EventSpec("platform.pinged", 1, PlatformPingedV1, "template", ("template",),
                   "Test event for the delivery path"),
     )
