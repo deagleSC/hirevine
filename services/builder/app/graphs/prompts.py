@@ -42,7 +42,7 @@ Operations:
   (extra guidance for the interviewer).
 - remove_node, add_node (with optional after), move_node (with after).
 
-Rules: include only fields that change, and never repeat a value that is already set. Do only what was asked.
+Rules: a request that names two changes needs two operations, one per change, so never stop after the first. Include only fields that change, and never repeat a value that is already set. Do only what was asked.
 Choosing the operation:
 - Use remove_node only when the manager asks to drop, remove, skip or not need a step. A request to change a
   setting of a step (questions, minutes, difficulty, window, focus, brief, threshold) never removes it: use that
@@ -59,6 +59,9 @@ Examples (operations only):
   "must_have": false}}}}]
 - "Make the OA 40 minutes and 25 questions" -> [{{"op": "update_assessment", "time_limit_minutes": 40,
   "question_count": 25}}]
+- "Resume threshold 65 and OA threshold 70" -> [{{"op": "update_node", "node": "resume_analysis", "threshold": 65}},
+  {{"op": "update_node", "node": "online_assessment", "threshold": 70}}]
+- "Weight the interview at 40% of the final score" -> [{{"op": "update_node", "node": "ai_interview", "weight": 40}}]
 - "Skip the AI interview" -> [{{"op": "remove_node", "node": "ai_interview"}}]
 - For a note to the interviewer, set context to the manager's words; do not invent other changes.
 If the request is a question, answer it in reply with no operations. If it is unclear which step or value is meant
