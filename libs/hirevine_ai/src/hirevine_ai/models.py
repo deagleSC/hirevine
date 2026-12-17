@@ -59,12 +59,15 @@ def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
 
 
 def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
-    """Typed output into `schema`, falling back to the task's second model when the first fails."""
+    """Typed output into `schema`. A failed call (bad shape, cut off, timed out) is tried once more on
+    the same model, which OpenRouter may send to another host, then on the task's second model."""
     s = settings or ai_settings()
-    runnable = chat_model(task, s).with_structured_output(schema)
     if s.model_provider == "fake":
-        return runnable
-    _, fallback = models_for(task, s)
-    if fallback:
-        runnable = runnable.with_fallbacks([_openrouter(fallback, s).with_structured_output(schema)])
-    return runnable
+        return chat_model(task, s).with_structured_output(schema)
+    primary, fallback = models_for(task, s)
+
+    def typed(model: str) -> Runnable:
+        # strict asks hosts to constrain decoding to the schema rather than treat it as a hint.
+        return _openrouter(model, s).with_structured_output(schema, method="json_schema", strict=True)
+
+    return typed(primary).with_fallbacks([typed(primary)] + ([typed(fallback)] if fallback else []))
