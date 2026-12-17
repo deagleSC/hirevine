@@ -22,6 +22,7 @@
     "test:py": "node scripts/test-python.mjs",
     "test:e2e": "pnpm --filter @hirevine/e2e test",
     "eval:builder": "cd services/builder && uv run --env-file ../../.env python ../../evals/builder/run.py",
+    "eval:screening": "cd services/screening && uv run --env-file ../../.env python ../../evals/screening/run.py",
     "gen:api": "pnpm --filter @hirevine/api-client gen:api",
     "prepare": "git config core.hooksPath .githooks || true"
   },

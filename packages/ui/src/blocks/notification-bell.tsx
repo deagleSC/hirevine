@@ -57,10 +57,10 @@ export function NotificationBell({ items, unread, onMarkAllRead, onOpenChange, L
           ) : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
+      <PopoverContent align="end" className="w-80 p-0" aria-labelledby="notifications-heading">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <div>
-            <p className="font-heading text-sm font-semibold">Notifications</p>
+            <p id="notifications-heading" className="font-heading text-sm font-semibold">Notifications</p>
             {!live ? <p className="text-xs text-muted-foreground">Updates every 30 seconds</p> : null}
           </div>
           <Button variant="ghost" size="sm" onClick={onMarkAllRead} disabled={!unread}>
