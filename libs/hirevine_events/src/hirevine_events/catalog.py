@@ -3,7 +3,8 @@
 Only IDs and small values go in `data`, never personal data. A breaking change is a new event type.
 Each phase adds the events it needs: Phase 0 the identity events and the platform test event, Phase 1
 the pipeline and publish events, Phase 2 the application and stage events, Phase 3 the plan, budget and
-moderation events, Phase 4 the started and submitted stage events of the online assessment.
+moderation events, Phase 4 the started and submitted stage events of the online assessment, Phase 5 the
+extension event. Phase 6 adds the AI interview as a producer of the stage events (no new types).
 """
 
 from __future__ import annotations
@@ -89,7 +90,7 @@ class StageInvitedV1(_Data):
 
 
 class StageStartedV1(_Data):
-    """The candidate started a timed node (online assessment; the AI interview later). Application moves the
+    """The candidate started a timed node (online assessment, AI interview). Application moves the
     stage run to in_progress."""
 
     stage_run_id: uuid.UUID
@@ -227,12 +228,12 @@ CATALOG: dict[str, EventSpec] = {
                   "A candidate withdrew an application, which leaves the ranking"),
         EventSpec("stage.invited", 1, StageInvitedV1, "application", ("assessment", "interview", "notification"),
                   "A candidate was invited to a node"),
-        EventSpec("stage.started", 1, StageStartedV1, "assessment", ("application", "analytics"),
+        EventSpec("stage.started", 1, StageStartedV1, "assessment, interview", ("application", "analytics"),
                   "A candidate started a timed node, and its server timer is running"),
-        EventSpec("stage.submitted", 1, StageSubmittedV1, "assessment",
-                  ("application", "assessment", "analytics", "notification"),
+        EventSpec("stage.submitted", 1, StageSubmittedV1, "assessment, interview",
+                  ("application", "assessment", "interview", "analytics", "notification"),
                   "A candidate finished a node (or its time ran out), and the producing service starts scoring"),
-        EventSpec("stage.scored", 1, StageScoredV1, "screening, assessment",
+        EventSpec("stage.scored", 1, StageScoredV1, "screening, assessment, interview",
                   ("application", "outcome", "analytics", "notification"),
                   "A node's score and evidence are ready, or it needs a person to score it"),
         EventSpec("stage.advanced", 1, StageDecidedV1, "application", ("analytics", "notification"),
@@ -247,7 +248,8 @@ CATALOG: dict[str, EventSpec] = {
                   "Listings were added to a workspace's quota"),
         EventSpec("listing.cap_reached", 1, ListingCapReachedV1, "plan", ("notification", "admin"),
                   "A listing reached its applicant cap and stopped taking applications"),
-        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening, assessment", ("plan", "analytics"),
+        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening, assessment, interview",
+                  ("plan", "analytics"),
                   "Model calls were made for a workspace; plan counts their cost against the daily budgets"),
         EventSpec("budget.exceeded", 1, BudgetExceededV1, "plan", ("notification", "analytics", "admin"),
                   "A daily AI budget ran out, and new AI work waits until the next day"),

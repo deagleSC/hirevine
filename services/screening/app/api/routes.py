@@ -17,7 +17,7 @@ from hirevine_storage import LocalStorage, ObjectNotFound, Storage, UploadReject
 
 from app.api import schemas
 from app.config import Settings
-from app.domain import parse
+from app.domain import parse, search
 from app.repo import screening as repo
 
 log = logging.getLogger("hirevine.screening")
@@ -158,3 +158,32 @@ async def internal_resume(resume_id: uuid.UUID, candidate_id: uuid.UUID, request
         raise Problem(404, "not_found", "No such resume")
     return schemas.InternalResume(id=row["id"], candidate_id=row["candidate_id"], status=row["status"],
                                   reason=row["reason"])
+
+
+@internal.get("/applications/{application_id}/evidence", response_model=schemas.InternalEvidence)
+async def internal_evidence(application_id: uuid.UUID, request: Request,
+                            caller: str = require_service("interview")) -> schemas.InternalEvidence:
+    """The resume analysis the interview plan builds on: criteria scores with their verified quotes."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        row = await repo.analysis(tx, application_id)
+    if row is None:
+        raise Problem(404, "not_found", "No resume analysis for this application")
+    return schemas.InternalEvidence(
+        application_id=row["application_id"], status=row["status"],
+        score=float(row["score"]) if row["score"] is not None else None, criteria=list(row["criteria"]),
+        summary=row["summary"], profile=row["profile"], flags=list(row["flags"]))
+
+
+@internal.post("/applications/{application_id}/resume-search", response_model=schemas.ResumeSearchResult)
+async def internal_resume_search(application_id: uuid.UUID, body: schemas.ResumeSearch, request: Request,
+                                 caller: str = require_service("interview")) -> schemas.ResumeSearchResult:
+    """The redacted resume chunks most relevant to each query (hybrid: embeddings and BM25), best first, without
+    repeats. Chunks embedded by another model are embedded again on the way (best effort)."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        rows = await repo.chunks(tx, application_id)
+    found, model = await search.rank(rows, body.queries, body.k, set(body.exclude))
+    if found.backfill:
+        async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+            await repo.set_chunk_embeddings(tx, application_id, model or "", found.backfill)
+    return schemas.ResumeSearchResult(excerpts=[schemas.ResumeExcerpt(**e) for e in found.excerpts],
+                                      embedding_model=model)
