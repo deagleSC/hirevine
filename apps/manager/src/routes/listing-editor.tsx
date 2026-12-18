@@ -32,6 +32,7 @@ import { errorMessage } from "@hirevine/web-core";
 import { api } from "../api";
 import { BuilderChat, type ProposalStatus } from "../components/builder-chat";
 import { ListingDetails } from "../components/listing-details";
+import { QuestionPool } from "../components/question-pool";
 import { StageFields, tidy } from "../components/stage-fields";
 import { APP_URLS } from "../env";
 import { isProblem, unwrap } from "../lib/http";
@@ -327,6 +328,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   });
 
   const data = listing.data;
+  const hasOa = !!data?.pipeline.definition.nodes.some((n) => n.type === "online_assessment");
   const desktop = useDesktop();
   return (
     <ManagerShell
@@ -406,6 +408,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                       Details
                       {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
                     </TabsTrigger>
+                    {hasOa ? <TabsTrigger value="questions">Questions</TabsTrigger> : null}
                     <TabsTrigger value="history">History</TabsTrigger>
                   </TabsList>
                 </div>
@@ -415,6 +418,11 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                 <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
                   <ListingDetails listing={data} />
                 </TabsContent>
+                {hasOa ? (
+                  <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
+                    <QuestionPool listingId={data.id} />
+                  </TabsContent>
+                ) : null}
                 <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
                   <VersionsPane listingId={data.id} />
                 </TabsContent>
@@ -461,6 +469,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                       Details
                       {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
                     </TabsTrigger>
+                    {hasOa ? <TabsTrigger value="questions">Questions</TabsTrigger> : null}
                     <TabsTrigger value="history">History</TabsTrigger>
                   </TabsList>
                 </div>
@@ -470,6 +479,11 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                 <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
                   <ListingDetails listing={data} />
                 </TabsContent>
+                {hasOa ? (
+                  <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
+                    <QuestionPool listingId={data.id} />
+                  </TabsContent>
+                ) : null}
                 <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
                   <VersionsPane listingId={data.id} />
                 </TabsContent>

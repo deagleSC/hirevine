@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PencilLine, ShieldAlert } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
+import { AssessmentReport } from "@hirevine/ui/blocks/assessment-report";
 import { Note } from "@hirevine/ui/blocks/note";
 import { ScoreCard } from "@hirevine/ui/blocks/score-card";
 import { StageBadge, StageStatusBadge } from "@hirevine/ui/blocks/stage-badge";
@@ -63,6 +64,7 @@ function ResumeText({ report, highlight }: { report: Report; highlight: number |
 function OverrideForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: Detail) => void }) {
   const [score, setScore] = useState(run.score != null ? String(Math.round(run.score)) : "");
   const [note, setNote] = useState("");
+  const uid = useId();
   const save = useMutation({
     mutationFn: () =>
       unwrap(api.POST("/v1/application/stage-runs/{run_id}/override", { params: { path: { run_id: run.id } }, body: { score: Number(score), note } })),
@@ -79,12 +81,12 @@ function OverrideForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: D
     >
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="override-score">Your score (0 to 100)</FieldLabel>
-          <Input id="override-score" type="number" min={0} max={100} inputMode="numeric" value={score} onChange={(e) => setScore(e.target.value)} className="w-28" />
+          <FieldLabel htmlFor={`${uid}-score`}>Your score (0 to 100)</FieldLabel>
+          <Input id={`${uid}-score`} type="number" min={0} max={100} inputMode="numeric" value={score} onChange={(e) => setScore(e.target.value)} className="w-28" />
         </Field>
         <Field>
-          <FieldLabel htmlFor="override-note">Why</FieldLabel>
-          <Textarea id="override-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          <FieldLabel htmlFor={`${uid}-note`}>Why</FieldLabel>
+          <Textarea id={`${uid}-note`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <FieldDescription>Kept in the audit trail beside the AI's score.</FieldDescription>
         </Field>
       </FieldGroup>
@@ -118,6 +120,15 @@ export function CandidateSheet({ applicationId, listingId, onClose }: { applicat
   const d = detail.data;
   const r = report.data;
   const resumeRun = d?.stages.find((s) => s.node_type === "resume_analysis");
+  const oaRun = d?.stages.find((s) => s.node_type === "online_assessment");
+  const [editingOa, setEditingOa] = useState(false);
+  const oa = useQuery({
+    queryKey: ["oa-report", applicationId],
+    enabled: !!applicationId && !!oaRun,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/v1/assessment/reports/{application_id}", { params: { path: { application_id: applicationId! } } })),
+    refetchInterval: (q) => (q.state.data && ["in_progress", "submitted"].includes(q.state.data.status) ? 5000 : false),
+  });
 
   const select = (criterionId: string) => {
     const line = r?.criteria.find((c) => c.criterion_id === criterionId)?.line_no ?? null;
@@ -151,6 +162,59 @@ export function CandidateSheet({ applicationId, listingId, onClose }: { applicat
             ) : null}
             {report.error && !(report.error instanceof ApiError && report.error.status === 404) ? (
               <Note tone="danger" title={errorMessage(report.error)} />
+            ) : null}
+
+            {oa.data && oaRun ? (
+              <AssessmentReport
+                score={oa.data.status === "graded" || oaRun.overridden_at ? oaRun.score : null}
+                status={oa.data.status}
+                threshold={oaRun.threshold}
+                recommendation={oaRun.recommendation}
+                override={oaRun.overridden_at ? { aiScore: oaRun.ai_score, note: oaRun.override_note ?? "" } : null}
+                timeLimitMinutes={oa.data.time_limit_minutes}
+                timeUsedSeconds={oa.data.time_used_seconds}
+                submittedBy={oa.data.submitted_by}
+                resumes={oa.data.resumes}
+                answered={oa.data.answered}
+                total={oa.data.total}
+                mcq={oa.data.mcq_total ? { correct: oa.data.mcq_correct ?? 0, total: oa.data.mcq_total } : null}
+                open={oa.data.open_max ? { points: oa.data.open_points ?? 0, max: oa.data.open_max } : null}
+                skills={oa.data.skills}
+                flags={oa.data.flags}
+                questions={oa.data.results.map((q) => ({
+                  number: q.number,
+                  kind: q.kind,
+                  prompt: q.prompt,
+                  skill: q.skill,
+                  difficulty: q.difficulty,
+                  answered: q.answered,
+                  value: q.value,
+                  options: q.options,
+                  answerIndex: q.answer_index,
+                  choice: q.choice,
+                  text: q.text,
+                  points: q.points,
+                  feedback: q.feedback,
+                  flagged: (q.injection_flags ?? []).length > 0,
+                }))}
+                footer={
+                  ["scored", "failed"].includes(oaRun.status) && d?.status === "active" ? (
+                    <Button variant="outline" size="sm" onClick={() => setEditingOa((e) => !e)}>
+                      <PencilLine aria-hidden /> {editingOa ? "Cancel" : "Change score"}
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : null}
+            {editingOa && oaRun ? (
+              <OverrideForm
+                run={oaRun}
+                onDone={(next) => {
+                  queryClient.setQueryData(["application", applicationId], next);
+                  void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
+                  setEditingOa(false);
+                }}
+              />
             ) : null}
 
             {r && resumeRun && r.status !== "running" ? (
