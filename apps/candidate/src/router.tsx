@@ -9,6 +9,7 @@ import { ApplyPage } from "./routes/apply";
 import { AssessmentPage } from "./routes/assessment";
 import { HomePage } from "./routes/home";
 import { JobBoardPage, JobPage } from "./routes/jobs";
+import { TakeHomePage } from "./routes/takehome";
 
 const TAGLINE = "Apply once, see every step, and get feedback that cites your own work.";
 
@@ -136,6 +137,19 @@ const assessmentRoute = createRoute({
   },
 });
 
+const takeHomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/applications/$applicationId/take-home",
+  component: function TakeHome() {
+    const { applicationId } = takeHomeRoute.useParams();
+    return (
+      <Protected>
+        <TakeHomePage applicationId={applicationId} />
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
@@ -153,6 +167,7 @@ const routeTree = rootRoute.addChildren([
   applyRoute,
   applicationRoute,
   assessmentRoute,
+  takeHomeRoute,
 ]);
 
 export const router = createRouter({ routeTree });

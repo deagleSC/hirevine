@@ -169,28 +169,34 @@ _FILE = re.compile(r"^File: ([^\n]+)\n<candidate_data>\n(.*?)\n</candidate_data>
 _NUMBERED = re.compile(r"^L(\d+): (.*)$")
 
 
+_CLAIM = re.compile(r"\b(?:fully|production ready|great|best|perfect|complete(?:ly)?)\b", re.I)
+
+
 def review(messages: list[BaseMessage]) -> dict[str, Any]:
-    """A take-home rubric item: the level grows with the excerpt lines that use the item's words (3+ letter
-    stems), and the best lines are the quotes. Instruction-like lines are never used."""
+    """A take-home rubric item: a line counts when it (with its file's path) uses two or more of the item's words
+    (4-letter stems), and
+    the level grows with the lines that count (1 line: 1, 2: 2, 3 to 4: 3, 5 or more: 4); the best lines are the
+    quotes. Instruction-like lines and bare claims ("fully tested") are never used."""
     text = _human(messages)
     m = _ITEM.search(text)
     assert m, "not a review prompt"
-    terms = [w for w in _TERM.findall(f"{m.group(1)} {m.group(2) or ''}".lower()) if w not in _STOP]
+    terms = {w[:4] for w in _TERM.findall(f"{m.group(1)} {m.group(2) or ''}".lower()) if w not in _STOP}
     hits: list[tuple[int, str, str]] = []
     for path, body in _FILE.findall(text.split("Excerpts:", 1)[-1]):
         for raw in body.splitlines():
             n = _NUMBERED.match(raw)
             line = n.group(2) if n else raw
-            if len(line.strip()) < 12 or _INSTRUCTION.search(line):
+            if len(line.strip()) < 12 or _INSTRUCTION.search(line) or _CLAIM.search(line):
                 continue
-            low = line.lower()
-            k = sum(1 for t in terms if t[:5] in low)
-            if k:
+            low = f"{path} {line}".lower()  # a test file's path says what its lines are
+            k = sum(1 for t in terms if t in low)
+            if k >= 2:
                 hits.append((k, path, line.strip()))
     hits.sort(key=lambda h: -h[0])
-    level = 0 if not hits else 2 if len(hits) == 1 else 3 if len(hits) <= 3 else 4
+    n = len(hits)
+    level = 0 if n == 0 else 1 if n == 1 else 2 if n == 2 else 3 if n <= 4 else 4
     return {"level": level, "evidence": [{"file": p, "quote": q[:300]} for _, p, q in hits[:2]],
-            "feedback": f"Offline review: {len(hits)} lines use this item's words."}
+            "feedback": f"Offline review: {n} lines use this item's words."}
 
 
 def install() -> None:

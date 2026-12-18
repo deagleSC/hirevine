@@ -33,7 +33,6 @@ from hirevine_core.db import Database  # noqa: E402
 from hirevine_events import Envelope, EventBus  # noqa: E402
 from hirevine_events.consumers import handle  # noqa: E402
 from hirevine_events.dispatcher import RecordingDispatcher  # noqa: E402
-
 from hirevine_storage import LocalStorage  # noqa: E402
 
 from app.config import Settings  # noqa: E402

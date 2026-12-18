@@ -209,7 +209,9 @@ async def extend(tx: Tx, bus: EventBus, app: dict[str, Any], run: dict[str, Any]
     now = datetime.now(UTC)
     base = max(now, run["deadline"]) if run["deadline"] and run["status"] == "invited" else now
     deadline = base + timedelta(days=body.days)
-    note = f"Deadline extended by {body.days} day{'' if body.days == 1 else 's'}" + (f": {body.note}" if body.note else "")
+    note = f"Deadline extended by {body.days} day{'' if body.days == 1 else 's'}"
+    if body.note:
+        note += f": {body.note}"
     await move(tx, run, "invited", actor="manager", actor_id=actor_id, note=note, deadline=deadline,
                extensions=run["extensions"] + 1)
     await bus.publish(tx, bus.event("stage.extended", subject=run["id"], workspace_id=app["workspace_id"],

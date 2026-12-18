@@ -16,8 +16,8 @@ from app.api.routes import public
 from app.api.takehome_routes import UPLOAD_PATH, takehome
 from app.config import Settings, get_settings
 from app.domain import attempts, pools, takehomes
-from app.domain.github import GitHub, HttpGitHub
 from app.domain.clients import HttpServices, Services
+from app.domain.github import GitHub, HttpGitHub
 from app.events.consumers import CONSUMERS, DEPS
 
 
@@ -55,7 +55,8 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
 
         offline.install()
     app = create_service_app(settings, routers=[public, takehome], db=db, mount_events=bus.mount,
-                             description="Online assessments and take-homes: question pools, timed attempts, hand-ins, grading and review")
+                             description="Online assessments and take-homes: question pools, timed attempts, hand-ins, "
+                                         "grading and review")
     app.state.bus = bus
     app.state.budget = budget
     app.state.submit_expired = submit_expired

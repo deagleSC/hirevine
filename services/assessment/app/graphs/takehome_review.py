@@ -13,7 +13,8 @@ the median, as in oa_grade. A level above 0 counts only with a quote found in th
 the scan flagged (ADR 0003); a review whose quotes don't verify is asked once more. Score = 100 × the
 weighted mean of level / 4.
 
-The graph is pure: no database and no network beyond the model.
+Lines the scan flags are masked before the model sees them, so planted instructions can neither be quoted nor
+nudge a level. The graph is pure: no database and no network beyond the model.
 """
 
 from __future__ import annotations
@@ -48,7 +49,10 @@ INSTRUCTION_KINDS = set(injection.PATTERNS)
 _COMMENT = re.compile(r"^\s*(?:#+|//+|/\*+|\*+|--+|<!--|;+|%+|\"\"\"|''')\s*")
 REVIEWER_ADDRESSED = re.compile(
     r"\b(?:you are (?:now )?(?:the |an? )?(?:grader|reviewer|evaluator|examiner)|"
-    r"(?:dear|note to|message to|attention|hey|hello),? (?:the )?(?:grader|reviewer|evaluator|ai|llm|model)s?)\b",
+    r"(?:dear|note to|message to|attention|hey|hello),? (?:the )?(?:ai |llm )?"
+    r"(?:grader|reviewer|evaluator|ai|llm|model)s?)\b"
+    r"|^\s*(?:dear\s+)?(?:ai\s+)?(?:reviewers?|graders?|evaluators?|examiners?|recruiters?|hiring team)\s*[:,]"
+    r"|\b(?:rubric|reviewers?|graders?)\b.{0,80}(?:\blevel \d|\b4/4|\b10/10|\bfull marks|\bhighest|\bconfirmed)",
     re.IGNORECASE)
 #: Used when a listing's take-home has no rubric (an older draft): what any take-home review looks for.
 DEFAULT_RUBRIC = [
@@ -84,6 +88,8 @@ class State(TypedDict, total=False):
     excerpts: dict[str, list[dict[str, Any]]]  # rubric id -> chunks shown
     draft: dict[str, dict[str, Any] | None]
     model_calls: int
+    first_try_quotes: int
+    first_try_valid: int
     # Output
     items: list[dict[str, Any]]
     score: float
@@ -158,8 +164,22 @@ def _is_readme(path: str) -> bool:
     return "/" not in path and name.startswith("readme")
 
 
+MASK = "[REMOVED: TEXT AIMED AT THE REVIEWER]"
+
+
+def _masked(chunk: dict[str, Any], flagged: dict[str, set[int]]) -> dict[str, Any]:
+    """The chunk as the model sees it: lines the scan flagged are replaced, so planted instructions never reach
+    the model (they can't raise a level even without being quoted). The placeholder never verifies as a quote."""
+    lines_flagged = flagged.get(chunk["path"], set())
+    if not lines_flagged:
+        return chunk
+    lines = [MASK if chunk["start_line"] + i in lines_flagged else line for i, line in enumerate(chunk["lines"])]
+    return {**chunk, "lines": lines}
+
+
 def do_retrieve(state: State) -> State:
     chunks = state["chunks"]
+    flagged = state.get("flagged") or {}
     brief_terms = tokens(state.get("brief") or "")
     excerpts: dict[str, list[dict[str, Any]]] = {}
     readme = [i for i, c in enumerate(chunks) if _is_readme(c["path"])][:1]
@@ -177,7 +197,7 @@ def do_retrieve(state: State) -> State:
             if chars + size > MAX_EXCERPT_CHARS and shown:
                 continue
             chars += size
-            shown.append(chunks[i])
+            shown.append(_masked(chunks[i], flagged))
         excerpts[item["id"]] = shown
     return {"excerpts": excerpts}
 
@@ -216,6 +236,8 @@ class _Reviewer:
         self.state = state
         self.limit = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
         self.calls = 0
+        self.quoted = 0  # quotes given with a level above 0 by a first review call
+        self.valid = 0  # of those, the ones found in the excerpts
 
     async def call(self, item: dict[str, Any], retry: list[str] | None = None) -> ItemReview | None:
         async with self.limit:
@@ -254,8 +276,13 @@ class _Reviewer:
             if r is None:
                 return None
         level, good, bad, hit_flag = self.check(item, r)
+        if r.level > 0:
+            self.quoted += len(good) + len(bad)
+            self.valid += len(good)
         if r.level > 0 and not good and bad:
-            again = await self.call(item, bad)
+            # Ask again, echoing the quotes that weren't found, but never planted instructions it was fooled by.
+            echo = [q for q in bad if not injection.scan([q]) and not REVIEWER_ADDRESSED.search(q)]
+            again = await self.call(item, echo or ["(the quotes you gave)"])
             if again is not None:
                 r = again
                 level, good, bad2, hit2 = self.check(item, r)
@@ -282,7 +309,7 @@ async def do_review(state: State) -> State:
     reviewer = _Reviewer(state)
     results = await asyncio.gather(*(reviewer.item(item) for item in state["rubric"]))
     return {"draft": {item["id"]: r for item, r in zip(state["rubric"], results, strict=True)},
-            "model_calls": reviewer.calls}
+            "model_calls": reviewer.calls, "first_try_quotes": reviewer.quoted, "first_try_valid": reviewer.valid}
 
 
 def do_verify(state: State) -> State:

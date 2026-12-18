@@ -104,16 +104,17 @@ class HttpGitHub:
 
     async def tarball(self, owner: str, name: str, sha: str, max_bytes: int) -> bytes:
         data = bytearray()
-        async with httpx.AsyncClient(timeout=60, headers={"user-agent": "hirevine-takehome"},
-                                     follow_redirects=True) as client:
-            async with client.stream("GET", f"{self.codeload}/{owner}/{name}/tar.gz/{sha}") as resp:
-                if resp.status_code == 404:
-                    raise Rejected("not_found", "The repository or its pinned commit is gone.")
-                resp.raise_for_status()
-                async for chunk in resp.aiter_bytes():
-                    data.extend(chunk)
-                    if len(data) > max_bytes:
-                        raise Rejected("too_large", "The repository download is too large to review.")
+        url = f"{self.codeload}/{owner}/{name}/tar.gz/{sha}"
+        async with (httpx.AsyncClient(timeout=60, headers={"user-agent": "hirevine-takehome"},
+                                      follow_redirects=True) as client,
+                    client.stream("GET", url) as resp):
+            if resp.status_code == 404:
+                raise Rejected("not_found", "The repository or its pinned commit is gone.")
+            resp.raise_for_status()
+            async for chunk in resp.aiter_bytes():
+                data.extend(chunk)
+                if len(data) > max_bytes:
+                    raise Rejected("too_large", "The repository download is too large to review.")
         return bytes(data)
 
 

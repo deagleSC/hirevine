@@ -157,7 +157,8 @@ def grade_prompt(items: list[dict], retry: list[tuple[int, int, str]] | None = N
 
 
 class Evidence(BaseModel):
-    file: Annotated[str, StringConstraints(max_length=300)] = Field(description="The file path the quote is from, as shown")
+    file: Annotated[str, StringConstraints(max_length=300)] = Field(
+        description="The file path the quote is from, as shown")
     quote: Annotated[str, StringConstraints(max_length=400)] = Field(
         description="Words copied exactly from that file, one unbroken run from a single line or a few lines")
 
@@ -201,7 +202,8 @@ def review_prompt(brief: str, item: dict, excerpts: list[dict], kind: str,
         f"The submission is {what}. Excerpts:\n\n" + ("\n\n".join(blocks) or "(nothing relevant was found)"),
     ]
     if retry:
-        parts.append("Your earlier quotes were not found in the excerpts:\n" + "\n".join(f'- "{q[:200]}"' for q in retry)
+        quotes = "\n".join(f'- "{q[:200]}"' for q in retry)
+        parts.append("Your earlier quotes were not found in the excerpts:\n" + quotes
                      + "\nReview this item again. Copy each quote character for character from one file, without "
                        "the L-numbers, or give level 0 with no evidence if the excerpts don't show the item.")
     return "\n\n".join(parts)

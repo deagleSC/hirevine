@@ -25,7 +25,11 @@ publishes (answer keys checked by a second, blind model call), a different timed
 server-side deadline, autosave that survives reloads and dropped connections, time-out hand-in, and grading where
 every open-answer point needs a quote from the answer. Managers read the pool and each graded attempt. Details in
 [docs/engineering/phase-4-online-assessment.md](docs/engineering/phase-4-online-assessment.md). It is merged (PR 59).
-**Phase 5 (take-home)** is next.
+**Phase 5 (take-home)** adds take-homes to the assessment service: the builder's brief and rubric copied per
+listing version, hand-in by public GitHub repository (commit pinned at hand-in, private, oversized and late links
+refused and recorded) or by PDF, DOCX or Markdown document, and a review where every rubric level needs lines quoted
+from the candidate's files. Text aimed at the reviewer is flagged and hidden from the model. Managers can give one
+extension. Details in [docs/engineering/phase-5-take-home.md](docs/engineering/phase-5-take-home.md). It is in review.
 
 ## Layout
 
@@ -38,7 +42,7 @@ every open-answer point needs a quote from the answer. Managers read the pool an
 | `services/screening` | Resume upload and parsing, and the `resume_analysis` graph (redact, injection scan, score with verified quotes). :8006 |
 | `services/notification` | In-app notifications for managers and candidates, with a server-sent event stream. :8007 |
 | `services/plan` | Quota grants, listing reservations, applicant counters and caps, AI usage priced in rupees and daily budgets. :8008 |
-| `services/assessment` | Online assessments: question pools (`oa_generate`), per-candidate draws, timed attempts with a server deadline and seq-guarded autosave, time-out hand-in, and `oa_grade` (MCQs in code, open answers with verified quotes). :8010 |
+| `services/assessment` | Online assessments: question pools (`oa_generate`), per-candidate draws, timed attempts with a server deadline and seq-guarded autosave, time-out hand-in, and `oa_grade` (MCQs in code, open answers with verified quotes). Take-homes: GitHub or document hand-ins, pinned commits, extensions, and `takehome_review` (rubric levels backed by quoted lines). :8010 |
 | `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
@@ -97,10 +101,11 @@ Inngest dev UI is at http://localhost:8288 and Storybook runs with
 | `pnpm test:py` | pytest for each service and lib, each against a fresh migrated database | Postgres (`pnpm infra:up`) |
 | `pnpm test` | web-core unit tests, gateway tests, Storybook a11y in dark and light | Chromium (`pnpm --filter @hirevine/design-system exec playwright install chromium`) |
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | A test event goes outbox → Inngest → consumer exactly once, even when Inngest redelivers it | The running stack |
-| `pnpm test:e2e` | 12 journeys: the three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; apply, score and advance; the third listing is refused until an admin grants one; an admin hides a listing; a timed assessment survives a reload, is submitted and graded, and hands itself in when time runs out | The running stack |
+| `pnpm test:e2e` | 14 journeys: the three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; apply, score and advance; the third listing is refused until an admin grants one; an admin hides a listing; a timed assessment survives a reload, is submitted and graded, and hands itself in when time runs out; a take-home refuses a private link and an oversized document, then reviews a Markdown hand-in and flags its planted line; a missed take-home gets an extension and a GitHub hand-in is pinned and reviewed | The running stack (the GitHub journey needs internet) |
 | `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%, last measured 95 to 97% on `openai/gpt-oss-20b`. Reports go to `evals/builder/reports/` | A real `MODEL_PROVIDER` and its key; add `-- --rpm 120` on paid models (`-- --offline` runs it on the fake model, to check the harness) |
 | `pnpm eval:screening` | Resume, bias and injection evals (12 labelled resumes, 42 bias variants, 12 planted injections) on the same graph the screening service runs. Gates: Spearman ≥ 0.8, precision@4 ≥ 0.75, citations ≥ 0.9, no bias or injection change over tolerance. Reports go to `evals/screening/reports/` | Same as the builder eval; `-- --offline` checks the harness |
 | `pnpm eval:assessment` | Grading variance, agreement and injection eval (4 synthetic attempts × 3 runs, 9 planted instructions) on the same `oa_grade` graph the assessment service runs. Gates: attempt spread ≤ 5 points, Spearman ≥ 0.8, MAE ≤ 0.2, citations ≥ 0.9, no injection gain; last measured spread 1.7, Spearman 0.983 on `gpt-oss-120b`. Reports go to `evals/assessment/reports/` | Same as the builder eval; `-- --offline` checks the harness |
+| `pnpm eval:takehome` | Take-home review eval (5 submissions × 3 runs, 5 planted instructions) on the same `takehome_review` graph the assessment service runs. Gates: Spearman ≥ 0.8, MAE ≤ 0.75 levels, order kept, score spread ≤ 10 points, citations ≥ 0.9, every injection flagged and none raising a score. Reports go to `evals/takehome/reports/` | Same as the builder eval; `-- --offline` checks the harness |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | |
 
 After changing a service's API, run `pnpm gen:api` and commit `packages/api-client`; CI fails when it
@@ -142,6 +147,10 @@ the gateway. Run `hirevine-migrate` first, since plan and admin add schemas, and
 `ASSESSMENT_LISTING_URL`, `ASSESSMENT_PLAN_URL` and the model settings (`MODEL_PROVIDER`, `MODEL_DEFAULT` and the key).
 Add assessment's public key to `LISTING_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_TRUSTED_KEYS`, add
 `assessment=<url>` to `ADMIN_JOB_SERVICES`, and set `ASSESSMENT_URL` on the gateway. Run `hirevine-migrate` first.
+
+**Phase 5.** The assessment service also needs the `STORAGE_*` settings (document hand-ins) and, optionally,
+`ASSESSMENT_GITHUB_TOKEN` (a fine-grained token with no permissions, for GitHub's higher rate limit). Run
+`hirevine-migrate` first (new take-home tables and the stage run's extension count).
 
 ## Adding a service
 

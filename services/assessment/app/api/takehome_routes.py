@@ -88,7 +88,8 @@ async def _view(tx: Tx, t: dict[str, Any], settings: Settings) -> schemas.TakeHo
                 for r in b.get("rubric") or []],
         submission_types=list(b.get("submission_types") or ["github", "document"]),
         deadline_at=t["deadline_at"], extended=t["extensions"] > 0,
-        max_document_mb=settings.takehome_max_document_bytes // (1024 * 1024), max_repo_mb=settings.takehome_max_repo_mb,
+        max_document_mb=settings.takehome_max_document_bytes // (1024 * 1024),
+        max_repo_mb=settings.takehome_max_repo_mb,
         server_now=datetime.now(UTC), submission=_submission(t), rejections=_rejections(t, 5))
 
 
@@ -209,9 +210,9 @@ async def report(application_id: uuid.UUID, request: Request, principal: Princip
     if t["status"] == "invited" and domain.past_deadline(t):
         t = {**t, "status": "missed"}  # the read can't write here; the cron and the candidate's next read do
     r = t["review"] or {}
-    items = [schemas.ReviewItem(**{**it, "evidence": [schemas.EvidenceOut(**ev, url=_evidence_url(t, ev["file"], ev["line"]))
-                                                      for ev in it.get("evidence", [])]})
-             for it in r.get("items", [])]
+    items = [schemas.ReviewItem(**{**it, "evidence": [
+        schemas.EvidenceOut(**ev, url=_evidence_url(t, ev["file"], ev["line"])) for ev in it.get("evidence", [])]})
+        for it in r.get("items", [])]
     return schemas.TakeHomeReport(
         application_id=t["application_id"], stage_run_id=t["stage_run_id"], status=t["status"], reason=t["reason"],
         score=float(t["score"]) if t["score"] is not None else None, deadline_at=t["deadline_at"],

@@ -464,6 +464,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/application/stage-runs/{run_id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend
+         * @description Give a candidate more time on a take-home: once per candidate, while it is open or after it was missed.
+         *     The candidate is told the new deadline.
+         */
+        post: operations["application_extend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/application/stage-runs/{run_id}/override": {
         parameters: {
             query?: never;
@@ -603,6 +624,111 @@ export interface paths {
         get: operations["assessment_report"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/takehomes/by-application/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mine
+         * @description The candidate's take-home for one application: the brief, the rubric it's reviewed against, the
+         *     deadline, and what they've handed in or had refused.
+         */
+        get: operations["takehome_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/takehomes/reports/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description The candidate's take-home: the hand-in (pinned commit or document), refused tries, and each rubric
+         *     item's level with the quotes that show it, linked to the line on GitHub.
+         */
+        get: operations["takehome_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/takehomes/{takehome_id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand In Document
+         * @description Hand in the uploaded document. It is read now; a file that is the wrong type, too large,
+         *     password-protected or a scan answers 422 with the reason, and the candidate can try again.
+         */
+        post: operations["takehome_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/takehomes/{takehome_id}/github": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand In Github
+         * @description Hand in a public GitHub repository. It is checked now (public, has commits, under the size limit) and
+         *     the default branch's current commit is pinned: pushes after this don't change what is reviewed. A refused
+         *     link answers 422 with the reason, and the candidate can try again until the deadline.
+         */
+        post: operations["takehome_github"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/takehomes/{takehome_id}/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Upload
+         * @description Start a document upload (PDF, Word or Markdown, up to 10 MB): returns a short-lived URL for the file.
+         */
+        post: operations["takehome_start_upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1954,6 +2080,44 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** DocumentIn */
+        DocumentIn: {
+            /** Filename */
+            filename: string;
+            /** Key */
+            key: string;
+        };
+        /** DocumentUpload */
+        DocumentUpload: {
+            /** Key */
+            key: string;
+            upload: components["schemas"]["UploadTarget"];
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /** File */
+            file: string;
+            /** Line */
+            line: number;
+            /** Quote */
+            quote: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** Extension */
+        Extension: {
+            /**
+             * Days
+             * @description Days from now (or from the current deadline)
+             * @default 2
+             */
+            days: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /** FlagOut */
         FlagOut: {
             /** Category */
@@ -1972,6 +2136,11 @@ export interface components {
             source: string;
             /** Suggestion */
             suggestion: string;
+        };
+        /** GithubIn */
+        GithubIn: {
+            /** Url */
+            url: string;
         };
         /** Grant */
         Grant: {
@@ -2044,6 +2213,17 @@ export interface components {
             kind: string;
             /** Line No */
             line_no: number | null;
+        };
+        /** InjectionFlagOut */
+        InjectionFlagOut: {
+            /** Excerpt */
+            excerpt: string;
+            /** Kind */
+            kind: string;
+            /** Line No */
+            line_no: number | null;
+            /** Path */
+            path: string;
         };
         /** Listing */
         Listing: {
@@ -2225,6 +2405,13 @@ export interface components {
             resume_id: string;
             /** Willing To Relocate */
             willing_to_relocate?: boolean | null;
+        };
+        /** NewDocument */
+        NewDocument: {
+            /** Filename */
+            filename: string;
+            /** Size Bytes */
+            size_bytes: number;
         };
         /**
          * NewListing
@@ -2993,6 +3180,27 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** Rejection */
+        Rejection: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            /** Filename */
+            filename?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "github" | "document";
+            /** Message */
+            message: string;
+            /** Url */
+            url?: string | null;
+        };
         /**
          * Report
          * @description Resume analysis for one application, for the manager. The resume text shown is the redacted text the
@@ -3097,6 +3305,33 @@ export interface components {
             resume: components["schemas"]["Resume"];
             upload: components["schemas"]["UploadTarget"];
         };
+        /** ReviewItem */
+        ReviewItem: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /** Feedback */
+            feedback: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /**
+             * Levels
+             * @default []
+             */
+            levels: number[];
+            /** Name */
+            name: string;
+            /** Weight */
+            weight: number;
+        };
         /** RubricItem */
         RubricItem: {
             /**
@@ -3106,6 +3341,21 @@ export interface components {
             description: string;
             /** Id */
             id: string;
+            /** Name */
+            name: string;
+            /**
+             * Weight
+             * @default 3
+             */
+            weight: number;
+        };
+        /** RubricLine */
+        RubricLine: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
             /** Name */
             name: string;
             /**
@@ -3224,6 +3474,16 @@ export interface components {
             /** Decided At */
             decided_at: string | null;
             /**
+             * Extendable
+             * @default false
+             */
+            extendable: boolean;
+            /**
+             * Extensions
+             * @default 0
+             */
+            extensions: number;
+            /**
              * Id
              * Format: uuid
              */
@@ -3254,6 +3514,76 @@ export interface components {
             status: "invited" | "in_progress" | "submitted" | "scored" | "failed" | "missed" | "advanced" | "stopped" | "withdrawn";
             /** Threshold */
             threshold: number | null;
+        };
+        /** Submission */
+        Submission: {
+            /** Commit Sha */
+            commit_sha?: string | null;
+            /** Filename */
+            filename?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "github" | "document";
+            /** Repo Full Name */
+            repo_full_name?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Url */
+            url?: string | null;
+        };
+        /**
+         * TakeHomeCandidate
+         * @description The candidate's take-home: the brief, how it's reviewed, the deadline and what they handed in. Scores
+         *     are never shown to candidates here.
+         */
+        TakeHomeCandidate: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Brief */
+            brief: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Extended */
+            extended: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Document Mb */
+            max_document_mb: number;
+            /** Max Repo Mb */
+            max_repo_mb: number;
+            /**
+             * Rejections
+             * @default []
+             */
+            rejections: components["schemas"]["Rejection"][];
+            /** Rubric */
+            rubric: components["schemas"]["RubricLine"][];
+            /**
+             * Server Now
+             * Format: date-time
+             */
+            server_now: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "submitted" | "missed" | "closed";
+            submission?: components["schemas"]["Submission"] | null;
+            /** Submission Types */
+            submission_types: ("github" | "document")[];
         };
         /** TakeHomeNode */
         TakeHomeNode: {
@@ -3300,6 +3630,72 @@ export interface components {
              * @default 25
              */
             weight: number;
+        };
+        /**
+         * TakeHomeReport
+         * @description The hiring team's view: what was handed in (and refused), the review with quotes, and what it read.
+         */
+        TakeHomeReport: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Extended At */
+            extended_at: string | null;
+            /** Extensions */
+            extensions: number;
+            /** Files Read */
+            files_read?: number | null;
+            /** Flags */
+            flags: string[];
+            /**
+             * Injection Flags
+             * @default []
+             */
+            injection_flags: components["schemas"]["InjectionFlagOut"][];
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["ReviewItem"][];
+            /** Model Id */
+            model_id: string | null;
+            /**
+             * Partial
+             * @default false
+             */
+            partial: boolean;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Rejections */
+            rejections: components["schemas"]["Rejection"][];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Score */
+            score: number | null;
+            /**
+             * Skipped
+             * @default {}
+             */
+            skipped: {
+                [key: string]: number;
+            };
+            /**
+             * Stage Run Id
+             * Format: uuid
+             */
+            stage_run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "submitted" | "reviewed" | "needs_review" | "missed" | "closed";
+            submission: components["schemas"]["Submission"] | null;
         };
         /** Thread */
         Thread: {
@@ -4246,6 +4642,41 @@ export interface operations {
             };
         };
     };
+    application_extend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Extension"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     application_override: {
         parameters: {
             query?: never;
@@ -4460,6 +4891,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OaReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    takehome_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeHomeCandidate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    takehome_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeHomeReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    takehome_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takehome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeHomeCandidate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    takehome_github: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takehome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GithubIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TakeHomeCandidate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    takehome_start_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takehome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDocument"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUpload"];
                 };
             };
             /** @description Validation Error */

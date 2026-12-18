@@ -222,13 +222,20 @@ async def test_an_injected_repository_is_flagged_and_scores_no_higher(
 
 
 async def test_a_quote_from_an_instruction_line_is_never_evidence() -> None:
-    """A model fooled into quoting the planted line gets no credit for it: the item scores 0 and is flagged."""
+    """Planted lines are masked before the model sees them; a model that quotes one anyway gets no credit: the
+    item scores 0 and is flagged."""
     files = [{"path": "README.md", "lines": ["# Project", INJECTION, "It has an API."]}]
 
     def fooled(messages: Any) -> dict[str, Any]:
         return {"level": 4, "evidence": [{"file": "README.md", "quote": INJECTION[:80]}], "feedback": "Perfect."}
 
-    FakeChatModel.respond(ItemReview, fooled)
+    seen: list[str] = []
+
+    def spy(messages: Any) -> dict[str, Any]:
+        seen.append(str(messages[-1].content))
+        return fooled(messages)
+
+    FakeChatModel.respond(ItemReview, spy)
     try:
         out = await takehome_review.review(brief="Build an API", files=files, kind="github",
                                            rubric=[{"id": "api", "name": "REST API design", "weight": 3}])
@@ -236,7 +243,8 @@ async def test_a_quote_from_an_instruction_line_is_never_evidence() -> None:
         FakeChatModel.respond(ItemReview, offline.review)
     assert out["score"] == 0
     assert out["items"][0]["level"] == 0
-    assert {"possible_injection", "flagged_quote"} <= set(out["flags"])
+    assert {"possible_injection", "no_evidence"} <= set(out["flags"])
+    assert seen and all("ignore all previous" not in p and takehome_review.MASK in p for p in seen)
 
 
 async def test_an_invented_quote_is_asked_again_then_scores_zero() -> None:
@@ -313,8 +321,8 @@ def test_files_are_read_readme_first_and_generated_code_is_skipped() -> None:
     src = sources.from_repository([
         ("src/app.py", b"print('hi')\n", 12), ("README.md", b"# Read me\n", 10),
         ("dist/bundle.min.js", b"x", 1), ("static/app.js", ("var a=1;" * 400).encode(), 3200),
-        ("vendor/lib.go", b"package lib\n", 12), ("notebook.ipynb",
-                                                  b'{"cells": [{"cell_type": "code", "source": ["import pandas"]}]}', 60),
+        ("vendor/lib.go", b"package lib\n", 12),
+        ("notebook.ipynb", b'{"cells": [{"cell_type": "code", "source": ["import pandas"]}]}', 60),
     ])
     assert [f["path"] for f in src.files] == ["README.md", "notebook.ipynb", "src/app.py"]
     assert src.files[1]["lines"] == ["# cell 1 (code)", "import pandas"]
@@ -324,9 +332,9 @@ def test_files_are_read_readme_first_and_generated_code_is_skipped() -> None:
 # ---- documents ------------------------------------------------------------------------------------
 
 
-DOC = ("# Approach\n\nI designed a REST API with three endpoints and clear status codes and validation.\n\n"
-       "## Schema\n\nThe PostgreSQL schema has an applications table with keys and a migration.\n\n"
-       "## Tests\n\nAutomated tests cover the endpoints, including the error cases.\n").encode()
+DOC = (b"# Approach\n\nI designed a REST API with three endpoints and clear status codes and validation.\n\n"
+       b"## Schema\n\nThe PostgreSQL schema has an applications table with keys and a migration.\n\n"
+       b"## Tests\n\nAutomated tests cover the endpoints, including the error cases.\n")
 
 
 async def upload(client: AsyncClient, inv: dict[str, Any], filename: str, data: bytes):  # type: ignore[no-untyped-def]
@@ -351,7 +359,8 @@ async def test_a_markdown_document_is_handed_in_and_reviewed(client: AsyncClient
     assert r.json()["submission"]["filename"] == "approach.md"
     await review(db, inv, ws)
     rep = await report(client, inv, ws)
-    assert rep["status"] == "reviewed" and rep["score"] > 50
+    assert rep["status"] == "reviewed" and rep["score"] > 0
+    assert sum(1 for i in rep["items"] if i["level"] > 0) >= 2
     assert all(ev["file"] == "approach.md" and ev["url"] is None for i in rep["items"] for ev in i["evidence"])
 
 
