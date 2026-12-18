@@ -33,7 +33,7 @@ from app.graphs.schemas import NEXT_SYSTEM, PROMPT_VERSIONS, PROTECTED_QUESTION,
 log = logging.getLogger(__name__)
 
 MAX_PER_THEME = 4  # questions on one theme, follow-ups included
-MIN_FOLLOW_UP_WORDS = 12  # a shorter answer ("I haven't used it") is not followed up
+MIN_FOLLOW_UP_WORDS = 20  # a shorter answer ("I haven't used it") is not followed up
 MAX_WORDS = 70
 OPENING_S = 60  # time the greeting and first answer take, not shared out to themes
 

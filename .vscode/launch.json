@@ -136,6 +136,29 @@
       "justMyCode": false
     },
     {
+      "name": "interview (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8011"],
+      "cwd": "${workspaceFolder}/services/interview",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "INTERVIEW_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8011" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "interview eval",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evals/interview/run.py",
+      "args": ["--offline"],
+      "cwd": "${workspaceFolder}/services/interview",
+      "envFile": "${workspaceFolder}/.env",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
       "name": "screening eval",
       "type": "debugpy",
       "request": "launch",
@@ -184,7 +207,7 @@
     },
     {
       "name": "backend (all services + gateway)",
-      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "plan (debug)", "admin (debug)", "assessment (debug)", "gateway"],
+      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "plan (debug)", "admin (debug)", "assessment (debug)", "interview (debug)", "gateway"],
       "stopAll": true
     }
   ]
