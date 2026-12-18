@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
+from hirevine_ai.budget import BudgetGate, budget_gate
 from hirevine_ai.models import ai_settings
 from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
@@ -16,7 +17,7 @@ from app.tools import HttpListingClient, ListingClient, use_listing_client
 
 
 def build_app(settings: Settings | None = None, db: Database | None = None, bus: EventBus | None = None,
-              listing: ListingClient | None = None) -> FastAPI:
+              listing: ListingClient | None = None, budget: BudgetGate | None = None) -> FastAPI:
     settings = settings or get_settings()
     db = db or Database(settings.database_url, settings.db_pool_size)
     bus = bus or EventBus(settings, db, CONSUMERS)
@@ -30,6 +31,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
                              description="The listing builder chat: JD to draft listing and pipeline, chat edits as "
                                          "patches the manager approves")
     app.state.bus = bus
+    app.state.budget = budget or budget_gate(settings, settings.plan_url)
     return app
 
 

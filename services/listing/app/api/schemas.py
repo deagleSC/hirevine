@@ -102,6 +102,8 @@ class Listing(BaseModel):
     policy: PolicyState
     blockers: list[Blocker]
     can_publish: bool
+    hidden: bool = Field(False, description="Hidden from the job board by Hirevine; takes no applications")
+    hidden_reason: str | None = None
 
 
 class ListingSummary(BaseModel):
@@ -110,6 +112,7 @@ class ListingSummary(BaseModel):
     location: str
     seniority: Seniority | None
     status: Status
+    hidden: bool = False
     current_version: int
     published_at: datetime | None
     created_at: datetime
@@ -242,6 +245,30 @@ class ServiceListing(BaseModel):
     title: str
     company: str
     status: Status
+    hidden: bool = False
     current_version: int
     version: int
     definition: PipelineDefinition
+
+
+# ---- internal (admin) -------------------------------------------------------------------------
+
+
+class AdminListing(BaseModel):
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    title: str
+    company: str
+    location: str
+    status: Status
+    published_at: datetime | None
+    created_at: datetime
+    hidden: bool
+    hidden_at: datetime | None
+    hidden_reason: str | None
+
+
+class Moderate(BaseModel):
+    action: Literal["hide", "restore"]
+    reason: str = Field(min_length=3, max_length=500)
+    actor_id: uuid.UUID

@@ -5,6 +5,7 @@ import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ListingsPage } from "./routes/listings";
+import { PlanPage } from "./routes/plan";
 import { PlatformPage } from "./routes/platform";
 
 const TAGLINE = "Hiring that shows its work.";
@@ -94,6 +95,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
   listingRoute,
   candidatesRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp }),

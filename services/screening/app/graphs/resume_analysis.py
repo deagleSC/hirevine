@@ -19,8 +19,10 @@ from typing import Any, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
 
 from hirevine_ai import injection
+from hirevine_ai.cache import cached
 from hirevine_ai.chunk import chunk_lines
 from hirevine_ai.evidence import locate
 from hirevine_ai.models import models_for, structured
@@ -105,9 +107,14 @@ def do_chunk(state: State) -> State:
                        for c in chunk_lines(state["redacted"])]}
 
 
+async def _typed[T: BaseModel](task: str, schema: type[T], messages: list[Any]) -> T:
+    """A model call through the cache: the same redacted resume and criteria aren't paid for twice."""
+    return await cached(None, task, schema, messages, lambda: structured(task, schema).ainvoke(messages))
+
+
 async def do_profile(state: State) -> State:
-    out: ResumeProfile = await structured("resume_profile", ResumeProfile).ainvoke(
-        [SystemMessage(PROFILE_SYSTEM), HumanMessage(profile_prompt(state["redacted"]))])
+    out: ResumeProfile = await _typed("resume_profile", ResumeProfile,
+                                      [SystemMessage(PROFILE_SYSTEM), HumanMessage(profile_prompt(state["redacted"]))])
     return {"profile": out.model_dump()}
 
 
@@ -121,8 +128,8 @@ def _by_id(out: ResumeScores, criteria: list[dict[str, Any]]) -> dict[str, dict[
 
 
 async def do_score(state: State) -> State:
-    out: ResumeScores = await structured("resume_score", ResumeScores).ainvoke(
-        [SystemMessage(SCORE_SYSTEM), HumanMessage(score_prompt(state["criteria"], state["redacted"]))])
+    out: ResumeScores = await _typed("resume_score", ResumeScores, [
+        SystemMessage(SCORE_SYSTEM), HumanMessage(score_prompt(state["criteria"], state["redacted"]))])
     draft = _by_id(out, state["criteria"])
     claimed = [s for s in draft.values() if s["score"] > 0]
     valid = sum(1 for s in claimed if locate(s["quote"], state["redacted"]) is not None)

@@ -2,14 +2,15 @@
 
 Only IDs and small values go in `data`, never personal data. A breaking change is a new event type.
 Each phase adds the events it needs: Phase 0 the identity events and the platform test event, Phase 1
-the pipeline and publish events, Phase 2 the application and stage events.
+the pipeline and publish events, Phase 2 the application and stage events, Phase 3 the plan, budget and
+moderation events.
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -110,6 +111,54 @@ class StageDecidedV1(_Data):
     by: Literal["manager", "auto"]
 
 
+class ListingModeratedV1(_Data):
+    """An admin hid a listing from the job board (it stops taking applications), or restored it."""
+
+    listing_id: uuid.UUID
+    action: Literal["hide", "restore"]
+
+
+class QuotaGrantedV1(_Data):
+    """Listings were added to a workspace's quota (a row in the grants history)."""
+
+    grant_id: uuid.UUID
+    listings: int
+    source: Literal["free_plan", "admin", "invite_link", "purchase"]
+
+
+class ListingCapReachedV1(_Data):
+    """A listing admitted its last applicant under the cap and stopped taking applications."""
+
+    listing_id: uuid.UUID
+    applicants: int
+    cap: int
+
+
+class AiUsageItem(_Data):
+    task: str
+    model: str
+    calls: int
+    input_tokens: int
+    output_tokens: int
+
+
+class AiUsageRecordedV1(_Data):
+    """Model calls one piece of AI work made (one graph run). Plan prices them and counts them against the
+    day's budgets. Model ids and token counts only, never prompts or outputs."""
+
+    service: str
+    items: tuple[AiUsageItem, ...]
+
+
+class BudgetExceededV1(_Data):
+    """A daily AI budget ran out (once per scope per day, IST): new AI work waits until the next day."""
+
+    scope: Literal["workspace", "platform"]
+    day: date
+    spent_inr: float
+    limit_inr: float
+
+
 @dataclass(frozen=True)
 class EventSpec:
     type: str
@@ -148,6 +197,16 @@ CATALOG: dict[str, EventSpec] = {
                   "The manager moved a candidate to the next node"),
         EventSpec("stage.stopped", 1, StageDecidedV1, "application", ("analytics",),
                   "The manager stopped a candidate at a node"),
+        EventSpec("listing.moderated", 1, ListingModeratedV1, "listing", ("notification", "analytics"),
+                  "An admin hid or restored a listing"),
+        EventSpec("quota.granted", 1, QuotaGrantedV1, "plan", ("analytics", "notification"),
+                  "Listings were added to a workspace's quota"),
+        EventSpec("listing.cap_reached", 1, ListingCapReachedV1, "plan", ("notification", "admin"),
+                  "A listing reached its applicant cap and stopped taking applications"),
+        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening", ("plan", "analytics"),
+                  "Model calls were made for a workspace; plan counts their cost against the daily budgets"),
+        EventSpec("budget.exceeded", 1, BudgetExceededV1, "plan", ("notification", "analytics", "admin"),
+                  "A daily AI budget ran out, and new AI work waits until the next day"),
         EventSpec("platform.pinged", 1, PlatformPingedV1, "template", ("template",),
                   "Test event for the delivery path"),
     )

@@ -23,6 +23,7 @@ os.environ.update(
     EVENT_DISPATCHER="recording",
     APPLICATION_PLAN_URL="",
     APPLICATION_APPLICANT_CAP="3",
+    APPLICATION_APPLIES_PER_HOUR="5",
 )
 
 from hirevine_core.db import Database  # noqa: E402
@@ -40,6 +41,10 @@ from app.main import build_app  # noqa: E402
 class FakeServices:
     listings: dict[uuid.UUID, ListingInfo] = field(default_factory=dict)
     resumes: dict[uuid.UUID, ResumeInfo] = field(default_factory=dict)
+    # None: no plan service (the stub counts). Otherwise the plan's answers: places left per listing.
+    plan_places: dict[uuid.UUID, int] | None = None
+    admitted: set[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=set)
+    released: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)
 
     def add_listing(self, *, status: str = "published", auto_advance: bool = False, threshold: int = 60,
                     workspace_id: uuid.UUID | None = None) -> ListingInfo:
@@ -66,6 +71,24 @@ class FakeServices:
 
     async def user(self, user_id: uuid.UUID) -> UserInfo | None:
         return UserInfo(display_name="Asha Rao", email="asha@example.com")
+
+    async def admit(self, listing: ListingInfo, candidate_id: uuid.UUID) -> bool | None:
+        if self.plan_places is None:
+            return None
+        key = (listing.id, candidate_id)
+        if key in self.admitted:
+            return True
+        if self.plan_places.get(listing.id, 0) <= 0:
+            return False
+        self.plan_places[listing.id] -= 1
+        self.admitted.add(key)
+        return True
+
+    async def release(self, listing: ListingInfo, candidate_id: uuid.UUID) -> None:
+        self.released.append((listing.id, candidate_id))
+        self.admitted.discard((listing.id, candidate_id))
+        if self.plan_places is not None:
+            self.plan_places[listing.id] = self.plan_places.get(listing.id, 0) + 1
 
 
 @pytest.fixture(scope="session")

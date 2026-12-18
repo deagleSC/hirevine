@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 
 from hirevine_core.auth import issue_service_token
@@ -146,3 +147,71 @@ async def test_account_deletion_erases_files_and_text(client: AsyncClient, db: D
     report = (await client.get(f"/v1/screening/reports/{app_id}", headers=auth("manager", workspace_id=ws))).json()
     assert report["redacted_lines"] == [] and report["score"] is not None
     assert all("quote" not in c or c["quote"] == "" for c in report["criteria"])
+
+
+async def test_analysis_reports_its_model_usage(client: AsyncClient, db: Database,
+                                                dispatcher: RecordingDispatcher) -> None:
+    pdf, candidate = await upload(client, pdf_bytes())
+    ws = uuid.uuid4()
+    await submitted(db, pdf["id"], candidate, ws)
+    [usage] = [e for e in dispatcher.sent if e.type == "ai.usage.recorded"]
+    assert usage.workspace_id == ws and usage.data["service"] == "screening"
+    assert {i["task"] for i in usage.data["items"]} >= {"resume_profile", "resume_score"}
+
+
+async def test_analysis_waits_for_the_budget_then_runs(client: AsyncClient, db: Database, services,
+                                                       dispatcher: RecordingDispatcher,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    from hirevine_ai.budget import BudgetStatus, OpenBudget
+
+    from app.domain import analysis
+    from app.events.consumers import DEPS
+
+    class Spent:
+        async def check(self, workspace_id: uuid.UUID | None) -> BudgetStatus:
+            return BudgetStatus(False, "platform")
+
+    monkeypatch.setitem(DEPS, "budget", Spent())
+    pdf, candidate = await upload(client, pdf_bytes())
+    ws = uuid.uuid4()
+    app_id = await submitted(db, pdf["id"], candidate, ws)
+    assert not [e for e in dispatcher.sent if e.type in ("stage.scored", "ai.usage.recorded")]
+    assert (await client.get(f"/v1/screening/reports/{app_id}",
+                             headers=auth("manager", workspace_id=ws))).status_code == 404
+
+    # Still spent: the cron leaves it waiting
+    assert (await analysis.resume_waiting(db, DEPS["bus"], services, Spent()))["started"] == 0
+    # The next day (or a raised budget): it runs, once
+    done = await analysis.resume_waiting(db, DEPS["bus"], services, OpenBudget())
+    assert done["started"] >= 1
+    assert (await analysis.resume_waiting(db, DEPS["bus"], services, OpenBudget()))["started"] == 0
+    scored = [e for e in dispatcher.sent if e.type == "stage.scored" and e.data["application_id"] == app_id]
+    assert len(scored) == 1 and scored[0].data["status"] == "scored"
+
+
+async def test_model_answers_are_cached_by_exact_prompt(db: Database) -> None:
+    from langchain_core.messages import HumanMessage
+
+    from hirevine_ai.cache import cached
+    from hirevine_ai.models import AISettings
+
+    from app.graphs.schemas import ResumeProfile
+
+    s = AISettings(model_provider="openrouter", openrouter_api_key="x", llm_cache=True)
+    calls = 0
+
+    async def call() -> ResumeProfile:
+        nonlocal calls
+        calls += 1
+        return ResumeProfile(skills=["Python"], years_experience=5, recent_titles=["Backend engineer"],
+                             summary="Backend engineer, 5 years.")
+
+    msgs = [HumanMessage(f"resume {uuid.uuid4()}")]
+    first = await cached(db, "resume_profile", ResumeProfile, msgs, call, s)
+    again = await cached(db, "resume_profile", ResumeProfile, msgs, call, s)
+    assert first == again and calls == 1
+    await cached(db, "resume_profile", ResumeProfile, [HumanMessage("another resume")], call, s)
+    assert calls == 2
+    # Off with the fake provider (tests script answers call by call)
+    await cached(db, "resume_profile", ResumeProfile, msgs, call, AISettings(model_provider="fake"))
+    assert calls == 3

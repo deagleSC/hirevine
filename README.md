@@ -14,19 +14,25 @@ against a 90% target. What shipped, the model settings, eval results and failure
 [docs/engineering/phase-1-pipeline-builder.md](docs/engineering/phase-1-pipeline-builder.md).
 **Phase 2 (job board, apply, resume analysis)** adds the candidate side: a public job board, applying
 with a resume and consent, resume analysis that scores only with quotes verified in the redacted resume,
-the manager's candidate board to advance or stop people, and live notifications. Details in
+the manager's candidate board to advance or stop people, and live notifications. It is merged (PR 54). Details in
 [docs/engineering/phase-2-apply-and-screening.md](docs/engineering/phase-2-apply-and-screening.md).
+**Phase 3 (plan limits and admin)** adds the plan service (listing quota, applicant caps, daily AI budgets
+in rupees), rate limits, and the admin app: users and workspaces, grants with a reason, moderation, AI usage,
+failed jobs with retry, and an audit log. Managers get a plan page. Details in
+[docs/engineering/phase-3-plan-limits-and-admin.md](docs/engineering/phase-3-plan-limits-and-admin.md).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `services/identity` | Accounts, workspaces, sign-in. Issues EdDSA access tokens (15 min) and rotating refresh cookies; serves the JWKS. |
-| `services/listing` | Listings and their versioned pipelines (`hirevine_pipeline` definitions), policy flags and confirmations, the publish saga with a plan stub (2 listings) until Phase 3's plan service. :8003 |
+| `services/listing` | Listings and their versioned pipelines (`hirevine_pipeline` definitions), policy flags and confirmations, moderation, and the publish saga, which reserves a listing in the plan service. :8003 |
 | `services/builder` | The JD-to-pipeline assistant: the `builder_agent` LangGraph, streamed to `useChat` as an AI SDK UI message stream, and suggested changes you approve. :8004 |
 | `services/application` | Applications, consent, stage runs and their state machine; advance, stop, override, withdraw. :8005 |
 | `services/screening` | Resume upload and parsing, and the `resume_analysis` graph (redact, injection scan, score with verified quotes). :8006 |
 | `services/notification` | In-app notifications for managers and candidates, with a server-sent event stream. :8007 |
+| `services/plan` | Quota grants, listing reservations, applicant counters and caps, AI usage priced in rupees and daily budgets. :8008 |
+| `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
 | `libs/hirevine_events` | Event envelope and catalog, outbox, Inngest bus, inbox-based exactly-once consumers. |
@@ -59,7 +65,8 @@ pnpm backend:up           # Postgres, Inngest, migrations, all services, gateway
 # Option B: services on your machine with hot reload (or the VS Code debug configs)
 pnpm infra:up             # Postgres on :5432, Inngest dev server on :8288
 pnpm dev:services         # migrations, identity :8001, template :8002, listing :8003, builder :8004,
-                          # application :8005, screening :8006, notification :8007, gateway :8080
+                          # application :8005, screening :8006, notification :8007, plan :8008,
+                          # admin :8009, gateway :8080
 
 pnpm dev                  # manager :5173, candidate :5174, admin :5175
 pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidate@, admin@example.com
@@ -102,6 +109,16 @@ Listing needs `BUILDER_URL` and builder needs `LISTING_URL` (their internal APIs
 production deploy, `.github/workflows/inngest-sync.yml` re-registers the service's functions with
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
+
+**Phase 3 projects.** Add three Vercel projects (root directory in brackets): `hirevine-plan` (`services/plan`),
+`hirevine-admin` (`services/admin`) and `hirevine-admin-app` (`apps/admin`). Both services take the usual variables
+(`PLAN_DATABASE_URL` / `ADMIN_DATABASE_URL`, `JWKS_URL`, `INNGEST_*`, and their own `*_SERVICE_SIGNING_KEY`).
+Plan also takes `PLAN_SERVICE_TRUSTED_KEYS` (the public keys of listing, application, builder, screening and admin) and the
+optional `PLAN_AI_BUDGET_*` and `PLAN_MODEL_PRICES` settings. Admin takes `ADMIN_IDENTITY_URL`, `ADMIN_LISTING_URL`,
+`ADMIN_PLAN_URL` and `ADMIN_JOB_SERVICES` (`name=url` pairs for the Jobs page). Every other service adds admin's public key
+to its `*_SERVICE_TRUSTED_KEYS`. Listing, application, builder and screening each need their `*_PLAN_URL` set to the plan
+service (empty means no limits). The gateway needs `PLAN_URL` and `ADMIN_URL`, and the admin app needs `VITE_API_URL` set to
+the gateway. Run `hirevine-migrate` first, since plan and admin add schemas, and create the first admin with `pnpm create-admin`.
 
 ## Adding a service
 

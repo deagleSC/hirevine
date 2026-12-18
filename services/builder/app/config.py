@@ -11,6 +11,12 @@ class Settings(ServiceSettings):
     # A chat turn holds the thread for at most this long, so a crashed turn can't lock it forever.
     turn_timeout_seconds: int = 180
 
+    # The plan service answers the daily AI budget check before each turn. Empty: no budget check.
+    plan_url: str = ""
+    # Chat turns one manager can send per minute, and one workspace per day.
+    turns_per_minute: int = 10
+    turns_per_day: int = 300
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

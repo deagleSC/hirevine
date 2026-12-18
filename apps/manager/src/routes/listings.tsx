@@ -104,7 +104,7 @@ export function ListingsPage() {
                       </Link>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge>
+                      {l.hidden ? <Badge variant="warning">Hidden by Hirevine</Badge> : <Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge>}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{l.location || "Not set"}</TableCell>
                     <TableCell className="hidden md:table-cell">v{l.current_version}</TableCell>

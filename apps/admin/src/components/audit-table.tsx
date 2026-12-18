@@ -1,0 +1,52 @@
+import { Link } from "@tanstack/react-router";
+
+import type { Schemas } from "@hirevine/api-client";
+import { Badge } from "@hirevine/ui/components/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+
+import { actionLabel, dateTime } from "../lib/format";
+
+type Entry = Schemas["AdminAuditEntry"];
+
+function Target({ e }: { e: Entry }) {
+  if (e.target_type === "workspace" || (e.workspace_id && e.target_type !== "user")) {
+    return (
+      <Link to="/workspaces/$workspaceId" params={{ workspaceId: e.workspace_id ?? e.target_id }} className="text-link hover:opacity-80">
+        {e.target_type === "workspace" ? "Workspace" : `${e.target_type[0]?.toUpperCase()}${e.target_type.slice(1)}`}
+      </Link>
+    );
+  }
+  return <span className="capitalize">{e.target_type}</span>;
+}
+
+/** Audit entries, newest first: when, who, what, on which record and why. Read-only. */
+export function AuditTable({ items, compact }: { items: Entry[]; compact?: boolean }) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>When</TableHead>
+          <TableHead>Action</TableHead>
+          <TableHead className="hidden md:table-cell">By</TableHead>
+          <TableHead className="hidden sm:table-cell">On</TableHead>
+          {compact ? null : <TableHead className="hidden lg:table-cell">Reason</TableHead>}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((e) => (
+          <TableRow key={e.id}>
+            <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(e.at)}</TableCell>
+            <TableCell className="font-medium">{actionLabel(e.action)}</TableCell>
+            <TableCell className="hidden md:table-cell">
+              {e.actor_kind === "system" ? <Badge variant="secondary">System</Badge> : (e.actor_email ?? "Admin")}
+            </TableCell>
+            <TableCell className="hidden sm:table-cell">
+              <Target e={e} />
+            </TableCell>
+            {compact ? null : <TableCell className="hidden max-w-sm truncate lg:table-cell" title={e.reason}>{e.reason}</TableCell>}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

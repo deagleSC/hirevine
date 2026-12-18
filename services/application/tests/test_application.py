@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 
 from hirevine_core.db import Database
@@ -236,3 +237,54 @@ async def test_account_deletion_withdraws_and_anonymises(client: AsyncClient, se
     row = (await client.get(f"/v1/application/listings/{listing.id}/board",
                             headers=auth("manager", workspace_id=listing.workspace_id))).json()["rows"][0]
     assert row["status"] == "withdrawn" and row["candidate_name"] == "" and row["fields"]["current_city"] == ""
+
+
+async def test_plan_service_admits_and_a_failed_apply_gives_the_place_back(
+        client: AsyncClient, services: FakeServices, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.repo import applications as repo_mod
+
+    listing = services.add_listing()
+    services.plan_places = {listing.id: 2}
+    (a, _), (b, cand_b) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
+    assert (a.status_code, b.status_code) == (201, 201)
+    full, _ = await apply(client, services, settings, listing=listing)
+    assert full.status_code == 409 and full.json()["code"] == "applications_closed"
+    # The same candidate again: the existing application, no new place used
+    again, _ = await apply(client, services, settings, listing=listing, candidate=cand_b)
+    assert again.status_code == 200 and again.json()["existing"] is True
+
+    other = services.add_listing()
+    services.plan_places[other.id] = 1
+
+    async def boom(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("database went away")
+
+    with monkeypatch.context() as m:
+        m.setattr(repo_mod, "add_consent", boom)
+        with pytest.raises(RuntimeError):
+            await apply(client, services, settings, listing=other)
+    assert len(services.released) == 1 and services.plan_places[other.id] == 1
+    ok, _ = await apply(client, services, settings, listing=other)
+    assert ok.status_code == 201
+
+
+async def test_hidden_listing_takes_no_applications(client: AsyncClient, services: FakeServices,
+                                                    settings: Settings) -> None:
+    import dataclasses
+
+    listing = services.add_listing()
+    services.listings[listing.id] = dataclasses.replace(listing, hidden=True)
+    r, _ = await apply(client, services, settings, listing=listing)
+    assert r.status_code == 409 and r.json()["code"] == "listing_closed"
+
+
+async def test_applying_is_rate_limited_per_candidate(client: AsyncClient, services: FakeServices,
+                                                      settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    candidate = uuid.uuid4()
+    codes = []
+    for _ in range(settings.applies_per_hour + 1):
+        r, _ = await apply(client, services, settings, candidate=candidate)
+        codes.append(r.status_code)
+    assert codes[-1] == 429 and set(codes[:-1]) == {201}
+    r, _ = await apply(client, services, settings, candidate=candidate)
+    assert r.json()["code"] == "rate_limited" and r.json()["retry_after"] > 0

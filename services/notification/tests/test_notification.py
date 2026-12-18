@@ -93,3 +93,21 @@ async def test_stream_sends_the_count_then_new_notifications(client: AsyncClient
     assert kinds[0] == "unread" and "notification" in kinds
     data = next(json.loads(b.split("data: ", 1)[1]) for b in events if "event: notification" in b)
     assert data["title"] == "Application received: Backend engineer"
+
+
+async def test_plan_and_moderation_events_tell_the_manager(client: AsyncClient, db: Database) -> None:
+    ws, listing = uuid.uuid4(), uuid.uuid4()
+    await deliver(db, "listing.cap_reached", ws, {"listing_id": str(listing), "applicants": 200, "cap": 200})
+    await deliver(db, "listing.moderated", ws, {"listing_id": str(listing), "action": "hide"})
+    await deliver(db, "quota.granted", ws, {"grant_id": str(uuid.uuid4()), "listings": 3, "source": "admin"})
+    await deliver(db, "quota.granted", ws, {"grant_id": str(uuid.uuid4()), "listings": 2, "source": "free_plan"})
+    await deliver(db, "budget.exceeded", ws, {"scope": "workspace", "day": "2026-12-17", "spent_inr": 101.2,
+                                              "limit_inr": 100})
+    page = (await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()
+    got = {n["kind"]: (n["title"], n["link"]) for n in page["items"]}
+    assert got == {
+        "listing_cap_reached": ("Backend engineer reached its applicant limit", "/plan"),
+        "listing_hidden": ("Hirevine hid Backend engineer from the job board", f"/listings/{listing}"),
+        "quota_granted": ("You can publish 3 more listings", "/plan"),
+        "ai_budget_reached": ("AI work is paused until tomorrow", "/plan"),
+    }

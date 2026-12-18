@@ -10,6 +10,8 @@ const routes = loadRoutes({
   APPLICATION_URL: "https://application.example.com",
   SCREENING_URL: "https://screening.example.com",
   NOTIFICATION_URL: "https://notification.example.com",
+  PLAN_URL: "https://plan.example.com",
+  ADMIN_URL: "https://admin.example.com",
 });
 
 test("prefixes route to their service and keep the path", () => {

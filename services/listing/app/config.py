@@ -12,8 +12,8 @@ class Settings(ServiceSettings):
     # Identity's internal API: the workspace name copied onto a listing when it is published.
     identity_url: str = "http://localhost:8001"
 
-    # The plan service arrives in Phase 3. Until then PLAN_URL is empty and a stub in this service's own
-    # schema reserves listings against the free plan's limit, so the publish saga runs end to end.
+    # The plan service (Phase 3) reserves a listing slot on publish. With PLAN_URL empty (unit tests, or
+    # running without the plan service) a stub in this service's own schema enforces the free plan's 2.
     plan_url: str = ""
     free_plan_listings: int = 2
 

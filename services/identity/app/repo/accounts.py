@@ -106,3 +106,48 @@ async def rename_workspace(tx: Tx, workspace_id: uuid.UUID, name: str) -> dict[s
 
 async def get_workspace(tx: Tx, workspace_id: uuid.UUID) -> dict[str, Any] | None:
     return await tx.fetch_one("select id, name from workspaces where id = :id", {"id": workspace_id})
+
+
+# ---- admin -------------------------------------------------------------------------------------
+
+_ADMIN_USER = (
+    "select u.id, u.email, u.status, u.created_at, p.role, p.display_name, m.workspace_id, w.name as workspace_name "
+    "from users u join profiles p on p.id = u.id "
+    "left join workspace_members m on m.profile_id = u.id left join workspaces w on w.id = m.workspace_id "
+)
+
+
+async def search_users(tx: Tx, q: str, role: str | None, limit: int) -> list[dict[str, Any]]:
+    where = ["(u.email::text ilike :q or p.display_name ilike :q or w.name ilike :q)"]
+    if role:
+        where.append("p.role = :role")
+    return await tx.fetch_all(f"{_ADMIN_USER} where {' and '.join(where)} order by u.created_at desc limit :n",
+                              {"q": f"%{q}%", "role": role, "n": limit})
+
+
+async def admin_user(tx: Tx, user_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(f"{_ADMIN_USER} where u.id = :id", {"id": user_id})
+
+
+async def set_status(tx: Tx, user_id: uuid.UUID, status: str) -> None:
+    await tx.execute("update users set status = :s, updated_at = now() where id = :id", {"s": status, "id": user_id})
+    if status != "active":  # signs them out everywhere: no refresh token works any more
+        await tx.execute("update refresh_tokens set revoked_at = now() where user_id = :id and revoked_at is null",
+                         {"id": user_id})
+
+
+_ADMIN_WORKSPACE = (
+    "select w.id, w.name, w.created_at, u.id as owner_id, u.email as owner_email, p.display_name as owner_name, "
+    "u.status as owner_status from workspaces w "
+    "left join workspace_members m on m.workspace_id = w.id and m.role = 'owner' "
+    "left join profiles p on p.id = m.profile_id left join users u on u.id = m.profile_id "
+)
+
+
+async def search_workspaces(tx: Tx, q: str, limit: int) -> list[dict[str, Any]]:
+    return await tx.fetch_all(f"{_ADMIN_WORKSPACE} where w.name ilike :q or u.email::text ilike :q "
+                              "order by w.created_at desc limit :n", {"q": f"%{q}%", "n": limit})
+
+
+async def admin_workspace(tx: Tx, workspace_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(f"{_ADMIN_WORKSPACE} where w.id = :id", {"id": workspace_id})

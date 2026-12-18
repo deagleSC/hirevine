@@ -19,6 +19,8 @@ from langchain_core.runnables import Runnable
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from hirevine_ai.usage import UsageCallback
+
 # LangChain integration package for each provider, named in the error when it isn't installed.
 PROVIDER_PACKAGES = {
     "anthropic": "langchain-anthropic", "google_genai": "langchain-google-genai",
@@ -50,6 +52,9 @@ class AISettings(BaseSettings):
     # Some providers reject strict JSON schemas; set STRUCTURED_STRICT=false for those.
     structured_strict: bool = True
     app_env: str = "local"
+    # Reuse a model's typed answer for exactly the same task, models, schema and prompt (hirevine_ai.cache).
+    # Never used with the fake provider, whose answers tests script call by call.
+    llm_cache: bool = True
 
 
 @lru_cache(maxsize=1)
@@ -75,14 +80,16 @@ def check(s: AISettings) -> str | None:
     return None
 
 
-def _build(model: str, s: AISettings) -> BaseChatModel:
+def _build(model: str, s: AISettings, task: str = "") -> BaseChatModel:
+    """One chat model. Its callback meters every call for the daily budgets (hirevine_ai.usage)."""
     p = s.model_provider
+    callbacks = [UsageCallback(task, model)]
     if p in OPENAI_COMPATIBLE:
         from langchain_openai import ChatOpenAI
 
         openrouter = p == "openrouter"
         return ChatOpenAI(  # type: ignore[arg-type]
-            model=model, timeout=s.request_timeout_s, max_retries=1, temperature=0,
+            model=model, timeout=s.request_timeout_s, max_retries=1, temperature=0, callbacks=callbacks,
             max_completion_tokens=s.max_output_tokens,
             api_key=s.openrouter_api_key if openrouter else (s.model_api_key or None),
             base_url=s.openrouter_base_url if openrouter else (s.model_base_url or None),
@@ -92,7 +99,8 @@ def _build(model: str, s: AISettings) -> BaseChatModel:
     from langchain.chat_models import init_chat_model
 
     try:
-        return init_chat_model(model, model_provider=p, temperature=0, max_tokens=s.max_output_tokens)
+        return init_chat_model(model, model_provider=p, temperature=0, max_tokens=s.max_output_tokens,
+                               callbacks=callbacks)
     except ImportError as exc:
         pkg = PROVIDER_PACKAGES.get(p, f"the LangChain package for '{p}'")
         raise RuntimeError(f"MODEL_PROVIDER={p} needs {pkg}: run `uv add {pkg}` (or `uv pip install {pkg}`)") from exc
@@ -106,11 +114,11 @@ def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
             raise RuntimeError("MODEL_PROVIDER=fake is not allowed in production")
         from hirevine_ai.fake import FakeChatModel
 
-        return FakeChatModel()
+        return FakeChatModel(task=task)
     if problem := check(s):
         raise RuntimeError(f"Models aren't configured: {problem}")
     primary, _ = models_for(task, s)
-    return _build(primary, s)
+    return _build(primary, s, task)
 
 
 def _typed(model: BaseChatModel, schema: type[BaseModel], s: AISettings) -> Runnable:
@@ -130,8 +138,8 @@ def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | 
     if problem := check(s):
         raise RuntimeError(f"Models aren't configured: {problem}")
     primary, fallback = models_for(task, s)
-    runs = [_typed(_build(primary, s), schema, s)]
-    runs.append(_typed(_build(primary, s), schema, s))
+    runs = [_typed(_build(primary, s, task), schema, s)]
+    runs.append(_typed(_build(primary, s, task), schema, s))
     if fallback:
-        runs.append(_typed(_build(fallback, s), schema, s))
+        runs.append(_typed(_build(fallback, s, task), schema, s))
     return runs[0].with_fallbacks(runs[1:])

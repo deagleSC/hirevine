@@ -82,7 +82,8 @@ class AuthService:
                 await accounts.record_failed_login(tx, user["id"], s.max_failed_logins, s.lockout_minutes)
             raise _bad_credentials()
         if user["status"] != "active":
-            raise Problem(403, "account_disabled", "This account is disabled")
+            raise Problem(403, "account_disabled", "This account is suspended",
+                          detail="Contact Hirevine support if you think this is a mistake.")
         async with self.db.transaction() as tx:
             rehash = passwords.hash_password(password) if passwords.needs_rehash(user["password_hash"]) else None
             await accounts.record_successful_login(tx, user["id"], rehash)

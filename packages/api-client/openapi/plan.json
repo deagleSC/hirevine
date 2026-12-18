@@ -1,0 +1,218 @@
+{
+  "components": {
+    "schemas": {
+      "CapChange": {
+        "properties": {
+          "actor_id": {
+            "format": "uuid",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "applicant_cap": {
+            "title": "Applicant Cap",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicant_cap",
+          "reason",
+          "actor_id",
+          "created_at"
+        ],
+        "title": "CapChange",
+        "type": "object"
+      },
+      "Grant": {
+        "properties": {
+          "actor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "listings": {
+            "title": "Listings",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "free_plan",
+              "admin",
+              "invite_link",
+              "purchase"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "listings",
+          "source",
+          "reason",
+          "actor_id",
+          "created_at"
+        ],
+        "title": "Grant",
+        "type": "object"
+      },
+      "ListingUsage": {
+        "properties": {
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          },
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "cap_reached": {
+            "title": "Cap Reached",
+            "type": "boolean"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "applicants",
+          "cap",
+          "cap_reached"
+        ],
+        "title": "ListingUsage",
+        "type": "object"
+      },
+      "PlanUsage": {
+        "description": "What a workspace has: its plan, listings used of its quota, the applicant cap and its history.",
+        "properties": {
+          "applicant_cap": {
+            "title": "Applicant Cap",
+            "type": "integer"
+          },
+          "cap_changes": {
+            "items": {
+              "$ref": "#/components/schemas/CapChange"
+            },
+            "title": "Cap Changes",
+            "type": "array"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/ListingUsage"
+            },
+            "title": "Listings",
+            "type": "array"
+          },
+          "listings_quota": {
+            "title": "Listings Quota",
+            "type": "integer"
+          },
+          "listings_used": {
+            "title": "Listings Used",
+            "type": "integer"
+          },
+          "plan_applicant_cap": {
+            "title": "Plan Applicant Cap",
+            "type": "integer"
+          },
+          "plan_code": {
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "plan_name": {
+            "title": "Plan Name",
+            "type": "string"
+          },
+          "workspace_id": {
+            "format": "uuid",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "plan_code",
+          "plan_name",
+          "listings_used",
+          "listings_quota",
+          "applicant_cap",
+          "plan_applicant_cap",
+          "listings",
+          "grants",
+          "cap_changes"
+        ],
+        "title": "PlanUsage",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Plans, listing quota grants, applicant caps and daily AI budgets",
+    "title": "hirevine plan",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/plan/usage": {
+      "get": {
+        "description": "Your plan: listings used of your quota, applicants per listing against the cap, and every grant.",
+        "operationId": "plan_usage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanUsage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Usage",
+        "tags": [
+          "plan"
+        ]
+      }
+    }
+  }
+}

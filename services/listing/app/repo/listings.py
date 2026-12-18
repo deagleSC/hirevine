@@ -11,7 +11,7 @@ from hirevine_core.db import Tx
 
 _JOB = ("id, workspace_id, created_by, title, summary, description, location, seniority, status, current_version, "
         "published_version, published_at, company, policy_flags, policy_confirmations, builder_thread_id, created_at, "
-        "updated_at")
+        "updated_at, hidden_at, hidden_reason")
 
 
 async def create(tx: Tx, *, workspace_id: uuid.UUID, created_by: uuid.UUID, fields: dict[str, Any],
@@ -102,7 +102,7 @@ async def mark_published(tx: Tx, job_id: uuid.UUID, company: str = "") -> dict[s
 async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
     """Published listings, newest first, optionally matching words in the title, company, location or
     summary. Every word must match somewhere."""
-    where = ["status = 'published'"]
+    where = ["status = 'published'", "hidden_at is null"]
     params: dict[str, Any] = {"limit": limit}
     for i, word in enumerate(query.split()[:6]):
         params[f"w{i}"] = "%" + word.replace("\\", "").replace("%", "").replace("_", "") + "%"
@@ -115,7 +115,38 @@ async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.
         params)
 
 
-# ---- plan stub (until the plan service ships in Phase 3) -----------------------------------------
+# ---- admin -------------------------------------------------------------------------------------
+
+
+async def admin_search(tx: Tx, *, query: str, status: str | None, hidden: bool | None,
+                       workspace_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+    where, params = ["status <> 'draft'"], {"limit": limit, "q": f"%{query}%"}
+    if query:
+        where.append("(title ilike :q or company ilike :q)")
+    if status:
+        where.append("status = :status")
+        params["status"] = status
+    if hidden is not None:
+        where.append("hidden_at is not null" if hidden else "hidden_at is null")
+    if workspace_id:
+        where = ["workspace_id = :w"] + [w for w in where if w != "status <> 'draft'"]
+        params["w"] = workspace_id
+    return await tx.fetch_all(f"select {_JOB} from jobs where {' and '.join(where)} "
+                              "order by coalesce(published_at, created_at) desc limit :limit", params)
+
+
+async def set_hidden(tx: Tx, job_id: uuid.UUID, reason: str | None) -> dict[str, Any] | None:
+    """Hide (with a reason) or restore (reason None). Returns the row only if it changed."""
+    if reason is None:
+        sql = "update jobs set hidden_at = null, hidden_reason = null, updated_at = now() where id = :id " \
+              "and hidden_at is not null"
+    else:
+        sql = "update jobs set hidden_at = now(), hidden_reason = :r, updated_at = now() where id = :id " \
+              "and hidden_at is null"
+    return await tx.fetch_one(f"{sql} returning {_JOB}", {"id": job_id, "r": reason})
+
+
+# ---- plan stub (when PLAN_URL is empty: unit tests, or running without the plan service) ------------
 
 
 async def stub_reserve(tx: Tx, job_id: uuid.UUID, workspace_id: uuid.UUID, limit: int) -> bool:
