@@ -6,10 +6,11 @@ from fastapi import FastAPI
 
 from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
-from hirevine_events import EventBus
+from hirevine_events import Cron, EventBus
 
 from app.api.routes import public
 from app.config import Settings, get_settings
+from app.domain import applications as domain
 from app.domain.clients import HttpServices, Services
 from app.events.consumers import BUS, CONSUMERS
 
@@ -18,12 +19,17 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
               services: Services | None = None) -> FastAPI:
     settings = settings or get_settings()
     db = db or Database(settings.database_url, settings.db_pool_size)
-    bus = bus or EventBus(settings, db, CONSUMERS)
+    async def mark_missed() -> dict[str, int]:
+        async with db.transaction() as tx:
+            return {"missed": await domain.mark_missed(tx)}
+
+    bus = bus or EventBus(settings, db, CONSUMERS, crons=[Cron("mark-missed-stages", "*/5 * * * *", mark_missed)])
     BUS["bus"] = bus
     app = create_service_app(settings, routers=[public], db=db, mount_events=bus.mount,
                              description="Applications, consents, stage runs and the stage-run state machine")
     app.state.bus = bus
     app.state.services = services or HttpServices(settings)
+    app.state.mark_missed = mark_missed
     return app
 
 

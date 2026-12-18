@@ -124,12 +124,35 @@
       "justMyCode": false
     },
     {
+      "name": "assessment (debug)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--port", "8010"],
+      "cwd": "${workspaceFolder}/services/assessment",
+      "envFile": "${workspaceFolder}/.env",
+      "env": { "ASSESSMENT_INNGEST_SERVE_ORIGIN": "http://host.docker.internal:8010" },
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
       "name": "screening eval",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/evals/screening/run.py",
       "args": ["--offline", "--only", "screening"],
       "cwd": "${workspaceFolder}/services/screening",
+      "envFile": "${workspaceFolder}/.env",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "justMyCode": false
+    },
+    {
+      "name": "assessment eval (grading variance)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/evals/assessment/run.py",
+      "args": ["--offline"],
+      "cwd": "${workspaceFolder}/services/assessment",
       "envFile": "${workspaceFolder}/.env",
       "python": "${workspaceFolder}/.venv/bin/python",
       "justMyCode": false
@@ -161,7 +184,7 @@
     },
     {
       "name": "backend (all services + gateway)",
-      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "plan (debug)", "admin (debug)", "gateway"],
+      "configurations": ["identity (debug)", "template (debug)", "listing (debug)", "builder (debug)", "application (debug)", "screening (debug)", "notification (debug)", "plan (debug)", "admin (debug)", "assessment (debug)", "gateway"],
       "stopAll": true
     }
   ]

@@ -15,7 +15,8 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 
 URLS = create_test_database(["plan"])
 KEYS = new_keypair()
-CALLERS = {name: new_keypair(f"{name}-svc") for name in ("admin", "listing", "application", "builder", "screening")}
+CALLERS = {name: new_keypair(f"{name}-svc")
+           for name in ("admin", "listing", "application", "builder", "screening", "assessment")}
 TRUSTED = json.dumps({name: k.public_pem for name, k in CALLERS.items()})
 os.environ.update(
     APP_ENV="test",

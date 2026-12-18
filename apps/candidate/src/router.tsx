@@ -6,6 +6,7 @@ import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
 import { ApplyPage } from "./routes/apply";
+import { AssessmentPage } from "./routes/assessment";
 import { HomePage } from "./routes/home";
 import { JobBoardPage, JobPage } from "./routes/jobs";
 
@@ -122,6 +123,19 @@ const applicationRoute = createRoute({
   },
 });
 
+const assessmentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/applications/$applicationId/assessment",
+  component: function Assessment() {
+    const { applicationId } = assessmentRoute.useParams();
+    return (
+      <Protected>
+        <AssessmentPage applicationId={applicationId} />
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
@@ -138,6 +152,7 @@ const routeTree = rootRoute.addChildren([
   jobRoute,
   applyRoute,
   applicationRoute,
+  assessmentRoute,
 ]);
 
 export const router = createRouter({ routeTree });

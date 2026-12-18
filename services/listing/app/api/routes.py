@@ -254,7 +254,7 @@ async def board_listing(listing_id: uuid.UUID, request: Request) -> schemas.Publ
 
 @internal.get("/listings/{listing_id}/service-view", response_model=schemas.ServiceListing)
 async def service_view(listing_id: uuid.UUID, request: Request, version: int | None = None,
-                       caller: str = require_service("application", "screening", "notification")
+                       caller: str = require_service("application", "screening", "notification", "assessment")
                        ) -> schemas.ServiceListing:
     """A listing for another service: its status and the pipeline of `version` (default: the current one,
     which new applicants get)."""
@@ -267,7 +267,9 @@ async def service_view(listing_id: uuid.UUID, request: Request, version: int | N
         if ver is None:
             raise Problem(404, "not_found", "No such pipeline version")
     return schemas.ServiceListing(id=job["id"], workspace_id=job["workspace_id"], title=job["title"],
-                                  company=job["company"], status=job["status"], hidden=job["hidden_at"] is not None,
+                                  company=job["company"], description=job.get("description") or "",
+                                  seniority=job.get("seniority"), status=job["status"],
+                                  hidden=job["hidden_at"] is not None,
                                   current_version=job["current_version"], version=v, definition=ver["definition"])
 
 

@@ -244,6 +244,9 @@ class ServiceListing(BaseModel):
     workspace_id: uuid.UUID
     title: str
     company: str
+    # The JD, for services that write from it (assessment's question pool).
+    description: str = ""
+    seniority: str | None = None
     status: Status
     hidden: bool = False
     current_version: int

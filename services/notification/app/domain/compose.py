@@ -18,6 +18,12 @@ INVITES = {
 }
 
 
+SCORED = {
+    "resume_analysis": "Resume analysed",
+    "online_assessment": "Online assessment graded",
+}
+
+
 @dataclass(frozen=True)
 class Note:
     audience: str  # user | workspace
@@ -76,16 +82,26 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
         case "application.withdrawn":
             return [ws("application_withdrawn", f"A candidate withdrew from {role}",
                        "They are no longer in the ranking.")]
+        case "stage.scored" if data.get("status") == "needs_review" and data.get("node_type") == "online_assessment":
+            why = ("We couldn't write enough good questions for it." if data.get("reason") == "no_questions"
+                   else "It couldn't be graded automatically.")
+            return [ws("stage_needs_review", f"An online assessment for {role} needs you",
+                       f"{why} Score it by hand or stop the candidate on the board.")]
         case "stage.scored" if data.get("status") == "needs_review":
             return [ws("stage_needs_review", f"A resume for {role} needs you",
                        "It couldn't be scored automatically. Score it by hand on the board.")]
         case "stage.scored":
             score = data.get("score")
             words = f"Score {float(score):g} of 100." if score is not None else "Scored."
-            return [ws("stage_scored", f"Resume analysed for {role}", f"{words} Review the evidence on the board.")]
+            what = SCORED.get(str(data.get("node_type")), "Resume analysed")
+            return [ws("stage_scored", f"{what} for {role}", f"{words} Review the evidence on the board.")]
         case "stage.invited" if data.get("node_type") == "outcome":
             return [user("stage_invited", f"You're through to the final decision for {role}",
                          "Everyone gets a decision and feedback when the role closes.")]
+        case "stage.invited" if data.get("node_type") == "online_assessment":
+            due = f" Start it by {_ist(data['deadline'])}." if data.get("deadline") else ""
+            return [user("stage_invited", f"You're invited to the online assessment for {role}",
+                         f"It's timed and the clock starts when you press Start, so pick a quiet moment.{due}")]
         case "stage.invited":
             step = INVITES.get(str(data.get("node_type")), "the next step")
             due = f" Due by {_ist(data['deadline'])}." if data.get("deadline") else ""

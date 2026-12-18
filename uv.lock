@@ -7,6 +7,7 @@ members = [
     "hirevine-admin",
     "hirevine-ai",
     "hirevine-application",
+    "hirevine-assessment",
     "hirevine-builder",
     "hirevine-core",
     "hirevine-events",
@@ -603,6 +604,27 @@ requires-dist = [
     { name = "hirevine-core", editable = "libs/hirevine_core" },
     { name = "hirevine-events", editable = "libs/hirevine_events" },
     { name = "hirevine-pipeline", editable = "libs/hirevine_pipeline" },
+]
+
+[[package]]
+name = "hirevine-assessment"
+version = "0.1.0"
+source = { virtual = "services/assessment" }
+dependencies = [
+    { name = "hirevine-ai" },
+    { name = "hirevine-core" },
+    { name = "hirevine-events" },
+    { name = "hirevine-pipeline" },
+    { name = "langgraph" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "hirevine-ai", editable = "libs/hirevine_ai" },
+    { name = "hirevine-core", editable = "libs/hirevine_core" },
+    { name = "hirevine-events", editable = "libs/hirevine_events" },
+    { name = "hirevine-pipeline", editable = "libs/hirevine_pipeline" },
+    { name = "langgraph", specifier = ">=1.0" },
 ]
 
 [[package]]

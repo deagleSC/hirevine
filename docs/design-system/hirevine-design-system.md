@@ -455,6 +455,17 @@ The manager's view of their plan (`/plan`, in the sidebar under Listings).
 - Applicants by listing: a *UsageMeter* per published listing, "Full: not taking applications" when capped.
 - History: every grant and cap change, newest first; Hirevine's changes carry an `info` "Added by Hirevine" badge and the admin's reason.
 
+### Online assessment
+
+The candidate's timed assessment (`/applications/:id/assessment`) and the manager's view of it. Blocks in `packages/ui/src/blocks/assessment.tsx` and `assessment-report.tsx`.
+
+- **AssessmentTimer:** `mm:ss` (or `h:mm:ss`) in `font-heading` tabular figures with a clock icon, from the server's deadline and clock offset, never the device clock alone. `info` with time to spare, `warning` from 5 minutes, `danger` from 1 minute. It is a `timer` named "Time left: 12 minutes left", and a polite live region announces only "5 minutes left" and "Less than a minute left", so screen readers aren't read every second.
+- **SaveStatus:** a `status` line: "All answers saved", "Saving…" (spinning icon), and, as a `warning` pill, "Offline: answers are kept on this device and saved when you reconnect" or "Couldn't save just now. Retrying…". The words carry the state, not the colour.
+- **QuestionGrid:** a `nav` named "Questions" with "N of M answered" and one numbered button per question: answered ones filled `primary`-tinted, the open one ringed with `aria-current="step"`, each named "Question 6, not answered". Beside the question on desktop, above it on mobile.
+- **The page:** a fixed head (back link, save status, timer), the question and its answer (a radio group of bordered rows for multiple choice; a monospaced `Textarea` with a character count for open answers), and a foot with Previous, Next, "6 of 20" and Submit assessment. Submitting asks first and counts the blank answers. Before starting: how it works and the window to start; after: a `success` note, or a `warning` note when time ran out. Works at 360px.
+- **AssessmentReport:** a `Card` with the score of 100, threshold and recommendation, a `violet` "AI graded" badge (or "Changed by you" after an override), how it was handed in ("Handed in after 12 min of 30 min" or a `warning` "Time ran out: saved answers submitted"), "Reconnected N times", `warning` flag badges in words, answered / multiple choice / open points figures, a `Progress` per skill, then every question in a collapsible row: multiple choice shows the key and the candidate's choice; open answers show the answer, each rubric point with its 0 to 2 and the quote that earned it.
+- **Question pool:** a "Question pool" tab on listings with an assessment: notes for writing, waiting for budget or failed, counts by kind, questions dropped by the checks, attempt stats, then each question with skill, difficulty and kind badges and its key (check icon named "Answer key") or rubric.
+
 ### VoiceInterview
 
 The candidate's AI interview, laid out like a web call. Built from shadcn `Card`, `Button` and `AlertDialog`; check the AI Elements registry for voice components first.

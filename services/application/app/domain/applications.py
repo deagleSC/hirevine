@@ -126,7 +126,8 @@ async def advance(tx: Tx, bus: EventBus, app: dict[str, Any], run: dict[str, Any
         return
     await repo.add_history(tx, new, "invited", actor="system", actor_id=None, from_status="")
     await bus.publish(tx, bus.event("stage.invited", subject=new["id"], workspace_id=app["workspace_id"],
-                                    data=_event_data(app, new) | {"deadline": deadline}))
+                                    data=_event_data(app, new) | {"deadline": deadline,
+                                                                  "pipeline_version": app["pipeline_version"]}))
 
 
 async def stop(tx: Tx, bus: EventBus, app: dict[str, Any], run: dict[str, Any], *, actor_id: uuid.UUID,
@@ -160,6 +161,36 @@ async def on_scored(tx: Tx, bus: EventBus, data: dict[str, Any]) -> None:
                      recommendation=rec, scored_at=now, reason=None)
     if rec == "advance" and node.get("auto_advance") and app["status"] == "active":
         await advance(tx, bus, app, run, by="auto", actor_id=None, note="Auto-advance: at or above the threshold")
+
+
+async def on_started(tx: Tx, data: dict[str, Any]) -> None:
+    """stage.started: the candidate started a timed node (invited → in_progress). A late event for a run that
+    already moved on is ignored."""
+    run = await repo.run_for(tx, uuid.UUID(str(data["application_id"])), data["node_type"], for_update=True)
+    if run is None or run["status"] != "invited":
+        return
+    await move(tx, run, "in_progress", actor="candidate", actor_id=run["candidate_id"])
+
+
+async def on_submitted(tx: Tx, data: dict[str, Any]) -> None:
+    """stage.submitted: the candidate handed the node in, or its time ran out (invited or in_progress →
+    submitted). Arriving after stage.scored (events aren't ordered), it does nothing."""
+    run = await repo.run_for(tx, uuid.UUID(str(data["application_id"])), data["node_type"], for_update=True)
+    if run is None or run["status"] not in ("invited", "in_progress"):
+        return
+    by = data.get("by")
+    await move(tx, run, "submitted", actor="system" if by == "timeout" else "candidate",
+               actor_id=None if by == "timeout" else run["candidate_id"],
+               note="Time ran out: the saved answers were submitted" if by == "timeout" else None)
+
+
+async def mark_missed(tx: Tx, limit: int = 200) -> int:
+    """Invited runs whose deadline passed without a start or a submission become missed. The manager can
+    still stop them; nothing is decided automatically."""
+    rows = await repo.overdue_invites(tx, limit)
+    for run in rows:
+        await move(tx, run, "missed", actor="system", actor_id=None, note="The deadline passed")
+    return len(rows)
 
 
 async def override(tx: Tx, run: dict[str, Any], app: dict[str, Any], body: schemas.Override,

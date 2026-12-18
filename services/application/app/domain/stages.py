@@ -3,8 +3,9 @@
 | From                       | To          | Trigger                                              |
 | (none)                     | submitted   | apply (the resume is the resume node's submission)   |
 | (none)                     | invited     | the previous node advanced                           |
-| invited                    | in_progress | candidate starts (OA, interview: later phases)        |
-| invited, in_progress       | submitted   | stage.submitted from the node's service (later)      |
+| invited                    | in_progress | stage.started: the candidate starts (OA; interview)   |
+| invited, in_progress       | submitted   | stage.submitted: handed in, or the time ran out      |
+| invited                    | missed      | the deadline passed (mark-missed-stages cron)        |
 | submitted, in_progress     | scored      | stage.scored                                         |
 | submitted, in_progress     | failed      | stage.scored with needs_review (unreadable, model)   |
 | failed, scored             | scored      | manager overrides the score                          |

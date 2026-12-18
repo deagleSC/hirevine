@@ -115,6 +115,12 @@ async def runs_for(tx: Tx, application_ids: list[uuid.UUID]) -> list[dict[str, A
         {"ids": application_ids})
 
 
+async def overdue_invites(tx: Tx, limit: int) -> list[dict[str, Any]]:
+    return await tx.fetch_all(
+        f"select {_RUN} from stage_runs where status = 'invited' and deadline is not null and deadline < now() "
+        f"order by deadline limit :n for update skip locked", {"n": limit})
+
+
 async def update_run(tx: Tx, run_id: uuid.UUID, fields: dict[str, Any]) -> None:
     sets = ", ".join(f"{k} = :{k}" for k in fields)
     await tx.execute(f"update stage_runs set {sets}, updated_at = now() where id = :id", {**fields, "id": run_id})

@@ -47,8 +47,9 @@ class FakeServices:
     released: list[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=list)
 
     def add_listing(self, *, status: str = "published", auto_advance: bool = False, threshold: int = 60,
-                    workspace_id: uuid.UUID | None = None) -> ListingInfo:
+                    workspace_id: uuid.UUID | None = None, drop: tuple[str, ...] = ()) -> ListingInfo:
         defn: dict[str, Any] = default_pipeline().model_dump(mode="json")
+        defn["nodes"] = [n for n in defn["nodes"] if n["type"] not in drop]
         defn["nodes"][0]["auto_advance"] = auto_advance
         defn["nodes"][0]["threshold"] = threshold
         info = ListingInfo(id=uuid.uuid4(), workspace_id=workspace_id or uuid.uuid4(), title="Backend engineer",

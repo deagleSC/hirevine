@@ -36,6 +36,7 @@
         "SCREENING_URL",
         "NOTIFICATION_URL",
         "PLAN_URL",
+        "ASSESSMENT_URL",
         "ADMIN_URL"
       ]
     },

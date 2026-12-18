@@ -6,7 +6,7 @@
 #
 #   pnpm backend:up (the same with --profile backend up -d --build)
 #       Also migrations, every service (identity, template, listing, builder, application, screening,
-#       notification, plan, admin) and the gateway, in containers.
+#       notification, plan, admin, assessment) and the gateway, in containers.
 #
 # Either way, `pnpm dev` then starts the web apps. Values come from ../.env (`pnpm setup:env`).
 name: hirevine
@@ -48,6 +48,7 @@ services:
       -u http://notification:8000/api/inngest
       -u http://plan:8000/api/inngest
       -u http://admin:8000/api/inngest
+      -u http://assessment:8000/api/inngest
     ports: ["8288:8288"]
     extra_hosts: ["host.docker.internal:host-gateway"]
 
@@ -165,10 +166,22 @@ services:
       ADMIN_LISTING_URL: http://listing:8000
       ADMIN_PLAN_URL: http://plan:8000
       ADMIN_JOB_SERVICES: >-
-        identity=http://identity:8000,listing=http://listing:8000,builder=http://builder:8000,application=http://application:8000,screening=http://screening:8000,notification=http://notification:8000,plan=http://plan:8000
+        identity=http://identity:8000,listing=http://listing:8000,builder=http://builder:8000,application=http://application:8000,screening=http://screening:8000,notification=http://notification:8000,plan=http://plan:8000,assessment=http://assessment:8000
       INNGEST_BASE_URL: http://inngest:8288
       INNGEST_SERVE_ORIGIN: http://admin:8000
     ports: ["8009:8000"]
+
+  assessment:
+    <<: *service
+    build: { context: .., dockerfile: services/assessment/Dockerfile }
+    environment:
+      ASSESSMENT_DATABASE_URL: postgresql://svc_assessment:${DB_SERVICE_PASSWORD}@postgres:5432/hirevine
+      JWKS_URL: http://identity:8000/v1/identity/jwks.json
+      ASSESSMENT_LISTING_URL: http://listing:8000
+      ASSESSMENT_PLAN_URL: http://plan:8000
+      INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_SERVE_ORIGIN: http://assessment:8000
+    ports: ["8010:8000"]
 
   gateway:
     image: node:22-alpine
@@ -185,8 +198,9 @@ services:
       NOTIFICATION_URL: http://notification:8000
       PLAN_URL: http://plan:8000
       ADMIN_URL: http://admin:8000
+      ASSESSMENT_URL: http://assessment:8000
     ports: ["8080:8080"]
-    depends_on: [identity, template, listing, builder, application, screening, notification, plan, admin]
+    depends_on: [identity, template, listing, builder, application, screening, notification, plan, admin, assessment]
     profiles: [backend]
 
 volumes:

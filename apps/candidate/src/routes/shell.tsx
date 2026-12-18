@@ -33,7 +33,7 @@ function Bell() {
 }
 
 /** The candidate app's shell: My applications and Find jobs, notifications in the top bar. */
-export function CandidateShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+export function CandidateShell({ title, actions, children, fill }: { title: string; actions?: ReactNode; children: ReactNode; fill?: boolean }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   if (state.status !== "signed-in") return null;
@@ -43,6 +43,7 @@ export function CandidateShell({ title, actions, children }: { title: string; ac
       product="Candidate"
       title={title}
       Link={Link}
+      fill={fill}
       actions={
         <>
           {actions}

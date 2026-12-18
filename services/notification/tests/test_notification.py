@@ -111,3 +111,21 @@ async def test_plan_and_moderation_events_tell_the_manager(client: AsyncClient, 
         "quota_granted": ("You can publish 3 more listings", "/plan"),
         "ai_budget_reached": ("AI work is paused until tomorrow", "/plan"),
     }
+
+
+async def test_online_assessment_invites_and_grades(client: AsyncClient, db: Database) -> None:
+    ws, listing, candidate = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    deadline = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
+    base = ids(listing, candidate)
+    await deliver(db, "stage.invited", ws, base | {"stage_run_id": str(uuid.uuid4()), "node_type": "online_assessment",
+                                                   "deadline": deadline.isoformat(), "pipeline_version": 1})
+    n = (await client.get("/v1/notification/notifications", headers=auth("candidate", candidate))).json()["items"][0]
+    assert n["title"] == "You're invited to the online assessment for Backend engineer"
+    assert "clock starts when you press Start" in n["body"] and "Start it by 22 Dec, 5:30 PM IST" in n["body"]
+    oa = {"application_id": base["application_id"], "listing_id": str(listing), "node_type": "online_assessment"}
+    await deliver(db, "stage.scored", ws, oa | {"status": "scored", "score": 64})
+    await deliver(db, "stage.scored", ws, oa | {"status": "needs_review", "reason": "no_questions"})
+    titles = [n["title"] for n in (await client.get("/v1/notification/notifications",
+                                                    headers=auth("manager", workspace_id=ws))).json()["items"]]
+    assert titles == ["An online assessment for Backend engineer needs you",
+                      "Online assessment graded for Backend engineer"]

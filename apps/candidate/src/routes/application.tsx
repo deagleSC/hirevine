@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, Hourglass, LogOut, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, Hourglass, LogOut, Play, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -151,10 +151,26 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                     <StateBadge state={a.current_stage.state} text={a.current_stage.status_text} />
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-sm text-muted-foreground">
-                  {a.current_stage.state === "action"
-                    ? "This step is waiting for you. Its page opens in a later release; you'll be notified here."
-                    : "Nothing to do right now. You'll get a notification here as soon as something changes."}
+                <CardContent className="flex flex-col items-start gap-3 text-sm text-muted-foreground">
+                  {a.current_stage.state === "action" && a.current_stage.node_type === "online_assessment" ? (
+                    <>
+                      <p>
+                        {a.current_stage.status_text === "In progress"
+                          ? "Your assessment is running. Go back to it before the time is up: your saved answers are waiting."
+                          : "A timed assessment. Read how it works first; the clock starts only when you press Start."}
+                      </p>
+                      <Button asChild>
+                        <Link to="/applications/$applicationId/assessment" params={{ applicationId }}>
+                          <Play aria-hidden />
+                          {a.current_stage.status_text === "In progress" ? "Resume the assessment" : "Open the assessment"}
+                        </Link>
+                      </Button>
+                    </>
+                  ) : a.current_stage.state === "action" ? (
+                    "This step is waiting for you. Its page opens in a later release; you'll be notified here."
+                  ) : (
+                    "Nothing to do right now. You'll get a notification here as soon as something changes."
+                  )}
                 </CardContent>
               </Card>
             ) : null}

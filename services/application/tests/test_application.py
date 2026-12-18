@@ -288,3 +288,61 @@ async def test_applying_is_rate_limited_per_candidate(client: AsyncClient, servi
     assert codes[-1] == 429 and set(codes[:-1]) == {201}
     r, _ = await apply(client, services, settings, candidate=candidate)
     assert r.json()["code"] == "rate_limited" and r.json()["retry_after"] > 0
+
+
+async def test_online_assessment_start_submit_and_score_move_the_stage(
+        client: AsyncClient, services: FakeServices, settings: Settings, db: Database,
+        dispatcher: RecordingDispatcher) -> None:
+    listing = services.add_listing(drop=("take_home",))
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    r, candidate = await apply(client, services, settings, listing=listing)
+    app_id = r.json()["id"]
+    await scored(db, listing, app_id, 80)
+    dispatcher.sent.clear()
+    await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                      json={"action": "advance", "application_ids": [app_id]})
+    invited = next(e for e in dispatcher.sent if e.type == "stage.invited")
+    assert invited.data["node_type"] == "online_assessment" and invited.data["pipeline_version"] == 1
+    assert invited.data["deadline"]  # the window to start (3 days by default)
+    oa = {"stage_run_id": invited.data["stage_run_id"], "application_id": app_id, "listing_id": str(listing.id),
+          "node_type": "online_assessment"}
+
+    await deliver(db, "stage.started", listing.workspace_id, oa)
+    mine = f"/v1/application/applications/mine/{app_id}"
+    view = (await client.get(mine, headers=auth("candidate", candidate))).json()
+    assert view["current_stage"]["status_text"] == "In progress"
+    await deliver(db, "stage.submitted", listing.workspace_id, oa | {"by": "timeout"})
+    view = (await client.get(mine, headers=auth("candidate", candidate))).json()
+    assert view["current_stage"]["status_text"] == "Under review"
+    # A late start changes nothing.
+    await deliver(db, "stage.started", listing.workspace_id, oa)
+    await deliver(db, "stage.scored", listing.workspace_id, oa | {"status": "scored", "score": 72.5})
+
+    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
+    cur = board["rows"][0]["current"]
+    assert (cur["node_type"], cur["status"], cur["score"], cur["recommendation"]) == (
+        "online_assessment", "scored", 72.5, "advance")
+    detail = (await client.get(f"/v1/application/applications/{app_id}", headers=manager)).json()
+    oa_history = [h for h in detail["history"] if h["to_status"] in ("in_progress", "submitted")]
+    assert [h["to_status"] for h in oa_history][-2:] == ["in_progress", "submitted"]
+    assert oa_history[-1]["note"] == "Time ran out: the saved answers were submitted"
+
+
+async def test_an_invite_past_its_deadline_is_marked_missed(client: AsyncClient, services: FakeServices,
+                                                            settings: Settings, db: Database) -> None:
+    listing = services.add_listing(drop=("take_home",))
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    r, candidate = await apply(client, services, settings, listing=listing)
+    app_id = r.json()["id"]
+    await scored(db, listing, app_id, 80)
+    await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                      json={"action": "advance", "application_ids": [app_id]})
+    async with db.transaction() as tx:
+        await tx.execute("update stage_runs set deadline = now() - interval '1 minute' "
+                         "where application_id = :a and node_type = 'online_assessment'", {"a": uuid.UUID(app_id)})
+    out = await client._transport.app.state.mark_missed()  # type: ignore[attr-defined]
+    assert out["missed"] == 1
+    view = (await client.get(f"/v1/application/applications/mine/{app_id}",
+                             headers=auth("candidate", candidate))).json()
+    assert view["current_stage"]["status_text"] == "Deadline passed"
+    assert (await client._transport.app.state.mark_missed())["missed"] == 0  # type: ignore[attr-defined]

@@ -84,13 +84,14 @@ jobs:
           NOTIFICATION_URL: https://notification.example.com
           PLAN_URL: https://plan.example.com
           ADMIN_URL: https://admin.example.com
+          ASSESSMENT_URL: https://assessment.example.com
 
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
-        service: [template, identity, listing, builder, application, screening, notification, plan, admin]
+        service: [template, identity, listing, builder, application, screening, notification, plan, admin, assessment]
     steps:
       - uses: actions/checkout@v4
       - name: Build ${{ matrix.service }} image

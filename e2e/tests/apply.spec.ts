@@ -1,48 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import { draftFromJd, MANAGER, PASSWORD, publish, resolveFlags, signUp } from "./helpers";
+import { CANDIDATE, draftFromJd, PASSWORD, pdf, publish, resolveFlags, RESUME, signUp } from "./helpers";
 
 // Phase 2 exit check: a candidate finds a published job, applies with a resume, the resume is analysed,
 // the manager sees the score with quoted evidence and advances them, and the candidate is notified of
 // the next step. Runs against MODEL_PROVIDER=fake in CI (screening's offline rules).
-const CANDIDATE = "http://localhost:5174";
-
-const RESUME = [
-  "Meera Iyer",
-  "meera.iyer@example.com | +91 98450 12345",
-  "Senior Backend Engineer, 7 years",
-  "Experience",
-  "Ledgerly (2019-2025): Built REST APIs in Python with FastAPI for payments, 3k requests per second.",
-  "Owned the PostgreSQL schema and data modelling for the ledger; tuned slow queries.",
-  "Ran every service on AWS (ECS, RDS) with Docker and Terraform.",
-  "Mentored two engineers and led the Kafka migration for payment events.",
-  "Education: B.Tech Computer Science, 2017",
-];
-
-/** A one-page PDF with real text (pymupdf reads it), built here so the repo needs no binary fixture. */
-function pdf(lines: string[]): Buffer {
-  const esc = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`);
-  const text = ["BT", "/F1 10 Tf", "14 TL", "40 800 Td", ...lines.map((l) => `(${esc(l)}) Tj T*`), "ET"].join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  ];
-  let out = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((o, i) => {
-    offsets.push(Buffer.byteLength(out));
-    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
-  });
-  const xref = Buffer.byteLength(out);
-  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  out += offsets.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("");
-  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(out, "latin1");
-}
-
 test("a candidate applies, the resume is scored, and the manager advances them", async ({ browser }) => {
   test.setTimeout(6 * 60_000);
   const company = `Apply Journey ${Date.now()}`;
