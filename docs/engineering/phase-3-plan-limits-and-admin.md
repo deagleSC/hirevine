@@ -1,6 +1,6 @@
 # Phase 3: plan limits and admin
 
-In review on branch `feat/phase-3-plan-limits-and-admin`, against `refactor/mvp`. The two exit criteria:
+Done in [PR 57](https://github.com/deagleSC/hirevine/pull/57), merged into `refactor/mvp`. The two exit criteria:
 
 - **Third listing and 201st applicant refused under concurrency: met.** `services/plan/tests` reserve six
   listings at once on the free plan (2 listings): exactly two are reserved and the other four are refused. 204 applies
