@@ -12,6 +12,8 @@ package = false
 
 [tool.uv.workspace]
 members = ["libs/*", "services/*"]
+# The voice agent runs on LiveKit Cloud with its own dependencies (LiveKit Agents, Silero) and lock file.
+exclude = ["services/voice-agent"]
 
 [tool.uv.sources]
 hirevine-core = { workspace = true }
