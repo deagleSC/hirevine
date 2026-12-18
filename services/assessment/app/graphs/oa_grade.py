@@ -99,8 +99,8 @@ async def _call(item: dict[str, Any], retry: list[tuple[int, int, str]] | None =
     try:
         out: OpenGrades = await structured("oa_grade", OpenGrades).ainvoke(
             [SystemMessage(GRADE_SYSTEM), HumanMessage(grade_prompt([item], retry))])
-    except Exception:  # cut off at the length limit, bad shape, timeout: the model's own retries are spent
-        log.warning("oa_grade call failed", exc_info=True)
+    except Exception as e:  # cut off at the length limit, bad shape, timeout: the model's own retries are spent
+        log.warning("oa_grade call failed (%s: %.120s); asking again", type(e).__name__, e)
         return {"points": {}, "feedback": ""}  # counts as a grading with nothing in it; the caller asks again
     points: dict[int, dict[str, Any]] = {}
     feedback = ""
