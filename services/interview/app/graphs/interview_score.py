@@ -165,12 +165,19 @@ def do_verify(state: State) -> State:
         flags.add("possible_injection")
     if len(state["answers"]) < 3:
         flags.add("short_interview")
+    runs = state.get("runs", [])
+    if len(runs) < 2:
+        flags.add("single_scoring")
     results = []
     for th in state["themes"]:
-        checked = [_checked(r, th["id"], by_no) for r in state.get("runs", [])]
+        if any(th["id"] not in r for r in runs):
+            flags.add("incomplete_scoring")  # a run that skipped a theme must not quietly score it 0
+        checked = [_checked(r, th["id"], by_no) for r in runs]
         levels = sorted(c["level"] for c in checked)
         level = levels[len(levels) // 2] if levels else 0
         chosen = next((c for c in checked if c["level"] == level), {"rationale": "", "evidence": []})
+        if levels and levels[-1] - levels[0] >= 2:
+            flags.add("low_agreement")  # scorings two or more levels apart on one theme need a person
         if level == 0 and any(c["unverified"] for c in checked):
             flags.add("no_evidence")
         evidence = []

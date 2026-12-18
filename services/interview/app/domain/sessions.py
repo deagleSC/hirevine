@@ -305,6 +305,11 @@ async def agent_event(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, An
 # ---- scoring --------------------------------------------------------------------------------------
 
 
+# Checks that stop a score from counting without a person looking at it: fewer than two scorings, scorings that
+# disagree by two levels on a theme, or a scoring that skipped a theme.
+REVIEW_FLAGS = ("single_scoring", "low_agreement", "incomplete_scoring")
+
+
 async def score(tx: Tx, bus: EventBus, gate: BudgetGate | None, session_id: uuid.UUID) -> None:
     """Score a submitted interview and publish stage.scored. When the day's AI budget is spent the session waits
     and the score-waiting cron scores it later. No answers, or a model that fails, sends it to a person."""
@@ -336,14 +341,17 @@ async def score(tx: Tx, bus: EventBus, gate: BudgetGate | None, session_id: uuid
         await _scored(tx, bus, s, status="needs_review", reason="model_failed")
         return
     answer_ordinals = [t["ordinal"] for t in turns if t["speaker"] == "candidate" and t["text"].strip()]
+    # The score is kept for the reviewer, but these checks send it to a person before it counts.
+    review = next((f for f in REVIEW_FLAGS if f in out["flags"]), None)
+    outcome = "needs_review" if review else "scored"
     s = await repo.update_session(tx, s["id"], {
-        "status": "scored", "score": out["score"], "flags": out["flags"], "reason": None,
+        "status": outcome, "score": out["score"], "flags": out["flags"], "reason": review,
         "result": {"themes": out["results"], "injection_flags": out["injection_flags"],
                    "answers": [{"number": i, "ordinal": o} for i, o in enumerate(answer_ordinals, start=1)],
                    "scorings": len(out["runs"]), "model_calls": out["model_calls"]},
         "model_id": interview_score.model_label(), "prompt_version": interview_score.prompt_label(),
         "scored_at": now()})
-    await _scored(tx, bus, s, status="scored", score=out["score"])
+    await _scored(tx, bus, s, status=outcome, score=out["score"], reason=review)
 
 
 async def score_waiting(db: Database, bus: EventBus, gate: BudgetGate) -> dict[str, int]:
