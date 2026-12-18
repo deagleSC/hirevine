@@ -33,7 +33,7 @@ clock.
 | Voice | `POST /sessions/{id}/start` with `mode: voice` returns a LiveKit join token whose room configuration dispatches the `hirevine-interviewer` agent with the session id and a per-session token. The room closes two minutes after the last person leaves. See [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md) |
 | `services/voice-agent` | A LiveKit Agents worker (not in the uv workspace): speech to text, voice activity and turn detection, text to speech. Each finished turn goes to `POST /v1/interview/agent/sessions/{id}/turns`; it speaks the reply. It holds no interview logic |
 | Resume retrieval | Screening embeds resume chunks after analysis (`hirevine_ai.embeddings`, OpenRouter `openai/text-embedding-3-small` by default) and serves `POST /internal/applications/{id}/resume-search`: BM25 plus vectors fused by reciprocal rank (`hirevine_ai.retrieval`). Name and contact lines are skipped. Embedder down or slower than 4 s means words only, never a failed turn. See [ADR 0012](../adr/0012-hybrid-resume-retrieval-in-screening.md) |
-| `interview_score` graph | number answers → scan → score five times independently → verify → median per theme. Each theme gets a level 0 to 4 with citations `{answer, quote}`; a level above 0 counts only with a quote found in the cited answer ([ADR 0003](../adr/0003-quotes-must-verify.md)), and a misquoted theme is asked once more. Score = 100 × weighted mean level / 4. Prompt `interview_score` v5 (level anchors added after the first real-model run varied by 25 points on one theme) |
+| `interview_score` graph | number answers → scan → score three times independently → verify → median per theme. Each theme gets a level 0 to 4 with citations `{answer, quote}`; a level above 0 counts only with a quote found in the cited answer ([ADR 0003](../adr/0003-quotes-must-verify.md)), and a misquoted theme is asked once more. Score = 100 × weighted mean level / 4. Prompt `interview_score` v5 (level anchors added after the first real-model run varied by 25 points on one theme) |
 | Injection | Lines in answers that address the scorer, claim a level or try to close the data tags are flagged and replaced with `[REMOVED: TEXT AIMED AT THE SCORER]` before the scorer reads them. The manager sees them |
 | Budget | Checked when the interview starts (a spent budget says "Interviews are paused" and nothing starts) and before scoring (scoring waits for midnight IST; a cron every 15 minutes resumes it). The live turns of a running interview are never cut off |
 | Time | `ends_at` is set at the start. A cron every minute, and every read, hands in interviews past the end plus the grace with what was said (`time_up`) |
@@ -58,9 +58,9 @@ clock.
 - **Rejoin is allowed until the end; a second disconnect doesn't end the interview.** Mobile networks drop often,
   and ending on the second drop would punish the candidates the typed fallback is meant to protect. The clock not
   pausing already bounds it.
-- **Scoring prompt v5 (v3 plus quotes and level anchors), five scorings with the median.** v1's v3 cited answers by number only;
+- **Scoring prompt v5 (v3 plus quotes and level anchors), three scorings with the median.** v1's v3 cited answers by number only;
   quotes make each level checkable, as for the other stages, and the first real-model run showed three scorings were not enough: a theme flipped between levels 3 and 4
-  (25 points), so levels are anchored and five scorings are taken.
+  (25 points), so levels are anchored; a stronger scoring model is used if three scorings are still too noisy.
 - **`stage.started` is produced, which the design listed only for the OA.** The run shows "In progress" and isn't
   marked missed while the candidate is in the interview.
 

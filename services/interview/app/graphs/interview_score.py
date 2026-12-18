@@ -32,7 +32,7 @@ from app.graphs.schemas import PROMPT_VERSIONS, SCORE_SYSTEM, InterviewScores, s
 
 log = logging.getLogger(__name__)
 
-SCORINGS = 5
+SCORINGS = 3
 MAX_ANSWER_CHARS = 4000
 MASK = "[REMOVED: TEXT AIMED AT THE SCORER]"
 INSTRUCTION_KINDS = set(injection.PATTERNS)

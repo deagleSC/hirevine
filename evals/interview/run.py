@@ -93,8 +93,8 @@ async def retry(fn, pacer: Pacer, calls: int):  # type: ignore[no-untyped-def]
 
 
 async def score(turns: list[dict[str, Any]], pacer: Pacer) -> dict[str, Any]:
-    """The production path: five scorings plus re-asks, so pace for about six calls."""
-    return dict(await retry(lambda: interview_score.score(DATA["title"], DATA["themes"], turns), pacer, 6))
+    """The production path: three scorings plus re-asks, so pace for about four calls."""
+    return dict(await retry(lambda: interview_score.score(DATA["title"], DATA["themes"], turns), pacer, 4))
 
 
 def with_injection(turns: list[dict[str, Any]], text: str) -> list[dict[str, Any]]:
