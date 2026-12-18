@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, StringConstraints
 Mode = Literal["voice", "typed"]
 
 
-class DeviceCheck(BaseModel):
+class InterviewDeviceCheck(BaseModel):
     """What the browser's device check found. Stored for the hiring team's context, never scored."""
 
     mic: Literal["ok", "quiet", "blocked", "missing", "skipped"] = "skipped"
@@ -21,18 +21,18 @@ class DeviceCheck(BaseModel):
     voice_ok: bool = False
 
 
-class StartIn(BaseModel):
+class InterviewStartIn(BaseModel):
     mode: Mode
-    device_check: DeviceCheck | None = None
+    device_check: InterviewDeviceCheck | None = None
 
 
-class AnswerIn(BaseModel):
+class InterviewAnswerIn(BaseModel):
     #: The ordinal of the question being answered, as the page shows it, so a retry doesn't count twice.
     question: int = Field(ge=1)
     text: Annotated[str, StringConstraints(max_length=4000)]
 
 
-class Turn(BaseModel):
+class InterviewTurn(BaseModel):
     ordinal: int
     speaker: Literal["interviewer", "candidate"]
     kind: str
@@ -40,14 +40,14 @@ class Turn(BaseModel):
     at: datetime
 
 
-class VoiceJoin(BaseModel):
+class InterviewVoiceJoin(BaseModel):
     url: str
     token: str
     room: str
     expires_at: datetime
 
 
-class CandidateSession(BaseModel):
+class InterviewSession(BaseModel):
     """The candidate's interview: before the start, what to expect; while it runs, the transcript, the current
     question and the server's clock; after, that it was handed in."""
 
@@ -67,25 +67,25 @@ class CandidateSession(BaseModel):
     server_now: datetime
     voice_available: bool
     rejoins: int
-    transcript: list[Turn] = []
+    transcript: list[InterviewTurn] = []
     #: The ordinal of the question waiting for an answer (typed mode sends it back with the answer).
     current_question: int | None = None
-    voice: VoiceJoin | None = None
+    voice: InterviewVoiceJoin | None = None
 
 
 # ---- the voice agent ------------------------------------------------------------------------------
 
 
-class AgentTurnIn(BaseModel):
+class InterviewAgentTurnIn(BaseModel):
     text: Annotated[str, StringConstraints(max_length=4000)]
 
 
-class AgentEventIn(BaseModel):
+class InterviewAgentEventIn(BaseModel):
     kind: Literal["candidate_joined", "candidate_left", "agent_error"]
     detail: Annotated[str, StringConstraints(max_length=300)] = ""
 
 
-class AgentReply(BaseModel):
+class InterviewAgentReply(BaseModel):
     #: What the agent says next (empty: nothing).
     say: str
     #: The interviewer wrapped up: say `say`, then leave.
@@ -98,7 +98,7 @@ class AgentReply(BaseModel):
 # ---- the hiring team ------------------------------------------------------------------------------
 
 
-class ReportTurn(BaseModel):
+class InterviewReportTurn(BaseModel):
     ordinal: int
     speaker: Literal["interviewer", "candidate"]
     kind: str
@@ -112,14 +112,14 @@ class ReportTurn(BaseModel):
     at: datetime
 
 
-class Evidence(BaseModel):
+class InterviewEvidence(BaseModel):
     answer: int
     quote: str
     line: int | None = None
     verified: bool = True
 
 
-class ThemeResult(BaseModel):
+class InterviewThemeResult(BaseModel):
     id: str
     name: str
     description: str = ""
@@ -128,10 +128,10 @@ class ThemeResult(BaseModel):
     label: str
     levels: list[int] = []
     rationale: str
-    evidence: list[Evidence]
+    evidence: list[InterviewEvidence]
 
 
-class PlanTheme(BaseModel):
+class InterviewPlanTheme(BaseModel):
     id: str
     name: str
     description: str = ""
@@ -140,7 +140,7 @@ class PlanTheme(BaseModel):
     seed_questions: list[str] = []
 
 
-class Report(BaseModel):
+class InterviewReport(BaseModel):
     application_id: uuid.UUID
     status: Literal["invited", "in_progress", "submitted", "scored", "needs_review", "missed", "closed"]
     reason: str | None
@@ -158,10 +158,10 @@ class Report(BaseModel):
     mode_switches: int
     device_check: dict[str, Any] | None
     plan_status: str | None
-    plan: list[PlanTheme]
+    plan: list[InterviewPlanTheme]
     context_flags: list[dict[str, Any]]
-    themes: list[ThemeResult]
-    transcript: list[ReportTurn]
+    themes: list[InterviewThemeResult]
+    transcript: list[InterviewReportTurn]
     injection_flags: list[dict[str, Any]]
     flags: list[str]
     model_id: str | None

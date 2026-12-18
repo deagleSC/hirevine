@@ -44,7 +44,9 @@ def plan(messages: list[BaseMessage]) -> dict[str, Any]:
     areas = [ln[2:].strip() for ln in (m.group(1).splitlines() if m else []) if ln.startswith("- ")
              and "none given" not in ln]
     areas += [c for c in _CRIT.findall(text) if c not in areas]
-    excerpts = [e.splitlines()[0][:120] for e in _DATA.findall(text.split("Excerpts from the candidate's resume")[-1])]
+    excerpts = [next((ln for ln in e.splitlines() if len(ln.split()) >= 4 and "[" not in ln), "")[:120]
+                for e in _DATA.findall(text.split("Excerpts from the candidate's resume")[-1])]
+    excerpts = [e for e in excerpts if e]
     themes = []
     for i, area in enumerate((areas or ["Recent work"])[:n]):
         seeds = [f"Practice question: tell me about a project where you used {area}. What was your part?"]

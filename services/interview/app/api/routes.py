@@ -66,33 +66,34 @@ async def _mine(tx: Tx, principal: Principal, *, session_id: uuid.UUID | None = 
 
 
 async def _view(tx: Tx, s: dict[str, Any], settings: Settings,
-                join: dict[str, Any] | None = None) -> schemas.CandidateSession:
+                join: dict[str, Any] | None = None) -> schemas.InterviewSession:
     plan = await repo.plan(tx, s["stage_run_id"])
     status = s["status"]
     if status == "invited":
         status = "ready" if plan else "preparing"
     elif status in ("scored", "needs_review"):
         status = "submitted"  # the candidate sees no score here
-    view = schemas.CandidateSession(
+    view = schemas.InterviewSession(
         id=s["id"], application_id=s["application_id"], title=(plan or {}).get("title", ""), status=status,
         mode=s["mode"], duration_minutes=s["duration_minutes"], themes=len((plan or {}).get("themes") or []),
         window_closes_at=s["window_closes_at"], started_at=s["started_at"], ends_at=s["ends_at"],
         submitted_at=s["submitted_at"], ended_reason=s["ended_reason"], grace_seconds=settings.grace_seconds,
         server_now=datetime.now(UTC), voice_available=settings.voice_enabled, rejoins=s["rejoins"],
-        voice=schemas.VoiceJoin(**join) if join else None)
+        voice=schemas.InterviewVoiceJoin(**join) if join else None)
     if s["status"] == "in_progress":
         turns = await repo.turns(tx, s["id"])
-        view.transcript = [schemas.Turn(**{k: t[k] for k in schemas.Turn.model_fields}) for t in turns]
+        fields = schemas.InterviewTurn.model_fields
+        view.transcript = [schemas.InterviewTurn(**{k: t[k] for k in fields}) for t in turns]
         last = turns[-1] if turns else None
         if last and last["speaker"] == "interviewer" and last["kind"] != "closing":
             view.current_question = last["ordinal"]
     return view
 
 
-@public.get("/sessions/by-application/{application_id}", response_model=schemas.CandidateSession,
+@public.get("/sessions/by-application/{application_id}", response_model=schemas.InterviewSession,
             operation_id="interview_my_session")
 async def my_session(application_id: uuid.UUID, request: Request,
-                     principal: Principal = Candidate) -> schemas.CandidateSession:
+                     principal: Principal = Candidate) -> schemas.InterviewSession:
     """The candidate's interview for one application. A time-out is applied here if the cron hasn't yet."""
     s = _settings(request)
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
@@ -101,10 +102,10 @@ async def my_session(application_id: uuid.UUID, request: Request,
         return await _view(tx, row, s)
 
 
-@public.post("/sessions/{session_id}/start", response_model=schemas.CandidateSession,
+@public.post("/sessions/{session_id}/start", response_model=schemas.InterviewSession,
              operation_id="interview_start")
-async def start(session_id: uuid.UUID, body: schemas.StartIn, request: Request,
-                principal: Principal = Candidate) -> schemas.CandidateSession:
+async def start(session_id: uuid.UUID, body: schemas.InterviewStartIn, request: Request,
+                principal: Principal = Candidate) -> schemas.InterviewSession:
     """Start the interview in voice or typed mode, after the device check. Calling it again rejoins the running
     interview (after a reload or a dropped connection) or switches between voice and typing; the clock never
     pauses. In voice mode the answer carries a LiveKit join token: joining the room brings the AI interviewer."""
@@ -122,10 +123,10 @@ async def start(session_id: uuid.UUID, body: schemas.StartIn, request: Request,
         raise exc.problem() from exc
 
 
-@public.post("/sessions/{session_id}/answers", response_model=schemas.CandidateSession,
+@public.post("/sessions/{session_id}/answers", response_model=schemas.InterviewSession,
              operation_id="interview_answer")
-async def answer(session_id: uuid.UUID, body: schemas.AnswerIn, request: Request,
-                 principal: Principal = Candidate) -> schemas.CandidateSession:
+async def answer(session_id: uuid.UUID, body: schemas.InterviewAnswerIn, request: Request,
+                 principal: Principal = Candidate) -> schemas.InterviewSession:
     """A typed answer to the current question. The answer shows the interviewer's next question, or the closing
     and the handed-in interview when it wrapped up. Accepted until the end plus a short grace; after that the
     interview is handed in with what was said and this answers 409 `time_up`."""
@@ -144,8 +145,8 @@ async def answer(session_id: uuid.UUID, body: schemas.AnswerIn, request: Request
     return view
 
 
-@public.post("/sessions/{session_id}/end", response_model=schemas.CandidateSession, operation_id="interview_end")
-async def end(session_id: uuid.UUID, request: Request, principal: Principal = Candidate) -> schemas.CandidateSession:
+@public.post("/sessions/{session_id}/end", response_model=schemas.InterviewSession, operation_id="interview_end")
+async def end(session_id: uuid.UUID, request: Request, principal: Principal = Candidate) -> schemas.InterviewSession:
     """End the interview now and hand it in. Ending twice is harmless."""
     s = _settings(request)
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
@@ -167,14 +168,15 @@ async def _agent_session(tx: Tx, request: Request, session_id: uuid.UUID, author
     return s
 
 
-def _reply(s: dict[str, Any], say: str, *, done: bool = False) -> schemas.AgentReply:
+def _reply(s: dict[str, Any], say: str, *, done: bool = False) -> schemas.InterviewAgentReply:
     left = int((s["ends_at"] - datetime.now(UTC)).total_seconds()) if s["ends_at"] else 0
     stop = s["status"] != "in_progress" or s["mode"] != "voice"
-    return schemas.AgentReply(say=say, done=done, stop=stop and not done, seconds_left=max(0, left))
+    return schemas.InterviewAgentReply(say=say, done=done, stop=stop and not done, seconds_left=max(0, left))
 
 
-@public.post("/agent/sessions/{session_id}/begin", response_model=schemas.AgentReply, include_in_schema=False)
-async def agent_begin(session_id: uuid.UUID, request: Request, authorization: str = Header("")) -> schemas.AgentReply:
+@public.post("/agent/sessions/{session_id}/begin", response_model=schemas.InterviewAgentReply, include_in_schema=False)
+async def agent_begin(session_id: uuid.UUID, request: Request,
+                      authorization: str = Header("")) -> schemas.InterviewAgentReply:
     """The voice agent joined the room: the opening, or the last question again after a rejoin."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         s = await _agent_session(tx, request, session_id, authorization)
@@ -182,9 +184,9 @@ async def agent_begin(session_id: uuid.UUID, request: Request, authorization: st
         return _reply(s, say)
 
 
-@public.post("/agent/sessions/{session_id}/turns", response_model=schemas.AgentReply, include_in_schema=False)
-async def agent_turn(session_id: uuid.UUID, body: schemas.AgentTurnIn, request: Request,
-                     authorization: str = Header("")) -> schemas.AgentReply:
+@public.post("/agent/sessions/{session_id}/turns", response_model=schemas.InterviewAgentReply, include_in_schema=False)
+async def agent_turn(session_id: uuid.UUID, body: schemas.InterviewAgentTurnIn, request: Request,
+                     authorization: str = Header("")) -> schemas.InterviewAgentReply:
     """The candidate finished speaking: their transcribed words, and what the interviewer says next."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         s = await _agent_session(tx, request, session_id, authorization)
@@ -199,9 +201,9 @@ async def agent_turn(session_id: uuid.UUID, body: schemas.AgentTurnIn, request: 
         return _reply(s, last["text"], done=what == "done")
 
 
-@public.post("/agent/sessions/{session_id}/events", response_model=schemas.AgentReply, include_in_schema=False)
-async def agent_event(session_id: uuid.UUID, body: schemas.AgentEventIn, request: Request,
-                      authorization: str = Header("")) -> schemas.AgentReply:
+@public.post("/agent/sessions/{session_id}/events", response_model=schemas.InterviewAgentReply, include_in_schema=False)
+async def agent_event(session_id: uuid.UUID, body: schemas.InterviewAgentEventIn, request: Request,
+                      authorization: str = Header("")) -> schemas.InterviewAgentReply:
     """The candidate joined or left the room. The reply says whether the agent should stay."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         s = await _agent_session(tx, request, session_id, authorization)
@@ -215,8 +217,9 @@ async def agent_event(session_id: uuid.UUID, body: schemas.AgentEventIn, request
 # ---- the hiring team ------------------------------------------------------------------------------
 
 
-@public.get("/reports/{application_id}", response_model=schemas.Report, operation_id="interview_report")
-async def report(application_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.Report:
+@public.get("/reports/{application_id}", response_model=schemas.InterviewReport, operation_id="interview_report")
+async def report(application_id: uuid.UUID, request: Request,
+                 principal: Principal = Manager) -> schemas.InterviewReport:
     """The candidate's interview: each theme's level with the answers that show it, the full transcript with
     answer numbers, the plan the interviewer followed, and how the session went (mode, rejoins, disconnects)."""
     async with _db(request).transaction(principal.claims()) as tx:
@@ -236,20 +239,21 @@ async def report(application_id: uuid.UUID, request: Request, principal: Princip
     used = None
     if s["started_at"] and s["submitted_at"]:
         used = round(min((s["submitted_at"] - s["started_at"]).total_seconds(), s["duration_minutes"] * 60) / 60, 1)
-    return schemas.Report(
+    return schemas.InterviewReport(
         application_id=s["application_id"], status=s["status"], reason=s["reason"],
         score=float(s["score"]) if s["score"] is not None else None, mode=s["mode"],
         duration_minutes=s["duration_minutes"], started_at=s["started_at"], ends_at=s["ends_at"],
         submitted_at=s["submitted_at"], submitted_by=s["submitted_by"], ended_reason=s["ended_reason"],
         minutes_used=used, rejoins=s["rejoins"], disconnects=s["disconnects"], mode_switches=s["mode_switches"],
         device_check=s["device_check"], plan_status=(plan or {}).get("status"),
-        plan=[schemas.PlanTheme(**{k: t.get(k) for k in schemas.PlanTheme.model_fields if k in t})
+        plan=[schemas.InterviewPlanTheme(**{k: t.get(k) for k in schemas.InterviewPlanTheme.model_fields if k in t})
               for t in (plan or {}).get("themes", [])],
         context_flags=list((plan or {}).get("context_flags") or []),
-        themes=[schemas.ThemeResult(**t) for t in result.get("themes", [])],
-        transcript=[schemas.ReportTurn(ordinal=t["ordinal"], speaker=t["speaker"], kind=t["kind"], text=t["text"],
-                                       mode=t["mode"], theme_id=t["theme_id"], answer=numbers.get(t["ordinal"]),
-                                       fallback=t["fallback"], grounded=bool(t["excerpts"]), at=t["at"])
-                    for t in turns],
+        themes=[schemas.InterviewThemeResult(**t) for t in result.get("themes", [])],
+        transcript=[schemas.InterviewReportTurn(
+            ordinal=t["ordinal"], speaker=t["speaker"], kind=t["kind"], text=t["text"], mode=t["mode"],
+            theme_id=t["theme_id"], answer=numbers.get(t["ordinal"]), fallback=t["fallback"],
+            grounded=bool(t["excerpts"]), at=t["at"])
+            for t in turns],
         injection_flags=list(result.get("injection_flags", [])), flags=list(s["flags"]), model_id=s["model_id"],
         prompt_version=s["prompt_version"], scored_at=s["scored_at"])

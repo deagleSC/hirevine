@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -17,6 +18,13 @@ from hirevine_ai.retrieval import hybrid
 log = logging.getLogger("hirevine.screening")
 
 EMBED_TIMEOUT_S = 4.0
+#: A chunk with fewer real words than this (a name line, "[EMAIL] | [PHONE]") isn't worth asking about.
+MIN_WORDS = 4
+_PLACEHOLDER = re.compile(r"\[[A-Z_]+\]")
+
+
+def substantive(text: str) -> bool:
+    return len(re.findall(r"[A-Za-z]{2,}", _PLACEHOLDER.sub(" ", text))) >= MIN_WORDS
 
 
 @dataclass
@@ -29,7 +37,7 @@ class Found:
 async def rank(rows: list[dict[str, Any]], queries: list[str], k: int, exclude: set[int]
                ) -> tuple[Found, str | None]:
     found = Found()
-    rows = [r for r in rows if r["idx"] not in exclude]
+    rows = [r for r in rows if r["idx"] not in exclude and substantive(r["text"])]
     if not rows:
         return found, None
     model: str | None = None
