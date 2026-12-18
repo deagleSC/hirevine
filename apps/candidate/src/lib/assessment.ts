@@ -15,6 +15,7 @@ type Answers = Record<string, LocalAnswer>;
 const MCQ_DELAY_MS = 600;
 const TEXT_DELAY_MS = 1500;
 const RETRY_MS = 5000;
+const PREPARING_POLL_MS = 5000;
 const POLL_MS = 3000;
 
 const storeKey = (attemptId: string) => `hv-oa-${attemptId}`;
@@ -81,18 +82,32 @@ export function useAttempt(applicationId: string) {
     }
   }, []);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<Attempt | null> => {
     try {
-      accept(await unwrap(api.GET("/v1/assessment/attempts/by-application/{application_id}", { params: { path: { application_id: applicationId } } })));
+      const a = await unwrap(api.GET("/v1/assessment/attempts/by-application/{application_id}", { params: { path: { application_id: applicationId } } }));
+      accept(a);
       setError(null);
+      return a;
     } catch (e) {
       setError(e);
+      return null;
     }
   }, [accept, applicationId]);
 
+  // Opening the page on a running attempt is a reconnect: starting again resumes it, and the hiring team
+  // sees how many times that happened.
+  const resumed = useRef(false);
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load().then(async (a) => {
+      if (a?.status !== "in_progress" || resumed.current) return;
+      resumed.current = true; // once per visit, even when React runs this effect twice in development
+      try {
+        accept(await unwrap(api.POST("/v1/assessment/attempts/{attempt_id}/start", { params: { path: { attempt_id: a.id } } })));
+      } catch {
+        /* the attempt from load still shows; the next save or poll catches up */
+      }
+    });
+  }, [load, accept]);
 
   const flush = useCallback(async (): Promise<boolean> => {
     const a = attemptRef.current;
@@ -189,6 +204,13 @@ export function useAttempt(applicationId: string) {
     return () => clearInterval(t);
   }, [timeUp, flush, load]);
 
+  // Questions still being written: look again every few seconds.
+  useEffect(() => {
+    if (attempt?.status !== "preparing") return;
+    const t = setInterval(() => void load(), PREPARING_POLL_MS);
+    return () => clearInterval(t);
+  }, [attempt?.status, load]);
+
   const start = useCallback(async () => {
     const a = attemptRef.current;
     if (!a) return;
@@ -202,5 +224,5 @@ export function useAttempt(applicationId: string) {
     accept(await unwrap(api.POST("/v1/assessment/attempts/{attempt_id}/submit", { params: { path: { attempt_id: a.id } } })));
   }, [accept, flush]);
 
-  return { attempt, error, answers, saveState, secondsLeft, timeUp, change, start, submit, reload: load };
+  return { attempt, error, answers, saveState, secondsLeft, timeUp, change, start, submit };
 }

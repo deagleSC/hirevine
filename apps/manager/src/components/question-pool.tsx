@@ -56,11 +56,15 @@ function Question({ q, n }: { q: PoolQuestion; n: number }) {
 
 /** The online assessment's question pool for a published listing: what was generated, the answer keys and
  *  rubrics, and how many candidates are at each point. Each candidate answers a draw from it. */
-export function QuestionPool({ listingId }: { listingId: string }) {
+export function QuestionPool({ listingId, published }: { listingId: string; published: boolean }) {
   const pool = useQuery({
     queryKey: ["oa-pool", listingId],
     queryFn: () => unwrap(api.GET("/v1/assessment/listings/{listing_id}/pool", { params: { path: { listing_id: listingId } } })),
-    refetchInterval: (q) => (q.state.data && ["generating", "waiting_budget"].includes(q.state.data.status) ? 5000 : false),
+    // Writing starts a moment after publishing and takes a minute or two: look again until it settles.
+    refetchInterval: (q) => {
+      const status = q.state.data?.status;
+      return status === "generating" || status === "waiting_budget" || (published && status === "none") ? 5000 : false;
+    },
   });
   const p = pool.data;
   const cfg = (p?.config ?? {}) as { question_count?: number; mcq_share?: number; time_limit_minutes?: number };

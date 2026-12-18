@@ -207,6 +207,9 @@ async def test_internal_routes_check_the_caller(client: AsyncClient) -> None:
     assert (await client.post("/internal/grants", headers=svc("listing"), json=grant)).status_code == 403
     # A manager's token is not a service token
     assert (await client.post("/internal/grants", headers=auth("manager", ws), json=grant)).status_code in (401, 403)
+    # The AI services may ask about the budget; others may not
+    for caller, code in (("builder", 200), ("screening", 200), ("assessment", 200), ("application", 403)):
+        assert (await client.get(f"/internal/budget?workspace_id={ws}", headers=svc(caller))).status_code == code
     # Candidates and admins have no manager plan page
     assert (await client.get("/v1/plan/usage", headers=auth("candidate"))).status_code == 403
 

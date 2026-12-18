@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CircleCheck, Clock, ListChecks, Play, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck, Clock, ListChecks, Play, Send } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { AssessmentTimer, QuestionGrid, SaveStatus } from "@hirevine/ui/blocks/assessment";
@@ -311,10 +311,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
             ) : null}
             {attempt.status === "preparing" ? (
               <Note tone="info" title="Your questions are being prepared">
-                This usually takes a few minutes.{" "}
-                <Button variant="link" className="h-auto p-0" onClick={() => void s.reload()}>
-                  <RefreshCw aria-hidden /> Check again
-                </Button>
+                This usually takes a few minutes, and this page updates by itself.
               </Note>
             ) : null}
             <section aria-labelledby="rules" className="flex flex-col gap-3">

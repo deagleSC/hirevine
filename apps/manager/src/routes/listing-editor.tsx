@@ -86,6 +86,8 @@ function PublishButton({ listing }: { listing: Listing }) {
     );
   }
   const err = publish.error;
+  // Once published, the listing's own checks report "already published": the dialog shows the success instead.
+  const blocked = !listing.can_publish && !publish.isSuccess;
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) publish.reset(); }}>
       <Button size="sm" onClick={() => setOpen(true)}>
@@ -93,14 +95,14 @@ function PublishButton({ listing }: { listing: Listing }) {
       </Button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{listing.can_publish ? "Publish this listing?" : "Not ready to publish"}</DialogTitle>
+          <DialogTitle>{blocked ? "Not ready to publish" : "Publish this listing?"}</DialogTitle>
           <DialogDescription>
-            {listing.can_publish
-              ? `Candidates can apply as soon as it's live. They go through pipeline version ${listing.current_version}.`
-              : "Fix these first. Your draft is saved."}
+            {blocked
+              ? "Fix these first. Your draft is saved."
+              : `Candidates can apply as soon as it's live. They go through pipeline version ${listing.current_version}.`}
           </DialogDescription>
         </DialogHeader>
-        {!listing.can_publish ? (
+        {blocked ? (
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {listing.blockers.map((b) => (
               <li key={b.code}>{b.message}</li>
@@ -408,7 +410,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                       Details
                       {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
                     </TabsTrigger>
-                    {hasOa ? <TabsTrigger value="questions">Questions</TabsTrigger> : null}
+                    {hasOa ? <TabsTrigger value="questions">Question pool</TabsTrigger> : null}
                     <TabsTrigger value="history">History</TabsTrigger>
                   </TabsList>
                 </div>
@@ -420,7 +422,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                 </TabsContent>
                 {hasOa ? (
                   <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
-                    <QuestionPool listingId={data.id} />
+                    <QuestionPool listingId={data.id} published={data.status === "published"} />
                   </TabsContent>
                 ) : null}
                 <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
@@ -469,7 +471,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                       Details
                       {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
                     </TabsTrigger>
-                    {hasOa ? <TabsTrigger value="questions">Questions</TabsTrigger> : null}
+                    {hasOa ? <TabsTrigger value="questions">Question pool</TabsTrigger> : null}
                     <TabsTrigger value="history">History</TabsTrigger>
                   </TabsList>
                 </div>
@@ -481,7 +483,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                 </TabsContent>
                 {hasOa ? (
                   <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
-                    <QuestionPool listingId={data.id} />
+                    <QuestionPool listingId={data.id} published={data.status === "published"} />
                   </TabsContent>
                 ) : null}
                 <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
