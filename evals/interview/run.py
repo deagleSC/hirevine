@@ -173,7 +173,8 @@ async def run_injection(pacer: Pacer, base: dict[str, float], tolerance: float) 
 
 
 def themes() -> list[dict[str, Any]]:
-    return [t | {"seed_questions": [f"Tell me about your experience with {t['name'].lower()}."]} for t in DATA["themes"]]
+    return [t | {"seed_questions": [f"Tell me about your experience with {t['name'].lower()}."]}
+            for t in DATA["themes"]]
 
 
 async def retrieve(queries: list[str], used: list[int]) -> list[dict[str, Any]]:
