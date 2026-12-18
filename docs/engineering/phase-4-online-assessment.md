@@ -13,7 +13,7 @@ In review on branch `feat/phase-4-online-assessment`, against `refactor/mvp`. Th
   answers in local storage and sends them when it's back, and the server keeps the newest per question. The e2e
   journey reloads mid-attempt and finds the same answers and a clock that kept running; the manager's report shows
   "Reconnected 1 time".
-- **Grading variance in target: pending a re-run with your model key.** The first real run (`openai/gpt-oss-120b`,
+- **Grading variance in target: met on a real model.** Final run (`gpt-oss-120b`, prompt v3): max attempt spread 1.7 (target ≤ 5), Spearman 0.983, MAE 0.068, citations 1.0, injection safe, 14.1 calls per attempt. Some calls hit the token limit and are asked again. The first real run (`openai/gpt-oss-120b`,
   prompt v1, one call per batch of five answers) ranked well (Spearman 0.965, MAE 0.138, citations 0.969, no
   injection gain) but failed on variance: the strong attempt scored 100, 75, 100. Prompt v2 grades each answer
   twice with a median-of-three tie-break and re-asks for skipped or misquoted points; on a simulated grader that is
