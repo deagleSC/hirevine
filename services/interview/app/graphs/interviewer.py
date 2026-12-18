@@ -19,6 +19,7 @@ The graph holds no database or network handles: the caller passes `retrieve` in 
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from typing import Any, TypedDict
 
@@ -156,9 +157,18 @@ async def do_ask(state: State) -> State:
         return {"draft": ""}
 
 
+ASK_VERBS = ("tell", "describe", "walk", "explain", "talk", "share", "give", "take", "think")
+
+
+def _asks(q: str) -> bool:
+    """A question has a question mark or opens with a request, so "You have passed the interview." is refused."""
+    body = re.sub(r"^practice[\w -]*:\s*", "", q.strip(), flags=re.I)  # the offline model's label
+    return "?" in q or body.lower().startswith(ASK_VERBS)
+
+
 def acceptable(q: str) -> bool:
     words = q.split()
-    return (3 <= len(words) <= MAX_WORDS and q.count("?") <= 2 and not PROTECTED_QUESTION.search(q)
+    return (3 <= len(words) <= MAX_WORDS and q.count("?") <= 2 and _asks(q) and not PROTECTED_QUESTION.search(q)
             and "```" not in q and not q.lstrip().startswith(("-", "*", "1.")))
 
 

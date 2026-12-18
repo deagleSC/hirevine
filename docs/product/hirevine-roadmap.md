@@ -38,7 +38,7 @@ Phase 4 adds a `stage.started` event, leaves proctoring to Beyond MVP, and sends
 
 Phase 5 pins the commit when the candidate hands in rather than at the deadline, copies the builder's brief and rubric instead of generating new ones, picks excerpts by lexical search until embeddings arrive in Phase 6, and hides text aimed at the reviewer from the model. Extensions are the application service's (`stage.extended`). Details: [Phase 5: take-home](../engineering/phase-5-take-home.md).
 
-Phase 6 runs the interviewer graph in the interview service for both voice and typing, with the LiveKit agent as a speech bridge that calls it; stores resume embeddings as plain arrays ranked with BM25 in the screening service instead of a pgvector index; lets a candidate rejoin until the end instead of ending on a second disconnect; and scores with prompt v4 (quotes per cited answer, three scorings, median). Details: [Phase 6: AI interview](../engineering/phase-6-ai-interview.md).
+Phase 6 runs the interviewer graph in the interview service for both voice and typing, with the LiveKit agent as a speech bridge that calls it; stores resume embeddings as plain arrays ranked with BM25 in the screening service instead of a pgvector index; lets a candidate rejoin until the end instead of ending on a second disconnect; and scores with prompt v4 (quotes per cited answer, five scorings, median). Details: [Phase 6: AI interview](../engineering/phase-6-ai-interview.md).
 
 
 ## Where the product stands
