@@ -19,7 +19,12 @@ the manager's candidate board to advance or stop people, and live notifications.
 **Phase 3 (plan limits and admin)** adds the plan service (listing quota, applicant caps, daily AI budgets
 in rupees), rate limits, and the admin app: users and workspaces, grants with a reason, moderation, AI usage,
 failed jobs with retry, and an audit log. Managers get a plan page. Details in
-[docs/engineering/phase-3-plan-limits-and-admin.md](docs/engineering/phase-3-plan-limits-and-admin.md).
+[docs/engineering/phase-3-plan-limits-and-admin.md](docs/engineering/phase-3-plan-limits-and-admin.md). It is merged (PR 57).
+**Phase 4 (online assessment)** adds the assessment service: a question pool written from the JD when a listing
+publishes (answer keys checked by a second, blind model call), a different timed draw for each candidate with a
+server-side deadline, autosave that survives reloads and dropped connections, time-out hand-in, and grading where
+every open-answer point needs a quote from the answer. Managers read the pool and each graded attempt. Details in
+[docs/engineering/phase-4-online-assessment.md](docs/engineering/phase-4-online-assessment.md).
 
 ## Layout
 
@@ -32,6 +37,7 @@ failed jobs with retry, and an audit log. Managers get a plan page. Details in
 | `services/screening` | Resume upload and parsing, and the `resume_analysis` graph (redact, injection scan, score with verified quotes). :8006 |
 | `services/notification` | In-app notifications for managers and candidates, with a server-sent event stream. :8007 |
 | `services/plan` | Quota grants, listing reservations, applicant counters and caps, AI usage priced in rupees and daily budgets. :8008 |
+| `services/assessment` | Online assessments: question pools (`oa_generate`), per-candidate draws, timed attempts with a server deadline and seq-guarded autosave, time-out hand-in, and `oa_grade` (MCQs in code, open answers with verified quotes). :8010 |
 | `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
@@ -119,6 +125,12 @@ optional `PLAN_AI_BUDGET_*` and `PLAN_MODEL_PRICES` settings. Admin takes `ADMIN
 to its `*_SERVICE_TRUSTED_KEYS`. Listing, application, builder and screening each need their `*_PLAN_URL` set to the plan
 service (empty means no limits). The gateway needs `PLAN_URL` and `ADMIN_URL`, and the admin app needs `VITE_API_URL` set to
 the gateway. Run `hirevine-migrate` first, since plan and admin add schemas, and create the first admin with `pnpm create-admin`.
+
+**Phase 4 project.** Add `hirevine-assessment` (`services/assessment`) with `ASSESSMENT_DATABASE_URL`, `JWKS_URL`,
+`INNGEST_*`, `ASSESSMENT_SERVICE_SIGNING_KEY`, `ASSESSMENT_SERVICE_TRUSTED_KEYS` (admin's public key),
+`ASSESSMENT_LISTING_URL`, `ASSESSMENT_PLAN_URL` and the model settings (`MODEL_PROVIDER`, `MODEL_DEFAULT` and the key).
+Add assessment's public key to `LISTING_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_TRUSTED_KEYS`, add
+`assessment=<url>` to `ADMIN_JOB_SERVICES`, and set `ASSESSMENT_URL` on the gateway. Run `hirevine-migrate` first.
 
 ## Adding a service
 

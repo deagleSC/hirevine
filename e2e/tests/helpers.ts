@@ -91,7 +91,7 @@ export function pdf(lines: string[]): Buffer {
 }
 
 /** A new candidate finds the company's listing on the board, signs up from Apply and applies with RESUME. */
-export async function applyAsNewCandidate(browser: Browser, company: string): Promise<Page> {
+export async function applyAsNewCandidate(browser: Browser, company: string, name = "Meera Iyer"): Promise<Page> {
   const candidate = await (await browser.newContext()).newPage();
   await candidate.goto(`${CANDIDATE}/jobs`);
   await candidate.getByRole("searchbox").fill(company);
@@ -99,7 +99,7 @@ export async function applyAsNewCandidate(browser: Browser, company: string): Pr
   await candidate.getByTestId("apply").click();
   await candidate.waitForURL(/\/sign-in\?redirect=/);
   await candidate.getByRole("link", { name: "Create an account" }).click();
-  await candidate.getByLabel("Your name").fill("Meera Iyer");
+  await candidate.getByLabel("Your name").fill(name);
   await candidate.getByLabel("Email").fill(`candidate-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
   await candidate.getByLabel("Password").fill(PASSWORD);
   await candidate.getByRole("button", { name: "Create account" }).click();

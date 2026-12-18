@@ -16,11 +16,12 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 ## Progress
 
-Phases 0 to 2 of the demo phase are merged into `refactor/mvp`. Phase 3 (plan limits and admin) is built and in review: the third listing and the 201st applicant are refused under concurrency, and an admin's grant shows on the manager's plan page.
+Phases 0 to 3 of the demo phase are merged into `refactor/mvp`. Phase 4 (online assessment) is built and in review: a time-out hands in the saved answers, a reload or dropped connection resumes the same attempt, and the grading variance eval passes offline (the real-model run is pending a key).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
-| 3. Plan limits and admin | In review | Branch `feat/phase-3-plan-limits-and-admin` | 6 concurrent reservations on the free plan: 2 reserved, 4 refused. 204 concurrent applies: 200 admitted, 4 refused, one cap-reached event. e2e: third listing refused, admin grants one with a reason, manager publishes it and the plan page shows "Added by Hirevine" |
+| 4. Online assessment | In review | Branch `feat/phase-4-online-assessment` | e2e: reload mid-attempt keeps answers and the running clock ("Reconnected 1 time"); deadline passes and the page shows the saved answers handed in by time-out. Grading eval offline: attempt spread 0 (target ≤ 5 points), Spearman 0.955, MAE 0.084, no injection gain; real-model run pending |
+| 3. Plan limits and admin | Done | [PR 57](https://github.com/deagleSC/hirevine/pull/57) | 6 concurrent reservations on the free plan: 2 reserved, 4 refused. 204 concurrent applies: 200 admitted, 4 refused, one cap-reached event. e2e: third listing refused, admin grants one with a reason, manager publishes it and the plan page shows "Added by Hirevine" |
 | 2. Job board, apply, resume analysis | Done | [PR 54](https://github.com/deagleSC/hirevine/pull/54), eval results in PR 56 | Apply → scored → advanced → candidate notified passes end to end (about 9 seconds). Screening, bias and injection evals pass every gate on `openai/gpt-oss-120b` |
 | 1. Pipeline builder | Done | [PR 52](https://github.com/deagleSC/hirevine/pull/52), Dec 17, 2026 | JD to published 5-node pipeline in about 5 seconds in the e2e test (bound: 5 minutes); third listing refused with the draft kept. Builder eval 95 to 97% (58/61 and 59/61) on `openai/gpt-oss-20b` with `gpt-oss-120b` as fallback; target 90% |
 | 0. Platform foundations | Done | [PR 46](https://github.com/deagleSC/hirevine/pull/46), followed by PRs 48 to 51 (seed accounts, sidebar logo, name, empty states) | Three roles sign in; test event delivered exactly once; Storybook a11y green in dark and light |
@@ -30,6 +31,8 @@ Phase 1 also made the model provider a setting: `MODEL_PROVIDER` in `.env` picks
 Phase 2 put the job board in the candidate app rather than the Next.js marketing site, and moved resume embeddings to Phase 6, where they are first used. Details: [Phase 2: job board, apply, resume analysis](../engineering/phase-2-apply-and-screening.md).
 
 Phase 3 checks AI budgets once per turn or analysis rather than per token, and lets AI work carry on if the plan service is down; a resume analysed after the budget is spent waits until midnight IST. Details: [Phase 3: plan limits and admin](../engineering/phase-3-plan-limits-and-admin.md).
+
+Phase 4 adds a `stage.started` event, leaves proctoring to Beyond MVP, and sends attempts to a manual score when too few generated questions pass the key check. Details: [Phase 4: online assessment](../engineering/phase-4-online-assessment.md).
 
 
 ## Where the product stands
