@@ -1,9 +1,12 @@
 [project]
 name = "hirevine-assessment"
 version = "0.1.0"
-description = "Online assessments: question pools from the JD, timed attempts with autosave, and grading with verified quotes"
+description = "Online assessments and take-homes: question pools, timed attempts, GitHub and document hand-ins, grading and review with verified quotes"
 requires-python = ">=3.13,<3.14"
-dependencies = ["hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "langgraph>=1.0"]
+dependencies = [
+  "hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "hirevine-storage", "langgraph>=1.0",
+  "pymupdf>=1.26", "python-docx>=1.2",
+]
 
 [tool.uv]
 package = false
@@ -13,3 +16,4 @@ hirevine-core = { workspace = true }
 hirevine-events = { workspace = true }
 hirevine-ai = { workspace = true }
 hirevine-pipeline = { workspace = true }
+hirevine-storage = { workspace = true }

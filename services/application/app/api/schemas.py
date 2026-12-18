@@ -83,6 +83,9 @@ class StageRun(BaseModel):
     decided_at: datetime | None
     scored_at: datetime | None
     created_at: datetime
+    extensions: int = 0
+    # The manager can still give more time (a take-home, open or missed, not extended before).
+    extendable: bool = False
 
 
 class BoardRow(BaseModel):
@@ -140,6 +143,13 @@ class Skipped(BaseModel):
 class StageDecisionResult(BaseModel):
     changed: list[uuid.UUID]
     skipped: list[Skipped]
+
+
+class Extension(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    days: Annotated[int, Field(ge=1, le=14)] = Field(2, description="Days from now (or from the current deadline)")
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
 
 
 class Override(BaseModel):

@@ -181,6 +181,9 @@ services:
       ASSESSMENT_PLAN_URL: http://plan:8000
       INNGEST_BASE_URL: http://inngest:8288
       INNGEST_SERVE_ORIGIN: http://assessment:8000
+      # Take-home documents share the storage volume (keys start with takehomes/).
+      STORAGE_LOCAL_DIR: /data/storage
+    volumes: [storage:/data/storage]
     ports: ["8010:8000"]
 
   gateway:

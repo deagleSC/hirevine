@@ -263,3 +263,21 @@ async def override(run_id: uuid.UUID, body: schemas.Override, request: Request,
             raise Problem(409, "not_overridable", "Only a scored stage, or one that couldn't be scored, can be changed")
         await domain.override(tx, run, app, body, principal.user_id)
     return await detail(app["id"], request, principal)
+
+
+@public.post("/stage-runs/{run_id}/extend", response_model=schemas.ApplicationDetail,
+             operation_id="application_extend")
+async def extend(run_id: uuid.UUID, body: schemas.Extension, request: Request,
+                 principal: Principal = Manager) -> schemas.ApplicationDetail:
+    """Give a candidate more time on a take-home: once per candidate, while it is open or after it was missed.
+    The candidate is told the new deadline."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        run = await repo.run(tx, run_id, for_update=True)
+        if run is None:
+            raise Problem(404, "not_found", "No such stage")
+        app = await repo.get(tx, run["application_id"])
+        assert app is not None
+        if app["status"] != "active":
+            raise Problem(409, "not_active", "This application is closed")
+        await domain.extend(tx, _bus(request), app, run, body, principal.user_id)
+    return await detail(app["id"], request, principal)

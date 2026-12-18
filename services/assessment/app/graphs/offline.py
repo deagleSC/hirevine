@@ -17,7 +17,7 @@ from langchain_core.messages import BaseMessage
 
 from hirevine_ai.fake import FakeChatModel
 
-from app.graphs.schemas import McqBatch, McqSolutions, OpenBatch, OpenGrades
+from app.graphs.schemas import ItemReview, McqBatch, McqSolutions, OpenBatch, OpenGrades
 
 MCQ_TEMPLATES: list[tuple[str, str, list[str]]] = [
     ("A teammate is new to {s}. Which first step helps them most on a small project?",
@@ -164,8 +164,38 @@ def grade(messages: list[BaseMessage]) -> dict[str, Any]:
     return {"grades": grades}
 
 
+_ITEM = re.compile(r"^Rubric item: (.+?)(?:\nWhat it means: (.+?))?$", re.M)
+_FILE = re.compile(r"^File: ([^\n]+)\n<candidate_data>\n(.*?)\n</candidate_data>", re.S | re.M)
+_NUMBERED = re.compile(r"^L(\d+): (.*)$")
+
+
+def review(messages: list[BaseMessage]) -> dict[str, Any]:
+    """A take-home rubric item: the level grows with the excerpt lines that use the item's words (3+ letter
+    stems), and the best lines are the quotes. Instruction-like lines are never used."""
+    text = _human(messages)
+    m = _ITEM.search(text)
+    assert m, "not a review prompt"
+    terms = [w for w in _TERM.findall(f"{m.group(1)} {m.group(2) or ''}".lower()) if w not in _STOP]
+    hits: list[tuple[int, str, str]] = []
+    for path, body in _FILE.findall(text.split("Excerpts:", 1)[-1]):
+        for raw in body.splitlines():
+            n = _NUMBERED.match(raw)
+            line = n.group(2) if n else raw
+            if len(line.strip()) < 12 or _INSTRUCTION.search(line):
+                continue
+            low = line.lower()
+            k = sum(1 for t in terms if t[:5] in low)
+            if k:
+                hits.append((k, path, line.strip()))
+    hits.sort(key=lambda h: -h[0])
+    level = 0 if not hits else 2 if len(hits) == 1 else 3 if len(hits) <= 3 else 4
+    return {"level": level, "evidence": [{"file": p, "quote": q[:300]} for _, p, q in hits[:2]],
+            "feedback": f"Offline review: {len(hits)} lines use this item's words."}
+
+
 def install() -> None:
     FakeChatModel.respond(McqBatch, mcq_batch)
     FakeChatModel.respond(OpenBatch, open_batch)
     FakeChatModel.respond(McqSolutions, solve)
     FakeChatModel.respond(OpenGrades, grade)
+    FakeChatModel.respond(ItemReview, review)

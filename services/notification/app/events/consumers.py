@@ -44,6 +44,16 @@ async def on_invited(tx: Tx, event: Envelope) -> None:
     await _notify(tx, event)
 
 
+@consumer("stage.submitted", name="notify-stage-submitted")
+async def on_stage_submitted(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("stage.extended", name="notify-stage-extended")
+async def on_extended(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
 @consumer("listing.cap_reached", name="notify-cap-reached")
 async def on_cap_reached(tx: Tx, event: Envelope) -> None:
     await _notify(tx, event)
@@ -70,4 +80,4 @@ async def on_user_deleted(tx: Tx, event: Envelope) -> None:
 
 
 CONSUMERS = [on_submitted, on_withdrawn, on_scored, on_invited, on_cap_reached, on_moderated, on_quota_granted,
-             on_budget_exceeded, on_user_deleted]
+             on_budget_exceeded, on_user_deleted, on_stage_submitted, on_extended]
