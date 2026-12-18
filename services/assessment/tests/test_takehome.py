@@ -263,7 +263,7 @@ async def test_an_invented_quote_is_asked_again_then_scores_zero() -> None:
     finally:
         FakeChatModel.respond(ItemReview, offline.review)
     assert out["items"][0]["level"] == 0 and "no_evidence" in out["flags"]
-    assert len(calls) == 4  # two reviews, each asked once more
+    assert len(calls) == 6  # three reviews, each asked once more
 
 
 # ---- late, extended -------------------------------------------------------------------------------

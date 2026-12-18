@@ -6,7 +6,7 @@
 
 Every case runs the same path the assessment service runs: the repository's files go through the source filter
 (app/domain/sources.py: lock files and dependencies dropped, README first), then the `takehome_review` graph
-(chunk → scan → retrieve → review twice, a third on disagreement → verify quotes → aggregate). The dataset is a
+(chunk → scan → retrieve → review three times, median level → verify quotes → aggregate). The dataset is a
 payments-API brief with five rubric items and five synthetic submissions (strong, good, partial and weak
 repositories, and a design document), each rubric item labelled 0 to 4 by a human reviewer.
 

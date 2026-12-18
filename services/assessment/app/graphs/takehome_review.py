@@ -8,8 +8,8 @@ at the reviewer. For every rubric item, retrieval picks the chunks that best mat
 (lexical BM25 over identifiers and words: embeddings arrive in Phase 6), always with the start of the README for
 context, so a large repository fits the model and each item sees its own evidence.
 
-Each item is reviewed on its own, twice, independently; where the two levels differ a third review decides by
-the median, as in oa_grade. A level above 0 counts only with a quote found in the named file and not on a line
+Each item is reviewed on its own, three times, independently; the level that counts is
+the median. A level above 0 counts only with a quote found in the named file and not on a line
 the scan flagged (ADR 0003); a review whose quotes don't verify is asked once more. Score = 100 × the
 weighted mean of level / 4.
 
@@ -38,7 +38,7 @@ from app.graphs.schemas import LEVEL_WORDS, PROMPT_VERSIONS, REVIEW_SYSTEM, Item
 
 log = logging.getLogger(__name__)
 
-REVIEWS = 2  # independent reviews per rubric item; a third breaks ties
+REVIEWS = 3  # independent reviews per rubric item; the median level counts
 MAX_CONCURRENT_CALLS = 4
 CHUNK_CHARS = 1200
 TOP_CHUNKS = 6  # per rubric item, plus the README's start
@@ -293,7 +293,7 @@ class _Reviewer:
         runs = [r for r in await asyncio.gather(*(self.review(item) for _ in range(REVIEWS))) if r is not None]
         if not runs:
             return None
-        if len({r["level"] for r in runs}) > 1 or len(runs) < REVIEWS:
+        if len(runs) < REVIEWS - 1:  # most calls failed: one more try
             extra = await self.review(item)
             if extra is not None:
                 runs.append(extra)
