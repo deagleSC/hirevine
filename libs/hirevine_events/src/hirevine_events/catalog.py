@@ -3,7 +3,7 @@
 Only IDs and small values go in `data`, never personal data. A breaking change is a new event type.
 Each phase adds the events it needs: Phase 0 the identity events and the platform test event, Phase 1
 the pipeline and publish events, Phase 2 the application and stage events, Phase 3 the plan, budget and
-moderation events.
+moderation events, Phase 4 the started and submitted stage events of the online assessment.
 """
 
 from __future__ import annotations
@@ -84,6 +84,30 @@ class StageInvitedV1(_Data):
     candidate_id: uuid.UUID
     node_type: NodeTypeName
     deadline: datetime | None = None
+    # The pipeline version the candidate applied under, so the node's service prepares the right settings.
+    pipeline_version: int | None = None
+
+
+class StageStartedV1(_Data):
+    """The candidate started a timed node (online assessment; the AI interview later). Application moves the
+    stage run to in_progress."""
+
+    stage_run_id: uuid.UUID
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    node_type: NodeTypeName
+    deadline_at: datetime | None = None
+
+
+class StageSubmittedV1(_Data):
+    """A candidate finished a node (`by` candidate), or its time ran out and what was saved was handed in
+    (`by` timeout). The producing service starts scoring; application moves the stage run to submitted."""
+
+    stage_run_id: uuid.UUID
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    node_type: NodeTypeName
+    by: Literal["candidate", "timeout"]
 
 
 class StageScoredV1(_Data):
@@ -186,11 +210,16 @@ CATALOG: dict[str, EventSpec] = {
                   "A listing is live, and assessment pre-generates its OA questions"),
         EventSpec("application.submitted", 1, ApplicationSubmittedV1, "application",
                   ("screening", "analytics", "notification"), "A candidate applied, and resume analysis starts"),
-        EventSpec("application.withdrawn", 1, ApplicationWithdrawnV1, "application", ("analytics", "notification"),
+        EventSpec("application.withdrawn", 1, ApplicationWithdrawnV1, "application",
+                  ("assessment", "analytics", "notification"),
                   "A candidate withdrew an application, which leaves the ranking"),
         EventSpec("stage.invited", 1, StageInvitedV1, "application", ("assessment", "interview", "notification"),
                   "A candidate was invited to a node"),
-        EventSpec("stage.scored", 1, StageScoredV1, "screening",
+        EventSpec("stage.started", 1, StageStartedV1, "assessment", ("application", "analytics"),
+                  "A candidate started a timed node, and its server timer is running"),
+        EventSpec("stage.submitted", 1, StageSubmittedV1, "assessment", ("application", "assessment", "analytics"),
+                  "A candidate finished a node (or its time ran out), and the producing service starts scoring"),
+        EventSpec("stage.scored", 1, StageScoredV1, "screening, assessment",
                   ("application", "outcome", "analytics", "notification"),
                   "A node's score and evidence are ready, or it needs a person to score it"),
         EventSpec("stage.advanced", 1, StageDecidedV1, "application", ("analytics", "notification"),
@@ -203,7 +232,7 @@ CATALOG: dict[str, EventSpec] = {
                   "Listings were added to a workspace's quota"),
         EventSpec("listing.cap_reached", 1, ListingCapReachedV1, "plan", ("notification", "admin"),
                   "A listing reached its applicant cap and stopped taking applications"),
-        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening", ("plan", "analytics"),
+        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening, assessment", ("plan", "analytics"),
                   "Model calls were made for a workspace; plan counts their cost against the daily budgets"),
         EventSpec("budget.exceeded", 1, BudgetExceededV1, "plan", ("notification", "analytics", "admin"),
                   "A daily AI budget ran out, and new AI work waits until the next day"),

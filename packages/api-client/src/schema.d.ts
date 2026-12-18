@@ -484,6 +484,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assessment/attempts/by-application/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Attempt
+         * @description The candidate's assessment for one application: before the start, the rules; while it runs, the
+         *     questions, the saved answers and the server's clock. A time-out is applied here if the cron hasn't yet.
+         */
+        get: operations["assessment_my_attempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/attempts/{attempt_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save
+         * @description Autosave one or more answers. Accepted until the deadline plus a few seconds of grace; after that the
+         *     attempt is submitted with what was saved and this answers 409 `time_up`.
+         */
+        put: operations["assessment_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/attempts/{attempt_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description Start the timer. Calling it again (after a reload or a lost connection) resumes the same attempt with
+         *     the time that is left; the timer never pauses.
+         */
+        post: operations["assessment_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/attempts/{attempt_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit
+         * @description Hand in the assessment now. Submitting twice is harmless.
+         */
+        post: operations["assessment_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/listings/{listing_id}/pool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pool
+         * @description The question pool for a version of the listing (default: the newest one generated), with answer keys
+         *     and rubrics, and how many candidates are at each point of the assessment.
+         */
+        get: operations["assessment_pool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessment/reports/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description The candidate's online assessment: score, each question with the answer, and for open answers the
+         *     rubric points with the words that made them.
+         */
+        get: operations["assessment_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/builder/threads": {
         parameters: {
             query?: never;
@@ -2184,6 +2309,410 @@ export interface components {
             /** Unread */
             unread: number;
         };
+        /** OaAnswerIn */
+        OaAnswerIn: {
+            /**
+             * Choice
+             * @description Multiple choice: the option's index
+             */
+            choice?: number | null;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /**
+             * Seq
+             * @description Counts up with each change to this answer in the browser
+             */
+            seq: number;
+            /**
+             * Text
+             * @description Open question: the answer so far
+             */
+            text?: string | null;
+        };
+        /** OaAnswersIn */
+        OaAnswersIn: {
+            /** Answers */
+            answers: components["schemas"]["OaAnswerIn"][];
+        };
+        /** OaAnswersSaved */
+        OaAnswersSaved: {
+            /**
+             * Deadline At
+             * Format: date-time
+             */
+            deadline_at: string;
+            /**
+             * Saved
+             * @description Questions whose save was kept; a stale save is skipped
+             */
+            saved: string[];
+            /**
+             * Server Now
+             * Format: date-time
+             */
+            server_now: string;
+        };
+        /**
+         * OaCandidateAttempt
+         * @description The candidate's assessment. `server_now` lets the browser show the server's timer; `questions` and
+         *     `answers` come only while it is in progress. Scores are never shown to candidates here.
+         */
+        OaCandidateAttempt: {
+            /**
+             * Answers
+             * @default []
+             */
+            answers: components["schemas"]["OaSavedAnswer"][];
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Grace Seconds */
+            grace_seconds: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mcq Count */
+            mcq_count: number;
+            /** Open Count */
+            open_count: number;
+            /** Question Count */
+            question_count: number;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["OaCandidateQuestion"][];
+            /**
+             * Server Now
+             * Format: date-time
+             */
+            server_now: string;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "ready" | "in_progress" | "submitted" | "missed" | "closed";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By */
+            submitted_by: ("candidate" | "timeout") | null;
+            /** Time Limit Minutes */
+            time_limit_minutes: number;
+            /** Window Closes At */
+            window_closes_at: string | null;
+        };
+        /**
+         * OaCandidateQuestion
+         * @description A question as the candidate sees it: never the answer key or the rubric.
+         */
+        OaCandidateQuestion: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "mcq" | "open";
+            /** Number */
+            number: number;
+            /** Options */
+            options: string[];
+            /** Prompt */
+            prompt: string;
+        };
+        /** OaInjectionFlag */
+        OaInjectionFlag: {
+            /** Excerpt */
+            excerpt: string;
+            /** Kind */
+            kind: string;
+            /** Line No */
+            line_no: number | null;
+        };
+        /**
+         * OaPool
+         * @description The question pool of a listing's online assessment. Each candidate gets a draw from it.
+         */
+        OaPool: {
+            /**
+             * Attempts
+             * @description Attempts by status
+             */
+            attempts?: {
+                [key: string]: number;
+            };
+            /**
+             * Config
+             * @default {}
+             */
+            config: {
+                [key: string]: unknown;
+            };
+            /**
+             * Dropped
+             * @description Generated questions the checks removed
+             * @default 0
+             */
+            dropped: number;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /**
+             * Mcq Count
+             * @default 0
+             */
+            mcq_count: number;
+            /** Model Id */
+            model_id?: string | null;
+            /**
+             * Open Count
+             * @default 0
+             */
+            open_count: number;
+            /** Pipeline Version */
+            pipeline_version: number | null;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["OaPoolQuestion"][];
+            /** Ready At */
+            ready_at?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "generating" | "ready" | "failed" | "waiting_budget" | "none";
+        };
+        /** OaPoolQuestion */
+        OaPoolQuestion: {
+            /** Answer Index */
+            answer_index: number | null;
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /** Explanation */
+            explanation: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "mcq" | "open";
+            /** Options */
+            options: string[];
+            /** Prompt */
+            prompt: string;
+            /** Rubric */
+            rubric: string[];
+            /** Skill */
+            skill: string;
+            /** Source */
+            source: string;
+        };
+        /** OaQuestionResult */
+        OaQuestionResult: {
+            /** Answer Index */
+            answer_index?: number | null;
+            /** Answered */
+            answered: boolean;
+            /** Choice */
+            choice?: number | null;
+            /** Correct */
+            correct?: boolean | null;
+            /**
+             * Difficulty
+             * @enum {string}
+             */
+            difficulty: "easy" | "medium" | "hard";
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
+            /**
+             * Feedback
+             * @default
+             */
+            feedback: string;
+            /**
+             * Injection Flags
+             * @default []
+             */
+            injection_flags: components["schemas"]["OaInjectionFlag"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "mcq" | "open";
+            /** Number */
+            number: number;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
+            /**
+             * Points
+             * @default []
+             */
+            points: components["schemas"]["OaRubricPoint"][];
+            /** Prompt */
+            prompt: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Skill */
+            skill: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Value
+             * @description 0 to 1: right or wrong for multiple choice, the share of rubric points for open
+             */
+            value: number;
+        };
+        /**
+         * OaReport
+         * @description The online assessment of one application, for the hiring team.
+         */
+        OaReport: {
+            /** Answered */
+            answered: number;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Flags */
+            flags: string[];
+            /** Graded At */
+            graded_at: string | null;
+            /** Mcq Correct */
+            mcq_correct?: number | null;
+            /** Mcq Total */
+            mcq_total?: number | null;
+            /** Model Id */
+            model_id: string | null;
+            /** Open Max */
+            open_max?: number | null;
+            /** Open Points */
+            open_points?: number | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Results
+             * @default []
+             */
+            results: components["schemas"]["OaQuestionResult"][];
+            /**
+             * Resumes
+             * @description Times the candidate reloaded or reconnected after starting
+             */
+            resumes: number;
+            /** Score */
+            score: number | null;
+            /**
+             * Skills
+             * @default []
+             */
+            skills: components["schemas"]["OaSkillScore"][];
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "in_progress" | "submitted" | "graded" | "needs_review" | "missed" | "closed";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By */
+            submitted_by: ("candidate" | "timeout") | null;
+            /** Time Limit Minutes */
+            time_limit_minutes: number;
+            /** Time Used Seconds */
+            time_used_seconds: number | null;
+            /** Total */
+            total: number;
+        };
+        /** OaRubricPoint */
+        OaRubricPoint: {
+            /**
+             * Met
+             * @description 0 not made, 1 partly, 2 clearly
+             */
+            met: number;
+            /** Point */
+            point: string;
+            /**
+             * Quote
+             * @description Verified words from the answer; empty when the point wasn't made
+             */
+            quote: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** OaSavedAnswer */
+        OaSavedAnswer: {
+            /** Choice */
+            choice: number | null;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Seq */
+            seq: number;
+            /** Text */
+            text: string | null;
+        };
+        /** OaSkillScore */
+        OaSkillScore: {
+            /** Questions */
+            questions: number;
+            /** Score */
+            score: number;
+            /** Skill */
+            skill: string;
+        };
         /** OnlineAssessmentNode */
         OnlineAssessmentNode: {
             /**
@@ -3739,6 +4268,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_my_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OaCandidateAttempt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OaAnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OaAnswersSaved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OaCandidateAttempt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OaCandidateAttempt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_pool: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OaPool"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assessment_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OaReport"];
                 };
             };
             /** @description Validation Error */

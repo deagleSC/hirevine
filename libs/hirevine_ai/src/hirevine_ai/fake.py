@@ -64,12 +64,10 @@ def sample(tp: Any) -> Any:
 
 
 def build[T: BaseModel](schema: type[T], overrides: dict[str, Any] | None = None) -> T:
-    values: dict[str, Any] = {}
+    values: dict[str, Any] = dict(overrides or {})
     for name, field in schema.model_fields.items():
-        if not field.is_required():
-            continue
-        values[name] = sample(field.annotation)
-    values.update(overrides or {})
+        if field.is_required() and name not in values:  # sampled only when the answer doesn't give it
+            values[name] = sample(field.annotation)
     return schema.model_validate(values)
 
 

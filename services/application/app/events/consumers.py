@@ -19,6 +19,16 @@ async def record_stage_score(tx: Tx, event: Envelope) -> None:
     await domain.on_scored(tx, BUS["bus"], event.data)
 
 
+@consumer("stage.started", name="record-stage-start")
+async def record_stage_start(tx: Tx, event: Envelope) -> None:
+    await domain.on_started(tx, event.data)
+
+
+@consumer("stage.submitted", name="record-stage-submission")
+async def record_stage_submission(tx: Tx, event: Envelope) -> None:
+    await domain.on_submitted(tx, event.data)
+
+
 @consumer("user.deleted", name="erase-candidate")
 async def erase_candidate(tx: Tx, event: Envelope) -> None:
     """Account deleted: every open application is withdrawn and the person's details are removed. The
@@ -28,4 +38,4 @@ async def erase_candidate(tx: Tx, event: Envelope) -> None:
         await repo.anonymise(tx, app["id"])
 
 
-CONSUMERS = [record_stage_score, erase_candidate]
+CONSUMERS = [record_stage_score, record_stage_start, record_stage_submission, erase_candidate]
