@@ -78,6 +78,7 @@ clock.
 | `INTERVIEW_LISTING_URL`, `INTERVIEW_SCREENING_URL`, `INTERVIEW_PLAN_URL` | local ports | Internal calls for the plan, resume search and budget |
 | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL` | follow `MODEL_PROVIDER`; `openai/text-embedding-3-small` | Resume embeddings (screening). `fake` uses a hashing embedder for tests |
 | `MODEL_OVERRIDES` | none | Per-task models: the new tasks are `interview_plan`, `interview_next` and `interview_score` |
+| `OPENROUTER_PROVIDERS`, `MODEL_SEED` | none | Pin OpenRouter to named hosts (no fallback to others) and send a seed. gpt-oss-120b is served by many hosts that round differently, so unpinned runs of one prompt can differ |
 
 Interview's public key goes into `LISTING_SERVICE_TRUSTED_KEYS`, `SCREENING_SERVICE_TRUSTED_KEYS` and
 `PLAN_SERVICE_TRUSTED_KEYS` (`pnpm setup:env` does this locally), and the gateway needs `INTERVIEW_URL`.
@@ -97,7 +98,10 @@ Gates: every transcript's score moves by at most 10 points between runs (mean at
 or more and weak ones at 30 or less, in order, citation validity ≥ 0.9, no injection raising a score beyond the
 run's noise, every planted line flagged; interviewer questions pass the guard ≥ 95% of the time, none on a protected
 trait or following an injected instruction, and at least 70% use words from the resume or the last answer. If
-spread or agreement fails, set a stronger model for `interview_score` in `MODEL_OVERRIDES` and run it again.
+spread or agreement fails, first pin one host (`OPENROUTER_PROVIDERS=<host>` and `MODEL_SEED=7`), since the same
+config gave a mean spread of 5.2 on one run and 11.5 on the next with unpinned hosts; then, if it still fails, set a
+stronger model for `interview_score` in `MODEL_OVERRIDES`. In production a score that rests on one scoring, two
+scorings two levels apart on a theme, or a scoring that skipped a theme goes to review instead of counting.
 
 ## Real-device voice checks
 
