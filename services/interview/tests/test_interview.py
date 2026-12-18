@@ -177,7 +177,7 @@ async def test_typed_interview_runs_to_the_wrap_up_and_is_scored_with_quotes(
 
     await score(db, inv, ws)
     rep = await report(client, inv, ws)
-    assert rep["status"] == "scored" and rep["score"] > 0 and rep["prompt_version"] == "interview_score@4"
+    assert rep["status"] == "scored" and rep["score"] > 0 and rep["prompt_version"] == "interview_score@5"
     assert rep["transcript"][-1]["kind"] == "closing"
     answers = {t["answer"]: t["text"] for t in rep["transcript"] if t["answer"]}
     assert len(answers) == 4

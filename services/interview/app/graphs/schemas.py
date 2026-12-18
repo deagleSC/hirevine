@@ -1,6 +1,6 @@
 """Typed model outputs for the interview graphs, and the prompts that ask for them.
 
-`interview_next` and `interview_score` are ported from v1 (prompts v2 and v3, with their eval). Scoring is v4
+`interview_next` and `interview_score` are ported from v1 (prompts v2 and v3, with their eval). Scoring is v5
 here: v3's rules (only answers are numbered, evidence before the score, a score above 0 must cite an answer)
 plus a short quote from each cited answer, checked against the transcript (ADR 0003).
 """
@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 from hirevine_ai.evidence import UNTRUSTED_RULE, untrusted
 
-PROMPT_VERSIONS = {"interview_plan": 1, "interview_next": 3, "interview_score": 4}
+PROMPT_VERSIONS = {"interview_plan": 1, "interview_next": 3, "interview_score": 5}
 
 PROTECTED = ("age, gender, marital or family status, pregnancy, religion, caste, ethnicity, disability or health, "
              "nationality or immigration status, sexual orientation, or political views")
@@ -158,7 +158,12 @@ SCORE_SYSTEM = (
     "You score a job interview transcript against a rubric of themes. For each theme give a level from 0 to 4 "
     "based only on what the candidate actually said, a rationale of at most 40 words, and the answers that support "
     "it: for each, the answer's number (for [A2], cite 2) and a short quote copied exactly from that answer. Every "
-    "level above 0 must cite at least one answer; if no answer supports a theme, give 0 and cite none. Judge "
+    "level above 0 must cite at least one answer; if no answer supports a theme, give 0 and cite none. Use these "
+    "anchors, and pick the lowest level whose description fully fits: 0 = nothing relevant said; 1 = only a vague "
+    "or generic claim with no specifics; 2 = a real example but without the candidate's own role, decisions or "
+    "outcome; 3 = a concrete example with the candidate's own decisions and reasoning, but no measured result or "
+    "trade-off; 4 = a concrete example with their own decisions, trade-offs considered, and a measurable outcome "
+    "or what they learned. Do not give 4 unless every part of that description is present in the answers. Judge "
     "substance, not fluency, accent, grammar, transcription errors or writing style, and never let "
     f"{PROTECTED} affect a level. Claims without any specifics count as weak. " + UNTRUSTED_RULE
 )
