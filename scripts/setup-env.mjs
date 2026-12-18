@@ -170,6 +170,13 @@ if (existing) {
   if (missing.length) {
     appendFileSync(path, `\n# Added by \`pnpm setup:env\`\n${missing.map(([k, v]) => `${k}=${v}`).join("\n")}\n`);
   }
+  // Commented hints (like the LiveKit lines) are skipped above; add them to an existing .env once, so the
+  // settings are discoverable without turning anything on.
+  const hints = entries.filter(([k]) => k.startsWith("# LIVEKIT_")).map(([k]) => k);
+  if (hints.length && !/LIVEKIT_URL/.test(readFileSync(path, "utf8"))) {
+    appendFileSync(path, `\n# LiveKit (AI interview voice). Uncomment all three to turn voice on.\n${hints.join("\n")}\n`);
+    console.log("LiveKit lines added as comments: fill in the three values to turn voice on.");
+  }
   if (!missing.length && !updated.length) {
     console.log(".env is up to date (pass --force to regenerate it)");
   } else {
