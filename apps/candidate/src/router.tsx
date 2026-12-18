@@ -8,6 +8,7 @@ import { ApplicationPage } from "./routes/application";
 import { ApplyPage } from "./routes/apply";
 import { AssessmentPage } from "./routes/assessment";
 import { HomePage } from "./routes/home";
+import { InterviewPage } from "./routes/interview";
 import { JobBoardPage, JobPage } from "./routes/jobs";
 import { TakeHomePage } from "./routes/takehome";
 
@@ -150,6 +151,19 @@ const takeHomeRoute = createRoute({
   },
 });
 
+const interviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/applications/$applicationId/interview",
+  component: function Interview() {
+    const { applicationId } = interviewRoute.useParams();
+    return (
+      <Protected>
+        <InterviewPage applicationId={applicationId} />
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
@@ -168,6 +182,7 @@ const routeTree = rootRoute.addChildren([
   applicationRoute,
   assessmentRoute,
   takeHomeRoute,
+  interviewRoute,
 ]);
 
 export const router = createRouter({ routeTree });
