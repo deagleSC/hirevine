@@ -9,7 +9,7 @@ It is not part of the uv workspace: it has its own dependencies and lock file, a
 
 ## How a voice interview connects
 
-1. The candidate passes the device check and presses **Start with voice**. The interview service returns a LiveKit
+1. The candidate passes the device check and presses **Start by voice**. The interview service returns a LiveKit
    join token whose room configuration dispatches this agent (`hirevine-interviewer`) with the session id, the
    service's public address and a token scoped to that session.
 2. The candidate's browser joins the room; LiveKit creates it and dispatches the agent.

@@ -204,10 +204,10 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | listing.closed | listing | application, analytics, notification | The manager closed a listing, with a close mode |
 | listing.moderated | listing | notification, analytics | An admin hid or restored a listing |
 | application.submitted | application | screening, analytics, notification | A candidate applied, and resume analysis starts |
-| application.withdrawn | application | assessment, analytics, notification | A candidate withdrew, which leaves the ranking and closes any open attempt |
+| application.withdrawn | application | assessment, interview, analytics, notification | A candidate withdrew, which leaves the ranking and closes any open attempt |
 | stage.invited | application | assessment, interview, notification | A candidate was invited to a node; carries the pipeline version |
 | stage.started | assessment, interview | application, analytics | A candidate started a timed node, so the run shows "In progress" and is not marked missed |
-| stage.submitted | assessment, interview | application, analytics | A candidate finished a node, and the producing service starts scoring |
+| stage.submitted | assessment, interview | application, analytics, notification, and the producer itself (to score) | A candidate finished a node, and the producing service starts scoring |
 | stage.scored | screening, assessment, interview | application, outcome, analytics, notification | A node's score and evidence are ready |
 | stage.advanced | application | analytics, notification | The manager moved a candidate to the next node |
 | stage.stopped | application | analytics | The manager stopped a candidate at a node |
@@ -362,7 +362,7 @@ This section is a first cut to refine during implementation: API conventions, th
 | `oa_generate` | assessment | draft question pool from JD and rubric → check answer keys and difficulty mix → dedupe | Question pool |
 | `oa_grade` | assessment | grade MCQs in code → grade open answers against rubric with citations → aggregate | OA score with evidence |
 | `interview_plan` | interview | gather evidence (screening and assessment internal APIs) → pick themes → seed questions → policy check on manager context | Interview plan |
-| `interviewer` | voice-agent | choose next (follow-up or new theme) → ask → track time → wrap up at 2 minutes left; run inside LiveKit through `livekit-plugins-langchain` | Live conversation, turns posted to interview |
+| `interviewer` | interview (called by the voice agent per turn, and by typed answers) | choose next (follow-up or new theme, in code) → retrieve resume excerpts → ask → guard; wrap up at 2 minutes left | The next question; the transcript is kept by interview |
 | `interview_score` | interview | number answers → score per theme with answer citations → verify → aggregate | Interview score with evidence |
 | `outcome_draft` | outcome | aggregate final scores (code) → draft shortlist and rejection messages from evidence → tone and policy check | Draft messages |
 
@@ -565,7 +565,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page (done in PR 57: both met; budgets are checked per run and fail open) |
 | 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target (done Dec 18, 2026 in PR 59: all three met; grading eval spread 1.7 against a target of 5 after grading each answer twice with a median-of-three tie-break; proctoring left to Beyond MVP) |
 | 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores |
-| 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored |
+| 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (in review: typed interview, rejoin and time-out pass end to end and no audio is stored; the interviewer graph runs in the interview service and the LiveKit agent is a speech bridge ([ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)); embeddings are arrays with hybrid search in screening ([ADR 0012](../adr/0012-hybrid-resume-retrieval-in-screening.md)); voice on real devices still to check) |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** |
 | 9. Pilot accounts and email | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces; plan service: admin invite links as an `invite_link` grant source, with the admin screen | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox; an invite link grants its listings once and refuses reuse |
