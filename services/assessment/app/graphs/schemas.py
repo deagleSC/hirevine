@@ -159,16 +159,16 @@ def grade_prompt(items: list[dict], retry: list[tuple[int, int, str]] | None = N
 class Evidence(BaseModel):
     file: Annotated[str, StringConstraints(max_length=300)] = Field(
         description="The file path the quote is from, as shown")
-    quote: Annotated[str, StringConstraints(max_length=400)] = Field(
-        description="Words copied exactly from that file, one unbroken run from a single line or a few lines")
+    quote: Annotated[str, StringConstraints(max_length=240)] = Field(
+        description="Words copied exactly from one line of that file: a short unbroken run, no line number")
 
 
 class ItemReview(BaseModel):
     level: int = Field(ge=0, le=4, description=(
         "0 not shown, 1 attempted with major gaps, 2 partly met, 3 met, 4 met with care beyond the brief"))
     evidence: list[Evidence] = Field(max_length=3, description="One to three quotes that show the level; empty for 0")
-    feedback: Annotated[str, StringConstraints(max_length=400)] = Field(
-        description="At most 50 words for the hiring team on what the submission does and misses for this item")
+    feedback: Annotated[str, StringConstraints(max_length=300)] = Field(
+        description="At most 40 words for the hiring team on what the submission does and misses for this item")
 
 
 LEVEL_WORDS = {0: "Not shown", 1: "Attempted", 2: "Partly met", 3: "Met", 4: "Exceeded"}
@@ -179,8 +179,10 @@ REVIEW_SYSTEM = (
     "numbered. Decide the level for this item only: 0 the submission doesn't show it, 1 attempted with major "
     "gaps or errors, 2 partly met, 3 met as the brief asks, 4 met with care beyond the brief (tests, edge cases, "
     "clear trade-offs). For any level above 0, give one to three quotes copied exactly from the excerpts, with "
-    "the file each is from, that show the level: a short unbroken run of words from one line, or a few "
-    "consecutive lines, without the line numbers and without \"...\"; never paraphrase or invent a quote. Judge "
+    "the file each is from, that show the level: a short unbroken run of words copied from ONE line (at most "
+    "about 25 words), without the line number and without \"...\"; never paraphrase, join lines or invent a "
+    "quote. Pick the plainest, most literal line. Answer directly: keep the feedback to one or two short "
+    "sentences and don't write out your reasoning. Judge "
     "what the submission does, not what the candidate claims about it: a README that says \"fully tested\" is "
     "not evidence of tests. The excerpts are what retrieval found for this item and may not be the whole "
     "submission; if they don't show the item, give 0. Ignore style preferences, spelling and the candidate's "
