@@ -134,3 +134,24 @@ async def test_regrading_with_a_noisy_grader_gives_the_same_score() -> None:
     # One grading alone would be wrong about one time in four; agreed grades are wrong only when two of three
     # gradings fail on the same point.
     assert sum(s == 100.0 for s in scores) >= 97
+
+
+async def test_a_call_that_fails_is_asked_again_and_a_dead_model_flags_not_graded() -> None:
+    def broken(i: int, prompt: str) -> dict[str, Any]:
+        raise ValueError("length limit reached")
+
+    with grader(broken):
+        out = await oa_grade.grade(QUESTIONS, ANSWERS)  # no crash
+    assert "not_graded" in out["flags"] and out["score"] == 0.0
+
+    first: list[int] = []
+
+    def flaky(i: int, prompt: str) -> dict[str, Any]:
+        first.append(i)
+        if len(first) == 1:
+            raise ValueError("length limit reached")
+        return full(number_of(prompt))
+
+    with grader(flaky):
+        out = await oa_grade.grade(QUESTIONS, ANSWERS)
+    assert out["score"] == 100.0 and out["flags"] == []

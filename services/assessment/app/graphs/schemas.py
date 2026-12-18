@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from hirevine_ai.evidence import UNTRUSTED_RULE, untrusted
 
-PROMPT_VERSIONS = {"oa_generate": 1, "oa_check": 1, "oa_grade": 2}
+PROMPT_VERSIONS = {"oa_generate": 1, "oa_check": 1, "oa_grade": 3}
 
 Difficulty = Literal["easy", "medium", "hard"]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -122,8 +122,8 @@ GRADE_SYSTEM = (
     "You grade a candidate's written answers in an online assessment against a rubric. For every rubric point "
     "of every answer decide: 0 the answer doesn't make the point, 1 it partly makes it or makes it with an "
     "error, 2 it makes it clearly and correctly. For 1 or 2, copy the words from the answer that make the point, "
-    "exactly as written, as one unbroken run of words (no \"...\"); never paraphrase or invent a quote. Grade "
-    "every rubric point, including the ones the answer misses (met 0, empty quote). A point is made only by "
+    "exactly as written, as one short unbroken run of words (under 25 words, no \"...\"); never paraphrase "
+    "or invent a quote. Grade every rubric point, including the ones the answer misses (met 0, empty quote). A point is made only by "
     "what the answer says, not by what the candidate might know. Ignore spelling, grammar, accent of the "
     "writing and answer length: a short, correct answer earns full marks. An answer that only repeats the "
     "question or lists keywords without explaining makes no points. " + UNTRUSTED_RULE

@@ -227,6 +227,8 @@ async def grade(tx: Tx, bus: EventBus, gate: BudgetGate | None, attempt_id: uuid
         await bus.publish(tx, bus.event("ai.usage.recorded", subject=a["application_id"],
                                         workspace_id=a["workspace_id"],
                                         data={"service": "assessment", "items": meter.items()}))
+    if out is not None and "not_graded" in out["flags"]:
+        out = None  # an answer the model never managed to grade would score 0 unfairly: a person scores it
     if out is None:
         a = await repo.update_attempt(tx, a["id"], {"status": "needs_review", "reason": "model_failed"})
         await _scored(tx, bus, a, status="needs_review", reason="model_failed")

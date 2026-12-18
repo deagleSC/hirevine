@@ -19,6 +19,7 @@ The graph is pure: no database, no network beyond the model (app/domain/grading.
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -29,6 +30,8 @@ from hirevine_ai.evidence import locate
 from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import GRADE_SYSTEM, PROMPT_VERSIONS, OpenGrades, grade_prompt
+
+log = logging.getLogger(__name__)
 
 GRADINGS = 2  # independent gradings per answer; a third breaks ties
 MAX_CONCURRENT_CALLS = 4  # model calls at once for one attempt
@@ -93,8 +96,12 @@ def do_scan(state: State) -> State:
 
 async def _call(item: dict[str, Any], retry: list[tuple[int, int, str]] | None = None) -> dict[int, dict[str, Any]]:
     """One grading call for one answer: rubric point -> {met, quote}, plus the feedback under key 0."""
-    out: OpenGrades = await structured("oa_grade", OpenGrades).ainvoke(
-        [SystemMessage(GRADE_SYSTEM), HumanMessage(grade_prompt([item], retry))])
+    try:
+        out: OpenGrades = await structured("oa_grade", OpenGrades).ainvoke(
+            [SystemMessage(GRADE_SYSTEM), HumanMessage(grade_prompt([item], retry))])
+    except Exception:  # cut off at the length limit, bad shape, timeout: the model's own retries are spent
+        log.warning("oa_grade call failed", exc_info=True)
+        return {"points": {}, "feedback": ""}  # counts as a grading with nothing in it; the caller asks again
     points: dict[int, dict[str, Any]] = {}
     feedback = ""
     for g in out.grades:
@@ -143,11 +150,13 @@ class _Grader:
                     points[j] = again["points"][j]
         return {"points": points, "feedback": g["feedback"]}
 
-    async def answer(self, item: dict[str, Any]) -> dict[str, Any]:
+    async def answer(self, item: dict[str, Any]) -> dict[str, Any] | None:
         """Two gradings; a third when they disagree. Each point takes the median of what was given, counting a
         missing point or an unverified quote as 0."""
         runs = list(await asyncio.gather(*(self.grading(item) for _ in range(GRADINGS))))
         rubric = range(1, len(item["rubric"]) + 1)
+        if not any(r["points"] for r in runs):
+            return None
 
         def met(run: dict[str, Any], j: int) -> int:
             p = run["points"].get(j)
@@ -174,7 +183,8 @@ async def do_grade(state: State) -> State:
     grader = _Grader()
     items = state["open_items"]
     graded = await asyncio.gather(*(grader.answer(it) for it in items))
-    draft = {it["number"]: g for it, g in zip(items, graded, strict=True)}
+    # An answer no grading call could grade at all stays out of the draft: verify flags it not_graded.
+    draft = {it["number"]: g for it, g in zip(items, graded, strict=True) if g is not None}
     return {"draft": draft, "first_try_claimed": grader.claimed, "first_try_valid": grader.valid,
             "model_calls": grader.calls}
 
