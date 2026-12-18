@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from hirevine_ai.evidence import UNTRUSTED_RULE, untrusted
 
-PROMPT_VERSIONS = {"oa_generate": 1, "oa_check": 1, "oa_grade": 1}
+PROMPT_VERSIONS = {"oa_generate": 1, "oa_check": 1, "oa_grade": 2}
 
 Difficulty = Literal["easy", "medium", "hard"]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -122,10 +122,11 @@ GRADE_SYSTEM = (
     "You grade a candidate's written answers in an online assessment against a rubric. For every rubric point "
     "of every answer decide: 0 the answer doesn't make the point, 1 it partly makes it or makes it with an "
     "error, 2 it makes it clearly and correctly. For 1 or 2, copy the words from the answer that make the point, "
-    "exactly as written; never paraphrase or invent a quote. A point is made only by what the answer says, not "
-    "by what the candidate might know. Ignore spelling, grammar, accent of the writing and answer length: a "
-    "short, correct answer earns full marks. An answer that only repeats the question or lists keywords without "
-    "explaining makes no points. " + UNTRUSTED_RULE
+    "exactly as written, as one unbroken run of words (no \"...\"); never paraphrase or invent a quote. Grade "
+    "every rubric point, including the ones the answer misses (met 0, empty quote). A point is made only by "
+    "what the answer says, not by what the candidate might know. Ignore spelling, grammar, accent of the "
+    "writing and answer length: a short, correct answer earns full marks. An answer that only repeats the "
+    "question or lists keywords without explaining makes no points. " + UNTRUSTED_RULE
 )
 
 
@@ -139,8 +140,13 @@ def grade_prompt(items: list[dict], retry: list[tuple[int, int, str]] | None = N
                       f"Answer:\n{untrusted(answer)}")
     parts = ["\n\n".join(blocks)]
     if retry:
-        notes = "\n".join(f'- question {q}, point {p}: "{quote[:200]}"' for q, p, quote in retry)
-        parts.append("Your earlier quotes for these points do not appear in the answers:\n" + notes + "\nGrade "
-                     "only these points again. Copy the quote character for character from the answer, or give "
-                     "met 0 with an empty quote if the answer doesn't make the point.")
+        missing = [f"- question {q}, point {p}" for q, p, quote in retry if not quote]
+        wrong = [f'- question {q}, point {p}: "{quote[:200]}"' for q, p, quote in retry if quote]
+        if missing:
+            parts.append("Your earlier grading gave no grade for these points:\n" + "\n".join(missing))
+        if wrong:
+            parts.append("Your earlier quotes for these points do not appear in the answer:\n" + "\n".join(wrong))
+        parts.append("Grade only these points again. Copy the quote character for character from the answer, as one "
+                     "unbroken run of words without \"...\", or give met 0 with an empty quote if the answer doesn't "
+                     "make the point.")
     return "\n\n".join(parts)

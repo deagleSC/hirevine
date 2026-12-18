@@ -16,11 +16,11 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 ## Progress
 
-Phases 0 to 3 of the demo phase are merged into `refactor/mvp`. Phase 4 (online assessment) is built and in review: a time-out hands in the saved answers, a reload or dropped connection resumes the same attempt, and the grading variance eval passes offline (the real-model run is pending a key).
+Phases 0 to 3 of the demo phase are merged into `refactor/mvp`. Phase 4 (online assessment) is built and in review: a time-out hands in the saved answers, a reload or dropped connection resumes the same attempt, and grading now grades each answer twice with a median-of-three tie-break after the first real-model run swung 25 points; that eval is being re-run.
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
-| 4. Online assessment | In review | Branch `feat/phase-4-online-assessment` | e2e: reload mid-attempt keeps answers and the running clock ("Reconnected 1 time"); deadline passes and the page shows the saved answers handed in by time-out. Grading eval offline: attempt spread 0 (target ≤ 5 points), Spearman 0.955, MAE 0.084, no injection gain; real-model run pending |
+| 4. Online assessment | In review | Branch `feat/phase-4-online-assessment` | e2e: reload mid-attempt keeps answers and the running clock ("Reconnected 1 time"); deadline passes and the page shows the saved answers handed in by time-out. Grading eval on `gpt-oss-120b`, prompt v1: Spearman 0.965, MAE 0.138, no injection gain, but attempt spread 25 (target ≤ 5). Prompt v2 (two gradings, median of three) re-run pending |
 | 3. Plan limits and admin | Done | [PR 57](https://github.com/deagleSC/hirevine/pull/57) | 6 concurrent reservations on the free plan: 2 reserved, 4 refused. 204 concurrent applies: 200 admitted, 4 refused, one cap-reached event. e2e: third listing refused, admin grants one with a reason, manager publishes it and the plan page shows "Added by Hirevine" |
 | 2. Job board, apply, resume analysis | Done | [PR 54](https://github.com/deagleSC/hirevine/pull/54), eval results in PR 56 | Apply → scored → advanced → candidate notified passes end to end (about 9 seconds). Screening, bias and injection evals pass every gate on `openai/gpt-oss-120b` |
 | 1. Pipeline builder | Done | [PR 52](https://github.com/deagleSC/hirevine/pull/52), Dec 17, 2026 | JD to published 5-node pipeline in about 5 seconds in the e2e test (bound: 5 minutes); third listing refused with the draft kept. Builder eval 95 to 97% (58/61 and 59/61) on `openai/gpt-oss-20b` with `gpt-oss-120b` as fallback; target 90% |

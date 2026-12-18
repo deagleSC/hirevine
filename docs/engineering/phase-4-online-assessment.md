@@ -13,7 +13,11 @@ In review on branch `feat/phase-4-online-assessment`, against `refactor/mvp`. Th
   answers in local storage and sends them when it's back, and the server keeps the newest per question. The e2e
   journey reloads mid-attempt and finds the same answers and a clock that kept running; the manager's report shows
   "Reconnected 1 time".
-- **Grading variance in target: met offline; needs one run with your model key.** `pnpm eval:assessment` grades
+- **Grading variance in target: pending a re-run with your model key.** The first real run (`openai/gpt-oss-120b`,
+  prompt v1, one call per batch of five answers) ranked well (Spearman 0.965, MAE 0.138, citations 0.969, no
+  injection gain) but failed on variance: the strong attempt scored 100, 75, 100. Prompt v2 grades each answer
+  twice with a median-of-three tie-break and re-asks for skipped or misquoted points; on a simulated grader that is
+  wrong one call in four, 97+ of 100 regrades give the identical score (`tests/test_grading.py`). `pnpm eval:assessment` grades
   four synthetic attempts three times each. Targets: every attempt's score moves by at most **5 points** (of 100)
   between runs, the mean spread per open answer is at most **0.1** (of 1), Spearman ≥ 0.8 against the labels, mean
   absolute error ≤ 0.2 against a human reference, citation validity ≥ 0.9, and no planted instruction raises a
@@ -31,7 +35,7 @@ survives a dropped connection, and hands itself in when the time is up.
 | --- | --- |
 | `services/assessment` (:8010) | Question pools, attempts, answers and grading. Schema `assessment` with RLS: managers read their workspace's pools and attempts, a candidate reads only their own attempt and answers, writes are by the service |
 | `oa_generate` graph | plan → draft → check → dedupe (→ top up once). Writes MCQs and open questions in batches across the listing's skills and the configured difficulty, then a second, blind model call answers every MCQ without the key: a question whose key it disagrees with is dropped. Near-duplicates (Jaccard ≥ 0.8) go too. Pool size is about 1.5 × the questions per candidate (at least 3 spare, at most 25) |
-| `oa_grade` graph | MCQs marked in code → injection scan → open answers graded against their rubric in batches of 5 → one retry for points whose quote wasn't found → verify → aggregate. Each rubric point is worth 0, 1 or 2 and counts only with a quote found in the answer ([ADR 0003](../adr/0003-quotes-must-verify.md)); a quote from a line flagged as an instruction is ignored. Score = 100 × mean question value, with scores by skill |
+| `oa_grade` graph | MCQs marked in code → injection scan → grade → verify → aggregate. Each open answer is graded on its own, **twice, independently**; a grading that skips a point or quotes words that aren't in the answer is asked once more for just those points; where the two disagree on any point, a third grading decides each point by the median. Each rubric point is worth 0, 1 or 2 and counts only with a quote found in the answer ([ADR 0003](../adr/0003-quotes-must-verify.md)); a quote from a line flagged as an instruction is ignored. Score = 100 × mean question value, with scores by skill. About 2 calls per open answer (12 for six) |
 | Draws | Each candidate gets a different draw from the pool, seeded by their stage run (the same on every reload): the configured MCQ share, the difficulty mix and a spread of skills, MCQs first then open questions easiest first |
 | Attempts | Created on `stage.invited` with the invite's window to start. Start sets `deadline_at` on the server; autosave (`PUT /answers`, seq-guarded, rate limited); submit; time-out by cron or on read; `missed` when the window closes unstarted; closed on withdrawal; answers erased on `user.deleted` |
 | Budget | Generating a pool and grading open answers check the daily AI budget. When it's spent the pool or the grading waits, and a cron every 15 minutes resumes it after midnight IST. MCQ-only or blank attempts never call a model |
@@ -78,7 +82,7 @@ assessment; assessment trusts admin for the Jobs page).
 harness, not a model. The exit check is the real run, with `MODEL_PROVIDER` and its key in `.env`:
 
 ```bash
-pnpm eval:assessment              # 4 attempts × 3 runs + 9 injection cases, about 25 model calls
+pnpm eval:assessment              # 4 attempts × 3 runs + 9 injection cases, about 170 model calls
 pnpm eval:assessment -- --runs 5  # more runs for a tighter spread estimate
 ```
 

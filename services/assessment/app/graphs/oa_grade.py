@@ -1,13 +1,17 @@
 """oa_grade: one candidate's submitted online assessment.
 
-    mcq → scan → grade → verify (→ grade the failed points once more → verify) → aggregate → END
+    mcq → scan → grade → verify → aggregate → END
 
 Multiple-choice answers are graded in code against the answer key: no model. Each open answer is split into
 lines and scanned for injection; the model grades every rubric point 0, 1 or 2 with a quote from the answer.
-`verify` keeps a point only if its quote is really in the answer and not on a line the scan flagged
-(ADR 0003); a point without a verified quote scores 0 and is flagged. Blank answers score 0 without a model
-call. Every question carries the same weight: an MCQ is 0 or 1, an open answer is its share of rubric
-points. The score is 100 times their mean, so unanswered questions count as 0.
+
+Grading the same attempt again must give the same score, so each open answer is graded on its own, twice,
+independently. A grading that skips a point or quotes words that aren't in the answer is asked once more for
+just those points. Where the two gradings agree on every point, that is the grade; where they differ, a third
+grading decides each point by the median. `verify` keeps a point only if its quote is really in the answer
+and not on a line the scan flagged (ADR 0003); a point without a verified quote scores 0 and is flagged.
+Blank answers score 0 without a model call. Every question carries the same weight: an MCQ is 0 or 1, an
+open answer is its share of rubric points. The score is 100 times their mean, so unanswered questions count as 0.
 
 The graph is pure: no database, no network beyond the model (app/domain/grading.py stores the grade).
 """
@@ -26,7 +30,8 @@ from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import GRADE_SYSTEM, PROMPT_VERSIONS, OpenGrades, grade_prompt
 
-GRADE_BATCH = 5
+GRADINGS = 2  # independent gradings per answer; a third breaks ties
+MAX_CONCURRENT_CALLS = 4  # model calls at once for one attempt
 MAX_ANSWER_CHARS = 6000
 # Instruction-like lines in an answer are flagged; repeated words are normal in explanations, so the
 # resume scanner's keyword-stuffing rule doesn't apply here.
@@ -40,10 +45,10 @@ class State(TypedDict, total=False):
     # Work
     items: list[dict[str, Any]]  # one per question, in order
     open_items: list[dict[str, Any]]
-    draft: dict[int, dict[str, Any]]  # question number -> {points: {n: {met, quote}}, feedback}
-    first_try_claimed: int
-    first_try_valid: int
-    retried: bool
+    draft: dict[int, dict[str, Any]]  # question number -> {points: {n: {met, quote}}, feedback, unverified}
+    first_try_claimed: int  # points given credit by a first grading call
+    first_try_valid: int  # of those, the ones whose quote was found in the answer
+    model_calls: int
     # Output
     results: list[dict[str, Any]]
     score: float
@@ -86,61 +91,92 @@ def do_scan(state: State) -> State:
     return {"items": state["items"], "open_items": open_items}
 
 
-async def _grade(items: list[dict[str, Any]], retry: list[tuple[int, int, str]] | None = None
-                 ) -> dict[int, dict[str, Any]]:
+async def _call(item: dict[str, Any], retry: list[tuple[int, int, str]] | None = None) -> dict[int, dict[str, Any]]:
+    """One grading call for one answer: rubric point -> {met, quote}, plus the feedback under key 0."""
     out: OpenGrades = await structured("oa_grade", OpenGrades).ainvoke(
-        [SystemMessage(GRADE_SYSTEM), HumanMessage(grade_prompt(items, retry))])
-    by_number = {it["number"]: it for it in items}
-    got: dict[int, dict[str, Any]] = {}
+        [SystemMessage(GRADE_SYSTEM), HumanMessage(grade_prompt([item], retry))])
+    points: dict[int, dict[str, Any]] = {}
+    feedback = ""
     for g in out.grades:
-        it = by_number.get(g.question)
-        if it is None or g.question in got:
+        if g.question != item["number"]:
             continue
-        points: dict[int, dict[str, Any]] = {}
+        feedback = feedback or g.feedback
         for p in g.points:
-            if 1 <= p.point <= len(it["rubric"]) and p.point not in points:
+            if 1 <= p.point <= len(item["rubric"]) and p.point not in points:
                 points[p.point] = {"met": p.met, "quote": p.quote}
-        got[g.question] = {"points": points, "feedback": g.feedback}
-    return got
+    return {"points": points, "feedback": feedback}
 
 
-def _failed(state: State) -> list[tuple[int, int, str]]:
-    lines = {it["number"]: it["lines"] for it in state["open_items"]}
-    out = []
-    for number, g in state["draft"].items():
-        for point, p in g["points"].items():
-            if p["met"] > 0 and locate(p["quote"], lines[number]) is None:
-                out.append((number, point, p["quote"]))
-    return out
+def _verified(p: dict[str, Any], lines: list[str]) -> bool:
+    return p["met"] == 0 or locate(p["quote"], lines) is not None
+
+
+class _Grader:
+    """Grades one attempt's open answers, counting calls and first-try quote checks."""
+
+    def __init__(self) -> None:
+        self.limit = asyncio.Semaphore(MAX_CONCURRENT_CALLS)
+        self.calls = 0
+        self.claimed = 0
+        self.valid = 0
+
+    async def call(self, item: dict[str, Any], retry: list[tuple[int, int, str]] | None = None
+                   ) -> dict[str, Any]:
+        async with self.limit:
+            self.calls += 1
+            return await _call(item, retry)
+
+    async def grading(self, item: dict[str, Any]) -> dict[str, Any]:
+        """One independent grading: a call, then one more for any point it skipped or quoted wrongly."""
+        g = await self.call(item)
+        points = g["points"]
+        credited = [p for p in points.values() if p["met"] > 0]
+        self.claimed += len(credited)
+        self.valid += sum(1 for p in credited if _verified(p, item["lines"]))
+        n = item["number"]
+        redo = [(n, j, points[j]["quote"] if j in points else "") for j in range(1, len(item["rubric"]) + 1)
+                if j not in points or not _verified(points[j], item["lines"])]
+        if redo:
+            again = await self.call(item, redo)
+            for _, j, _ in redo:
+                if j in again["points"]:
+                    points[j] = again["points"][j]
+        return {"points": points, "feedback": g["feedback"]}
+
+    async def answer(self, item: dict[str, Any]) -> dict[str, Any]:
+        """Two gradings; a third when they disagree. Each point takes the median of what was given, counting a
+        missing point or an unverified quote as 0."""
+        runs = list(await asyncio.gather(*(self.grading(item) for _ in range(GRADINGS))))
+        rubric = range(1, len(item["rubric"]) + 1)
+
+        def met(run: dict[str, Any], j: int) -> int:
+            p = run["points"].get(j)
+            return p["met"] if p and _verified(p, item["lines"]) else 0
+
+        if any(len({met(r, j) for r in runs}) > 1 for j in rubric):
+            runs.append(await self.grading(item))
+        points: dict[int, dict[str, Any]] = {}
+        unverified = False
+        for j in rubric:
+            mets = sorted(met(r, j) for r in runs)
+            target = mets[len(mets) // 2]
+            chosen = next((r["points"][j] for r in runs if met(r, j) == target and j in r["points"]),
+                          {"met": 0, "quote": ""})
+            points[j] = chosen if target > 0 else {"met": 0, "quote": ""}
+            # Credit claimed without words from the answer, and not given: the manager should know.
+            unverified |= target == 0 and any(
+                j in r["points"] and not _verified(r["points"][j], item["lines"]) for r in runs)
+        feedback = next((r["feedback"] for r in runs if r["feedback"]), "")
+        return {"points": points, "feedback": feedback, "unverified": unverified}
 
 
 async def do_grade(state: State) -> State:
+    grader = _Grader()
     items = state["open_items"]
-    batches = [items[i:i + GRADE_BATCH] for i in range(0, len(items), GRADE_BATCH)]
-    draft: dict[int, dict[str, Any]] = {}
-    for part in await asyncio.gather(*(_grade(b) for b in batches)):
-        draft |= part
-    claimed = sum(1 for g in draft.values() for p in g["points"].values() if p["met"] > 0)
-    state_after = {**state, "draft": draft}
-    return {"draft": draft, "first_try_claimed": claimed,
-            "first_try_valid": claimed - len(_failed(state_after))}  # type: ignore[arg-type]
-
-
-def after_grade(state: State) -> str:
-    return "retry" if not state.get("retried") and _failed(state) else "verify"
-
-
-async def do_retry(state: State) -> State:
-    """One more call for the points whose quotes weren't found, telling the model which quotes failed."""
-    failed = _failed(state)
-    numbers = {n for n, _, _ in failed}
-    items = [it for it in state["open_items"] if it["number"] in numbers]
-    again = await _grade(items, failed)
-    draft = {n: {"points": dict(g["points"]), "feedback": g["feedback"]} for n, g in state["draft"].items()}
-    for n, point, _ in failed:
-        if (p := again.get(n, {}).get("points", {}).get(point)) is not None:
-            draft[n]["points"][point] = p
-    return {"draft": draft, "retried": True}
+    graded = await asyncio.gather(*(grader.answer(it) for it in items))
+    draft = {it["number"]: g for it, g in zip(items, graded, strict=True)}
+    return {"draft": draft, "first_try_claimed": grader.claimed, "first_try_valid": grader.valid,
+            "model_calls": grader.calls}
 
 
 def do_verify(state: State) -> State:
@@ -164,6 +200,8 @@ def do_verify(state: State) -> State:
                 flags.add("no_evidence")
             points.append({"point": name, "met": p["met"] if verified else 0,
                            "quote": p["quote"] if verified else "", "verified": verified})
+        if (g or {}).get("unverified"):
+            flags.add("no_evidence")  # credit claimed without the answer's words
         it["points"] = points
         it["feedback"] = (g or {}).get("feedback", "" if it["answered"] else "No answer.")
         it["value"] = round(sum(p["met"] for p in points) / (2 * len(points)), 3) if points else 0.0
@@ -206,14 +244,12 @@ def build_graph():  # type: ignore[no-untyped-def]
     g.add_node("mcq", do_mcq)
     g.add_node("scan", do_scan)
     g.add_node("grade", do_grade)
-    g.add_node("retry", do_retry)
     g.add_node("verify", do_verify)
     g.add_node("aggregate", do_aggregate)
     g.add_edge(START, "mcq")
     g.add_edge("mcq", "scan")
     g.add_edge("scan", "grade")
-    g.add_conditional_edges("grade", after_grade, {"retry": "retry", "verify": "verify"})
-    g.add_edge("retry", "verify")
+    g.add_edge("grade", "verify")
     g.add_edge("verify", "aggregate")
     g.add_edge("aggregate", END)
     return g.compile()
