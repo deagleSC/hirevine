@@ -16,10 +16,11 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 ## Progress
 
-Phases 0 to 4 of the demo phase are merged into `refactor/mvp`; Phase 5 (take-home) is next. Phase 4 (online assessment) merged on Dec 18, 2026 in PR 59: a time-out hands in the saved answers, a reload or dropped connection resumes the same attempt, and grading grades each open answer twice with a median-of-three tie-break after the first real-model run swung 25 points; the re-run passed (spread 1.7, Spearman 0.983).
+Phases 0 to 4 of the demo phase are merged into `refactor/mvp`; Phase 5 (take-home) is in review on `feat/phase-5-take-home`. Phase 4 (online assessment) merged on Dec 18, 2026 in PR 59: a time-out hands in the saved answers, a reload or dropped connection resumes the same attempt, and grading grades each open answer twice with a median-of-three tie-break after the first real-model run swung 25 points; the re-run passed (spread 1.7, Spearman 0.983).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
+| 5. Take-home | In review | | e2e: private link and oversized document refused and recorded; Markdown hand-in reviewed with its planted line flagged; missed deadline, extension, GitHub hand-in pinned and reviewed. Take-home eval on `gpt-oss-120b`: spread 6.2 (≤ 10), Spearman 0.91, MAE 0.413, citations 0.972, no injection raised a score by more than 4.1 and all were flagged (two earlier runs failed on spread and citations; fixed with one-line quotes and three reviews) |
 | 4. Online assessment | Done | [PR 59](https://github.com/deagleSC/hirevine/pull/59), Dec 18, 2026 | e2e: reload mid-attempt keeps answers and the running clock ("Reconnected 1 time"); deadline passes and the page shows the saved answers handed in by time-out. Grading eval on `gpt-oss-120b`: prompt v1 failed on attempt spread (25, target ≤ 5); prompt v3 (two gradings, median of three) passed with spread 1.7, Spearman 0.983, MAE 0.068, citations 1.0, no injection gain |
 | 3. Plan limits and admin | Done | [PR 57](https://github.com/deagleSC/hirevine/pull/57) | 6 concurrent reservations on the free plan: 2 reserved, 4 refused. 204 concurrent applies: 200 admitted, 4 refused, one cap-reached event. e2e: third listing refused, admin grants one with a reason, manager publishes it and the plan page shows "Added by Hirevine" |
 | 2. Job board, apply, resume analysis | Done | [PR 54](https://github.com/deagleSC/hirevine/pull/54), eval results in PR 56 | Apply → scored → advanced → candidate notified passes end to end (about 9 seconds). Screening, bias and injection evals pass every gate on `openai/gpt-oss-120b` |
@@ -33,6 +34,8 @@ Phase 2 put the job board in the candidate app rather than the Next.js marketing
 Phase 3 checks AI budgets once per turn or analysis rather than per token, and lets AI work carry on if the plan service is down; a resume analysed after the budget is spent waits until midnight IST. Details: [Phase 3: plan limits and admin](../engineering/phase-3-plan-limits-and-admin.md).
 
 Phase 4 adds a `stage.started` event, leaves proctoring to Beyond MVP, and sends attempts to a manual score when too few generated questions pass the key check. Details: [Phase 4: online assessment](../engineering/phase-4-online-assessment.md).
+
+Phase 5 pins the commit when the candidate hands in rather than at the deadline, copies the builder's brief and rubric instead of generating new ones, picks excerpts by lexical search until embeddings arrive in Phase 6, and hides text aimed at the reviewer from the model. Extensions are the application service's (`stage.extended`). Details: [Phase 5: take-home](../engineering/phase-5-take-home.md).
 
 
 ## Where the product stands

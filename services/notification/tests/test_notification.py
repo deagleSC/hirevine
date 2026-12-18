@@ -129,3 +129,27 @@ async def test_online_assessment_invites_and_grades(client: AsyncClient, db: Dat
                                                     headers=auth("manager", workspace_id=ws))).json()["items"]]
     assert titles == ["An online assessment for Backend engineer needs you",
                       "Online assessment graded for Backend engineer"]
+
+
+def test_take_home_notes() -> None:
+    """Phase 5: the invite says what to hand in, the team hears of a hand-in and of a review that needs them, and
+    the candidate hears of an extension."""
+    from app.domain.compose import compose
+
+    ws, cand = uuid.uuid4(), uuid.uuid4()
+    base = {"listing_id": str(uuid.uuid4()), "application_id": str(uuid.uuid4()), "node_type": "take_home"}
+    invite = compose("stage.invited", base | {"candidate_id": str(cand), "deadline": "2026-12-20T12:30:00+00:00"},
+                     ws, "Backend engineer")
+    assert invite[0].user_id == cand and "public GitHub repository or a document" in invite[0].body
+    assert "20 Dec, 6:00 PM IST" in invite[0].body
+    handed = compose("stage.submitted", base | {"by": "candidate"}, ws, "Backend engineer")
+    assert handed[0].audience == "workspace" and handed[0].kind == "takehome_submitted"
+    stuck = compose("stage.scored", base | {"status": "needs_review", "reason": "nothing_to_review"}, ws, "BE")
+    assert stuck[0].title == "A take-home for BE needs you" and "nothing readable" in stuck[0].body
+    reviewed = compose("stage.scored", base | {"status": "scored", "score": 71.5}, ws, "BE")
+    assert reviewed[0].title == "Take-home reviewed for BE"
+    extended = compose("stage.extended", base | {"candidate_id": str(cand), "deadline": "2026-12-22T04:30:00+00:00"},
+                       ws, "BE")
+    assert extended[0].user_id == cand and "22 Dec, 10:00 AM IST" in extended[0].body
+    # Online assessment submissions aren't announced: the graded result is.
+    assert compose("stage.submitted", base | {"node_type": "online_assessment", "by": "timeout"}, ws, "BE") == []

@@ -393,6 +393,27 @@
         "title": "Consent",
         "type": "object"
       },
+      "Extension": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "default": 2,
+            "description": "Days from now (or from the current deadline)",
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "Extension",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -769,6 +790,16 @@
               }
             ],
             "title": "Decided At"
+          },
+          "extendable": {
+            "default": false,
+            "title": "Extendable",
+            "type": "boolean"
+          },
+          "extensions": {
+            "default": 0,
+            "title": "Extensions",
+            "type": "integer"
           },
           "id": {
             "format": "uuid",
@@ -1248,6 +1279,60 @@
           }
         },
         "summary": "Decide",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/stage-runs/{run_id}/extend": {
+      "post": {
+        "description": "Give a candidate more time on a take-home: once per candidate, while it is open or after it was missed.\nThe candidate is told the new deadline.",
+        "operationId": "application_extend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Extension"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extend",
         "tags": [
           "application"
         ]

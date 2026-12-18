@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PencilLine, ShieldAlert } from "lucide-react";
+import { CalendarPlus, PencilLine, ShieldAlert } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -7,6 +7,7 @@ import { AssessmentReport } from "@hirevine/ui/blocks/assessment-report";
 import { Note } from "@hirevine/ui/blocks/note";
 import { ScoreCard } from "@hirevine/ui/blocks/score-card";
 import { StageBadge, StageStatusBadge } from "@hirevine/ui/blocks/stage-badge";
+import { TakeHomeReport } from "@hirevine/ui/blocks/takehome-report";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@hirevine/ui/components/field";
@@ -100,6 +101,49 @@ function OverrideForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: D
   );
 }
 
+function ExtendForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: Detail) => void }) {
+  const [days, setDays] = useState("2");
+  const [note, setNote] = useState("");
+  const uid = useId();
+  const save = useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/v1/application/stage-runs/{run_id}/extend", { params: { path: { run_id: run.id } }, body: { days: Number(days), note } })),
+    onSuccess: onDone,
+  });
+  const valid = Number(days) >= 1 && Number(days) <= 14;
+  return (
+    <form
+      className="flex flex-col gap-3"
+      aria-label="Give more time"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) save.mutate();
+      }}
+    >
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor={`${uid}-days`}>Extra days (1 to 14)</FieldLabel>
+          <Input id={`${uid}-days`} type="number" min={1} max={14} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} className="w-28" />
+          <FieldDescription>
+            Counted from now{run.status === "invited" ? ", or from the current deadline if that's later" : ""}. Each candidate can get one extension.
+          </FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${uid}-why`}>Note (optional)</FieldLabel>
+          <Textarea id={`${uid}-why`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          <FieldDescription>Kept in the history. The candidate is told the new deadline, not the note.</FieldDescription>
+        </Field>
+      </FieldGroup>
+      {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
+      <div>
+        <Button type="submit" size="sm" disabled={!valid || save.isPending}>
+          <CalendarPlus aria-hidden /> Extend the deadline
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /** One candidate: resume score card with quoted evidence, the redacted resume, their answers and the history. */
 export function CandidateSheet({ applicationId, listingId, onClose }: { applicationId?: string; listingId: string; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -122,6 +166,23 @@ export function CandidateSheet({ applicationId, listingId, onClose }: { applicat
   const resumeRun = d?.stages.find((s) => s.node_type === "resume_analysis");
   const oaRun = d?.stages.find((s) => s.node_type === "online_assessment");
   const [editingOa, setEditingOa] = useState(false);
+  const thRun = d?.stages.find((s) => s.node_type === "take_home");
+  const [thForm, setThForm] = useState<"score" | "extend" | null>(null);
+  const th = useQuery({
+    queryKey: ["takehome-report", applicationId],
+    enabled: !!applicationId && !!thRun,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/v1/assessment/takehomes/reports/{application_id}", { params: { path: { application_id: applicationId! } } })),
+    // Reviewing, or an extension the assessment service hasn't recorded yet (it hears by event): look again.
+    refetchInterval: (q) =>
+      q.state.data?.status === "submitted" || (q.state.data && thRun && q.state.data.extensions !== thRun.extensions) ? 3000 : false,
+  });
+  const refresh = (next: Detail) => {
+    queryClient.setQueryData(["application", applicationId], next);
+    void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
+    void queryClient.invalidateQueries({ queryKey: ["takehome-report", applicationId] });
+    setThForm(null);
+  };
   const oa = useQuery({
     queryKey: ["oa-report", applicationId],
     enabled: !!applicationId && !!oaRun,
@@ -163,6 +224,57 @@ export function CandidateSheet({ applicationId, listingId, onClose }: { applicat
             {report.error && !(report.error instanceof ApiError && report.error.status === 404) ? (
               <Note tone="danger" title={errorMessage(report.error)} />
             ) : null}
+
+            {th.data && thRun ? (
+              <TakeHomeReport
+                score={th.data.status === "reviewed" || thRun.overridden_at ? thRun.score : null}
+                status={th.data.status}
+                reason={th.data.reason}
+                threshold={thRun.threshold}
+                recommendation={thRun.recommendation}
+                override={thRun.overridden_at ? { aiScore: thRun.ai_score, note: thRun.override_note ?? "" } : null}
+                deadline={th.data.deadline_at}
+                extensions={th.data.extensions}
+                submission={
+                  th.data.submission
+                    ? {
+                        kind: th.data.submission.kind,
+                        url: th.data.submission.url,
+                        repoFullName: th.data.submission.repo_full_name,
+                        commitSha: th.data.submission.commit_sha,
+                        filename: th.data.submission.filename,
+                        submittedAt: th.data.submission.submitted_at,
+                      }
+                    : null
+                }
+                rejections={th.data.rejections}
+                items={th.data.items}
+                filesRead={th.data.files_read}
+                skipped={th.data.skipped}
+                partial={th.data.partial}
+                injectionFlags={th.data.injection_flags.map((f) => ({ path: f.path, lineNo: f.line_no, excerpt: f.excerpt }))}
+                flags={th.data.flags}
+                formatDate={dateTime}
+                footer={
+                  d?.status === "active" ? (
+                    <>
+                      {["scored", "failed"].includes(thRun.status) ? (
+                        <Button variant="outline" size="sm" onClick={() => setThForm((f) => (f === "score" ? null : "score"))}>
+                          <PencilLine aria-hidden /> {thForm === "score" ? "Cancel" : "Change score"}
+                        </Button>
+                      ) : null}
+                      {thRun.extendable ? (
+                        <Button variant={thRun.status === "missed" ? "default" : "outline"} size="sm" onClick={() => setThForm((f) => (f === "extend" ? null : "extend"))}>
+                          <CalendarPlus aria-hidden /> {thForm === "extend" ? "Cancel" : "Give more time"}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null
+                }
+              />
+            ) : null}
+            {thForm === "score" && thRun ? <OverrideForm run={thRun} onDone={refresh} /> : null}
+            {thForm === "extend" && thRun ? <ExtendForm run={thRun} onDone={refresh} /> : null}
 
             {oa.data && oaRun ? (
               <AssessmentReport

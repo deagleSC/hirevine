@@ -17,6 +17,8 @@
     { "label": "eval: screening (offline harness check)", "type": "shell", "command": "pnpm eval:screening -- --offline", "group": "test", "problemMatcher": [] },
     { "label": "eval: assessment grading variance (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:assessment", "group": "test", "problemMatcher": [] },
     { "label": "eval: assessment (offline harness check)", "type": "shell", "command": "pnpm eval:assessment -- --offline", "group": "test", "problemMatcher": [] },
+    { "label": "eval: take-home review (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:takehome", "group": "test", "problemMatcher": [] },
+    { "label": "eval: take-home review (offline harness check)", "type": "shell", "command": "pnpm eval:takehome -- --offline", "group": "test", "problemMatcher": [] },
     {
       "label": "test: event delivery (needs backend running)",
       "type": "shell",

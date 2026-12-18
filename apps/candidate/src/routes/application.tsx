@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, Hourglass, LogOut, Play, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, Play, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -163,6 +163,22 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                         <Link to="/applications/$applicationId/assessment" params={{ applicationId }}>
                           <Play aria-hidden />
                           {a.current_stage.status_text === "In progress" ? "Resume the assessment" : "Open the assessment"}
+                        </Link>
+                      </Button>
+                    </>
+                  ) : a.current_stage.node_type === "take_home" && ["action", "missed", "review"].includes(a.current_stage.state) ? (
+                    <>
+                      <p>
+                        {a.current_stage.state === "action"
+                          ? "Read the brief, do the work in your own time, then hand in a public GitHub repository or a document before the deadline."
+                          : a.current_stage.state === "missed"
+                            ? "The deadline passed. The hiring team can give you more time; you'll be notified here if they do."
+                            : "You've handed it in. You'll get a notification here when there's news."}
+                      </p>
+                      <Button asChild variant={a.current_stage.state === "action" ? "default" : "outline"}>
+                        <Link to="/applications/$applicationId/take-home" params={{ applicationId }}>
+                          <FileCode aria-hidden />
+                          {a.current_stage.state === "action" ? "Open the take-home" : "View the take-home"}
                         </Link>
                       </Button>
                     </>

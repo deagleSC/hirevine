@@ -1817,6 +1817,100 @@
         "title": "DiffEntry",
         "type": "object"
       },
+      "DocumentIn": {
+        "properties": {
+          "filename": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "filename"
+        ],
+        "title": "DocumentIn",
+        "type": "object"
+      },
+      "DocumentUpload": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadTarget"
+          }
+        },
+        "required": [
+          "key",
+          "upload"
+        ],
+        "title": "DocumentUpload",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "file",
+          "line",
+          "quote"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "Extension": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "default": 2,
+            "description": "Days from now (or from the current deadline)",
+            "maximum": 14.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "Extension",
+        "type": "object"
+      },
       "FlagOut": {
         "properties": {
           "category": {
@@ -1863,6 +1957,21 @@
           "source"
         ],
         "title": "FlagOut",
+        "type": "object"
+      },
+      "GithubIn": {
+        "properties": {
+          "url": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "GithubIn",
         "type": "object"
       },
       "Grant": {
@@ -2081,6 +2190,41 @@
           "excerpt"
         ],
         "title": "InjectionFlag",
+        "type": "object"
+      },
+      "InjectionFlagOut": {
+        "properties": {
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line No"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "line_no",
+          "kind",
+          "excerpt"
+        ],
+        "title": "InjectionFlagOut",
         "type": "object"
       },
       "Listing": {
@@ -2601,6 +2745,27 @@
           "consent"
         ],
         "title": "NewApplication",
+        "type": "object"
+      },
+      "NewDocument": {
+        "properties": {
+          "filename": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 1.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "size_bytes"
+        ],
+        "title": "NewDocument",
         "type": "object"
       },
       "NewListing": {
@@ -4430,6 +4595,61 @@
         "title": "PublicStep",
         "type": "object"
       },
+      "Rejection": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "kind": {
+            "enum": [
+              "github",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "code",
+          "message"
+        ],
+        "title": "Rejection",
+        "type": "object"
+      },
       "Report": {
         "description": "Resume analysis for one application, for the manager. The resume text shown is the redacted text the\nmodel saw, so every quote can be found in it.",
         "properties": {
@@ -4691,6 +4911,65 @@
         "title": "ResumeUpload",
         "type": "object"
       },
+      "ReviewItem": {
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "feedback": {
+            "title": "Feedback",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "levels": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "weight",
+          "level",
+          "label",
+          "evidence",
+          "feedback"
+        ],
+        "title": "ReviewItem",
+        "type": "object"
+      },
       "RubricItem": {
         "additionalProperties": false,
         "properties": {
@@ -4724,6 +5003,29 @@
           "name"
         ],
         "title": "RubricItem",
+        "type": "object"
+      },
+      "RubricLine": {
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "weight": {
+            "default": 3,
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RubricLine",
         "type": "object"
       },
       "SavePipeline": {
@@ -5001,6 +5303,16 @@
             ],
             "title": "Decided At"
           },
+          "extendable": {
+            "default": false,
+            "title": "Extendable",
+            "type": "boolean"
+          },
+          "extensions": {
+            "default": 0,
+            "title": "Extensions",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5140,6 +5452,193 @@
         "title": "StageRun",
         "type": "object"
       },
+      "Submission": {
+        "properties": {
+          "commit_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit Sha"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "kind": {
+            "enum": [
+              "github",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "repo_full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Full Name"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "kind",
+          "submitted_at"
+        ],
+        "title": "Submission",
+        "type": "object"
+      },
+      "TakeHomeCandidate": {
+        "description": "The candidate's take-home: the brief, how it's reviewed, the deadline and what they handed in. Scores\nare never shown to candidates here.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "brief": {
+            "title": "Brief",
+            "type": "string"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "extended": {
+            "title": "Extended",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_document_mb": {
+            "title": "Max Document Mb",
+            "type": "integer"
+          },
+          "max_repo_mb": {
+            "title": "Max Repo Mb",
+            "type": "integer"
+          },
+          "rejections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "title": "Rejections",
+            "type": "array"
+          },
+          "rubric": {
+            "items": {
+              "$ref": "#/components/schemas/RubricLine"
+            },
+            "title": "Rubric",
+            "type": "array"
+          },
+          "server_now": {
+            "format": "date-time",
+            "title": "Server Now",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "submitted",
+              "missed",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submission_types": {
+            "items": {
+              "enum": [
+                "github",
+                "document"
+              ],
+              "type": "string"
+            },
+            "title": "Submission Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "status",
+          "brief",
+          "rubric",
+          "submission_types",
+          "deadline_at",
+          "extended",
+          "max_document_mb",
+          "max_repo_mb",
+          "server_now"
+        ],
+        "title": "TakeHomeCandidate",
+        "type": "object"
+      },
       "TakeHomeNode": {
         "additionalProperties": false,
         "properties": {
@@ -5209,6 +5708,199 @@
           }
         },
         "title": "TakeHomeNode",
+        "type": "object"
+      },
+      "TakeHomeReport": {
+        "description": "The hiring team's view: what was handed in (and refused), the review with quotes, and what it read.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "extended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extended At"
+          },
+          "extensions": {
+            "title": "Extensions",
+            "type": "integer"
+          },
+          "files_read": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files Read"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "injection_flags": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/InjectionFlagOut"
+            },
+            "title": "Injection Flags",
+            "type": "array"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "partial": {
+            "default": false,
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "rejections": {
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "title": "Rejections",
+            "type": "array"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "skipped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Skipped",
+            "type": "object"
+          },
+          "stage_run_id": {
+            "format": "uuid",
+            "title": "Stage Run Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "submitted",
+              "reviewed",
+              "needs_review",
+              "missed",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "application_id",
+          "stage_run_id",
+          "status",
+          "reason",
+          "score",
+          "deadline_at",
+          "extensions",
+          "extended_at",
+          "submission",
+          "rejections",
+          "flags",
+          "model_id",
+          "prompt_version",
+          "reviewed_at"
+        ],
+        "title": "TakeHomeReport",
         "type": "object"
       },
       "Thread": {
@@ -6834,6 +7526,60 @@
         ]
       }
     },
+    "/v1/application/stage-runs/{run_id}/extend": {
+      "post": {
+        "description": "Give a candidate more time on a take-home: once per candidate, while it is open or after it was missed.\nThe candidate is told the new deadline.",
+        "operationId": "application_extend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Extension"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extend",
+        "tags": [
+          "application"
+        ]
+      }
+    },
     "/v1/application/stage-runs/{run_id}/override": {
       "post": {
         "description": "Score a stage by hand: the AI's score is kept beside it, and the note goes in the audit trail.",
@@ -7175,6 +7921,256 @@
         "summary": "Report",
         "tags": [
           "assessment"
+        ]
+      }
+    },
+    "/v1/assessment/takehomes/by-application/{application_id}": {
+      "get": {
+        "description": "The candidate's take-home for one application: the brief, the rubric it's reviewed against, the\ndeadline, and what they've handed in or had refused.",
+        "operationId": "takehome_mine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakeHomeCandidate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mine",
+        "tags": [
+          "takehome"
+        ]
+      }
+    },
+    "/v1/assessment/takehomes/reports/{application_id}": {
+      "get": {
+        "description": "The candidate's take-home: the hand-in (pinned commit or document), refused tries, and each rubric\nitem's level with the quotes that show it, linked to the line on GitHub.",
+        "operationId": "takehome_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakeHomeReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "takehome"
+        ]
+      }
+    },
+    "/v1/assessment/takehomes/{takehome_id}/document": {
+      "post": {
+        "description": "Hand in the uploaded document. It is read now; a file that is the wrong type, too large,\npassword-protected or a scan answers 422 with the reason, and the candidate can try again.",
+        "operationId": "takehome_document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "takehome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Takehome Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakeHomeCandidate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hand In Document",
+        "tags": [
+          "takehome"
+        ]
+      }
+    },
+    "/v1/assessment/takehomes/{takehome_id}/github": {
+      "post": {
+        "description": "Hand in a public GitHub repository. It is checked now (public, has commits, under the size limit) and\nthe default branch's current commit is pinned: pushes after this don't change what is reviewed. A refused\nlink answers 422 with the reason, and the candidate can try again until the deadline.",
+        "operationId": "takehome_github",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "takehome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Takehome Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakeHomeCandidate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hand In Github",
+        "tags": [
+          "takehome"
+        ]
+      }
+    },
+    "/v1/assessment/takehomes/{takehome_id}/uploads": {
+      "post": {
+        "description": "Start a document upload (PDF, Word or Markdown, up to 10 MB): returns a short-lived URL for the file.",
+        "operationId": "takehome_start_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "takehome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Takehome Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDocument"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Upload",
+        "tags": [
+          "takehome"
         ]
       }
     },

@@ -346,3 +346,41 @@ async def test_an_invite_past_its_deadline_is_marked_missed(client: AsyncClient,
                              headers=auth("candidate", candidate))).json()
     assert view["current_stage"]["status_text"] == "Deadline passed"
     assert (await client._transport.app.state.mark_missed())["missed"] == 0  # type: ignore[attr-defined]
+
+
+async def test_a_missed_take_home_gets_one_extension(client: AsyncClient, services: FakeServices, settings: Settings,
+                                                     db: Database, dispatcher: RecordingDispatcher) -> None:
+    listing = services.add_listing()
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    r, candidate = await apply(client, services, settings, listing=listing)
+    app_id = r.json()["id"]
+    await scored(db, listing, app_id, 80)
+    await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                      json={"action": "advance", "application_ids": [app_id]})
+    async with db.transaction() as tx:
+        await tx.execute("update stage_runs set deadline = now() - interval '1 minute' "
+                         "where application_id = :a and node_type = 'take_home'", {"a": uuid.UUID(app_id)})
+    await client._transport.app.state.mark_missed()  # type: ignore[attr-defined]
+    detail = (await client.get(f"/v1/application/applications/{app_id}", headers=manager)).json()
+    run = next(s for s in detail["stages"] if s["node_type"] == "take_home")
+    assert run["status"] == "missed" and run["extendable"]
+
+    dispatcher.sent.clear()
+    r = await client.post(f"/v1/application/stage-runs/{run['id']}/extend", headers=manager,
+                          json={"days": 3, "note": "Asked for more time after a family emergency"})
+    assert r.status_code == 200, r.text
+    run = next(s for s in r.json()["stages"] if s["node_type"] == "take_home")
+    assert run["status"] == "invited" and run["extensions"] == 1 and not run["extendable"]
+    ext = next(e for e in dispatcher.sent if e.type == "stage.extended")
+    assert ext.data["node_type"] == "take_home" and ext.data["candidate_id"] == str(candidate)
+    assert r.json()["history"][-1]["note"].startswith("Deadline extended by 3 days")
+    view = (await client.get(f"/v1/application/applications/mine/{app_id}",
+                             headers=auth("candidate", candidate))).json()
+    assert view["current_stage"]["status_text"] == "Your turn"
+
+    again = await client.post(f"/v1/application/stage-runs/{run['id']}/extend", headers=manager, json={"days": 1})
+    assert again.status_code == 409 and again.json()["code"] == "already_extended"
+    # Only take-homes have deadlines a manager can move.
+    resume = next(s for s in r.json()["stages"] if s["node_type"] == "resume_analysis")
+    r = await client.post(f"/v1/application/stage-runs/{resume['id']}/extend", headers=manager, json={"days": 1})
+    assert r.status_code == 409 and r.json()["code"] == "not_extendable"

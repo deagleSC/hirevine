@@ -6,6 +6,7 @@
 | invited                    | in_progress | stage.started: the candidate starts (OA; interview)   |
 | invited, in_progress       | submitted   | stage.submitted: handed in, or the time ran out      |
 | invited                    | missed      | the deadline passed (mark-missed-stages cron)        |
+| invited, missed            | invited     | the manager extends a take-home's deadline (once)    |
 | submitted, in_progress     | scored      | stage.scored                                         |
 | submitted, in_progress     | failed      | stage.scored with needs_review (unreadable, model)   |
 | failed, scored             | scored      | manager overrides the score                          |
@@ -27,13 +28,17 @@ OPEN: tuple[str, ...] = ("invited", "in_progress", "submitted", "scored", "faile
 TERMINAL: tuple[str, ...] = ("advanced", "stopped", "withdrawn")
 
 ALLOWED: dict[str, set[str]] = {
-    "invited": {"in_progress", "submitted", "missed", "withdrawn"},
+    "invited": {"invited", "in_progress", "submitted", "missed", "withdrawn"},
     "in_progress": {"submitted", "scored", "failed", "withdrawn"},
     "submitted": {"scored", "failed", "withdrawn"},
     "scored": {"scored", "advanced", "stopped", "withdrawn"},
     "failed": {"scored", "stopped", "withdrawn"},
-    "missed": {"stopped", "withdrawn"},
+    "missed": {"invited", "stopped", "withdrawn"},
 }
+
+# Nodes whose deadline the manager can extend, and how many times per candidate.
+EXTENDABLE = {"take_home"}
+MAX_EXTENSIONS = 1
 
 # Default days a candidate has for a node once invited, when the node has no setting of its own.
 DEFAULT_DEADLINE_DAYS = {"ai_interview": 7}

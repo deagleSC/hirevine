@@ -47,6 +47,9 @@ def stage_run(app: dict[str, Any], run: dict[str, Any]) -> schemas.StageRun:
         score=_f(run["score"]), ai_score=_f(run["ai_score"]), threshold=threshold,
         recommendation=run["recommendation"], reason=run["reason"], override_note=run["override_note"],
         overridden_at=run["overridden_at"], deadline=run["deadline"], decided_at=run["decided_at"],
+        extensions=run["extensions"],
+        extendable=run["node_type"] in sm.EXTENDABLE and run["extensions"] < sm.MAX_EXTENSIONS
+        and run["status"] in ("invited", "missed"),
         scored_at=run["scored_at"], created_at=run["created_at"])
 
 
@@ -191,6 +194,28 @@ async def mark_missed(tx: Tx, limit: int = 200) -> int:
     for run in rows:
         await move(tx, run, "missed", actor="system", actor_id=None, note="The deadline passed")
     return len(rows)
+
+
+async def extend(tx: Tx, bus: EventBus, app: dict[str, Any], run: dict[str, Any], body: schemas.Extension,
+                 actor_id: uuid.UUID) -> None:
+    """More time on a take-home, once per candidate: the deadline moves to `days` from now (or from the current
+    deadline, if that is later) and a missed run opens again. The candidate and the assessment service hear."""
+    if run["node_type"] not in sm.EXTENDABLE:
+        raise Problem(409, "not_extendable", "Only a take-home's deadline can be extended")
+    if run["extensions"] >= sm.MAX_EXTENSIONS:
+        raise Problem(409, "already_extended", "This candidate already had their one extension")
+    if run["status"] not in ("invited", "missed"):
+        raise Problem(409, "not_extendable", "Only an open or missed take-home can be extended")
+    now = datetime.now(UTC)
+    base = max(now, run["deadline"]) if run["deadline"] and run["status"] == "invited" else now
+    deadline = base + timedelta(days=body.days)
+    note = f"Deadline extended by {body.days} day{'' if body.days == 1 else 's'}"
+    if body.note:
+        note += f": {body.note}"
+    await move(tx, run, "invited", actor="manager", actor_id=actor_id, note=note, deadline=deadline,
+               extensions=run["extensions"] + 1)
+    await bus.publish(tx, bus.event("stage.extended", subject=run["id"], workspace_id=app["workspace_id"],
+                                    data=_event_data(app, run) | {"deadline": deadline}))
 
 
 async def override(tx: Tx, run: dict[str, Any], app: dict[str, Any], body: schemas.Override,

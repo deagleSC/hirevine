@@ -135,6 +135,18 @@ class StageDecidedV1(_Data):
     by: Literal["manager", "auto"]
 
 
+class StageExtendedV1(_Data):
+    """The manager gave a candidate more time on a take-home (once per candidate). A missed stage opens again
+    with the new deadline; the node's service and the candidate hear about it."""
+
+    stage_run_id: uuid.UUID
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    candidate_id: uuid.UUID
+    node_type: NodeTypeName
+    deadline: datetime
+
+
 class ListingModeratedV1(_Data):
     """An admin hid a listing from the job board (it stops taking applications), or restored it."""
 
@@ -217,7 +229,8 @@ CATALOG: dict[str, EventSpec] = {
                   "A candidate was invited to a node"),
         EventSpec("stage.started", 1, StageStartedV1, "assessment", ("application", "analytics"),
                   "A candidate started a timed node, and its server timer is running"),
-        EventSpec("stage.submitted", 1, StageSubmittedV1, "assessment", ("application", "assessment", "analytics"),
+        EventSpec("stage.submitted", 1, StageSubmittedV1, "assessment",
+                  ("application", "assessment", "analytics", "notification"),
                   "A candidate finished a node (or its time ran out), and the producing service starts scoring"),
         EventSpec("stage.scored", 1, StageScoredV1, "screening, assessment",
                   ("application", "outcome", "analytics", "notification"),
@@ -226,6 +239,8 @@ CATALOG: dict[str, EventSpec] = {
                   "The manager moved a candidate to the next node"),
         EventSpec("stage.stopped", 1, StageDecidedV1, "application", ("analytics",),
                   "The manager stopped a candidate at a node"),
+        EventSpec("stage.extended", 1, StageExtendedV1, "application", ("assessment", "notification", "analytics"),
+                  "The manager gave a candidate more time on a take-home, and a missed stage opens again"),
         EventSpec("listing.moderated", 1, ListingModeratedV1, "listing", ("notification", "analytics"),
                   "An admin hid or restored a listing"),
         EventSpec("quota.granted", 1, QuotaGrantedV1, "plan", ("analytics", "notification"),

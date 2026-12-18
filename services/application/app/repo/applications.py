@@ -14,7 +14,7 @@ _APP = ("id, workspace_id, job_id, candidate_id, resume_id, listing_title, compa
         "willing_to_relocate, status, withdrawn_at, created_at, updated_at")
 _RUN = ("id, application_id, workspace_id, job_id, candidate_id, node_type, position, status, score, ai_score, "
         "recommendation, reason, override_note, overridden_by, overridden_at, deadline, decided_by, decided_at, "
-        "scored_at, created_at, updated_at")
+        "scored_at, extensions, created_at, updated_at")
 
 
 async def create(tx: Tx, fields: dict[str, Any]) -> dict[str, Any] | None:
