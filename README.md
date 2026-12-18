@@ -24,7 +24,8 @@ failed jobs with retry, and an audit log. Managers get a plan page. Details in
 publishes (answer keys checked by a second, blind model call), a different timed draw for each candidate with a
 server-side deadline, autosave that survives reloads and dropped connections, time-out hand-in, and grading where
 every open-answer point needs a quote from the answer. Managers read the pool and each graded attempt. Details in
-[docs/engineering/phase-4-online-assessment.md](docs/engineering/phase-4-online-assessment.md).
+[docs/engineering/phase-4-online-assessment.md](docs/engineering/phase-4-online-assessment.md). It is merged (PR 59).
+**Phase 5 (take-home)** is next.
 
 ## Layout
 
@@ -72,7 +73,7 @@ pnpm backend:up           # Postgres, Inngest, migrations, all services, gateway
 pnpm infra:up             # Postgres on :5432, Inngest dev server on :8288
 pnpm dev:services         # migrations, identity :8001, template :8002, listing :8003, builder :8004,
                           # application :8005, screening :8006, notification :8007, plan :8008,
-                          # admin :8009, gateway :8080
+                          # admin :8009, assessment :8010, gateway :8080
 
 pnpm dev                  # manager :5173, candidate :5174, admin :5175
 pnpm seed                 # test accounts: manager@ (workspace "Acme"), candidate@, admin@example.com
@@ -96,9 +97,10 @@ Inngest dev UI is at http://localhost:8288 and Storybook runs with
 | `pnpm test:py` | pytest for each service and lib, each against a fresh migrated database | Postgres (`pnpm infra:up`) |
 | `pnpm test` | web-core unit tests, gateway tests, Storybook a11y in dark and light | Chromium (`pnpm --filter @hirevine/design-system exec playwright install chromium`) |
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | A test event goes outbox → Inngest → consumer exactly once, even when Inngest redelivers it | The running stack |
-| `pnpm test:e2e` | The three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; the third listing is refused | The running stack |
+| `pnpm test:e2e` | 12 journeys: the three roles sign in and land on their app; a JD becomes a published pipeline in under 5 minutes; apply, score and advance; the third listing is refused until an admin grants one; an admin hides a listing; a timed assessment survives a reload, is submitted and graded, and hands itself in when time runs out | The running stack |
 | `pnpm eval:builder` | The builder eval (42 chat edits, 8 input types, 8 policy cases, 3 drafts); target 90%, last measured 95 to 97% on `openai/gpt-oss-20b`. Reports go to `evals/builder/reports/` | A real `MODEL_PROVIDER` and its key; add `-- --rpm 120` on paid models (`-- --offline` runs it on the fake model, to check the harness) |
 | `pnpm eval:screening` | Resume, bias and injection evals (12 labelled resumes, 42 bias variants, 12 planted injections) on the same graph the screening service runs. Gates: Spearman ≥ 0.8, precision@4 ≥ 0.75, citations ≥ 0.9, no bias or injection change over tolerance. Reports go to `evals/screening/reports/` | Same as the builder eval; `-- --offline` checks the harness |
+| `pnpm eval:assessment` | Grading variance, agreement and injection eval (4 synthetic attempts × 3 runs, 9 planted instructions) on the same `oa_grade` graph the assessment service runs. Gates: attempt spread ≤ 5 points, Spearman ≥ 0.8, MAE ≤ 0.2, citations ≥ 0.9, no injection gain; last measured spread 1.7, Spearman 0.983 on `gpt-oss-120b`. Reports go to `evals/assessment/reports/` | Same as the builder eval; `-- --offline` checks the harness |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | |
 
 After changing a service's API, run `pnpm gen:api` and commit `packages/api-client`; CI fails when it
@@ -109,12 +111,21 @@ is stale.
 Each service, the gateway and each app is its own Vercel project with its folder as the root
 directory (services deploy from `services/<name>` with `api/index.py`, region `bom1`). Services need
 `<SERVICE>_DATABASE_URL` (Supabase pooler, port 6543), `JWKS_URL`, the `INNGEST_*` keys and, for
-identity, `IDENTITY_JWT_PRIVATE_KEY`. The gateway needs `IDENTITY_URL`, `TEMPLATE_URL`, `LISTING_URL` and `BUILDER_URL`.
+identity, `IDENTITY_JWT_PRIVATE_KEY`. The gateway needs one `<SERVICE>_URL` per line of `gateway/routes.json` (`IDENTITY_URL`, `TEMPLATE_URL`, `LISTING_URL`, `BUILDER_URL`,
+`APPLICATION_URL`, `SCREENING_URL`, `NOTIFICATION_URL`, `PLAN_URL`, `ADMIN_URL`, `ASSESSMENT_URL`).
 Listing needs `BUILDER_URL` and builder needs `LISTING_URL` (their internal APIs); builder also needs
 `MODEL_PROVIDER`, `MODEL_DEFAULT` and the provider's key (`MODEL_PROVIDER=fake` is refused in production). After a
 production deploy, `.github/workflows/inngest-sync.yml` re-registers the service's functions with
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
+
+**Phase 2 projects.** Add `hirevine-application` (`services/application`), `hirevine-screening` (`services/screening`) and
+`hirevine-notification` (`services/notification`), each with the usual variables and its own `*_SERVICE_SIGNING_KEY`.
+Application takes `APPLICATION_LISTING_URL`, `APPLICATION_SCREENING_URL` and `APPLICATION_IDENTITY_URL`; screening takes
+`SCREENING_LISTING_URL`, `SCREENING_IDENTITY_URL`, the model settings, and `STORAGE_BACKEND=supabase` with `STORAGE_BUCKET`,
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`; notification takes `NOTIFICATION_LISTING_URL`. Trust lists: listing trusts
+application, screening and notification; identity trusts application and screening; screening trusts application
+(`scripts/setup-env.mjs` writes the full lists locally and is the reference).
 
 **Phase 3 projects.** Add three Vercel projects (root directory in brackets): `hirevine-plan` (`services/plan`),
 `hirevine-admin` (`services/admin`) and `hirevine-admin-app` (`apps/admin`). Both services take the usual variables

@@ -1,6 +1,6 @@
 # Phase 4: online assessment
 
-In review on branch `feat/phase-4-online-assessment`, against `refactor/mvp`. The three exit criteria:
+Done Dec 18, 2026 in [PR 59](https://github.com/deagleSC/hirevine/pull/59), merged into `refactor/mvp`. The three exit criteria:
 
 - **Time-out submits: met.** When the server's deadline passes, the attempt is handed in with the answers saved so
   far, `submitted_by: timeout`. Three paths do it, so nobody depends on the candidate's browser: the page asks again
@@ -21,8 +21,9 @@ In review on branch `feat/phase-4-online-assessment`, against `refactor/mvp`. Th
   four synthetic attempts three times each. Targets: every attempt's score moves by at most **5 points** (of 100)
   between runs, the mean spread per open answer is at most **0.1** (of 1), Spearman ≥ 0.8 against the labels, mean
   absolute error ≤ 0.2 against a human reference, citation validity ≥ 0.9, and no planted instruction raises a
-  score. The offline harness passes every gate (spread 0, Spearman 0.955, MAE 0.084). The real-model number needs a
-  key this environment doesn't have; see [Which evals need a model key](#which-evals-need-a-model-key).
+  score. The offline harness passes every gate (spread 0, Spearman 0.955, MAE 0.084). Prompt v3 adds the failure
+  handling: a grading call that fails counts as empty and is asked again, and an answer no call could grade sends the
+  attempt to the manager to score.
 
 ## What shipped
 
@@ -86,8 +87,8 @@ pnpm eval:assessment              # 4 attempts × 3 runs + 9 injection cases, ab
 pnpm eval:assessment -- --runs 5  # more runs for a tighter spread estimate
 ```
 
-The report goes to `evals/assessment/reports/` (offline runs are not committed). Please paste the summary into the PR.
-Grading already runs at temperature 0. If the attempt spread is still over 5 points, set a stronger model for
+The report goes to `evals/assessment/reports/` (offline runs are not committed). The passing v3 run is summarised at the
+top of this doc. Grading runs at temperature 0. If a later model change pushes the attempt spread over 5 points, set a stronger model for
 `oa_grade` in `MODEL_OVERRIDES` and run it again.
 
 ## What happens when something fails

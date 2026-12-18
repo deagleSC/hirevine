@@ -1,6 +1,6 @@
 # Hirevine MVP engineering design
 
-Last updated Dec 17, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
+Last updated Dec 18, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
 **Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [Beyond MVP](#beyond-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
@@ -42,7 +42,7 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 
 | Layer | MVP choice |
 | --- | --- |
-| Front ends | React + Vite apps for manager, candidate and admin; Next.js marketing site and public job board |
+| Front ends | React + Vite apps for manager, candidate and admin (the public job board lives in the candidate app); Next.js marketing site |
 | Backend | 12 FastAPI microservices, one Vercel project each (free Hobby plan) |
 | Communication | Domain events through Inngest by default; internal HTTP only where the user needs an answer now |
 | AI | LangChain + LangGraph; the model provider is an env setting (OpenRouter today) |
@@ -148,12 +148,12 @@ Every app calls the gateway, which routes to one service per path prefix. Servic
 | identity | Users, credentials (argon2id hashes), refresh tokens, profiles, workspaces, members, roles. Issues 15-minute access JWTs with role and workspace claims, and publishes its public keys (JWKS). | Sign-up, sign-in, refresh, sign-out, `/v1/identity/me`, workspace settings | workspace.created, user.deleted | none |
 | listing | Jobs, pipeline versions, share links, the public job board read model | Listings CRUD, publish, close, `/v1/listing/public/*`; internal: hide or restore | listing.published, listing.closed, listing.moderated, pipeline.versioned | pipeline.patch.approved |
 | builder | Agent threads, LangGraph checkpoints | `/v1/builder/threads/{id}/messages` (AI SDK stream) | pipeline.patch.approved, ai.usage.recorded | listing.published |
-| application | Applications, consents, stage runs, the stage-run state machine | Apply, withdraw, board, advance, stop, override | application.submitted, stage.invited, stage.advanced, stage.stopped, applications.settled | stage.submitted, stage.scored, listing.closed, user.deleted |
+| application | Applications, consents, stage runs, the stage-run state machine | Apply, withdraw, board, advance, stop, override | application.submitted, application.withdrawn, stage.invited, stage.advanced, stage.stopped, applications.settled | stage.started, stage.submitted, stage.scored, listing.closed, user.deleted |
 | screening | Resumes, extracted and redacted text, chunks and vectors, resume scores | Resume upload URL, report | stage.scored (resume), ai.usage.recorded | application.submitted, user.deleted |
-| assessment | OA question pools, attempts and answers; take-home briefs and submissions; their scores | Start attempt, save answer, submit; submit take-home | stage.submitted, stage.scored (OA, take-home), ai.usage.recorded | stage.invited (OA, take-home), listing.published, user.deleted |
+| assessment | OA question pools, attempts and answers; take-home briefs and submissions; their scores | Start attempt, save answer, submit; submit take-home | stage.started, stage.submitted, stage.scored (OA, take-home), ai.usage.recorded | stage.invited (OA, take-home), listing.published, application.withdrawn, user.deleted |
 | interview | Interview plans, sessions, turns, scores; LiveKit tokens; internal API for the voice agent | Start interview (token), device check | stage.submitted, stage.scored (interview), ai.usage.recorded | stage.invited (interview), user.deleted |
 | outcome | Final reports, ranks, outcome messages, release | Report, drafts, edit, release | outcome.released, ai.usage.recorded | stage.scored, applications.settled, user.deleted |
-| plan | Plans, quota grants, applicant counters, AI budgets | Plan usage; internal: reserve-listing, admit-applicant, check-budget, add-grant | quota.granted, budget.exceeded | workspace.created, ai.usage.recorded |
+| plan | Plans, quota grants, applicant counters, AI budgets | Plan usage; internal: reserve-listing, admit-applicant, check-budget, add-grant | quota.granted, listing.cap_reached, budget.exceeded | workspace.created, ai.usage.recorded |
 | notification | Notifications, SSE streams | List, mark read, `/v1/notification/stream` | none | Events marked for notification in the event catalog, user.deleted |
 | analytics | Read models built from events (funnels, stage times, score distributions, AI cost) | Manager analytics, admin usage | none | Most domain events, ai.usage.recorded |
 | admin | Audit log, moderation records | Admin endpoints. Changes go through the owning service's internal API (such as hiding a listing or adding a grant), and that service publishes the event. | none | none |
@@ -204,7 +204,9 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | listing.closed | listing | application, analytics, notification | The manager closed a listing, with a close mode |
 | listing.moderated | listing | notification, analytics | An admin hid or restored a listing |
 | application.submitted | application | screening, analytics, notification | A candidate applied, and resume analysis starts |
-| stage.invited | application | assessment, interview, notification | A candidate was invited to a node |
+| application.withdrawn | application | assessment, analytics, notification | A candidate withdrew, which leaves the ranking and closes any open attempt |
+| stage.invited | application | assessment, interview, notification | A candidate was invited to a node; carries the pipeline version |
+| stage.started | assessment, interview | application, analytics | A candidate started a timed node, so the run shows "In progress" and is not marked missed |
 | stage.submitted | assessment, interview | application, analytics | A candidate finished a node, and the producing service starts scoring |
 | stage.scored | screening, assessment, interview | application, outcome, analytics, notification | A node's score and evidence are ready |
 | stage.advanced | application | analytics, notification | The manager moved a candidate to the next node |
@@ -212,6 +214,7 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | applications.settled | application | outcome | Every open stage run on a closed listing has ended, so outcomes can be computed |
 | outcome.released | outcome | notification, analytics | Outcomes are now visible to candidates |
 | quota.granted | plan | analytics, notification | Listings were added to a workspace's quota |
+| listing.cap_reached | plan | notification, admin | A listing reached its applicant cap and stopped taking applications |
 | budget.exceeded | plan | notification, analytics | A daily AI budget ran out, and new AI work waits until the next day |
 | ai.usage.recorded | builder, screening, assessment, interview, outcome | plan, analytics | Tokens and cost of one model call |
 
@@ -271,9 +274,9 @@ One monorepo holds every app, service and shared library. Services never import 
 ```text
 hirevine/
   apps/                      front ends (each its own Vercel project)
-    marketing/               Next.js: landing, pricing, legal, public job board
+    marketing/               Next.js: landing, pricing, legal
     manager/                 Vite: builder chat, pipelines, board, outcome, analytics, plan usage
-    candidate/               Vite: account, apply, stage pages, interview room, outcomes
+    candidate/               Vite: public job board, account, apply, stage pages, interview room, outcomes
     admin/                   Vite: users, workspaces, plan limits, moderation, usage, jobs, audit
     design-system/           Storybook (React + Vite): stories for every packages/ui component,
                              block and pattern; tokens, brand and usage docs
@@ -382,9 +385,9 @@ Revisit in-process tools if an agent outside Python needs Hirevine tools, tools 
 | From | To | Trigger | Side effects |
 | --- | --- | --- | --- |
 | (none) | `invited` | application submitted (resume node) or `stage.advanced` | `stage.invited` event; candidate notified with deadline |
-| `invited` | `in_progress` | candidate starts (OA, interview) | Deadline timers start |
+| `invited` | `in_progress` | `stage.started` when the candidate starts (OA, interview) | Deadline timers start; the manager sees "In progress" |
 | `invited` or `in_progress` | `submitted` | `stage.submitted` from the node's service | Scoring job starts there |
-| `invited` | `missed` | deadline passes (Inngest scheduled event) | Manager notified; may extend once |
+| `invited` | `missed` | window to start passes (application service cron, every 5 minutes) | Manager notified; may extend once |
 | `submitted` | `scored` | `stage.scored` | Recommendation computed against the node threshold |
 | `scored` | `advanced` | manager action, or auto-advance if enabled | Next node's run created as `invited` |
 | `scored` | `stopped` | manager action only | Candidate keeps waiting for release |
@@ -559,8 +562,8 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 0. Platform foundations | Monorepo; `libs/` shared libraries; service template; gateway; Mumbai database with a migration runner; identity service with email and password auth; `packages/ui` with shadcn components and blocks; three Vite apps, Storybook and the Next.js site; docker compose; CI; tracing and error tracking | Three roles sign in and land on their app; a test event goes outbox → Inngest → consumer exactly once; the template service runs on Vercel and in Docker; Storybook is deployed with every packages/ui component passing a11y checks |
 | 1. Pipeline builder | listing and builder services; `builder_agent` and `jd_policy_check` graphs; AI SDK stream; chat UI with AI Elements; pipeline form view; publish saga against a stubbed plan service | Paste a JD and publish a 5-node pipeline in under 5 minutes; builder eval at 90% or more (done Dec 17, 2026 in PR 52: about 5 seconds in e2e; eval 95 to 97%) |
 | 2. Job board, apply, resume analysis | Public job board read model and Next.js pages with search only, no filter panel (JobPosting data); application service with the stage-run state machine; screening service with `resume_analysis`; notification service with SSE; candidate board UI | Resume eval ranks as expected; injection and bias evals pass; advance and notify work end to end (done in PR 54: journey passes, evals pass on the real model. The board lives in the candidate app, embeddings move to Phase 6) |
-| 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page (in review: both met; budgets are checked per run and fail open) |
-| 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target |
+| 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page (done in PR 57: both met; budgets are checked per run and fail open) |
+| 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target (done Dec 18, 2026 in PR 59: all three met; grading eval spread 1.7 against a target of 5 after grading each answer twice with a median-of-three tie-break; proctoring left to Beyond MVP) |
 | 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores |
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates |

@@ -1,6 +1,6 @@
 # Phase 2: job board, apply, resume analysis
 
-In review on branch `feat/phase-2-apply-and-screening`, against `refactor/mvp`. The two exit criteria:
+Done in [PR 54](https://github.com/deagleSC/hirevine/pull/54), merged into `refactor/mvp`; real-model eval results in [PR 56](https://github.com/deagleSC/hirevine/pull/56). The two exit criteria:
 
 - **Advance and notify end to end: met.** The Playwright journey publishes a listing, has a candidate find it on
   the public board, sign up from Apply, upload a PDF and apply; the resume is scored; the manager sees the score
