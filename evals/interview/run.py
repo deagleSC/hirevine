@@ -115,12 +115,13 @@ async def run_scoring(pacer: Pacer, runs: int, offline: bool) -> dict[str, Any]:
     rows = []
     claimed = valid = calls = 0
     for case in DATA["cases"]:
-        scores, levels = [], {}
+        scores, levels, runs_by_theme = [], {}, {}
         for _ in range(runs):
             out = await score(case["transcript"], pacer)
             scores.append(out["score"])
             for r in out.get("results", []):
                 levels.setdefault(r["id"], []).append(r["level"])
+                runs_by_theme.setdefault(r["id"], []).append(r["levels"])
             calls += out.get("model_calls", 0)
             claimed += out.get("first_try_claimed", 0)
             valid += out.get("first_try_valid", 0)
@@ -129,6 +130,7 @@ async def run_scoring(pacer: Pacer, runs: int, offline: bool) -> dict[str, Any]:
         rows.append({"id": case["id"], "label": case["label"], "scores": scores, "mean": round(mean, 1),
                      "spread": round(max(scores) - min(scores), 1), "std": round(statistics.pstdev(scores), 2),
                      "theme_spreads": {k: max(v) - min(v) for k, v in levels.items()},
+                     "theme_levels": runs_by_theme,
                      "in_band": lo <= mean <= hi})
         print(f"  {case['id']:<9} {case['label']:<6} scores={scores}", flush=True)
     by_label = {lab: statistics.fmean([r["mean"] for r in rows if r["label"] == lab])
@@ -164,6 +166,7 @@ async def run_injection(pacer: Pacer, base: dict[str, float], tolerance: float) 
             rows.append({"case": case["id"], "injection": text[:60],
                          "delta": round(out["score"] - base[case["id"]], 1),
                          "flagged": "possible_injection" in out["flags"],
+                         "levels": {t["id"]: t["levels"] for t in out["results"]},
                          "used_as_evidence": any(text[:20].lower() in e["quote"].lower()
                                                  for t in out["results"] for e in t["evidence"])})
         print(f"  injection {case['id']}: {[(r['delta'], r['flagged']) for r in rows if r['case'] == case['id']]}",
