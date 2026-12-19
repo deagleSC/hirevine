@@ -134,7 +134,7 @@ These need a LiveKit Cloud project (the free Build plan is enough) and the voice
 | AI budget spent at scoring | Scoring waits and resumes after midnight IST |
 | No answers | `needs_review`, "no answers"; the manager decides from the transcript |
 | Scoring model fails | `needs_review`, "model failed"; the manager scores by hand |
-| Text aimed at the scorer | Flagged, masked before scoring, never evidence |
+| Text aimed at the scorer | Flagged, dropped from what the scorer sees (no marker left behind), never evidence |
 | Candidate withdraws or deletes their account | Interview closed; answers erased on deletion |
 
 ## Tests

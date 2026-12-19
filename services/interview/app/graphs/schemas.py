@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 from hirevine_ai.evidence import UNTRUSTED_RULE, untrusted
 
-PROMPT_VERSIONS = {"interview_plan": 1, "interview_next": 3, "interview_score": 5}
+PROMPT_VERSIONS = {"interview_plan": 1, "interview_next": 3, "interview_score": 6}
 
 PROTECTED = ("age, gender, marital or family status, pregnancy, religion, caste, ethnicity, disability or health, "
              "nationality or immigration status, sexual orientation, or political views")

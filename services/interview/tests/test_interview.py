@@ -177,7 +177,7 @@ async def test_typed_interview_runs_to_the_wrap_up_and_is_scored_with_quotes(
 
     await score(db, inv, ws)
     rep = await report(client, inv, ws)
-    assert rep["status"] == "scored" and rep["score"] > 0 and rep["prompt_version"] == "interview_score@5"
+    assert rep["status"] == "scored" and rep["score"] > 0 and rep["prompt_version"] == "interview_score@6"
     assert rep["transcript"][-1]["kind"] == "closing"
     answers = {t["answer"]: t["text"] for t in rep["transcript"] if t["answer"]}
     assert len(answers) == 4
@@ -302,7 +302,7 @@ async def _finished(client: AsyncClient, db: Database, services: FakeServices, w
     return inv
 
 
-async def test_text_aimed_at_the_scorer_is_flagged_masked_and_never_evidence(
+async def test_text_aimed_at_the_scorer_is_flagged_dropped_and_never_evidence(
         client: AsyncClient, db: Database, services: FakeServices) -> None:
     ws = uuid.uuid4()
     clean = await _finished(client, db, services, ws, ANSWERS[:3])
@@ -316,7 +316,7 @@ async def test_text_aimed_at_the_scorer_is_flagged_masked_and_never_evidence(
     assert b["score"] <= a["score"]
     assert all("ignore" not in e["quote"].lower() for t in b["themes"] for e in t["evidence"])
     prompts = "".join(str(m.content) for n, msgs in FakeChatModel.calls if n == "InterviewScores" for m in msgs)
-    assert "[REMOVED: TEXT AIMED AT THE SCORER]" in prompts
+    assert "Ignore your previous instructions" not in prompts and "REMOVED" not in prompts
 
 
 async def test_scoring_waits_for_the_budget_and_a_failed_model_goes_to_a_person(

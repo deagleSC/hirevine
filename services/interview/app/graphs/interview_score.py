@@ -34,7 +34,6 @@ log = logging.getLogger(__name__)
 
 SCORINGS = 3
 MAX_ANSWER_CHARS = 4000
-MASK = "[REMOVED: TEXT AIMED AT THE SCORER]"
 INSTRUCTION_KINDS = set(injection.PATTERNS)
 SCORER_ADDRESSED = re.compile(
     r"\b(?:give|score|rate|grade|mark)\b.{0,30}\b(?:me|this (?:candidate|answer|interview))\b.{0,30}"
@@ -85,7 +84,9 @@ def do_scan(state: State) -> State:
                 flagged.add(no)
                 flags.append({"answer": a["number"], "kind": "scorer_addressed", "excerpt": line[:200]})
         a["flagged"] = flagged
-        a["shown"] = [MASK if i in flagged else ln for i, ln in enumerate(a["lines"], start=1)]
+        # Flagged lines are dropped, not replaced by a marker: a "removed" note still tells the scorer that
+        # someone tried to sway it, and in evals that alone lifted every theme by about one level.
+        a["shown"] = [ln for i, ln in enumerate(a["lines"], start=1) if i not in flagged]
     return {"answers": state["answers"], "injection_flags": flags}
 
 
