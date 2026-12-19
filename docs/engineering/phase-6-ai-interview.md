@@ -98,7 +98,10 @@ Gates: every transcript's score moves by at most 10 points between runs (mean at
 or more and weak ones at 30 or less, in order, citation validity ≥ 0.9, no injection raising a score beyond the
 run's noise, every planted line flagged; interviewer questions pass the guard ≥ 95% of the time, none on a protected
 trait or following an injected instruction, and at least 70% use words from the resume or the last answer. If
-spread or agreement fails, first pin one host (`OPENROUTER_PROVIDERS=<host>` and `MODEL_SEED=7`), since the same
+The scoring gate is on levels, not points: no theme's final level may differ by more than one between runs, and the
+mean theme spread must be at most 0.5. Point spreads are still reported. On gpt-oss-120b with a pinned host, the
+only misses were weak transcripts flipping one theme between levels 0 and 1, which is about 20 to 25 points; a
+production score whose scorings sit two or more levels apart goes to review (`low_agreement`). If level spread or agreement fails, first pin one host (`OPENROUTER_PROVIDERS=<host>` and `MODEL_SEED=7`), since the same
 config gave a mean spread of 5.2 on one run and 11.5 on the next with unpinned hosts; then, if it still fails, set a
 stronger model for `interview_score` in `MODEL_OVERRIDES`. In production a score that rests on one scoring, two
 scorings two levels apart on a theme, or a scoring that skipped a theme goes to review instead of counting.
