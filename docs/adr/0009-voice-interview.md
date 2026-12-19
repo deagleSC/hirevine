@@ -1,6 +1,6 @@
 # ADR 0009: The AI interview is spoken; recordings are transcribed and discarded
 
-Status: accepted (November 2026)
+Status: superseded by [ADR 0011](0011-livekit-voice-with-typed-fallback.md) (December 2026); accepted November 2026 for v1
 
 ## Decision
 

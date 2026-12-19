@@ -1,6 +1,6 @@
 # ADR 0010: Interview questions are grounded in retrieved resume excerpts
 
-Status: accepted (November 2026)
+Status: amended by [ADR 0012](0012-hybrid-resume-retrieval-in-screening.md) (December 2026); accepted November 2026 for v1
 
 ## Decision
 

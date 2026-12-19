@@ -12,6 +12,7 @@ const routes = loadRoutes({
   NOTIFICATION_URL: "https://notification.example.com",
   PLAN_URL: "https://plan.example.com",
   ASSESSMENT_URL: "https://assessment.example.com",
+  INTERVIEW_URL: "https://interview.example.com",
   ADMIN_URL: "https://admin.example.com",
 });
 

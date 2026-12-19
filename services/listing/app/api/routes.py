@@ -254,8 +254,8 @@ async def board_listing(listing_id: uuid.UUID, request: Request) -> schemas.Publ
 
 @internal.get("/listings/{listing_id}/service-view", response_model=schemas.ServiceListing)
 async def service_view(listing_id: uuid.UUID, request: Request, version: int | None = None,
-                       caller: str = require_service("application", "screening", "notification", "assessment")
-                       ) -> schemas.ServiceListing:
+                       caller: str = require_service("application", "screening", "notification", "assessment",
+                                                     "interview")) -> schemas.ServiceListing:
     """A listing for another service: its status and the pipeline of `version` (default: the current one,
     which new applicants get)."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:

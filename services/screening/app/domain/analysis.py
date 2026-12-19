@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from hirevine_ai.budget import BudgetGate
+from hirevine_ai.embeddings import embedder
 from hirevine_ai.usage import metering
 from hirevine_core.db import Database, Tx
 from hirevine_events import EventBus
@@ -53,6 +54,8 @@ async def on_submitted(tx: Tx, bus: EventBus, services: Services, data: dict[str
         except Exception:
             out = None
             log.exception("resume analysis failed for %s", application_id)
+        if out is not None:
+            out["chunks"] = await embed_chunks(out["chunks"])
     if meter.calls:  # failed calls cost money too
         await bus.publish(tx, bus.event("ai.usage.recorded", subject=application_id, workspace_id=workspace_id,
                                         data={"service": "screening", "items": meter.items()}))
@@ -68,6 +71,20 @@ async def on_submitted(tx: Tx, bus: EventBus, services: Services, data: dict[str
         "prompt_version": resume_analysis.prompt_label(), "scored_at": datetime.now(UTC)})
     await repo.add_chunks(tx, application_id, workspace_id, out["chunks"])
     await _publish(tx, bus, data, workspace_id, status="scored", score=out["score"])
+
+
+async def embed_chunks(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Add an embedding to each chunk for the interview's retrieval. Never fails the analysis: without
+    vectors, the search ranks the chunks by words."""
+    if not chunks:
+        return chunks
+    try:
+        e = embedder()
+        vectors = await e.aembed_documents([c["text"] for c in chunks])
+        return [c | {"embedding": v, "embedding_model": e.model} for c, v in zip(chunks, vectors, strict=True)]
+    except Exception as exc:
+        log.warning("could not embed resume chunks (%s); search falls back to words", exc)
+        return chunks
 
 
 async def _publish(tx: Tx, bus: EventBus, data: dict[str, Any], workspace_id: uuid.UUID, *, status: str,

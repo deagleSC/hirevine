@@ -75,10 +75,22 @@ async def finish_analysis(tx: Tx, application_id: uuid.UUID, fields: dict[str, A
 async def add_chunks(tx: Tx, application_id: uuid.UUID, workspace_id: uuid.UUID, chunks: list[dict[str, Any]]) -> None:
     for c in chunks:
         await tx.execute(
-            "insert into resume_chunks (application_id, workspace_id, idx, text, start_line, end_line) "
-            "values (:a, :w, :i, :t, :s, :e) on conflict do nothing",
+            "insert into resume_chunks (application_id, workspace_id, idx, text, start_line, end_line, embedding, "
+            "embedding_model) values (:a, :w, :i, :t, :s, :e, :v, :m) on conflict do nothing",
             {"a": application_id, "w": workspace_id, "i": c["idx"], "t": c["text"], "s": c["start_line"],
-             "e": c["end_line"]})
+             "e": c["end_line"], "v": c.get("embedding"), "m": c.get("embedding_model")})
+
+
+async def chunks(tx: Tx, application_id: uuid.UUID) -> list[dict[str, Any]]:
+    return await tx.fetch_all("select idx, text, start_line, end_line, embedding, embedding_model from resume_chunks "
+                              "where application_id = :a order by idx", {"a": application_id})
+
+
+async def set_chunk_embeddings(tx: Tx, application_id: uuid.UUID, model: str,
+                               vectors: dict[int, list[float]]) -> None:
+    for idx, v in vectors.items():
+        await tx.execute("update resume_chunks set embedding = :v, embedding_model = :m "
+                         "where application_id = :a and idx = :i", {"v": v, "m": model, "a": application_id, "i": idx})
 
 
 async def analysis(tx: Tx, application_id: uuid.UUID) -> dict[str, Any] | None:

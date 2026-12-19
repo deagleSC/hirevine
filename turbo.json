@@ -37,7 +37,8 @@
         "NOTIFICATION_URL",
         "PLAN_URL",
         "ASSESSMENT_URL",
-        "ADMIN_URL"
+        "ADMIN_URL",
+        "INTERVIEW_URL"
       ]
     },
     "dev": {

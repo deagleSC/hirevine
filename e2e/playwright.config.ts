@@ -18,6 +18,12 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   globalSetup: "./global-setup.ts",
-  use: { ...devices["Desktop Chrome"], trace: "off", screenshot: "only-on-failure" },
+  use: {
+    ...devices["Desktop Chrome"],
+    trace: "off",
+    screenshot: "only-on-failure",
+    // A fake microphone (a beeping tone) for the interview's device check; permission is still granted per test.
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+  },
   webServer: [app("manager", 5173), app("candidate", 5174), app("admin", 5175)],
 });

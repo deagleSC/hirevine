@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, Play, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, MessagesSquare, Play, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -179,6 +179,20 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                         <Link to="/applications/$applicationId/take-home" params={{ applicationId }}>
                           <FileCode aria-hidden />
                           {a.current_stage.state === "action" ? "Open the take-home" : "View the take-home"}
+                        </Link>
+                      </Button>
+                    </>
+                  ) : a.current_stage.node_type === "ai_interview" && a.current_stage.state === "action" ? (
+                    <>
+                      <p>
+                        {a.current_stage.status_text === "In progress"
+                          ? "Your interview is running. Go back to it before the time is up: it picks up where you left off."
+                          : "A short interview with an AI interviewer, by voice or typed. Check your microphone first; the clock starts only when you press Start."}
+                      </p>
+                      <Button asChild>
+                        <Link to="/applications/$applicationId/interview" params={{ applicationId }}>
+                          <MessagesSquare aria-hidden />
+                          {a.current_stage.status_text === "In progress" ? "Rejoin the interview" : "Open the interview"}
                         </Link>
                       </Button>
                     </>
