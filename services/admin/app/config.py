@@ -15,7 +15,7 @@ class Settings(ServiceSettings):
     job_services: str = ("identity=http://localhost:8001,listing=http://localhost:8003,builder=http://localhost:8004,"
                          "application=http://localhost:8005,screening=http://localhost:8006,"
                          "notification=http://localhost:8007,plan=http://localhost:8008,"
-                         "assessment=http://localhost:8010")
+                         "assessment=http://localhost:8010,interview=http://localhost:8011")
 
     @cached_property
     def job_service_urls(self) -> dict[str, str]:

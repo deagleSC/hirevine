@@ -17,6 +17,7 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 URLS = create_test_database(["screening"])
 KEYS = new_keypair()
 APPLICATION_SVC = new_keypair("application-svc")
+INTERVIEW_SVC = new_keypair("interview-svc")
 STORAGE_DIR = tempfile.mkdtemp(prefix="hv-storage-")
 os.environ.update(
     APP_ENV="test",
@@ -29,7 +30,8 @@ os.environ.update(
     STORAGE_LOCAL_DIR=STORAGE_DIR,
     STORAGE_PUBLIC_URL="http://test",
     STORAGE_SIGNING_SECRET="test-secret",
-    SCREENING_SERVICE_TRUSTED_KEYS=json.dumps({"application": APPLICATION_SVC.public_pem}),
+    SCREENING_SERVICE_TRUSTED_KEYS=json.dumps({"application": APPLICATION_SVC.public_pem,
+                                                "interview": INTERVIEW_SVC.public_pem}),
 )
 
 from hirevine_core.db import Database  # noqa: E402

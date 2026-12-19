@@ -41,6 +41,13 @@ class AISettings(BaseSettings):
     model_overrides: dict[str, str] = {}
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    # Comma-separated OpenRouter hosts to use, in order (OPENROUTER_PROVIDERS=deepinfra,fireworks). A model such
+    # as gpt-oss-120b is served by many hosts that round differently, so unpinned runs of the same prompt can
+    # differ. When set, OpenRouter never falls back to another host: a host outage fails the call, and the
+    # task's second model (or a person) takes over.
+    openrouter_providers: str = ""
+    # Sent as `seed` to hosts that honour it, for more repeatable answers. Empty leaves it to the host.
+    model_seed: int | None = None
     # For MODEL_PROVIDER=openai: any OpenAI-compatible endpoint.
     model_base_url: str = ""
     model_api_key: str = ""
@@ -80,6 +87,15 @@ def check(s: AISettings) -> str | None:
     return None
 
 
+def _provider(s: AISettings) -> dict[str, object]:
+    """OpenRouter's routing preferences: hosts that honour the JSON schema, and optionally only the pinned ones."""
+    hosts = [h.strip() for h in s.openrouter_providers.split(",") if h.strip()]
+    pref: dict[str, object] = {"require_parameters": True}
+    if hosts:
+        pref |= {"order": hosts, "allow_fallbacks": False}
+    return pref
+
+
 def _build(model: str, s: AISettings, task: str = "") -> BaseChatModel:
     """One chat model. Its callback meters every call for the daily budgets (hirevine_ai.usage)."""
     p = s.model_provider
@@ -93,9 +109,10 @@ def _build(model: str, s: AISettings, task: str = "") -> BaseChatModel:
             max_completion_tokens=s.max_output_tokens,
             api_key=s.openrouter_api_key if openrouter else (s.model_api_key or None),
             base_url=s.openrouter_base_url if openrouter else (s.model_base_url or None),
+            seed=s.model_seed,
             # require_parameters: only route to hosts that honour response_format, so the JSON schema is
             # enforced instead of treated as a hint.
-            extra_body={"provider": {"require_parameters": True}} if openrouter else None)
+            extra_body={"provider": _provider(s)} if openrouter else None)
     from langchain.chat_models import init_chat_model
 
     try:

@@ -15,7 +15,7 @@ from hirevine_testing import rls_gaps
 
 from app.config import Settings
 from app.events.consumers import CONSUMERS
-from tests.conftest import APPLICATION_SVC, URLS, auth
+from tests.conftest import APPLICATION_SVC, INTERVIEW_SVC, URLS, auth
 from tests.resumes import RESUME_LINES, docx_bytes, image_only_pdf, pdf_bytes
 
 
@@ -215,3 +215,52 @@ async def test_model_answers_are_cached_by_exact_prompt(db: Database) -> None:
     # Off with the fake provider (tests script answers call by call)
     await cached(db, "resume_profile", ResumeProfile, msgs, call, AISettings(model_provider="fake"))
     assert calls == 3
+
+
+def interview_token(settings: Settings) -> dict[str, str]:
+    s = settings.model_copy(update={"service_name": "interview", "service_signing_key": INTERVIEW_SVC.private_pem})
+    return {"authorization": f"Bearer {issue_service_token(s, 'screening')}"}
+
+
+async def test_chunks_are_embedded_and_searchable_by_the_interview(client: AsyncClient, db: Database,
+                                                                    settings: Settings) -> None:
+    pdf, candidate = await upload(client, pdf_bytes())
+    app_id = await submitted(db, pdf["id"], candidate, uuid.uuid4())
+    async with db.transaction() as tx:
+        rows = await tx.fetch_all("select embedding, embedding_model from resume_chunks where application_id = :a",
+                                  {"a": uuid.UUID(app_id)})
+    assert rows and all(r["embedding"] and r["embedding_model"] == "hirevine-hash-256" for r in rows)
+
+    svc = interview_token(settings)
+    ev = await client.get(f"/internal/applications/{app_id}/evidence", headers=svc)
+    assert ev.status_code == 200 and ev.json()["criteria"] and "redacted_lines" not in ev.json()
+    r = await client.post(f"/internal/applications/{app_id}/resume-search", headers=svc,
+                          json={"queries": ["PostgreSQL databases"], "k": 2})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["embedding_model"] == "hirevine-hash-256" and body["excerpts"]
+    assert "postgresql" in body["excerpts"][0]["text"].lower()
+    for secret in ("Priya", "98765", "priya.raman@"):
+        assert all(secret not in e["text"] for e in body["excerpts"])
+    first = body["excerpts"][0]["idx"]
+    again = await client.post(f"/internal/applications/{app_id}/resume-search", headers=svc,
+                              json={"queries": ["PostgreSQL databases"], "k": 2, "exclude": [first]})
+    assert first not in {e["idx"] for e in again.json()["excerpts"]}
+    # Only the interview service may ask; a manager token is refused
+    assert (await client.post(f"/internal/applications/{app_id}/resume-search", headers=auth("manager"),
+                              json={"queries": ["x"]})).status_code in (401, 403)
+
+
+async def test_search_falls_back_to_words_when_the_embedder_fails(client: AsyncClient, db: Database,
+                                                                   settings: Settings, monkeypatch) -> None:
+    pdf, candidate = await upload(client, pdf_bytes())
+    app_id = await submitted(db, pdf["id"], candidate, uuid.uuid4())
+
+    def broken(*a: Any, **k: Any) -> Any:
+        raise RuntimeError("embedder down")
+
+    monkeypatch.setattr("app.domain.search.embedder", broken)
+    r = await client.post(f"/internal/applications/{app_id}/resume-search", headers=interview_token(settings),
+                          json={"queries": ["PostgreSQL"], "k": 1})
+    assert r.status_code == 200 and r.json()["embedding_model"] is None
+    assert r.json()["excerpts"][0]["semantic"] is None

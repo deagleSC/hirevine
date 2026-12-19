@@ -938,6 +938,111 @@ export interface paths {
         patch: operations["identity_update_workspace"];
         trace?: never;
     };
+    "/v1/interview/reports/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description The candidate's interview: each theme's level with the answers that show it, the full transcript with
+         *     answer numbers, the plan the interviewer followed, and how the session went (mode, rejoins, disconnects).
+         */
+        get: operations["interview_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview/sessions/by-application/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Session
+         * @description The candidate's interview for one application. A time-out is applied here if the cron hasn't yet.
+         */
+        get: operations["interview_my_session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview/sessions/{session_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description A typed answer to the current question. The answer shows the interviewer's next question, or the closing
+         *     and the handed-in interview when it wrapped up. Accepted until the end plus a short grace; after that the
+         *     interview is handed in with what was said and this answers 409 `time_up`.
+         */
+        post: operations["interview_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview/sessions/{session_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End
+         * @description End the interview now and hand it in. Ending twice is harmless.
+         */
+        post: operations["interview_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/interview/sessions/{session_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start
+         * @description Start the interview in voice or typed mode, after the device check. Calling it again rejoins the running
+         *     interview (after a reload or a dropped connection) or switches between voice and typing; the clock never
+         *     pauses. In voice mode the answer carries a LiveKit join token: joining the room brings the AI interviewer.
+         */
+        post: operations["interview_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/listing/listings": {
         parameters: {
             query?: never;
@@ -2224,6 +2329,308 @@ export interface components {
             line_no: number | null;
             /** Path */
             path: string;
+        };
+        /** InterviewAnswerIn */
+        InterviewAnswerIn: {
+            /** Question */
+            question: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * InterviewDeviceCheck
+         * @description What the browser's device check found. Stored for the hiring team's context, never scored.
+         */
+        InterviewDeviceCheck: {
+            /**
+             * Browser
+             * @default
+             */
+            browser: string;
+            /**
+             * Mic
+             * @default skipped
+             * @enum {string}
+             */
+            mic: "ok" | "quiet" | "blocked" | "missing" | "skipped";
+            /** Network Ms */
+            network_ms?: number | null;
+            /**
+             * Speaker
+             * @default skipped
+             * @enum {string}
+             */
+            speaker: "ok" | "not_heard" | "skipped";
+            /**
+             * Voice Ok
+             * @default false
+             */
+            voice_ok: boolean;
+        };
+        /** InterviewEvidence */
+        InterviewEvidence: {
+            /** Answer */
+            answer: number;
+            /** Line */
+            line?: number | null;
+            /** Quote */
+            quote: string;
+            /**
+             * Verified
+             * @default true
+             */
+            verified: boolean;
+        };
+        /** InterviewPlanTheme */
+        InterviewPlanTheme: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Seed Questions
+             * @default []
+             */
+            seed_questions: string[];
+            /**
+             * Weight
+             * @default 3
+             */
+            weight: number;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /** InterviewReport */
+        InterviewReport: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Context Flags */
+            context_flags: {
+                [key: string]: unknown;
+            }[];
+            /** Device Check */
+            device_check: {
+                [key: string]: unknown;
+            } | null;
+            /** Disconnects */
+            disconnects: number;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Ended Reason */
+            ended_reason: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Flags */
+            flags: string[];
+            /** Injection Flags */
+            injection_flags: {
+                [key: string]: unknown;
+            }[];
+            /** Minutes Used */
+            minutes_used: number | null;
+            /** Mode */
+            mode: ("voice" | "typed") | null;
+            /** Mode Switches */
+            mode_switches: number;
+            /** Model Id */
+            model_id: string | null;
+            /** Plan */
+            plan: components["schemas"]["InterviewPlanTheme"][];
+            /** Plan Status */
+            plan_status: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Rejoins */
+            rejoins: number;
+            /** Score */
+            score: number | null;
+            /** Scored At */
+            scored_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "in_progress" | "submitted" | "scored" | "needs_review" | "missed" | "closed";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By */
+            submitted_by: string | null;
+            /** Themes */
+            themes: components["schemas"]["InterviewThemeResult"][];
+            /** Transcript */
+            transcript: components["schemas"]["InterviewReportTurn"][];
+        };
+        /** InterviewReportTurn */
+        InterviewReportTurn: {
+            /** Answer */
+            answer: number | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Fallback */
+            fallback: boolean;
+            /** Grounded */
+            grounded: boolean;
+            /** Kind */
+            kind: string;
+            /** Mode */
+            mode: ("voice" | "typed") | null;
+            /** Ordinal */
+            ordinal: number;
+            /**
+             * Speaker
+             * @enum {string}
+             */
+            speaker: "interviewer" | "candidate";
+            /** Text */
+            text: string;
+            /** Theme Id */
+            theme_id: string | null;
+        };
+        /**
+         * InterviewSession
+         * @description The candidate's interview: before the start, what to expect; while it runs, the transcript, the current
+         *     question and the server's clock; after, that it was handed in.
+         */
+        InterviewSession: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Current Question */
+            current_question?: number | null;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Ended Reason */
+            ended_reason: string | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Grace Seconds */
+            grace_seconds: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mode */
+            mode: ("voice" | "typed") | null;
+            /** Rejoins */
+            rejoins: number;
+            /**
+             * Server Now
+             * Format: date-time
+             */
+            server_now: string;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "ready" | "in_progress" | "submitted" | "missed" | "closed";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Themes */
+            themes: number;
+            /** Title */
+            title: string;
+            /**
+             * Transcript
+             * @default []
+             */
+            transcript: components["schemas"]["InterviewTurn"][];
+            voice?: components["schemas"]["InterviewVoiceJoin"] | null;
+            /** Voice Available */
+            voice_available: boolean;
+            /** Window Closes At */
+            window_closes_at: string | null;
+        };
+        /** InterviewStartIn */
+        InterviewStartIn: {
+            device_check?: components["schemas"]["InterviewDeviceCheck"] | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "voice" | "typed";
+        };
+        /** InterviewThemeResult */
+        InterviewThemeResult: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Evidence */
+            evidence: components["schemas"]["InterviewEvidence"][];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+            /**
+             * Levels
+             * @default []
+             */
+            levels: number[];
+            /** Name */
+            name: string;
+            /** Rationale */
+            rationale: string;
+            /** Weight */
+            weight: number;
+        };
+        /** InterviewTurn */
+        InterviewTurn: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Kind */
+            kind: string;
+            /** Ordinal */
+            ordinal: number;
+            /**
+             * Speaker
+             * @enum {string}
+             */
+            speaker: "interviewer" | "candidate";
+            /** Text */
+            text: string;
+        };
+        /** InterviewVoiceJoin */
+        InterviewVoiceJoin: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Room */
+            room: string;
+            /** Token */
+            token: string;
+            /** Url */
+            url: string;
         };
         /** Listing */
         Listing: {
@@ -5388,6 +5795,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_my_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewSession"];
                 };
             };
             /** @description Validation Error */

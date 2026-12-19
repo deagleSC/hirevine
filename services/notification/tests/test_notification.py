@@ -153,3 +153,22 @@ def test_take_home_notes() -> None:
     assert extended[0].user_id == cand and "22 Dec, 10:00 AM IST" in extended[0].body
     # Online assessment submissions aren't announced: the graded result is.
     assert compose("stage.submitted", base | {"node_type": "online_assessment", "by": "timeout"}, ws, "BE") == []
+
+
+def test_ai_interview_notes() -> None:
+    """Phase 6: the invite says voice or typed and the start-by time; the team hears the interview finished, was
+    scored, or needs them."""
+    from app.domain.compose import compose
+
+    ws, cand = uuid.uuid4(), uuid.uuid4()
+    base = {"listing_id": str(uuid.uuid4()), "application_id": str(uuid.uuid4()), "node_type": "ai_interview"}
+    invite = compose("stage.invited", base | {"candidate_id": str(cand), "deadline": "2026-12-25T06:30:00+00:00"},
+                     ws, "BE")
+    assert invite[0].title == "You're invited to the AI interview for BE"
+    assert "by voice or typed" in invite[0].body and "25 Dec, 12:00 PM IST" in invite[0].body
+    done = compose("stage.submitted", base | {"by": "timeout"}, ws, "BE")
+    assert done[0].audience == "workspace" and done[0].kind == "interview_submitted"
+    assert compose("stage.scored", base | {"status": "scored", "score": 62.5}, ws, "BE")[0].title == \
+        "AI interview scored for BE"
+    stuck = compose("stage.scored", base | {"status": "needs_review", "reason": "no_answers"}, ws, "BE")
+    assert stuck[0].title == "An AI interview for BE needs you" and "didn't answer" in stuck[0].body

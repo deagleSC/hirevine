@@ -29,7 +29,13 @@ every open-answer point needs a quote from the answer. Managers read the pool an
 listing version, hand-in by public GitHub repository (commit pinned at hand-in, private, oversized and late links
 refused and recorded) or by PDF, DOCX or Markdown document, and a review where every rubric level needs lines quoted
 from the candidate's files. Text aimed at the reviewer is flagged and hidden from the model. Managers can give one
-extension. Details in [docs/engineering/phase-5-take-home.md](docs/engineering/phase-5-take-home.md). It is in review.
+extension. Details in [docs/engineering/phase-5-take-home.md](docs/engineering/phase-5-take-home.md). It is merged (PR 61).
+**Phase 6 (AI interview)** adds the interview service and a LiveKit voice agent: a plan per candidate from the
+listing's focus areas and the resume, an interviewer that follows up on what the candidate says and asks about their
+own resume (hybrid keyword and embedding search in screening), a device check, the interview by voice or typed
+against the server's clock with rejoin and a switch to typing, and scoring where every theme level quotes the
+candidate's answers. No audio is kept. Details in
+[docs/engineering/phase-6-ai-interview.md](docs/engineering/phase-6-ai-interview.md). It is in review.
 
 ## Layout
 
@@ -39,10 +45,12 @@ extension. Details in [docs/engineering/phase-5-take-home.md](docs/engineering/p
 | `services/listing` | Listings and their versioned pipelines (`hirevine_pipeline` definitions), policy flags and confirmations, moderation, and the publish saga, which reserves a listing in the plan service. :8003 |
 | `services/builder` | The JD-to-pipeline assistant: the `builder_agent` LangGraph, streamed to `useChat` as an AI SDK UI message stream, and suggested changes you approve. :8004 |
 | `services/application` | Applications, consent, stage runs and their state machine; advance, stop, override, withdraw. :8005 |
-| `services/screening` | Resume upload and parsing, and the `resume_analysis` graph (redact, injection scan, score with verified quotes). :8006 |
+| `services/screening` | Resume upload and parsing, the `resume_analysis` graph (redact, injection scan, score with verified quotes), resume embeddings, and hybrid resume search for the interview. :8006 |
 | `services/notification` | In-app notifications for managers and candidates, with a server-sent event stream. :8007 |
 | `services/plan` | Quota grants, listing reservations, applicant counters and caps, AI usage priced in rupees and daily budgets. :8008 |
 | `services/assessment` | Online assessments: question pools (`oa_generate`), per-candidate draws, timed attempts with a server deadline and seq-guarded autosave, time-out hand-in, and `oa_grade` (MCQs in code, open answers with verified quotes). Take-homes: GitHub or document hand-ins, pinned commits, extensions, and `takehome_review` (rubric levels backed by quoted lines). :8010 |
+| `services/interview` | AI interviews: `interview_plan` per candidate, sessions against a server clock, typed answers, the `interviewer` graph (shared by voice and typing), LiveKit join tokens with agent dispatch, routes for the voice agent, and `interview_score` (theme levels backed by quoted answers). :8011 |
+| `services/voice-agent` | The LiveKit Agents worker for voice interviews: speech to text, turn detection and text to speech, posting each turn to the interview service. Not in the uv workspace; deployed to LiveKit Cloud. |
 | `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
@@ -151,6 +159,15 @@ Add assessment's public key to `LISTING_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_
 **Phase 5.** The assessment service also needs the `STORAGE_*` settings (document hand-ins) and, optionally,
 `ASSESSMENT_GITHUB_TOKEN` (a fine-grained token with no permissions, for GitHub's higher rate limit). Run
 `hirevine-migrate` first (new take-home tables and the stage run's extension count).
+
+**Phase 6 project.** Add `hirevine-interview` (`services/interview`) with `INTERVIEW_DATABASE_URL`, `JWKS_URL`,
+`INNGEST_*`, `INTERVIEW_SERVICE_SIGNING_KEY`, `INTERVIEW_SERVICE_TRUSTED_KEYS` (admin's public key),
+`INTERVIEW_LISTING_URL`, `INTERVIEW_SCREENING_URL`, `INTERVIEW_PLAN_URL`, `INTERVIEW_AGENT_TOKEN_SECRET` and the model
+settings. Add interview's public key to `LISTING_SERVICE_TRUSTED_KEYS`, `SCREENING_SERVICE_TRUSTED_KEYS` and
+`PLAN_SERVICE_TRUSTED_KEYS`, add `interview=<url>` to `ADMIN_JOB_SERVICES`, and set `INTERVIEW_URL` on the gateway.
+For voice, set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, set `INTERVIEW_AGENT_API_URL` to the public
+gateway URL, and deploy `services/voice-agent` to LiveKit Cloud (its README has the steps); without them interviews
+are typed only. Run `hirevine-migrate` first (the interview schema and screening's embedding columns).
 
 ## Adding a service
 

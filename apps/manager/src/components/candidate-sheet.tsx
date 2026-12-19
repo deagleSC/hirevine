@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { AssessmentReport } from "@hirevine/ui/blocks/assessment-report";
+import { InterviewReport } from "@hirevine/ui/blocks/interview-report";
 import { Note } from "@hirevine/ui/blocks/note";
 import { ScoreCard } from "@hirevine/ui/blocks/score-card";
 import { StageBadge, StageStatusBadge } from "@hirevine/ui/blocks/stage-badge";
@@ -183,6 +184,15 @@ export function CandidateSheet({ applicationId, listingId, onClose }: { applicat
     void queryClient.invalidateQueries({ queryKey: ["takehome-report", applicationId] });
     setThForm(null);
   };
+  const ivRun = d?.stages.find((s) => s.node_type === "ai_interview");
+  const [editingIv, setEditingIv] = useState(false);
+  const iv = useQuery({
+    queryKey: ["interview-report", applicationId],
+    enabled: !!applicationId && !!ivRun,
+    retry: false,
+    queryFn: () => unwrap(api.GET("/v1/interview/reports/{application_id}", { params: { path: { application_id: applicationId! } } })),
+    refetchInterval: (q) => (q.state.data && ["in_progress", "submitted"].includes(q.state.data.status) ? 5000 : false),
+  });
   const oa = useQuery({
     queryKey: ["oa-report", applicationId],
     enabled: !!applicationId && !!oaRun,
@@ -223,6 +233,49 @@ export function CandidateSheet({ applicationId, listingId, onClose }: { applicat
             ) : null}
             {report.error && !(report.error instanceof ApiError && report.error.status === 404) ? (
               <Note tone="danger" title={errorMessage(report.error)} />
+            ) : null}
+
+            {iv.data && ivRun ? (
+              <InterviewReport
+                score={iv.data.status === "scored" || ivRun.overridden_at ? ivRun.score : null}
+                status={iv.data.status}
+                reason={iv.data.reason}
+                threshold={ivRun.threshold}
+                recommendation={ivRun.recommendation}
+                override={ivRun.overridden_at ? { aiScore: ivRun.ai_score, note: ivRun.override_note ?? "" } : null}
+                mode={iv.data.mode}
+                durationMinutes={iv.data.duration_minutes}
+                minutesUsed={iv.data.minutes_used}
+                endedReason={iv.data.ended_reason}
+                rejoins={iv.data.rejoins}
+                disconnects={iv.data.disconnects}
+                modeSwitches={iv.data.mode_switches}
+                themes={iv.data.themes.map((t) => ({ ...t, description: t.description ?? "" }))}
+                transcript={iv.data.transcript}
+                injectionFlags={iv.data.injection_flags.map((f) => ({
+                  answer: Number(f.answer),
+                  kind: String(f.kind ?? ""),
+                  excerpt: String(f.excerpt ?? ""),
+                }))}
+                flags={iv.data.flags}
+                footer={
+                  ["scored", "failed"].includes(ivRun.status) && d?.status === "active" ? (
+                    <Button variant="outline" size="sm" onClick={() => setEditingIv((e) => !e)}>
+                      <PencilLine aria-hidden /> {editingIv ? "Cancel" : "Change score"}
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : null}
+            {editingIv && ivRun ? (
+              <OverrideForm
+                run={ivRun}
+                onDone={(next) => {
+                  queryClient.setQueryData(["application", applicationId], next);
+                  void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
+                  setEditingIv(false);
+                }}
+              />
             ) : null}
 
             {th.data && thRun ? (

@@ -85,3 +85,38 @@ class InternalResume(BaseModel):
     candidate_id: uuid.UUID
     status: ResumeStatus
     reason: str | None
+
+
+class InternalEvidence(BaseModel):
+    """What the interview plan reads from resume analysis: the score per criterion with its verified quote (from
+    the redacted resume), the summary and the profile. Never the raw resume."""
+
+    application_id: uuid.UUID
+    status: Literal["running", "scored", "needs_review"]
+    score: float | None
+    criteria: list[dict[str, Any]]
+    summary: str
+    profile: dict[str, Any] | None
+    flags: list[str]
+
+
+class ResumeSearch(BaseModel):
+    queries: list[Annotated[str, StringConstraints(min_length=1, max_length=2000)]] = Field(min_length=1, max_length=8)
+    k: int = Field(3, ge=1, le=8)
+    #: Chunks to leave out (already discussed in the interview).
+    exclude: list[int] = Field(default_factory=list, max_length=100)
+
+
+class ResumeExcerpt(BaseModel):
+    idx: int
+    text: str
+    start_line: int
+    end_line: int
+    score: float
+    semantic: float | None
+    query: int  # which query found it
+
+
+class ResumeSearchResult(BaseModel):
+    excerpts: list[ResumeExcerpt]
+    embedding_model: str | None

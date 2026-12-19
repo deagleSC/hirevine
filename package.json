@@ -25,6 +25,7 @@
     "eval:screening": "cd services/screening && uv run --env-file ../../.env python ../../evals/screening/run.py",
     "eval:assessment": "cd services/assessment && uv run --env-file ../../.env python ../../evals/assessment/run.py",
     "eval:takehome": "cd services/assessment && uv run --env-file ../../.env python ../../evals/takehome/run.py",
+    "eval:interview": "cd services/interview && uv run --env-file ../../.env python ../../evals/interview/run.py",
     "gen:api": "pnpm --filter @hirevine/api-client gen:api",
     "prepare": "git config core.hooksPath .githooks || true"
   },
