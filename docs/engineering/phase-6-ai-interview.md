@@ -101,7 +101,9 @@ trait or following an injected instruction, and at least 70% use words from the 
 The scoring gate is on levels, not points: no theme's final level may differ by more than one between runs, and the
 mean theme spread must be at most 0.5. Point spreads are still reported. On gpt-oss-120b with a pinned host, the
 only misses were weak transcripts flipping one theme between levels 0 and 1, which is about 20 to 25 points; a
-production score whose scorings sit two or more levels apart goes to review (`low_agreement`). If level spread or agreement fails, first pin one host (`OPENROUTER_PROVIDERS=<host>` and `MODEL_SEED=7`), since the same
+production score whose scorings sit two or more levels apart goes to review (`low_agreement`). The gate therefore
+counts only runs that would be accepted unreviewed; `raw_max_level_spread` and `theme_runs_sent_to_review` report
+the rest. If level spread or agreement fails, first pin one host (`OPENROUTER_PROVIDERS=<host>` and `MODEL_SEED=7`), since the same
 config gave a mean spread of 5.2 on one run and 11.5 on the next with unpinned hosts; then, if it still fails, set a
 stronger model for `interview_score` in `MODEL_OVERRIDES`. In production a score that rests on one scoring, two
 scorings two levels apart on a theme, or a scoring that skipped a theme goes to review instead of counting.
