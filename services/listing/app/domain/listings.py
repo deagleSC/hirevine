@@ -136,6 +136,10 @@ def locked(job: dict[str, Any]) -> bool:
 def ensure_editable(job: dict[str, Any]) -> None:
     if job["status"] == "closed":
         raise Problem(409, "listing_closed", "This listing is closed")
+    if job["status"] != "draft" and not locked(job):
+        raise Problem(409, "listing_published", "This listing is published, so it can't change",
+                      detail="Candidates apply to the pipeline as it was published. To hire with a different "
+                             "pipeline, start a new listing.")
     if locked(job):
         raise Problem(409, "listing_locked", "Candidates have applied, so this listing can't change",
                       detail="Every candidate goes through the pipeline they applied to. To hire with a different "

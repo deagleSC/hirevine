@@ -135,7 +135,7 @@ export function ListingDetails({ listing }: { listing: Listing }) {
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => setForm((f) => ({ ...f, [k]: v }));
   const open = listing.policy.open;
 
-  if (listing.locked) return <LockedDetails listing={listing} />;
+  if (listing.locked || listing.status !== "draft") return <LockedDetails listing={listing} />;
   return (
     <>
     <form

@@ -197,12 +197,12 @@ async def test_publish_saga(client: AsyncClient, dispatcher: RecordingDispatcher
     kept = (await client.get(f"/v1/listing/listings/{c['id']}", headers=headers)).json()
     assert kept["status"] == "draft"
 
-    # Editing a published pipeline saves a new version that new applicants get.
+    # A published listing no longer changes: candidates apply to the pipeline as it was published.
     defn = a["pipeline"]["definition"]
     defn["nodes"][0]["threshold"] = 70
     saved = await client.put(f"/v1/listing/listings/{a['id']}/pipeline", headers=headers,
                              json={"base_version": 1, "definition": defn})
-    assert saved.json()["listing"]["published_version"] == 2
+    assert saved.status_code == 409 and saved.json()["code"] == "listing_published"
 
 
 async def test_two_free_slots_hold_under_concurrency(client: AsyncClient) -> None:
