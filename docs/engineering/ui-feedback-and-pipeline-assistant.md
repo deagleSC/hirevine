@@ -37,6 +37,7 @@ the board. The stream sends a rolled-up notification again each time it counts a
 | Candidate reports | A page, `/listings/{id}/candidates/{application}`, instead of a sheet: a tab per stage the candidate reached (resume, take-home, assessment, interview) plus **Answers and history**, opening on the stage they're at (`?tab=` keeps the choice). The resume tab puts the score card beside the redacted resume. **Advance** and **Stop** for this candidate are in the header. Old `?application=` links redirect to the page |
 | Locked listings | Once a candidate applies, the listing and its pipeline can't change. The listing service sets `jobs.first_applied_at` from `application.submitted` (new consumer, migration `0004`), refuses form saves, detail edits and chat patches with `409 listing_locked`, and returns `locked: true`. The editor hides the assistant, shows why, opens stages read-only and shows the details as candidates see them |
 | Read-only after publish (Dec 20) | Publishing freezes the listing too: changes to a published listing return `409 listing_published`. The page drops the chat, Add stage, Remove and Apply, shows the details as text, and opens a stage's settings beside the canvas (`PipelineCanvas` `layout="horizontal"`) |
+| Candidate polish (Dec 20) | My applications lists one card per row at full width. On Apply, the saved-resume option is a secondary button with a file icon instead of a ghost button that read as text |
 
 ## Pipeline assistant
 

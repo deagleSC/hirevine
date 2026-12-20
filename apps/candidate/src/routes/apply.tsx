@@ -167,8 +167,8 @@ export function ApplyPage({ listingId }: { listingId: string }) {
                   {upload.isPending ? <Spinner /> : <Upload aria-hidden />} {upload.isPending ? "Checking your file" : "Upload resume"}
                 </Button>
                 {latest ? (
-                  <Button type="button" variant="ghost" onClick={() => setResume(latest)}>
-                    Use {latest.filename} ({date(latest.created_at)})
+                  <Button type="button" variant="secondary" onClick={() => setResume(latest)}>
+                    <FileText aria-hidden /> Use {latest.filename} ({date(latest.created_at)})
                   </Button>
                 ) : null}
               </div>

@@ -268,6 +268,8 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
 | Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
+| Candidate home (My applications) | One application `Card` per row at full width, never a multi-column grid |
+| Apply: resume | `Upload resume` (outline, upload icon) and, when a resume is on file, `Use <file> (<date>)` (secondary, file icon) side by side, so both read as buttons |
 | Callouts | `alert` with the note variants (see *Note*) |
 | Empty states | `empty` with an `align` option (see *Empty*) |
 | Analytics | shadcn charts (`chart`): area, radial, bar (horizontal and histogram with a reference line), radar, line, pie (donut) |
