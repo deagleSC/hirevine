@@ -108,6 +108,15 @@ class Board(BaseModel):
     counts: dict[str, int] = Field(description="Rows per stage at the candidate's current stage, plus withdrawn")
 
 
+class SnapshotRow(BoardRow):
+    stages: list[StageRun]
+
+
+class PipelineSnapshot(BaseModel):
+    listing_id: uuid.UUID
+    rows: list[SnapshotRow]
+
+
 class HistoryEntry(BaseModel):
     node_type: NodeType
     from_status: str | None

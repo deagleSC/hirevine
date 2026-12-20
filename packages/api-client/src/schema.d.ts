@@ -735,6 +735,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/builder/listings/{listing_id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Pipeline
+         * @description Ask about a listing's candidates: who is waiting on you, where someone is, who scored highest. Read
+         *     only, from the pipeline as it is now. Names never reach the model; the reply links each candidate.
+         */
+        post: operations["builder_ask_pipeline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/builder/threads": {
         parameters: {
             query?: never;
@@ -1921,6 +1942,27 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "withdrawn";
+        };
+        /**
+         * AskPipeline
+         * @description A question for the pipeline assistant. The conversation lives in the browser: earlier turns come with
+         *     each question and nothing is stored.
+         */
+        AskPipeline: {
+            /** History */
+            history?: components["schemas"]["AskTurn"][];
+            /** Text */
+            text: string;
+        };
+        /** AskTurn */
+        AskTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
         };
         /** Blocker */
         Blocker: {
@@ -5483,6 +5525,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentUpload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_ask_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskPipeline"];
+            };
+        };
+        responses: {
+            /** @description AI SDK UI message stream (server-sent events) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */

@@ -63,3 +63,20 @@ class InternalPatch(BaseModel):
     base_version: int
     operations: list[dict[str, Any]]
     changes: list[str]
+
+
+class AskTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    text: Annotated[str, StringConstraints(max_length=8000)]
+
+
+class AskPipeline(BaseModel):
+    """A question for the pipeline assistant. The conversation lives in the browser: earlier turns come with
+    each question and nothing is stored."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    history: list[AskTurn] = Field(default_factory=list, max_length=20)

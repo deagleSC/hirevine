@@ -23,6 +23,8 @@ from hirevine_events import EventBus
 
 from app import stream
 from app.api import schemas
+from app.assistant import answer as assistant
+from app.assistant.snapshot import ApplicationClient, Snapshot
 from app.config import Settings
 from app.graphs.builder_agent import GRAPH, node_label
 from app.repo import threads
@@ -35,7 +37,7 @@ internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fa
 
 Manager = require_role("manager")
 #: Streaming routes skip the Idempotency-Key store (their responses can't be replayed).
-STREAMING_PATHS = ("/v1/builder/threads/*/messages",)
+STREAMING_PATHS = ("/v1/builder/threads/*/messages", "/v1/builder/listings/*/ask")
 
 
 def _db(request: Request) -> Database:
@@ -216,6 +218,69 @@ class Turn:
                     "ai.usage.recorded", subject=self.thread["id"], workspace_id=self.workspace_id,
                     data={"service": "builder", "items": meter.items()}))
         return parts, proposal_id
+
+
+# ---- pipeline assistant ------------------------------------------------------------------------
+
+
+@public.post("/listings/{listing_id}/ask", operation_id="builder_ask_pipeline",
+             responses={200: {"description": "AI SDK UI message stream (server-sent events)",
+                              "content": {"text/event-stream": {}}}})
+async def ask_pipeline(listing_id: uuid.UUID, body: schemas.AskPipeline, request: Request,
+                       principal: Principal = Manager) -> StreamingResponse:
+    """Ask about a listing's candidates: who is waiting on you, where someone is, who scored highest. Read
+    only, from the pipeline as it is now. Names never reach the model; the reply links each candidate."""
+    workspace_id = _workspace(principal)
+    settings: Settings = request.app.state.settings
+    db = _db(request)
+    await ratelimit.hit(db, f"assistant-turn:{principal.user_id}", ratelimit.Limit(
+        settings.questions_per_minute, timedelta(minutes=1), "That's a lot of questions at once. Wait a moment."))
+    await ratelimit.hit(db, f"assistant-turns:{workspace_id}", ratelimit.Limit(
+        settings.questions_per_day, timedelta(days=1),
+        "Your workspace has asked today's questions. Try again tomorrow."))
+    try:
+        await budget.require(request.app.state.budget, workspace_id)
+    except budget.BudgetExceeded as exc:
+        raise exc.problem() from None
+    try:
+        listing = await BUILDER_TOOLS.call("get_listing", {"workspace_id": workspace_id, "listing_id": listing_id},
+                                           workspace_id=workspace_id, actor_id=principal.user_id)
+    except ToolError as exc:
+        raise Problem(404 if exc.status == 404 else 502, "listing_not_found" if exc.status == 404 else exc.code,
+                      "No such listing" if exc.status == 404 else exc.title) from exc
+    applications: ApplicationClient = request.app.state.applications
+    history = [(t.role, t.text) for t in body.history]
+    return StreamingResponse(_ask(db, _bus(request), principal, listing_id, listing.model_dump(mode="json"),
+                                  applications, body.text, history),
+                             media_type="text/event-stream", headers=stream.HEADERS)
+
+
+async def _ask(db: Database, bus: EventBus, principal: Principal, listing_id: uuid.UUID, listing: dict[str, Any],
+               applications: ApplicationClient, question: str, history: list[tuple[str, str]]) -> AsyncIterator[str]:
+    workspace_id = _workspace(principal)
+    yield stream.start(str(uuid.uuid4()))
+    try:
+        raw = await applications.snapshot(listing_id, workspace_id)
+        snap = Snapshot.build(listing, raw)
+        meter = Meter()
+        with metering() as m:
+            reply = await assistant.answer(snap, question, history)
+        meter.totals.update(m.totals)
+        yield stream.text("reply", reply)
+        if meter.calls:
+            async with db.transaction(principal.claims()) as tx:
+                await bus.publish(tx, bus.event("ai.usage.recorded", subject=listing_id, workspace_id=workspace_id,
+                                                data={"service": "builder", "items": meter.items()}))
+    except ToolError as exc:
+        log.warning("pipeline assistant refused: %s", exc.code)
+        yield stream.error(exc.title)
+    except (httpx.HTTPError, TimeoutError):
+        log.exception("pipeline assistant could not reach a service")
+        yield stream.error("We couldn't read the candidates just now. Try again in a moment.")
+    except Exception:
+        log.exception("pipeline assistant failed")
+        yield stream.error("Something went wrong while answering that. Try again.")
+    yield stream.finish()
 
 
 # ---- proposals ---------------------------------------------------------------------------------

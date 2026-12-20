@@ -8,7 +8,7 @@ from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
 from hirevine_events import Cron, EventBus
 
-from app.api.routes import public
+from app.api.routes import internal, public
 from app.config import Settings, get_settings
 from app.domain import applications as domain
 from app.domain.clients import HttpServices, Services
@@ -25,7 +25,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
 
     bus = bus or EventBus(settings, db, CONSUMERS, crons=[Cron("mark-missed-stages", "*/5 * * * *", mark_missed)])
     BUS["bus"] = bus
-    app = create_service_app(settings, routers=[public], db=db, mount_events=bus.mount,
+    app = create_service_app(settings, routers=[public, internal], db=db, mount_events=bus.mount,
                              description="Applications, consents, stage runs and the stage-run state machine")
     app.state.bus = bus
     app.state.services = services or HttpServices(settings)

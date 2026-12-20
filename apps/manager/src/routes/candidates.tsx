@@ -16,6 +16,7 @@ import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { DecisionDialog, type Action } from "../components/decision-dialog";
+import { PipelineAssistant } from "../components/pipeline-assistant";
 import { lpa, NOTICE, shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
@@ -93,12 +94,15 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
     <ManagerShell
       title={title}
       actions={
-        recommended.length ? (
-          <Button size="sm" onClick={() => setConfirm({ action: "advance", all: true })}>
-            <ChevronsRight aria-hidden />
-            Advance {recommended.length} recommended
-          </Button>
-        ) : null
+        <>
+          {board.data?.rows.length ? <PipelineAssistant listingId={listingId} /> : null}
+          {recommended.length ? (
+            <Button size="sm" onClick={() => setConfirm({ action: "advance", all: true })}>
+              <ChevronsRight aria-hidden />
+              Advance {recommended.length} recommended
+            </Button>
+          ) : null}
+        </>
       }
     >
       <div className="flex flex-col gap-6">

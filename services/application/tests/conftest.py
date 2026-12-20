@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -15,7 +16,11 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 
 URLS = create_test_database(["application"])
 KEYS = new_keypair()
+BUILDER_SVC = new_keypair("builder-svc")
+TRUSTED = json.dumps({"builder": BUILDER_SVC.public_pem})
 os.environ.update(
+    APPLICATION_SERVICE_TRUSTED_KEYS=TRUSTED,
+    SERVICE_TRUSTED_KEYS=TRUSTED,
     APP_ENV="test",
     DATABASE_URL=URLS["application"],
     APPLICATION_DATABASE_URL=URLS["application"],
@@ -26,6 +31,7 @@ os.environ.update(
     APPLICATION_APPLIES_PER_HOUR="5",
 )
 
+from hirevine_core.auth import issue_service_token  # noqa: E402
 from hirevine_core.db import Database  # noqa: E402
 from hirevine_events import EventBus  # noqa: E402
 from hirevine_events.dispatcher import RecordingDispatcher  # noqa: E402
@@ -131,3 +137,8 @@ def auth(role: str, user_id: uuid.UUID | None = None, workspace_id: uuid.UUID | 
     tok = access_token(KEYS, user_id=user_id or uuid.uuid4(), role=role,
                        workspace_id=workspace_id if role == "manager" else None)
     return {"authorization": f"Bearer {tok}"}
+
+
+def builder_token(settings: Settings) -> dict[str, str]:
+    s = settings.model_copy(update={"service_name": "builder", "service_signing_key": BUILDER_SVC.private_pem})
+    return {"authorization": f"Bearer {issue_service_token(s, 'application')}"}
