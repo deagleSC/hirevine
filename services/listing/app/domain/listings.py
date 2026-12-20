@@ -94,7 +94,8 @@ def view(job: dict[str, Any], ver: dict[str, Any]) -> schemas.Listing:
         current_version=job["current_version"], published_version=job["published_version"],
         published_at=job["published_at"], created_at=job["created_at"], updated_at=job["updated_at"],
         builder_thread_id=job["builder_thread_id"], pipeline=pipeline, policy=policy, blockers=blocks,
-        can_publish=not blocks, hidden=job.get("hidden_at") is not None, hidden_reason=job.get("hidden_reason"))
+        can_publish=not blocks, hidden=job.get("hidden_at") is not None, hidden_reason=job.get("hidden_reason"),
+        locked=locked(job))
 
 
 def summary(job: dict[str, Any]) -> schemas.ListingSummary:
@@ -127,11 +128,24 @@ async def save_version(tx: Tx, bus: EventBus, job: dict[str, Any], base: dict[st
     return version
 
 
+def locked(job: dict[str, Any]) -> bool:
+    """True once a candidate has applied: the listing and its pipeline no longer change."""
+    return job.get("first_applied_at") is not None
+
+
+def ensure_editable(job: dict[str, Any]) -> None:
+    if job["status"] == "closed":
+        raise Problem(409, "listing_closed", "This listing is closed")
+    if locked(job):
+        raise Problem(409, "listing_locked", "Candidates have applied, so this listing can't change",
+                      detail="Every candidate goes through the pipeline they applied to. To hire with a different "
+                             "pipeline, start a new listing.")
+
+
 async def save_form(tx: Tx, bus: EventBus, job_id: uuid.UUID, base_version: int, definition: PipelineDefinition,
                     actor_id: uuid.UUID) -> tuple[bool, list[str], list[DiffEntry]]:
     job, ver = await load(tx, job_id, for_update=True)
-    if job["status"] == "closed":
-        raise Problem(409, "listing_closed", "This listing is closed")
+    ensure_editable(job)
     if base_version != job["current_version"]:
         raise Problem(409, "version_conflict", "The pipeline changed since you opened it",
                       detail="Reload to see the latest version, then make your change again.",
@@ -154,8 +168,7 @@ async def apply_chat_patch(tx: Tx, bus: EventBus, job_id: uuid.UUID, *, patch_id
         return schemas.PatchResult(listing_id=done["job_id"], version=done["version"], applied=False,
                                    changes=changes, diff=[])
     job, ver = await load(tx, job_id, for_update=True)
-    if job["status"] == "closed":
-        raise Problem(409, "listing_closed", "This listing is closed")
+    ensure_editable(job)
     if base_version != job["current_version"]:
         raise Problem(409, "version_conflict", "The pipeline changed since this change was proposed",
                       current_version=job["current_version"])

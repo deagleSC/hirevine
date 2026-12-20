@@ -102,12 +102,13 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 - Agentic chat: paste a JD, get a draft listing (title, location, seniority, summary) and a draft pipeline with the five default nodes.
 - Conversational edits: "drop the take-home", "make the OA 45 minutes", "interview should probe system design". Each edit shows a diff of the pipeline before it is applied.
 - Manual edits to the same pipeline in a form view; chat and form stay in sync.
-- Publish, pause and close a listing. Pipeline edits after publish create a new version; candidates already in the pipeline keep the version they applied under.
-- Candidate board per listing: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note).
+- Publish, pause and close a listing. Pipeline edits after publish create a new version until the first candidate applies; from then on the listing is locked, so every candidate goes through the pipeline they applied to. To hire with a different pipeline, the manager starts a new listing.
+- Candidate board per listing: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note). Each candidate has their own page with a tab per stage report.
+- "Ask about candidates": a read-only chat on the board that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
 - Outcome step: AI-drafted shortlist message and rejection feedback per candidate, edited and approved by the manager, released at once.
 - Analytics per listing and across the manager's listings, drawn with shadcn charts.
 - Plan page: listings used out of 2, and applicants per listing against the cap.
-- In-app notification centre.
+- In-app notification centre: the bell shows the latest two, with a notifications page for the rest.
 
 **Candidate app**
 
@@ -219,7 +220,7 @@ Listing allowances are recorded as entries in a grants history (free plan, admin
 
 Admins cannot read candidates' resumes or answers by default. Opening one requires a stated reason and is logged.
 
-**Notifications.** A bell with an unread count in each app, a list, and a per-event link to the relevant page. The demo phase is in-app only. The MVP phase also emails every candidate event below, and a manager’s new applications and results ready for review. WhatsApp is out of scope.
+**Notifications.** A bell with an unread count in each app showing the latest two, a notifications page, and a per-event link to the relevant page; opening a notification marks it read. Routine manager events (new applications, withdrawals, hand-ins, stage scores) roll up per listing into one unread notification with a count, so a busy listing doesn't flood the bell. The demo phase is in-app only. The MVP phase also emails every candidate event below, and a manager’s new applications and results ready for review. WhatsApp is out of scope.
 
 | Recipient | Event |
 | --- | --- |
@@ -269,7 +270,7 @@ Each case lists the expected behaviour; these become acceptance tests.
 | JD contains discriminatory requirements (age, gender, nationality, "native speaker") | Chat flags the line and suggests neutral wording; publish is blocked until the manager edits or confirms a legitimate requirement |
 | Chat edit is ambiguous ("make it harder") | Chat asks which node, or proposes a diff and waits for approval |
 | Chat edit would remove every node except outcome | Refused; resume analysis is required |
-| Pipeline edited after candidates applied | New version; existing candidates keep their version, new applicants get the new one; the board shows the version per candidate |
+| Pipeline edited after candidates applied | Refused: the listing is locked once the first candidate applies (409 `listing_locked`); the editor shows why and suggests a new listing |
 | Manager deletes a node some candidates are inside | Those candidates finish the node; it is removed for everyone else |
 | Listing closed while candidates are mid-pipeline | Manager chooses: wait for in-progress stages to finish (default, with a cut-off date) or stop now; stopped candidates are marked "not completed" and still get feedback |
 | Listing closed with no applicants | Closes; no outcome step |

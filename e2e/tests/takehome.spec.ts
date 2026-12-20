@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, draftFromJd, publish, resolveFlags, signUp } from "./helpers";
+import { advanceWhenScored, applyAsNewCandidate, draftFromJd, openCandidate, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 5 exit check: late, private, oversized and injected take-home submissions are handled. A manager
 // publishes the default pipeline (resume → take-home → ...), advances a candidate, and the candidate hands in:
@@ -98,8 +98,7 @@ test("refused hand-ins say why, a document is reviewed with quotes, and planted 
 
   // The manager sees the review: levels with quotes from the document, the refused try, and the flag.
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const report = manager.getByRole("dialog").locator("[data-slot=card]", { hasText: "Take-home assignment" });
+  const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "Take-home assignment" });
   await expect(report.getByText("AI reviewed")).toBeVisible();
   await expect(report.getByText("Instructions aimed at the reviewer")).toBeVisible();
   await expect(report.getByText(/Text aimed at the reviewer was found/)).toBeVisible();
@@ -128,15 +127,14 @@ test("a missed take-home gets more time, and a GitHub repository is reviewed at 
 
   // The manager gives one extension; the candidate is told and can hand in again.
   await manager.reload();
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const sheet = manager.getByRole("dialog");
+  const sheet = await openCandidate(manager, row, /Meera Iyer/);
   await sheet.getByRole("button", { name: "Give more time" }).click();
   await sheet.getByLabel("Extra days (1 to 14)").fill("3");
   await sheet.getByLabel("Note (optional)").fill("Candidate was travelling");
   await sheet.getByRole("button", { name: "Extend the deadline" }).click();
   await expect(sheet.getByText("Deadline extended", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(sheet.getByRole("button", { name: "Give more time" })).toBeHidden();
-  await sheet.getByRole("button", { name: "Close" }).first().click();
+  await manager.goBack();
 
   await expect(async () => {
     await candidate.reload();
@@ -151,8 +149,7 @@ test("a missed take-home gets more time, and a GitHub repository is reviewed at 
   expect(sha).toMatch(/^[0-9a-f]{40}$/);
 
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 120_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const report = manager.getByRole("dialog").locator("[data-slot=card]", { hasText: "Take-home assignment" });
+  const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "Take-home assignment" });
   await expect(report.getByRole("link", { name: "deagleSC/hirevine" })).toBeVisible();
   await expect(report.getByText(sha.slice(0, 7))).toBeVisible();
   await expect(report.getByText(/Read \d+ files/)).toBeVisible();

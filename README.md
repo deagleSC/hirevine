@@ -8,7 +8,7 @@ roadmap are in [docs/](docs/). **Phase 0 (platform foundations)** is in place: s
 roles, the event bus (transactional outbox → Inngest → idempotent consumers), a template service
 every later service is copied from, and Storybook with accessibility checks on every component.
 **Phase 1 (pipeline builder)** adds listings: paste a JD into the manager app, and the builder drafts
-the listing and a five-step pipeline, flags biased lines, takes chat or form edits as new versions,
+the listing and a five-step pipeline, flags biased lines, takes chat or form edits as new versions (until the first candidate applies, when the listing locks),
 and publishes within the free plan's 2 listings. It is merged (PR 52): the builder eval scores 95 to 97%
 against a 90% target. What shipped, the model settings, eval results and failure handling are in
 [docs/engineering/phase-1-pipeline-builder.md](docs/engineering/phase-1-pipeline-builder.md).
@@ -35,7 +35,13 @@ listing's focus areas and the resume, an interviewer that follows up on what the
 own resume (hybrid keyword and embedding search in screening), a device check, the interview by voice or typed
 against the server's clock with rejoin and a switch to typing, and scoring where every theme level quotes the
 candidate's answers. No audio is kept. Details in
-[docs/engineering/phase-6-ai-interview.md](docs/engineering/phase-6-ai-interview.md). It is in review.
+[docs/engineering/phase-6-ai-interview.md](docs/engineering/phase-6-ai-interview.md). It is merged (PR 62).
+**UI feedback and pipeline assistant** (after Phase 6, PR 63): routine notifications roll up per listing and
+are marked read when opened, with a notifications page behind the bell; stage reports are candidate pages instead of
+sheets; table rows are clickable with icon actions; a listing locks once someone applies; Markdown renders in job
+descriptions and briefs; and managers can ask "Ask about candidates", a read-only chat about a listing's pipeline that
+never sends names or contact details to the model. Details in
+[docs/engineering/ui-feedback-and-pipeline-assistant.md](docs/engineering/ui-feedback-and-pipeline-assistant.md).
 
 ## Layout
 

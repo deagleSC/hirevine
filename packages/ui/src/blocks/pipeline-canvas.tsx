@@ -291,6 +291,8 @@ export type PipelineStageConfigProps = {
   applyDisabled?: boolean;
   /** Shown above the footer, such as a validation or conflict message. */
   notice?: ReactNode;
+  /** Show the settings without letting them change (a pipeline candidates are already in). */
+  readOnly?: boolean;
 };
 
 /** A stage's config in the canvas's bottom half: fields scroll, the footer stays pinned. */
@@ -305,6 +307,7 @@ export function PipelineStageConfig({
   applying = false,
   applyDisabled = false,
   notice,
+  readOnly = false,
 }: PipelineStageConfigProps) {
   return (
     <form
@@ -319,8 +322,23 @@ export function PipelineStageConfig({
         <h3 className="font-heading text-base font-semibold">{title}</h3>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        {readOnly ? (
+          <fieldset disabled className="contents">
+            {children}
+          </fieldset>
+        ) : (
+          children
+        )}
+      </div>
       {notice ? <div className="px-4 pb-2">{notice}</div> : null}
+      {readOnly ? (
+        <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
+          <Button type="button" variant="outline" onClick={onDiscard}>
+            Close
+          </Button>
+        </div>
+      ) : (
       <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
         {onRemove && !dirty ? (
           <Button type="button" variant="ghost" className="mr-auto text-destructive" onClick={onRemove}>
@@ -335,6 +353,7 @@ export function PipelineStageConfig({
           {applying ? <Spinner /> : null} Apply
         </Button>
       </div>
+      )}
     </form>
   );
 }

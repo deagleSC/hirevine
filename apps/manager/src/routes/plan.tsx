@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Users } from "lucide-react";
 
 import { Badge } from "@hirevine/ui/components/badge";
@@ -21,6 +21,7 @@ const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link
 type HistoryRow = { at: string; what: string; source: string; admin: boolean; reason: string };
 
 export function PlanPage() {
+  const navigate = useNavigate();
   const usage = useQuery({ queryKey: ["plan"], queryFn: () => unwrap(api.GET("/v1/plan/usage")) });
   // Titles for the per-listing table come from the listings the manager already sees.
   const listings = useInfiniteQuery({
@@ -108,9 +109,18 @@ export function PlanPage() {
                     </TableHeader>
                     <TableBody>
                       {u.listings.map((l) => (
-                        <TableRow key={l.listing_id}>
+                        <TableRow
+                          key={l.listing_id}
+                          className="cursor-pointer"
+                          onClick={() => void navigate({ to: "/listings/$listingId/candidates", params: { listingId: l.listing_id } })}
+                        >
                           <TableCell className="font-medium">
-                            <Link to="/listings/$listingId/candidates" params={{ listingId: l.listing_id }} className="hover:underline">
+                            <Link
+                              to="/listings/$listingId/candidates"
+                              params={{ listingId: l.listing_id }}
+                              onClick={(e) => e.stopPropagation()}
+                              className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            >
                               {titles[l.listing_id] ?? "Listing"}
                             </Link>
                             {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Full: not taking applications</div> : null}

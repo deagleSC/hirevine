@@ -1,10 +1,11 @@
-import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
 import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ListingsPage } from "./routes/listings";
+import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
 import { PlatformPage } from "./routes/platform";
 
@@ -83,10 +84,34 @@ const candidatesRoute = createRoute({
   path: "/listings/$listingId/candidates",
   validateSearch: (s: Record<string, unknown>): { application?: string } =>
     typeof s.application === "string" ? { application: s.application } : {},
+  // Older notifications open a candidate with ?application=…: they have their own page now.
+  beforeLoad: ({ params, search }) => {
+    if (search.application) {
+      throw redirect({
+        to: "/listings/$listingId/candidates/$applicationId",
+        params: { listingId: params.listingId, applicationId: search.application },
+        replace: true,
+      });
+    }
+  },
   component: function CandidatesRoute() {
     const { listingId } = candidatesRoute.useParams();
-    const { application } = candidatesRoute.useSearch();
-    return <Protected><CandidatesPage listingId={listingId} applicationId={application} /></Protected>;
+    return <Protected><CandidatesPage listingId={listingId} /></Protected>;
+  },
+});
+
+const CandidatePage = lazy(() => import("./routes/candidate").then((m) => ({ default: m.CandidatePage })));
+const TABS = ["resume_analysis", "take_home", "online_assessment", "ai_interview", "details"] as const;
+
+const candidateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/listings/$listingId/candidates/$applicationId",
+  validateSearch: (s: Record<string, unknown>): { tab?: (typeof TABS)[number] } =>
+    TABS.includes(s.tab as never) ? { tab: s.tab as (typeof TABS)[number] } : {},
+  component: function CandidateRoute() {
+    const { listingId, applicationId } = candidateRoute.useParams();
+    const { tab } = candidateRoute.useSearch();
+    return <Protected><CandidatePage key={applicationId} listingId={listingId} applicationId={applicationId} tab={tab} /></Protected>;
   },
 });
 
@@ -95,7 +120,9 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
   listingRoute,
   candidatesRoute,
+  candidateRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/notifications", component: () => <Protected><NotificationsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp }),

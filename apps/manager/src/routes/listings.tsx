@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { BriefcaseBusiness, Plus, Users } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { BriefcaseBusiness, PencilLine, Plus, Users } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
@@ -9,6 +9,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
+import { RowAction, RowActions } from "@hirevine/ui/blocks/row-actions";
 import { errorMessage } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
@@ -37,6 +38,7 @@ export function NewListingButton() {
 
 export function ListingsPage() {
   const state = useAuth();
+  const navigate = useNavigate();
   const listings = useInfiniteQuery({
     queryKey: ["listings"],
     initialPageParam: undefined as string | undefined,
@@ -90,16 +92,24 @@ export function ListingsPage() {
                   <TableHead className="hidden md:table-cell">Location</TableHead>
                   <TableHead className="hidden md:table-cell">Pipeline version</TableHead>
                   <TableHead className="hidden sm:table-cell">Last change</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Candidates</span>
-                  </TableHead>
+                  <TableHead className="w-24 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.map((l) => (
-                  <TableRow key={l.id}>
+                  <TableRow
+                    key={l.id}
+                    className="cursor-pointer"
+                    onClick={() => void navigate({ to: "/listings/$listingId", params: { listingId: l.id } })}
+                  >
                     <TableCell className="font-medium">
-                      <Link to="/listings/$listingId" params={{ listingId: l.id }} className="hover:underline">
+                      {/* The whole row opens the listing; this link is the keyboard and screen-reader way in. */}
+                      <Link
+                        to="/listings/$listingId"
+                        params={{ listingId: l.id }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      >
                         {l.title || "Untitled listing"}
                       </Link>
                     </TableCell>
@@ -109,12 +119,25 @@ export function ListingsPage() {
                     <TableCell className="hidden md:table-cell">{l.location || "Not set"}</TableCell>
                     <TableCell className="hidden md:table-cell">v{l.current_version}</TableCell>
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{when(l.updated_at)}</TableCell>
-                    <TableCell className="text-right">
-                      {l.status !== "draft" ? (
-                        <Link to="/listings/$listingId/candidates" params={{ listingId: l.id }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-                          <Users className="size-4" aria-hidden /> Candidates
-                        </Link>
-                      ) : null}
+                    <TableCell>
+                      <RowActions>
+                        {l.status !== "draft" ? (
+                          <RowAction label="Candidates" icon={Users}>
+                            {(icon) => (
+                              <Link to="/listings/$listingId/candidates" params={{ listingId: l.id }}>
+                                {icon}
+                              </Link>
+                            )}
+                          </RowAction>
+                        ) : null}
+                        <RowAction label={l.status === "draft" ? "Edit listing" : "Listing and pipeline"} icon={PencilLine}>
+                          {(icon) => (
+                            <Link to="/listings/$listingId" params={{ listingId: l.id }}>
+                              {icon}
+                            </Link>
+                          )}
+                        </RowAction>
+                      </RowActions>
                     </TableCell>
                   </TableRow>
                 ))}

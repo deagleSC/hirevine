@@ -22,7 +22,7 @@ This doc covers **the MVP only**: what we build first, how it fits together, and
 | --- | --- |
 | Workspace | The tenant: a hiring manager's account. It owns listings, plan limits and data, and every business row and event carries its `workspace_id`. |
 | Listing | A job post and its pipeline. It counts against the plan the first time it is published. |
-| Pipeline | The ordered stages (nodes) a candidate goes through for one listing. Pipelines are versioned, and each application stays on the version it started with. |
+| Pipeline | The ordered stages (nodes) a candidate goes through for one listing. Pipelines are versioned while in draft and after publish, until the first candidate applies; then the listing locks, and each application stays on the version it started with. |
 | Node | One pipeline stage: resume analysis, take-home, online assessment (OA), AI interview or outcome. |
 | Stage run | One candidate's pass through one node, tracked by the stage-run state machine. |
 | Grant | A record that adds listings to a workspace's quota. The quota is the sum of its grants. |
@@ -154,7 +154,7 @@ Every app calls the gateway, which routes to one service per path prefix. Servic
 | interview | Interview plans, sessions, turns, scores; LiveKit tokens; internal API for the voice agent | Start interview (token), device check | stage.submitted, stage.scored (interview), ai.usage.recorded | stage.invited (interview), user.deleted |
 | outcome | Final reports, ranks, outcome messages, release | Report, drafts, edit, release | outcome.released, ai.usage.recorded | stage.scored, applications.settled, user.deleted |
 | plan | Plans, quota grants, applicant counters, AI budgets | Plan usage; internal: reserve-listing, admit-applicant, check-budget, add-grant | quota.granted, listing.cap_reached, budget.exceeded | workspace.created, ai.usage.recorded |
-| notification | Notifications, SSE streams | List, mark read, `/v1/notification/stream` | none | Events marked for notification in the event catalog, user.deleted |
+| notification | Notifications (routine events rolled up per listing), SSE streams | List, mark read, `/v1/notification/stream` | none | Events marked for notification in the event catalog, user.deleted |
 | analytics | Read models built from events (funnels, stage times, score distributions, AI cost) | Manager analytics, admin usage | none | Most domain events, ai.usage.recorded |
 | admin | Audit log, moderation records | Admin endpoints. Changes go through the owning service's internal API (such as hiding a listing or adding a grant), and that service publishes the event. | none | none |
 
@@ -203,7 +203,7 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | listing.published | listing | builder, assessment, analytics, notification | A listing is live, and assessment pre-generates its OA questions |
 | listing.closed | listing | application, analytics, notification | The manager closed a listing, with a close mode |
 | listing.moderated | listing | notification, analytics | An admin hid or restored a listing |
-| application.submitted | application | screening, analytics, notification | A candidate applied, and resume analysis starts |
+| application.submitted | application | screening, listing (locks the listing), analytics, notification | A candidate applied, and resume analysis starts |
 | application.withdrawn | application | assessment, interview, analytics, notification | A candidate withdrew, which leaves the ranking and closes any open attempt |
 | stage.invited | application | assessment, interview, notification | A candidate was invited to a node; carries the pipeline version |
 | stage.started | assessment, interview | application, analytics | A candidate started a timed node, so the run shows "In progress" and is not marked missed |
@@ -477,7 +477,7 @@ erDiagram
 | `interview` | `plans` (stage\_run\_id, themes, seed\_questions); `sessions` (stage\_run\_id, mode: voice, typed, room\_name, started\_at, ends\_at, ended\_reason); `turns` (session\_id, ordinal, speaker, text, at); `scores` | No audio stored |
 | `outcome` | `final_reports` (application\_id, absolute, coverage, rank, percentile, frozen\_at); `messages` (application\_id, kind: shortlist, rejection, draft, final, approved\_by, released\_at) | Overrides keep the original score |
 | `plan` | `plans` (code, listing\_grant, applicant\_cap); `quota_grants` (workspace\_id, listings, source: free\_plan, admin, invite\_link, purchase, actor\_id, reason); `listing_reservations` (job\_id, status); `listing_counters` (job\_id, applicants); `ai_budgets` (scope, day, spent\_inr, limit\_inr) | Quota = sum of grants; append-only |
-| `notification` | `notifications` (recipient\_id, kind, payload, read\_at) | `emailed_at` when email ships |
+| `notification` | `notifications` (recipient\_id, kind, payload, read\_at, group\_key, count, updated\_at) | `emailed_at` when email ships |
 | `analytics` | `funnel_daily`, `stage_metrics`, `ai_usage_daily` (read models from events) | Rebuildable from the event log |
 | `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions` | Append-only |
 | every schema | `outbox` (event id, type, payload, created\_at, sent\_at); `inbox` (event id, handled\_at) | Delivery and idempotency |

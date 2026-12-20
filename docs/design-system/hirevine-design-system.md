@@ -389,7 +389,7 @@ Rubric score for one stage: resume analysis now, then take-home, assessment and 
 - One row per criterion: a check or open circle, the name, a "Must-have" badge where it applies, `score / max`, a thin `Progress` bar, then the verified quote in a muted block with its location ("Line 12"). No verified quote reads "No evidence found". The model's one-line rationale sits below in small muted text.
 - AI scores carry a `violet` "AI scored" badge. When a person changes the score the badge becomes "Changed by you" and the AI's score and the reason stay visible on the card.
 - Flags (possible prompt injection, a missing must-have, a non-English resume) are `warning` badges with an icon above the criteria.
-- Choosing a criterion calls `onSelectCriterion`, which the manager's candidate sheet uses to scroll the redacted resume to the quoted line and highlight it in violet.
+- Choosing a criterion calls `onSelectCriterion`, which the manager's candidate page uses to scroll the redacted resume to the quoted line and highlight it in violet.
 - Consumer provides: title, score (or null while scoring), threshold, recommendation, criteria, flags, override, an optional footer (the "Change score" button).
 
 ### StageBadge and StageStatusBadge
@@ -405,18 +405,20 @@ The stage a candidate is at and where it stands, wherever stages appear (job pag
 The in-app notification centre in the top bar of the manager and candidate apps. Built on shadcn `Popover` and `ScrollArea` (`packages/ui/src/blocks/notification-bell.tsx`); the data comes from `useNotifications` in `@hirevine/web-core/notifications`.
 
 - A ghost icon button; unread count in a small primary badge (9+ above nine). Its label says the count ("Notifications, 2 unread").
-- The popover is named by its "Notifications" heading. Each item is a link to where it happened (the candidate's sheet on the board, or the candidate's application), with title, one line of body and "12 min ago"; unread items have a faint primary tint.
-- Opening it marks nothing; "Mark all read" does. When the live stream is down the header says "Updates every 30 seconds".
-- Consumer provides: items, unread count, `onMarkAllRead`, `Link`, `live`.
+- The popover is named by its "Notifications" heading and shows the latest two items, then "View all notifications", which opens the notifications page (`NotificationsScreen` in web-core: Mark all read, Show more, an empty state). Each item is a link to where it happened (the candidate's page, the board, or the candidate's application), with title, one line of body and "12 min ago"; unread items have a faint primary tint, and a rolled-up item shows its count in a secondary badge.
+- Opening an item marks it read and closes the popover; "Mark all read" marks the rest. When the live stream is down the header says "Updates every 30 seconds".
+- Consumer provides: items, unread count, `onMarkAllRead`, `onOpen`, `Link`, `live`, `allHref`.
 
 ### Candidate board
 
 The manager's table of everyone who applied to a listing (`apps/manager/src/routes/candidates.tsx`).
 
 - Stage filter as ghost buttons with counts; the primary action in the top bar is "Advance N recommended".
-- Columns: checkbox, candidate (name as a link-coloured button that opens the sheet, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. CTC, notice and date hide on smaller screens.
+- The whole row is clickable and opens the candidate's page; the checkbox cell doesn't. Rows have a trailing chevron. No hover underlines in tables anywhere: a row with several actions gets an Actions column of icon buttons with tooltips (`RowActions`, `RowAction`).
+- Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. CTC, notice and date hide on smaller screens.
 - Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and takes an optional note for the audit trail. Candidates who can't be moved are listed in a `warning` note with the reason.
-- The candidate sheet (`Sheet`, right, up to 2xl): score card, injection note, the line-numbered resume as the AI saw it with "N emails hidden" badges, their answers, and the history.
+- The candidate page (`/listings/$listingId/candidates/$applicationId?tab=`): a tab per stage the candidate reached plus "Answers and history", Advance and Stop in the header. The resume tab puts the score card beside the line-numbered resume as the AI saw it, with "N emails hidden" badges.
+- "Ask about candidates" (outline, `Sparkles`) opens a right `Sheet` with an AI Elements chat, suggested questions and a privacy note. Names in answers are router links to candidate pages.
 
 ### StatCard and UsageMeter
 

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, CalendarClock, FileText, FolderGit2, GitCommitHorizontal, Send, Upload, XCircle } from "lucide-react";
+import { ArrowLeft, CalendarClock, FileText, FolderGit2, GitCommitHorizontal, ListChecks, Send, Upload, XCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { Markdown } from "@hirevine/ui/blocks/markdown";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
@@ -62,25 +63,55 @@ function Brief({ t }: { t: TakeHome }) {
         <CardTitle>The brief</CardTitle>
         <CardDescription>Written by the hiring team. Do the work in your own time, with your own tools.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <p className="text-sm leading-relaxed whitespace-pre-wrap">{t.brief || "The hiring team didn't write a brief. Show your best work for this role."}</p>
-        {t.rubric.length ? (
-          <section aria-labelledby="rubric-heading" className="flex flex-col gap-2">
-            <h3 id="rubric-heading" className="font-medium">How it's reviewed</h3>
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {t.rubric.map((r) => (
-                <li key={r.name}>
-                  <span className="font-medium">{r.name}</span>
-                  {r.description ? <span className="text-muted-foreground"> · {r.description}</span> : null}
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground">
-              An AI reviews your work against these points and quotes the parts it relies on; the hiring team sees the quotes and
-              decides. Text in your work aimed at the reviewer is ignored and shown to the team.
-            </p>
-          </section>
-        ) : null}
+      <CardContent>
+        {t.brief ? <Markdown>{t.brief}</Markdown> : <p className="text-sm">The hiring team didn't write a brief. Show your best work for this role.</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** What the review looks for: one tile per rubric line with its share of the score, then how the AI review works. */
+function HowReviewed({ t }: { t: TakeHome }) {
+  const total = t.rubric.reduce((sum, r) => sum + Math.max(r.weight, 0), 0) || 1;
+  return (
+    <Card aria-labelledby="rubric-heading">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ListChecks className="size-5 text-muted-foreground" aria-hidden />
+          <h3 id="rubric-heading">How it's reviewed</h3>
+        </CardTitle>
+        <CardDescription>What the review looks for, and how much each part counts.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <ol className="grid gap-3 md:grid-cols-2">
+          {t.rubric.map((r, i) => {
+            const share = Math.round((Math.max(r.weight, 0) / total) * 100);
+            return (
+              <li key={r.name} className="flex gap-3 rounded-lg border bg-muted/30 p-4">
+                <span
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary tabular-nums"
+                  aria-hidden
+                >
+                  {i + 1}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h4 className="font-medium">{r.name}</h4>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{share}% of the score</span>
+                  </div>
+                  {r.description ? <p className="text-sm text-muted-foreground">{r.description}</p> : null}
+                  <div className="mt-auto h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <Note tone="ai" title="An AI reviews your work against these points">
+          It quotes the parts of your work it relies on, and the hiring team reads those quotes and decides. Text in your work
+          aimed at the reviewer is ignored and shown to the team.
+        </Note>
       </CardContent>
     </Card>
   );
@@ -266,7 +297,7 @@ export function TakeHomePage({ applicationId }: { applicationId: string }) {
   const t = q.data;
   return (
     <CandidateShell title="Take-home assignment">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <Link to="/applications/$applicationId" params={{ applicationId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
           <ArrowLeft className="size-4" aria-hidden /> Back to the application
         </Link>
@@ -297,6 +328,7 @@ export function TakeHomePage({ applicationId }: { applicationId: string }) {
               />
             ) : null}
             <Brief t={t} />
+            {t.rubric.length ? <HowReviewed t={t} /> : null}
           </>
         ) : null}
       </div>

@@ -4,7 +4,7 @@ import { BriefcaseBusiness, Gauge } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
-import { NotificationBell } from "@hirevine/ui/blocks/notification-bell";
+import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { authFetch } from "@hirevine/web-core";
 import { useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
@@ -12,19 +12,20 @@ import { useAuth } from "@hirevine/web-core/react";
 import { auth } from "../api";
 import { API_URL } from "../env";
 
-const fetcher = authFetch(auth);
+export const fetcher = authFetch(auth);
 
-/** Links from the shell and from notifications. A notification can carry a query
- *  (`/listings/…/candidates?application=…`), which the router takes as a search object. */
-const Link: LinkComponent = ({ href, className, children }) => {
+/** Links from the shell and from notifications. A link can carry a query, which the router takes as a
+ *  search object; a notification's link also reports the click, so opening it marks it read. */
+export const NoteLink: NotificationLink = ({ href, className, children, onClick }) => {
   const [to, query] = href.split("?", 2);
   const search = query ? Object.fromEntries(new URLSearchParams(query)) : undefined;
   return (
-    <RouterLink to={to} search={search as never} className={className}>
+    <RouterLink to={to} search={search as never} className={className} onClick={onClick}>
       {children}
     </RouterLink>
   );
 };
+const Link: LinkComponent = NoteLink;
 
 /** New applications and scores arrive live: the bell updates and open boards refetch. */
 function Bell() {
@@ -34,7 +35,16 @@ function Bell() {
     fetch: fetcher,
     onNotification: () => void queryClient.invalidateQueries({ queryKey: ["board"] }),
   });
-  return <NotificationBell items={n.items} unread={n.unread} live={n.live} onMarkAllRead={() => void n.markAllRead()} Link={Link} />;
+  return (
+    <NotificationBell
+      items={n.items}
+      unread={n.unread}
+      live={n.live}
+      onMarkAllRead={() => void n.markAllRead()}
+      onOpen={(item) => (item.read ? undefined : void n.markRead([item.id]))}
+      Link={NoteLink}
+    />
+  );
 }
 
 /** The manager app's shell: sidebar with Listings, the user menu and a top bar. */

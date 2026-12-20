@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 
 // Shared steps for the journeys. A manager signs up, drafts a listing from a JD with the builder (offline
 // mode in CI) and publishes it.
@@ -128,4 +128,11 @@ export async function advanceWhenScored(manager: Page, listingUrl: string, name 
   await manager.getByRole("dialog").getByRole("button", { name: "Advance" }).click();
   await expect(row.getByText("Invited")).toBeVisible();
   return row;
+}
+
+/** Open a candidate's page from their row on the board. Returns the page's main area, where the reports are. */
+export async function openCandidate(manager: Page, row: Locator, name: RegExp) {
+  await row.getByRole("link", { name }).click();
+  await manager.waitForURL(/\/candidates\/[0-9a-f-]{36}/);
+  return manager.getByRole("main");
 }

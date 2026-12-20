@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { HirevineMark } from "@hirevine/ui/blocks/hirevine-mark";
-import { NotificationBell } from "@hirevine/ui/blocks/notification-bell";
+import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { Button } from "@hirevine/ui/components/button";
 import { authFetch } from "@hirevine/web-core";
 import { useNotifications } from "@hirevine/web-core/notifications";
@@ -14,10 +14,17 @@ import { useAuth } from "@hirevine/web-core/react";
 import { API_URL } from "../env";
 import { auth } from "../api";
 
-const fetcher = authFetch(auth);
+export const fetcher = authFetch(auth);
 
 export const Link: LinkComponent = ({ href, className, children }) => (
   <RouterLink to={href} className={className}>
+    {children}
+  </RouterLink>
+);
+
+/** Notification links: a router link that also reports the click, so opening one marks it read. */
+export const NoteLink: NotificationLink = ({ href, className, children, onClick }) => (
+  <RouterLink to={href} className={className} onClick={onClick}>
     {children}
   </RouterLink>
 );
@@ -29,7 +36,16 @@ function Bell() {
     fetch: fetcher,
     onNotification: () => void queryClient.invalidateQueries({ queryKey: ["applications"] }),
   });
-  return <NotificationBell items={n.items} unread={n.unread} live={n.live} onMarkAllRead={() => void n.markAllRead()} Link={Link} />;
+  return (
+    <NotificationBell
+      items={n.items}
+      unread={n.unread}
+      live={n.live}
+      onMarkAllRead={() => void n.markAllRead()}
+      onOpen={(item) => (item.read ? undefined : void n.markRead([item.id]))}
+      Link={NoteLink}
+    />
+  );
 }
 
 /** The candidate app's shell: My applications and Find jobs, notifications in the top bar. */

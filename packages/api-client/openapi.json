@@ -1274,6 +1274,55 @@
         "title": "ApplicationDetail",
         "type": "object"
       },
+      "AskPipeline": {
+        "additionalProperties": false,
+        "description": "A question for the pipeline assistant. The conversation lives in the browser: earlier turns come with\neach question and nothing is stored.",
+        "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AskTurn"
+            },
+            "maxItems": 20,
+            "title": "History",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "AskPipeline",
+        "type": "object"
+      },
+      "AskTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 8000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "AskTurn",
+        "type": "object"
+      },
       "Blocker": {
         "properties": {
           "code": {
@@ -3139,6 +3188,12 @@
             "title": "Location",
             "type": "string"
           },
+          "locked": {
+            "default": false,
+            "description": "Candidates have applied: the details and pipeline can't change",
+            "title": "Locked",
+            "type": "boolean"
+          },
           "pipeline": {
             "$ref": "#/components/schemas/PipelineVersion"
           },
@@ -3718,6 +3773,12 @@
             "title": "Body",
             "type": "string"
           },
+          "count": {
+            "default": 1,
+            "description": "How many events a rolled-up notification counts",
+            "title": "Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3744,6 +3805,12 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "updated_at": {
+            "description": "The last event counted in, for a rolled-up notification",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           }
         },
         "required": [
@@ -3753,7 +3820,8 @@
           "body",
           "link",
           "read",
-          "created_at"
+          "created_at",
+          "updated_at"
         ],
         "title": "Notification",
         "type": "object"
@@ -9014,6 +9082,59 @@
         "summary": "Start Upload",
         "tags": [
           "takehome"
+        ]
+      }
+    },
+    "/v1/builder/listings/{listing_id}/ask": {
+      "post": {
+        "description": "Ask about a listing's candidates: who is waiting on you, where someone is, who scored highest. Read\nonly, from the pipeline as it is now. Names never reach the model; the reply links each candidate.",
+        "operationId": "builder_ask_pipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskPipeline"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/event-stream": {}
+            },
+            "description": "AI SDK UI message stream (server-sent events)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask Pipeline",
+        "tags": [
+          "builder"
         ]
       }
     },

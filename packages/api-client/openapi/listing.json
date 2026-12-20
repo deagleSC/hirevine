@@ -349,6 +349,12 @@
             "title": "Location",
             "type": "string"
           },
+          "locked": {
+            "default": false,
+            "description": "Candidates have applied: the details and pipeline can't change",
+            "title": "Locked",
+            "type": "boolean"
+          },
           "pipeline": {
             "$ref": "#/components/schemas/PipelineVersion"
           },

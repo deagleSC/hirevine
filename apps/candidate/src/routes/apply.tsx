@@ -119,7 +119,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
   return (
     <CandidateShell title="Apply">
       <form
-        className="flex max-w-3xl flex-col gap-6"
+        className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) submit.mutate();

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, BriefcaseBusiness, MapPin, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Markdown } from "@hirevine/ui/blocks/markdown";
 import { Note } from "@hirevine/ui/blocks/note";
 import { StageBadge, type StageType } from "@hirevine/ui/blocks/stage-badge";
 import { Badge } from "@hirevine/ui/components/badge";
@@ -60,7 +61,7 @@ export function JobBoardPage() {
         </div>
         {jobs.error ? <Note tone="danger" title={errorMessage(jobs.error)} /> : null}
         {jobs.isPending ? (
-          <div className="grid gap-4 md:grid-cols-2" role="status" aria-label="Loading jobs">
+          <div className="flex flex-col gap-4" role="status" aria-label="Loading jobs">
             <Skeleton className="h-40" />
             <Skeleton className="h-40" />
           </div>
@@ -78,7 +79,7 @@ export function JobBoardPage() {
             </EmptyHeader>
           </Empty>
         ) : null}
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="flex flex-col gap-4">
           {items.map((j) => (
             <li key={j.id}>
               <Card className="h-full">
@@ -154,19 +155,24 @@ export function JobPage({ listingId }: { listingId: string }) {
         {job.isPending ? <Skeleton className="h-60" /> : null}
         {j ? (
           <>
-            <div className="flex flex-col gap-3">
-              <h2 className="font-heading text-3xl font-semibold tracking-tight">{j.title}</h2>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-                {j.company ? <span>{j.company}</span> : null}
-                {j.location ? (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="size-4" aria-hidden /> {j.location}
-                  </span>
-                ) : null}
-                {j.seniority ? <Badge variant="outline">{SENIORITY[j.seniority]}</Badge> : null}
-                <span className="text-sm">Posted {date(j.published_at)}</span>
-              </p>
-              <div className="flex flex-wrap gap-2">
+            <div
+              data-testid="job-header"
+              className="sticky -top-4 z-10 -mx-4 flex flex-col gap-3 border-b bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:flex-row sm:items-center sm:justify-between md:-top-8 md:-mx-8 md:px-8"
+            >
+              <div className="flex min-w-0 flex-col gap-2">
+                <h2 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">{j.title}</h2>
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                  {j.company ? <span>{j.company}</span> : null}
+                  {j.location ? (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-4" aria-hidden /> {j.location}
+                    </span>
+                  ) : null}
+                  {j.seniority ? <Badge variant="outline">{SENIORITY[j.seniority]}</Badge> : null}
+                  <span className="text-sm">Posted {date(j.published_at)}</span>
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
                 {existing ? (
                   <Button asChild>
                     <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
@@ -175,9 +181,9 @@ export function JobPage({ listingId }: { listingId: string }) {
                   <Button onClick={apply} data-testid="apply">Apply</Button>
                 ) : null}
               </div>
-              {!j.open ? <Note tone="warning" title="This job is no longer taking applications" /> : null}
             </div>
-            {j.summary ? <p className="max-w-3xl text-lg">{j.summary}</p> : null}
+            {!j.open ? <Note tone="warning" title="This job is no longer taking applications" /> : null}
+            {j.summary ? <p className="text-lg">{j.summary}</p> : null}
             <section className="flex flex-col gap-3">
               <h3 className="font-heading text-xl font-semibold">How hiring works for this role</h3>
               <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -196,9 +202,9 @@ export function JobPage({ listingId }: { listingId: string }) {
                 ))}
               </ol>
             </section>
-            <section className="flex max-w-3xl flex-col gap-3">
+            <section className="flex flex-col gap-3">
               <h3 className="font-heading text-xl font-semibold">About the role</h3>
-              <div className="whitespace-pre-wrap text-sm leading-relaxed">{j.description}</div>
+              <Markdown>{j.description}</Markdown>
             </section>
           </>
         ) : null}

@@ -1,4 +1,5 @@
-"""Public routes under /v1/application (through the gateway)."""
+"""Public routes under /v1/application (through the gateway) and internal routes under /internal (other
+services only, never exposed by the gateway)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Request, Response, status
 
 from hirevine_core import ratelimit
-from hirevine_core.auth import Principal, require_role
+from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
 from hirevine_core.ratelimit import Limit
@@ -25,6 +26,7 @@ from app.repo import applications as repo
 log = logging.getLogger("hirevine.application")
 
 public = APIRouter(prefix="/v1/application", tags=["application"])
+internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
 
 Candidate = require_role("candidate")
 Manager = require_role("manager")
@@ -181,6 +183,23 @@ async def board(listing_id: uuid.UUID, request: Request, principal: Principal = 
         key = "withdrawn" if row.status == "withdrawn" else (row.current.node_type if row.current else "none")
         counts[key] = counts.get(key, 0) + 1
     return schemas.Board(listing_id=listing_id, rows=rows, counts=counts)
+
+
+@internal.get("/listings/{listing_id}/snapshot", response_model=schemas.PipelineSnapshot)
+async def snapshot(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: Request,
+                   caller: str = require_service("builder")) -> schemas.PipelineSnapshot:
+    """Every candidate for a listing with every stage they've reached, for the builder's read-only pipeline
+    assistant. Runs as a manager of `workspace_id`, so RLS keeps it to that workspace's listing."""
+    claims = {"role": "manager", "workspace_id": str(workspace_id), "sub": None}
+    async with _db(request).transaction(claims) as tx:
+        apps = await repo.for_job(tx, listing_id)
+        runs = await repo.runs_for(tx, [a["id"] for a in apps])
+    rows = []
+    for a in apps:
+        mine = [r for r in runs if r["application_id"] == a["id"]]
+        rows.append(schemas.SnapshotRow(**domain.board_row(a, mine).model_dump(),
+                                        stages=[domain.stage_run(a, r) for r in mine]))
+    return schemas.PipelineSnapshot(listing_id=listing_id, rows=rows)
 
 
 @public.get("/applications/{application_id}", response_model=schemas.ApplicationDetail,

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, draftFromJd, publish, resolveFlags, signUp } from "./helpers";
+import { advanceWhenScored, applyAsNewCandidate, draftFromJd, openCandidate, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 6 exit check: the AI interview works end to end without voice. A manager publishes a listing whose
 // pipeline is resume → AI interview → outcome, advances a candidate, and the candidate runs the device check
@@ -119,8 +119,7 @@ test("a typed interview: device check, rejoin after a reload, end early, and the
 
   // The manager sees the scored report: themes with quotes, the transcript, and the flagged answer.
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const report = manager.getByRole("dialog").locator("[data-slot=card]", { hasText: "AI interview" });
+  const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "AI interview" });
   await expect(report.getByText("AI scored")).toBeVisible();
   await expect(report.getByText("Typed")).toBeVisible();
   await expect(report.getByText("The candidate ended early")).toBeVisible();
@@ -155,7 +154,6 @@ test("when the time runs out, the interview is handed in with what was said", as
   expect(sql(`select submitted_by || ' ' || ended_reason from interview.sessions where application_id = '${applicationId}'`)).toBe("timeout time_up");
 
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const report = manager.getByRole("dialog").locator("[data-slot=card]", { hasText: "AI interview" });
+  const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "AI interview" });
   await expect(report.getByText("Time ran out")).toBeVisible();
 });

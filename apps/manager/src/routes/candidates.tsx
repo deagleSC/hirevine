@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, ChevronsRight, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, Ban, ChevronRight, ChevronsRight, Sparkles, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -9,30 +9,19 @@ import { StageBadge, StageStatusBadge, STAGES, type StageType } from "@hirevine/
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@hirevine/ui/components/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
-import { Field, FieldLabel } from "@hirevine/ui/components/field";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { Textarea } from "@hirevine/ui/components/textarea";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { CandidateSheet } from "../components/candidate-sheet";
+import { DecisionDialog, type Action } from "../components/decision-dialog";
+import { PipelineAssistant } from "../components/pipeline-assistant";
 import { lpa, NOTICE, shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
 type Row = Schemas["BoardRow"];
-type Action = "advance" | "stop";
 
 const ORDER: StageType[] = ["resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"];
 
@@ -64,9 +53,8 @@ function useBoard(listingId: string) {
 
 /** The candidate board for one listing: everyone who applied, where they are, their resume score and the
  *  AI's recommendation. Managers advance or stop people here; the AI never stops anyone on its own. */
-export function CandidatesPage({ listingId, applicationId }: { listingId: string; applicationId?: string }) {
+export function CandidatesPage({ listingId }: { listingId: string }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const listing = useQuery({
     queryKey: ["listing", listingId],
     queryFn: () => unwrap(api.GET("/v1/listing/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
@@ -75,7 +63,7 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
   const [stage, setStage] = useState<StageType | "all">("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState<{ action: Action; all: boolean } | null>(null);
-  const [note, setNote] = useState("");
+  const [result, setResult] = useState<Schemas["StageDecisionResult"] | null>(null);
 
   const rows = useMemo(() => {
     const all = board.data?.rows ?? [];
@@ -86,25 +74,8 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
   );
   const picked = rows.filter((r) => selected.has(r.application_id));
 
-  const decide = useMutation({
-    mutationFn: (v: { action: Action; all: boolean }) =>
-      unwrap(
-        api.POST("/v1/application/listings/{listing_id}/decisions", {
-          params: { path: { listing_id: listingId } },
-          body: { action: v.action, all_recommended: v.all, application_ids: v.all ? [] : picked.map((r) => r.application_id), note },
-        }),
-      ),
-    onSuccess: () => {
-      setSelected(new Set());
-      setConfirm(null);
-      setNote("");
-      void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
-      void queryClient.invalidateQueries({ queryKey: ["application"] });
-    },
-  });
-
-  const open = (id: string | undefined) =>
-    void navigate({ to: "/listings/$listingId/candidates", params: { listingId }, search: id ? { application: id } : {}, replace: true });
+  const open = (id: string) =>
+    void navigate({ to: "/listings/$listingId/candidates/$applicationId", params: { listingId, applicationId: id } });
 
   const toggle = (id: string, on: boolean) =>
     setSelected((s) => {
@@ -123,12 +94,15 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
     <ManagerShell
       title={title}
       actions={
-        recommended.length ? (
-          <Button size="sm" onClick={() => setConfirm({ action: "advance", all: true })}>
-            <ChevronsRight aria-hidden />
-            Advance {recommended.length} recommended
-          </Button>
-        ) : null
+        <>
+          {board.data?.rows.length ? <PipelineAssistant listingId={listingId} /> : null}
+          {recommended.length ? (
+            <Button size="sm" onClick={() => setConfirm({ action: "advance", all: true })}>
+              <ChevronsRight aria-hidden />
+              Advance {recommended.length} recommended
+            </Button>
+          ) : null}
+        </>
       }
     >
       <div className="flex flex-col gap-6">
@@ -158,10 +132,10 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
           })}
         </div>
 
-        {decide.data?.skipped.length ? (
-          <Note tone="warning" title={`${decide.data.skipped.length} not moved`}>
+        {result?.skipped.length ? (
+          <Note tone="warning" title={`${result.skipped.length} not moved`}>
             <ul className="list-disc pl-4">
-              {decide.data.skipped.map((s) => {
+              {result.skipped.map((s) => {
                 const r = board.data?.rows.find((x) => x.application_id === s.application_id);
                 return (
                   <li key={s.application_id}>
@@ -225,12 +199,20 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
                 <TableHead className="hidden lg:table-cell">CTC (LPA)</TableHead>
                 <TableHead className="hidden lg:table-cell">Notice</TableHead>
                 <TableHead className="hidden md:table-cell">Applied</TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">Open</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.application_id} data-state={selected.has(r.application_id) ? "selected" : undefined}>
-                  <TableCell>
+                <TableRow
+                  key={r.application_id}
+                  data-state={selected.has(r.application_id) ? "selected" : undefined}
+                  className="cursor-pointer"
+                  onClick={() => open(r.application_id)}
+                >
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       aria-label={`Select ${r.candidate_name}`}
                       checked={selected.has(r.application_id)}
@@ -239,14 +221,16 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
                     />
                   </TableCell>
                   <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => open(r.application_id)}
-                      className="flex flex-col items-start text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm"
+                    {/* The row opens the candidate; this link is the keyboard and screen-reader way in. */}
+                    <Link
+                      to="/listings/$listingId/candidates/$applicationId"
+                      params={{ listingId, applicationId: r.application_id }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex flex-col items-start rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
-                      <span className="font-medium text-link">{r.candidate_name}</span>
+                      <span className="font-medium">{r.candidate_name}</span>
                       <span className="text-xs text-muted-foreground">{r.candidate_email}</span>
-                    </button>
+                    </Link>
                   </TableCell>
                   <TableCell>{r.current ? <StageBadge type={r.current.node_type} short /> : null}</TableCell>
                   <TableCell>
@@ -268,6 +252,9 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">{NOTICE(r.fields.notice_period_days)}</TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">{shortDate(r.applied_at)}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <ChevronRight className="size-4" aria-hidden />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -277,40 +264,17 @@ export function CandidatesPage({ listingId, applicationId }: { listingId: string
         )}
       </div>
 
-      <CandidateSheet applicationId={applicationId} onClose={() => open(undefined)} listingId={listingId} />
-
-      <Dialog open={confirm !== null} onOpenChange={(o) => (o ? null : setConfirm(null))}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {confirm?.action === "stop" ? `Stop ${n} candidate${n === 1 ? "" : "s"}?` : `Advance ${n} candidate${n === 1 ? "" : "s"}?`}
-            </DialogTitle>
-            <DialogDescription>
-              {confirm?.action === "stop"
-                ? "They stay on this stage and the candidate sees \"Under review\" until you release feedback. You can't undo a stop."
-                : "Each one moves to their next step and is notified with its deadline. You can't undo an advance."}
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="decision-note">Note for the audit trail (optional)</FieldLabel>
-            <Textarea id="decision-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} rows={2} />
-          </Field>
-          {decide.error ? <Note tone="danger" title={errorMessage(decide.error)} /> : null}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
-            <Button
-              variant={confirm?.action === "stop" ? "destructive" : "default"}
-              disabled={decide.isPending || n === 0}
-              onClick={() => confirm && decide.mutate(confirm)}
-            >
-              {confirm?.action === "stop" ? <Ban aria-hidden /> : <ChevronsRight aria-hidden />}
-              {confirm?.action === "stop" ? "Stop" : "Advance"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DecisionDialog
+        listingId={listingId}
+        decision={confirm ? { ...confirm, ids: picked.map((r) => r.application_id) } : null}
+        count={n}
+        onClose={() => setConfirm(null)}
+        onDone={(res) => {
+          setResult(res);
+          setSelected(new Set());
+          setConfirm(null);
+        }}
+      />
     </ManagerShell>
   );
 }

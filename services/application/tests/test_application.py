@@ -15,7 +15,7 @@ from hirevine_testing import rls_gaps
 
 from app.config import Settings
 from app.events.consumers import CONSUMERS
-from tests.conftest import URLS, FakeServices, auth
+from tests.conftest import URLS, FakeServices, auth, builder_token
 
 
 def test_every_table_has_rls_and_a_policy() -> None:
@@ -384,3 +384,21 @@ async def test_a_missed_take_home_gets_one_extension(client: AsyncClient, servic
     resume = next(s for s in r.json()["stages"] if s["node_type"] == "resume_analysis")
     r = await client.post(f"/v1/application/stage-runs/{resume['id']}/extend", headers=manager, json={"days": 1})
     assert r.status_code == 409 and r.json()["code"] == "not_extendable"
+
+
+async def test_snapshot_is_for_the_builder_and_keeps_to_the_workspace(client: AsyncClient, services: FakeServices,
+                                                                      settings: Settings, db: Database) -> None:
+    listing = services.add_listing(threshold=60)
+    (a, _), (b, _) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
+    await scored(db, listing, a.json()["id"], 72)
+    url = f"/internal/listings/{listing.id}/snapshot"
+    r = await client.get(url, params={"workspace_id": str(listing.workspace_id)}, headers=builder_token(settings))
+    assert r.status_code == 200, r.text
+    rows = {row["application_id"]: row for row in r.json()["rows"]}
+    assert set(rows) == {a.json()["id"], b.json()["id"]}
+    assert [s["score"] for s in rows[a.json()["id"]]["stages"]] == [72]
+    other = await client.get(url, params={"workspace_id": str(uuid.uuid4())}, headers=builder_token(settings))
+    assert other.json()["rows"] == []
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    assert (await client.get(url, params={"workspace_id": str(listing.workspace_id)}, headers=manager)).status_code in (
+        401, 403)

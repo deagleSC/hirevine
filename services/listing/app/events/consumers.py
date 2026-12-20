@@ -41,4 +41,10 @@ async def apply_approved_patch(tx: Tx, event: Envelope) -> None:
         log.warning("approved patch %s not applied: %s", patch_id, exc.code)
 
 
-CONSUMERS = [apply_approved_patch]
+@consumer("application.submitted", name="lock-listing-on-first-application")
+async def lock_on_first_application(tx: Tx, event: Envelope) -> None:
+    """The first application locks the listing: from then on its details and pipeline don't change."""
+    await listings.mark_applied(tx, uuid.UUID(str(event.data["listing_id"])))
+
+
+CONSUMERS = [apply_approved_patch, lock_on_first_application]

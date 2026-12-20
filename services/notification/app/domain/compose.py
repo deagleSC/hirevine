@@ -35,6 +35,25 @@ NEEDS_REVIEW_TAKEHOME = {
 }
 
 
+SCORED_MANY = {
+    "resume_analysis": "{n} resumes analysed",
+    "online_assessment": "{n} online assessments graded",
+    "take_home": "{n} take-homes reviewed",
+    "ai_interview": "{n} AI interviews scored",
+}
+
+
+@dataclass(frozen=True)
+class Rollup:
+    """How a routine workspace notification rolls up while unread: the group it counts into, and its
+    title, body and link once it counts more than one event (`{n}` is the count)."""
+
+    group: str
+    title: str
+    body: str
+    link: str
+
+
 @dataclass(frozen=True)
 class Note:
     audience: str  # user | workspace
@@ -44,6 +63,7 @@ class Note:
     title: str
     body: str
     link: str
+    rollup: Rollup | None = None
 
 
 def _ist(value: Any) -> str:
@@ -54,12 +74,20 @@ def _ist(value: Any) -> str:
 def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | None, title: str) -> list[Note]:
     role = title or "a role"
     listing, application = data.get("listing_id"), data.get("application_id")
-    board = f"/listings/{listing}/candidates?application={application}"
+    board = f"/listings/{listing}/candidates"
+    page = f"{board}/{application}"
     mine = f"/applications/{application}"
     candidate = uuid.UUID(str(data["candidate_id"])) if data.get("candidate_id") else None
 
     def ws(kind: str, t: str, body: str) -> Note:
-        return Note("workspace", None, workspace_id, kind, t, body, board)
+        """Needs the manager: one notification each, opening the candidate."""
+        return Note("workspace", None, workspace_id, kind, t, body, page)
+
+    def routine(kind: str, t: str, body: str, many: str, many_body: str, group: str = "") -> Note:
+        """Routine news: rolls up per listing while unread, and then opens the board."""
+        key = f"{kind}:{listing}{':' + group if group else ''}"
+        return Note("workspace", None, workspace_id, kind, t, body, page,
+                    Rollup(key, f"{many} for {role}", many_body, board))
 
     def user(kind: str, t: str, body: str) -> Note:
         return Note("user", candidate, None, kind, t, body, mine)
@@ -87,22 +115,26 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
                          "Your workspace used today's AI budget. New resumes are analysed after midnight IST; "
                          "candidates see \"Under review\" until then.")]
         case "application.submitted":
-            return [ws("application_new", f"New application for {role}", "Resume analysis has started."),
+            return [routine("application_new", f"New application for {role}", "Resume analysis has started.",
+                            "{n} new applications", "Resume analysis has started for each of them."),
                     user("application_received", f"Application received: {role}",
                          "Your resume is being reviewed. We'll tell you about the next step here.")]
         case "application.withdrawn":
-            return [ws("application_withdrawn", f"A candidate withdrew from {role}",
-                       "They are no longer in the ranking.")]
+            return [routine("application_withdrawn", f"A candidate withdrew from {role}",
+                            "They are no longer in the ranking.", "{n} candidates withdrew",
+                            "They are no longer in the ranking.")]
         case "stage.scored" if data.get("status") == "needs_review" and data.get("node_type") == "take_home":
             why = NEEDS_REVIEW_TAKEHOME.get(str(data.get("reason")), "It couldn't be reviewed automatically.")
             return [ws("stage_needs_review", f"A take-home for {role} needs you",
                        f"{why} Review it by hand or stop the candidate on the board.")]
         case "stage.submitted" if data.get("node_type") == "take_home":
-            return [ws("takehome_submitted", f"A candidate handed in the take-home for {role}",
-                       "The review has started; you'll be told when it's ready.")]
+            return [routine("takehome_submitted", f"A candidate handed in the take-home for {role}",
+                            "The review has started; you'll be told when it's ready.",
+                            "{n} candidates handed in the take-home", "Their reviews have started.")]
         case "stage.submitted" if data.get("node_type") == "ai_interview":
-            return [ws("interview_submitted", f"A candidate finished the AI interview for {role}",
-                       "Scoring has started; you'll be told when the transcript and score are ready.")]
+            return [routine("interview_submitted", f"A candidate finished the AI interview for {role}",
+                            "Scoring has started; you'll be told when the transcript and score are ready.",
+                            "{n} candidates finished the AI interview", "Their scoring has started.")]
         case "stage.scored" if data.get("status") == "needs_review" and data.get("node_type") == "ai_interview":
             why = NEEDS_REVIEW_INTERVIEW.get(str(data.get("reason")), "It couldn't be scored automatically.")
             return [ws("stage_needs_review", f"An AI interview for {role} needs you",
@@ -121,8 +153,11 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
         case "stage.scored":
             score = data.get("score")
             words = f"Score {float(score):g} of 100." if score is not None else "Scored."
-            what = SCORED.get(str(data.get("node_type")), "Resume analysed")
-            return [ws("stage_scored", f"{what} for {role}", f"{words} Review the evidence on the board.")]
+            node = str(data.get("node_type"))
+            what = SCORED.get(node, "Resume analysed")
+            many = SCORED_MANY.get(node, SCORED_MANY["resume_analysis"])
+            return [routine("stage_scored", f"{what} for {role}", f"{words} Review the evidence on the board.",
+                            many, "Review the scores and their evidence on the board.", group=node)]
         case "stage.invited" if data.get("node_type") == "outcome":
             return [user("stage_invited", f"You're through to the final decision for {role}",
                          "Everyone gets a decision and feedback when the role closes.")]

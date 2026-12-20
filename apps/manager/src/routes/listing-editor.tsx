@@ -200,7 +200,7 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="ml-auto" disabled={!missing.length || save.isPending}>
+            <Button variant="outline" size="sm" className="ml-auto" disabled={listing.locked || !missing.length || save.isPending}>
               <Plus aria-hidden /> Add stage <ChevronDown aria-hidden />
             </Button>
           </DropdownMenuTrigger>
@@ -232,6 +232,7 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
               if (dirty) setDraft(node);
               else setSelected(null);
             }}
+            readOnly={listing.locked}
             onRemove={removable ? () => save.mutate(removeNode(def, node.type), { onSuccess: () => setSelected(null) }) : undefined}
             notice={
               save.error ? (
@@ -280,6 +281,39 @@ function VersionsPane({ listingId }: { listingId: string }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/** The listing's own tabs: the pipeline canvas, the details, the question pool and the version history. */
+function ListingTabs({ listing: data, pending, hasOa }: { listing: Listing; pending: Set<NodeType>; hasOa: boolean }) {
+  return (
+    <Tabs defaultValue="pipeline" className="flex min-h-0 flex-1 flex-col gap-0">
+      <div className="border-b px-4 py-2">
+        <TabsList>
+          <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
+          <TabsTrigger value="details">
+            Details
+            {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
+          </TabsTrigger>
+          {hasOa ? <TabsTrigger value="questions">Question pool</TabsTrigger> : null}
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="pipeline" className="flex min-h-0 flex-1 flex-col">
+        <PipelinePane listing={data} pending={pending} />
+      </TabsContent>
+      <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
+        <ListingDetails listing={data} />
+      </TabsContent>
+      {hasOa ? (
+        <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
+          <QuestionPool listingId={data.id} published={data.status === "published"} />
+        </TabsContent>
+      ) : null}
+      <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
+        <VersionsPane listingId={data.id} />
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -360,14 +394,26 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
               </Note>
             </div>
           ) : null}
-          <div className="flex gap-1 border-b p-2 lg:hidden" role="group" aria-label="Show">
+          <div className={`flex gap-1 border-b p-2 lg:hidden ${data.locked ? "hidden" : ""}`} role="group" aria-label="Show">
             {(["assistant", "editor"] as const).map((p) => (
               <Button key={p} size="sm" variant={pane === p ? "secondary" : "ghost"} aria-pressed={pane === p} onClick={() => setPane(p)}>
                 {p === "assistant" ? "Assistant" : "Pipeline and details"}
               </Button>
             ))}
           </div>
-          {desktop ? (
+          {data.locked ? (
+            <>
+              <div className="border-b p-2 md:px-4">
+                <Note tone="info" title="Candidates have applied, so this listing is locked">
+                  Everyone goes through the pipeline they applied to, so the details and stages can't change now. To hire
+                  with a different pipeline, start a new listing.
+                </Note>
+              </div>
+              <section aria-label="Listing" className="flex min-h-0 flex-1 flex-col">
+                <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
+              </section>
+            </>
+          ) : desktop ? (
             <ResizablePanelGroup direction="horizontal" autoSaveId="hirevine-listing-editor" className="min-h-0 flex-1">
               <ResizablePanel id="assistant" order={1} defaultSize={40} minSize={25}>
             <section aria-label="Assistant" className={`flex h-full min-h-0 flex-col ${pane === "assistant" ? "" : "max-lg:hidden"}`}>
@@ -402,33 +448,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
               <ResizableHandle withHandle aria-label="Resize the assistant" />
               <ResizablePanel id="listing" order={2} defaultSize={60} minSize={35}>
             <section aria-label="Listing" className={`flex h-full min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
-              <Tabs defaultValue="pipeline" className="flex min-h-0 flex-1 flex-col gap-0">
-                <div className="border-b px-4 py-2">
-                  <TabsList>
-                    <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
-                    <TabsTrigger value="details">
-                      Details
-                      {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
-                    </TabsTrigger>
-                    {hasOa ? <TabsTrigger value="questions">Question pool</TabsTrigger> : null}
-                    <TabsTrigger value="history">History</TabsTrigger>
-                  </TabsList>
-                </div>
-                <TabsContent value="pipeline" className="flex min-h-0 flex-1 flex-col">
-                  <PipelinePane listing={data} pending={pending} />
-                </TabsContent>
-                <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
-                  <ListingDetails listing={data} />
-                </TabsContent>
-                {hasOa ? (
-                  <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
-                    <QuestionPool listingId={data.id} published={data.status === "published"} />
-                  </TabsContent>
-                ) : null}
-                <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
-                  <VersionsPane listingId={data.id} />
-                </TabsContent>
-              </Tabs>
+              <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
             </section>
               </ResizablePanel>
             </ResizablePanelGroup>
@@ -463,33 +483,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
               )}
             </section>
             <section aria-label="Listing" className={`flex h-full min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
-              <Tabs defaultValue="pipeline" className="flex min-h-0 flex-1 flex-col gap-0">
-                <div className="border-b px-4 py-2">
-                  <TabsList>
-                    <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
-                    <TabsTrigger value="details">
-                      Details
-                      {data.policy.open.length ? <Badge variant="warning" className="ml-1">{data.policy.open.length}</Badge> : null}
-                    </TabsTrigger>
-                    {hasOa ? <TabsTrigger value="questions">Question pool</TabsTrigger> : null}
-                    <TabsTrigger value="history">History</TabsTrigger>
-                  </TabsList>
-                </div>
-                <TabsContent value="pipeline" className="flex min-h-0 flex-1 flex-col">
-                  <PipelinePane listing={data} pending={pending} />
-                </TabsContent>
-                <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
-                  <ListingDetails listing={data} />
-                </TabsContent>
-                {hasOa ? (
-                  <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
-                    <QuestionPool listingId={data.id} published={data.status === "published"} />
-                  </TabsContent>
-                ) : null}
-                <TabsContent value="history" className="flex min-h-0 flex-1 flex-col">
-                  <VersionsPane listingId={data.id} />
-                </TabsContent>
-              </Tabs>
+              <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
             </section>
             </div>
           )}
