@@ -40,11 +40,13 @@ export type PipelineCanvasProps = {
   stages: PipelineStage[];
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
-  /** The selected stage's config, shown in the bottom half while a stage is selected. */
+  /** The selected stage's config, shown below or beside the canvas (see layout) while a stage is selected. */
   children?: ReactNode;
   /** Branch labels under the last stage. */
   branches?: [string, string];
   className?: string;
+  /** Where the selected stage's config opens: below the canvas (vertical) or beside it (horizontal). */
+  layout?: "vertical" | "horizontal";
 };
 
 type StageData = PipelineStage & { selected: boolean; onSelect?: (id: string) => void };
@@ -251,15 +253,16 @@ export function PipelineCanvas({
   children,
   branches = ["Shortlist message", "Not-selected message"],
   className,
+  layout = "vertical",
 }: PipelineCanvasProps) {
   const open = !!selectedId && !!children;
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const columns = useColumns(ref);
   return (
-    <div ref={ref} className={cn("flex h-full min-h-0 flex-col", className)}>
-      <ResizablePanelGroup direction="vertical" autoSaveId="hirevine-pipeline-canvas">
+    <div className={cn("flex h-full min-h-0 flex-col", className)}>
+      <ResizablePanelGroup direction={layout} autoSaveId={`hirevine-pipeline-canvas-${layout}`}>
         <ResizablePanel id="canvas" order={1} defaultSize={open ? 50 : 100} minSize={20}>
-          <section aria-label="Pipeline canvas" className="h-full min-h-0">
+          <section ref={ref} aria-label="Pipeline canvas" className="h-full min-h-0">
             <ReactFlowProvider>
               <Canvas stages={stages} selectedId={selectedId} onSelect={onSelect} branches={branches} columns={columns} />
             </ReactFlowProvider>

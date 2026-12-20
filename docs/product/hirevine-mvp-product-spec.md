@@ -102,8 +102,8 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 - Agentic chat: paste a JD, get a draft listing (title, location, seniority, summary) and a draft pipeline with the five default nodes.
 - Conversational edits: "drop the take-home", "make the OA 45 minutes", "interview should probe system design". Each edit shows a diff of the pipeline before it is applied.
 - Manual edits to the same pipeline in a form view; chat and form stay in sync.
-- Chat edits a draft only. Publishing opens the listing's details page, with no chat.
-- Publish, pause and close a listing. Pipeline edits after publish create a new version until the first candidate applies; from then on the listing is locked, so every candidate goes through the pipeline they applied to. To hire with a different pipeline, the manager starts a new listing.
+- A listing changes only while it's a draft, by chat or by hand. Publishing opens the listing's details page, read-only, with no chat.
+- Publish, pause and close a listing. Once published, the listing and its pipeline don't change, so every candidate goes through the pipeline they applied to. To hire with a different pipeline, the manager starts a new listing.
 - Candidate board per listing: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note). Each candidate has their own page with a tab per stage report.
 - "Ask about candidates": a read-only chat on the board that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
 - Outcome step: AI-drafted shortlist message and rejection feedback per candidate, edited and approved by the manager, released at once.
@@ -271,7 +271,7 @@ Each case lists the expected behaviour; these become acceptance tests.
 | JD contains discriminatory requirements (age, gender, nationality, "native speaker") | Chat flags the line and suggests neutral wording; publish is blocked until the manager edits or confirms a legitimate requirement |
 | Chat edit is ambiguous ("make it harder") | Chat asks which node, or proposes a diff and waits for approval |
 | Chat edit would remove every node except outcome | Refused; resume analysis is required |
-| Pipeline edited after candidates applied | Refused: the listing is locked once the first candidate applies (409 `listing_locked`); the editor shows why and suggests a new listing |
+| Pipeline edited after publish | Refused: a published listing is read-only (409 `listing_published`, or `listing_locked` once candidates have applied); the page shows why and suggests a new listing |
 | Manager deletes a node some candidates are inside | Those candidates finish the node; it is removed for everyone else |
 | Listing closed while candidates are mid-pipeline | Manager chooses: wait for in-progress stages to finish (default, with a cut-off date) or stop now; stopped candidates are marked "not completed" and still get feedback |
 | Listing closed with no applicants | Closes; no outcome step |

@@ -22,7 +22,7 @@ This doc covers **the MVP only**: what we build first, how it fits together, and
 | --- | --- |
 | Workspace | The tenant: a hiring manager's account. It owns listings, plan limits and data, and every business row and event carries its `workspace_id`. |
 | Listing | A job post and its pipeline. It counts against the plan the first time it is published. |
-| Pipeline | The ordered stages (nodes) a candidate goes through for one listing. Pipelines are versioned while in draft and after publish, until the first candidate applies; then the listing locks, and each application stays on the version it started with. |
+| Pipeline | The ordered stages (nodes) a candidate goes through for one listing. Pipelines are versioned while in draft; publishing freezes the listing and its pipeline, so every application runs on the published version. |
 | Node | One pipeline stage: resume analysis, take-home, online assessment (OA), AI interview or outcome. |
 | Stage run | One candidate's pass through one node, tracked by the stage-run state machine. |
 | Grant | A record that adds listings to a workspace's quota. The quota is the sum of its grants. |

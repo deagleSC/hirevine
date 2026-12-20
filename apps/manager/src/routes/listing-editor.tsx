@@ -165,6 +165,8 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
   const [selected, setSelected] = useState<NodeType | null>(null);
   const [draft, setDraft] = useState<PipelineNode | null>(null);
   const node = def.nodes.find((n) => n.type === selected) ?? null;
+  // Only a draft changes: once published (or locked by an application) every stage is read-only.
+  const readOnly = listing.locked || listing.status !== "draft";
   // Opening a stage's settings needs the width: fold the app sidebar to icons (the manager can reopen it).
   const { setOpen } = useSidebar();
   useEffect(() => {
@@ -201,9 +203,9 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
         <span className="text-muted-foreground">
           Version {listing.current_version} · {def.nodes.length} steps
         </span>
-        <DropdownMenu>
+        {readOnly ? null : <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="ml-auto" disabled={listing.locked || !missing.length || save.isPending}>
+            <Button variant="outline" size="sm" className="ml-auto" disabled={!missing.length || save.isPending}>
               <Plus aria-hidden /> Add stage <ChevronDown aria-hidden />
             </Button>
           </DropdownMenuTrigger>
@@ -214,10 +216,11 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
       </div>
       <PipelineCanvas
         className="min-h-0 flex-1"
+        layout={readOnly ? "horizontal" : "vertical"}
         stages={stages}
         selectedId={selected}
         onSelect={(id) => {
@@ -235,8 +238,8 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
               if (dirty) setDraft(node);
               else setSelected(null);
             }}
-            readOnly={listing.locked}
-            onRemove={removable ? () => save.mutate(removeNode(def, node.type), { onSuccess: () => setSelected(null) }) : undefined}
+            readOnly={readOnly}
+            onRemove={removable && !readOnly ? () => save.mutate(removeNode(def, node.type), { onSuccess: () => setSelected(null) }) : undefined}
             notice={
               save.error ? (
                 <Note tone="danger" title={errorMessage(save.error)}>
@@ -430,7 +433,14 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                   with a different pipeline, start a new listing.
                 </Note>
               </div>
-              ) : null}
+              ) : (
+              <div className="border-b p-2 md:px-4">
+                <Note tone="info" title="Published listings can't change">
+                  Candidates apply to the pipeline as it was published. To hire with a different pipeline, start a new
+                  listing.
+                </Note>
+              </div>
+              )}
               <section aria-label="Listing" className="flex min-h-0 flex-1 flex-col">
                 <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
               </section>
