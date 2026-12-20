@@ -269,6 +269,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
 | Candidate home (My applications) | One application `Card` per row at full width, never a multi-column grid |
+| Cards that open something (jobs, applications) | The whole `Card` is the link: wrap it in one `Link` with a focus ring and a hover border (`group-hover:border-foreground/20`). No separate "View" button or linked title inside it. Table rows that open a page work the same way |
 | Apply: resume | `Upload resume` (outline, upload icon) and, when a resume is on file, `Use <file> (<date>)` (secondary, file icon) side by side, so both read as buttons |
 | Callouts | `alert` with the note variants (see *Note*) |
 | Empty states | `empty` with an `align` option (see *Empty*) |
