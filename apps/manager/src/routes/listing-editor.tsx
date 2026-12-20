@@ -320,6 +320,14 @@ function ListingTabs({ listing: data, pending, hasOa }: { listing: Listing; pend
   );
 }
 
+/** The assistant and the canvas need the width: fold the app sidebar to icons (the manager can reopen it).
+ *  Rendered inside the shell, which holds the sidebar's provider. */
+function FoldSidebar() {
+  const { setOpen } = useSidebar();
+  useEffect(() => setOpen(false), [setOpen]);
+  return null;
+}
+
 export function ListingEditorPage({ listingId }: { listingId: string }) {
   const queryClient = useQueryClient();
   const listing = useListing(listingId);
@@ -372,17 +380,13 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   const [justPublished, setJustPublished] = useState(false);
   // Only a draft is changed in chat: once published, the page shows the listing's details on their own.
   const chat = !!data && data.status === "draft" && !data.locked;
-  // The assistant and the canvas need the width: fold the app sidebar to icons (the manager can reopen it).
-  const { setOpen: setSidebarOpen } = useSidebar();
-  useEffect(() => {
-    if (chat && desktop) setSidebarOpen(false);
-  }, [chat, desktop, setSidebarOpen]);
   return (
     <ManagerShell
       title={data?.title || "Listing"}
       fill
       actions={data ? <PublishButton listing={data} onPublished={() => setJustPublished(true)} /> : null}
     >
+      {chat && desktop ? <FoldSidebar /> : null}
       {listing.error ? (
         <div className="p-4 md:p-8">
           <Note tone="danger" title={errorMessage(listing.error)}>
