@@ -60,15 +60,18 @@ function useListing(listingId: string) {
   });
 }
 
-function PublishButton({ listing }: { listing: Listing }) {
+function PublishButton({ listing, onPublished }: { listing: Listing; onPublished: () => void }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const publish = useMutation({
     mutationFn: () =>
       unwrap(api.POST("/v1/listing/listings/{listing_id}/publish", { params: { path: { listing_id: listing.id } } })),
     onSuccess: (data) => {
+      // The page turns into the listing's details as soon as it's live: close the dialog to show them.
       queryClient.setQueryData(["listing", listing.id], data);
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
+      setOpen(false);
+      onPublished();
     },
   });
   if (listing.status === "published" && !open) {
@@ -366,11 +369,19 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   const data = listing.data;
   const hasOa = !!data?.pipeline.definition.nodes.some((n) => n.type === "online_assessment");
   const desktop = useDesktop();
+  const [justPublished, setJustPublished] = useState(false);
+  // Only a draft is changed in chat: once published, the page shows the listing's details on their own.
+  const chat = !!data && data.status === "draft" && !data.locked;
+  // The assistant and the canvas need the width: fold the app sidebar to icons (the manager can reopen it).
+  const { setOpen: setSidebarOpen } = useSidebar();
+  useEffect(() => {
+    if (chat && desktop) setSidebarOpen(false);
+  }, [chat, desktop, setSidebarOpen]);
   return (
     <ManagerShell
       title={data?.title || "Listing"}
       fill
-      actions={data ? <PublishButton listing={data} /> : null}
+      actions={data ? <PublishButton listing={data} onPublished={() => setJustPublished(true)} /> : null}
     >
       {listing.error ? (
         <div className="p-4 md:p-8">
@@ -387,6 +398,11 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
       ) : null}
       {data ? (
         <div className="flex min-h-0 flex-1 flex-col">
+          {justPublished ? (
+            <div className="border-b p-2 md:px-4">
+              <Note tone="success" title="Listing published">Candidates can apply now.</Note>
+            </div>
+          ) : null}
           {data.hidden ? (
             <div className="border-b p-2 md:px-4">
               <Note tone="warning" title="Hirevine has hidden this listing">
@@ -394,21 +410,23 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
               </Note>
             </div>
           ) : null}
-          <div className={`flex gap-1 border-b p-2 lg:hidden ${data.locked ? "hidden" : ""}`} role="group" aria-label="Show">
+          <div className={`flex gap-1 border-b p-2 lg:hidden ${chat ? "" : "hidden"}`} role="group" aria-label="Show">
             {(["assistant", "editor"] as const).map((p) => (
               <Button key={p} size="sm" variant={pane === p ? "secondary" : "ghost"} aria-pressed={pane === p} onClick={() => setPane(p)}>
                 {p === "assistant" ? "Assistant" : "Pipeline and details"}
               </Button>
             ))}
           </div>
-          {data.locked ? (
+          {!chat ? (
             <>
+              {data.locked ? (
               <div className="border-b p-2 md:px-4">
                 <Note tone="info" title="Candidates have applied, so this listing is locked">
                   Everyone goes through the pipeline they applied to, so the details and stages can't change now. To hire
                   with a different pipeline, start a new listing.
                 </Note>
               </div>
+              ) : null}
               <section aria-label="Listing" className="flex min-h-0 flex-1 flex-col">
                 <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
               </section>

@@ -264,7 +264,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
 | Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
-| New listing and listing editor | AI Elements chat alone until the listing exists, then the listing editor: chat on the left (2fr), `Tabs` for Pipeline, Details and History on the right (3fr), Publish in the top bar. Below `lg` an Assistant / Pipeline and details toggle shows one pane at a time (see *ListingEditor*) |
+| New listing and listing editor | AI Elements chat alone until the listing exists, then the listing editor: chat on the left (2fr), `Tabs` for Pipeline, Details and History on the right (3fr), Publish in the top bar. Below `lg` an Assistant / Pipeline and details toggle shows one pane at a time (see *ListingEditor*). The app sidebar folds to icons while the chat is open. Once published, the chat goes away and the page shows the listing's tabs alone |
 | Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
 | Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
