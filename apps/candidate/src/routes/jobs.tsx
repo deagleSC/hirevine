@@ -87,7 +87,7 @@ export function JobBoardPage() {
                 params={{ listingId: j.id }}
                 className="group block h-full rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <Card className="h-full transition-colors group-hover:border-foreground/20">
+                <Card className="h-full transition-[background-color,box-shadow,translate] duration-150 group-hover:-translate-y-0.5 group-hover:bg-accent/40 group-hover:shadow-lg motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
                   <CardHeader>
                     <CardTitle>{j.title}</CardTitle>
                     <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
