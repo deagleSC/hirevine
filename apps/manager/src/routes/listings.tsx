@@ -130,7 +130,7 @@ export function ListingsPage() {
                             )}
                           </RowAction>
                         ) : null}
-                        <RowAction label={l.status === "draft" ? "Edit listing" : "Listing and pipeline"} icon={PencilLine}>
+                        <RowAction label={l.status === "draft" ? "Edit listing" : "Listing details"} icon={PencilLine}>
                           {(icon) => (
                             <Link to="/listings/$listingId" params={{ listingId: l.id }}>
                               {icon}

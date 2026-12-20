@@ -109,7 +109,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
         <div className="flex flex-col gap-2">
           <Link to="/listings/$listingId" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
             <ArrowLeft className="size-4" aria-hidden />
-            Listing and pipeline
+            Listing details
           </Link>
           <h2 className="font-heading text-3xl font-semibold tracking-tight">Candidates</h2>
           <p className="text-muted-foreground">

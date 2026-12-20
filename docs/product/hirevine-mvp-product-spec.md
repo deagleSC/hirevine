@@ -102,6 +102,7 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 - Agentic chat: paste a JD, get a draft listing (title, location, seniority, summary) and a draft pipeline with the five default nodes.
 - Conversational edits: "drop the take-home", "make the OA 45 minutes", "interview should probe system design". Each edit shows a diff of the pipeline before it is applied.
 - Manual edits to the same pipeline in a form view; chat and form stay in sync.
+- Chat edits a draft only. Publishing opens the listing's details page, with no chat.
 - Publish, pause and close a listing. Pipeline edits after publish create a new version until the first candidate applies; from then on the listing is locked, so every candidate goes through the pipeline they applied to. To hire with a different pipeline, the manager starts a new listing.
 - Candidate board per listing: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note). Each candidate has their own page with a tab per stage report.
 - "Ask about candidates": a read-only chat on the board that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
