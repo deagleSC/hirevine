@@ -76,7 +76,7 @@ function Rules({ a }: { a: Attempt }) {
 function QuestionView({ q, value, onChange }: { q: Question; value: LocalAnswer | undefined; onChange: (v: { choice?: number; text?: string }) => void }) {
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-prompt`} className="flex max-w-4xl flex-col gap-5">
+    <section aria-labelledby={`${id}-prompt`} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">
           Question {q.number} · {q.kind === "mcq" ? "Choose one" : "Answer in a few sentences"}
@@ -143,7 +143,7 @@ function Running({ applicationId, s }: { applicationId: string; s: ReturnType<ty
   if (s.timeUp) {
     return (
       <Pane applicationId={applicationId}>
-        <div className="flex max-w-3xl flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <Note tone="warning" title="Time's up">
             Handing in the answers saved so far. This takes a few seconds.
           </Note>
@@ -253,7 +253,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
     if (!a) {
       return (
         <Pane applicationId={applicationId}>
-          <Skeleton className="h-72 max-w-3xl" />
+          <Skeleton className="h-72" />
         </Pane>
       );
     }
@@ -299,7 +299,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
             </>
           }
         >
-          <div className="flex max-w-3xl flex-col gap-6">
+          <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <h2 className="font-heading text-3xl font-semibold tracking-tight">Online assessment</h2>
               <p className="text-muted-foreground">{app.data ? `${app.data.listing_title}${app.data.company ? ` · ${app.data.company}` : ""}` : null}</p>
@@ -325,7 +325,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
         </Pane>
       ) : (
         <Pane applicationId={applicationId}>
-          <div className="flex max-w-3xl flex-col gap-4">
+          <div className="flex flex-col gap-4">
             {attempt.status === "submitted" ? (
               <Note tone="success" title={attempt.submitted_by === "timeout" ? "Time ran out, and your saved answers were handed in" : "Assessment submitted"}>
                 {attempt.submitted_at ? `Handed in ${dateTime(attempt.submitted_at)}. ` : ""}

@@ -577,7 +577,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
   }, [s?.voice]);
   return (
     <CandidateShell title="AI interview">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <Link to="/applications/$applicationId" params={{ applicationId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
           <ArrowLeft className="size-4" aria-hidden /> Back to the application
         </Link>

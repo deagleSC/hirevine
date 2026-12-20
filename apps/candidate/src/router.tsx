@@ -10,6 +10,7 @@ import { AssessmentPage } from "./routes/assessment";
 import { HomePage } from "./routes/home";
 import { InterviewPage } from "./routes/interview";
 import { JobBoardPage, JobPage } from "./routes/jobs";
+import { NotificationsPage } from "./routes/notifications";
 import { TakeHomePage } from "./routes/takehome";
 
 const TAGLINE = "Apply once, see every step, and get feedback that cites your own work.";
@@ -183,6 +184,15 @@ const routeTree = rootRoute.addChildren([
   assessmentRoute,
   takeHomeRoute,
   interviewRoute,
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/notifications",
+    component: () => (
+      <Protected>
+        <NotificationsPage />
+      </Protected>
+    ),
+  }),
 ]);
 
 export const router = createRouter({ routeTree });

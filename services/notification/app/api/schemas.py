@@ -15,6 +15,8 @@ class Notification(BaseModel):
     link: str = Field(description="A path in the app the reader uses")
     read: bool
     created_at: datetime
+    updated_at: datetime = Field(description="The last event counted in, for a rolled-up notification")
+    count: int = Field(1, description="How many events a rolled-up notification counts")
 
 
 class NotificationPage(BaseModel):

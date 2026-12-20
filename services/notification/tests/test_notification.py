@@ -172,3 +172,47 @@ def test_ai_interview_notes() -> None:
         "AI interview scored for BE"
     stuck = compose("stage.scored", base | {"status": "needs_review", "reason": "no_answers"}, ws, "BE")
     assert stuck[0].title == "An AI interview for BE needs you" and "didn't answer" in stuck[0].body
+
+
+async def test_routine_news_rolls_up_per_listing_until_read(client: AsyncClient, db: Database) -> None:
+    ws, listing, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    mgr = auth("manager", workspace_id=ws)
+    for _ in range(3):
+        await deliver(db, "application.submitted", ws, ids(listing, uuid.uuid4()) | {
+            "resume_id": str(uuid.uuid4()), "pipeline_version": 1})
+    await deliver(db, "application.submitted", ws, ids(other, uuid.uuid4()) | {
+        "resume_id": str(uuid.uuid4()), "pipeline_version": 1})
+    page = (await client.get("/v1/notification/notifications", headers=mgr)).json()
+    assert page["unread"] == 2
+    rolled = next(n for n in page["items"] if n["count"] == 3)
+    assert rolled["title"] == "3 new applications for Backend engineer"
+    assert rolled["link"] == f"/listings/{listing}/candidates"
+    single = next(n for n in page["items"] if n["count"] == 1)
+    assert single["title"] == "New application for Backend engineer"
+    assert single["link"].startswith(f"/listings/{other}/candidates/")
+
+    # Needs-you notes stay one per candidate, beside the roll-up.
+    base = {"application_id": str(uuid.uuid4()), "listing_id": str(listing), "node_type": "resume_analysis"}
+    await deliver(db, "stage.scored", ws, base | {"status": "needs_review", "reason": "unreadable"})
+    await deliver(db, "stage.scored", ws, base | {"status": "needs_review", "reason": "unreadable",
+                                                  "application_id": str(uuid.uuid4())})
+    page = (await client.get("/v1/notification/notifications", headers=mgr)).json()
+    assert sum(n["kind"] == "stage_needs_review" for n in page["items"]) == 2
+
+    # Once read, the next application starts a new notification at the top.
+    await client.post("/v1/notification/notifications/read", json={"ids": [rolled["id"]]}, headers=mgr)
+    await deliver(db, "application.submitted", ws, ids(listing, uuid.uuid4()) | {
+        "resume_id": str(uuid.uuid4()), "pipeline_version": 1})
+    page = (await client.get("/v1/notification/notifications", headers=mgr)).json()
+    assert page["items"][0]["title"] == "New application for Backend engineer" and page["items"][0]["count"] == 1
+    assert next(n for n in page["items"] if n["id"] == rolled["id"])["read"]
+
+
+async def test_scores_roll_up_per_stage(client: AsyncClient, db: Database) -> None:
+    ws, listing = uuid.uuid4(), uuid.uuid4()
+    for node in ("resume_analysis", "resume_analysis", "online_assessment"):
+        await deliver(db, "stage.scored", ws, {"application_id": str(uuid.uuid4()), "listing_id": str(listing),
+                                               "node_type": node, "status": "scored", "score": 70})
+    titles = sorted(n["title"] for n in (await client.get(
+        "/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()["items"])
+    assert titles == ["2 resumes analysed for Backend engineer", "Online assessment graded for Backend engineer"]

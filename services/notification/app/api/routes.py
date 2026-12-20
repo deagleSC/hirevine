@@ -32,7 +32,8 @@ def _db(request: Request) -> Database:
 
 def _view(row: dict[str, Any]) -> schemas.Notification:
     return schemas.Notification(id=row["id"], kind=row["kind"], title=row["title"], body=row["body"],
-                                link=row["link"], read=row["read_at"] is not None, created_at=row["created_at"])
+                                link=row["link"], read=row["read_at"] is not None, created_at=row["created_at"],
+                                updated_at=row["updated_at"], count=row["count"])
 
 
 @public.get("/notifications", response_model=schemas.NotificationPage, operation_id="notification_list")
@@ -47,7 +48,7 @@ async def list_notifications(request: Request, principal: CurrentPrincipal, limi
         unread = await repo.unread(tx)
     more = len(rows) > limit
     rows = rows[:limit]
-    last = rows[-1]["created_at"] if rows and more else None
+    last = rows[-1]["updated_at"] if rows and more else None
     return schemas.NotificationPage(items=[_view(r) for r in rows], unread=unread,
                                     next_cursor=str(round(last.timestamp() * 1_000_000)) if last else None)
 
@@ -78,18 +79,20 @@ async def stream(request: Request, principal: CurrentPrincipal) -> StreamingResp
         async with db.transaction(claims) as tx:
             unread = await repo.unread(tx)
             cursor = datetime.now(UTC)
-        seen: set[str] = set()
+        # A rolled-up notification is sent again each time it counts another event.
+        seen: set[tuple[str, datetime]] = set()
         yield "retry: 3000\n\n" + _sse("unread", {"unread": unread})
         while time.monotonic() - started < settings.stream_max_seconds:
             if await request.is_disconnected():
                 return
             await asyncio.sleep(settings.stream_poll_seconds)
             async with db.transaction(claims) as tx:
-                rows = [r for r in await repo.since(tx, cursor - LOOKBACK) if str(r["id"]) not in seen]
+                rows = [r for r in await repo.since(tx, cursor - LOOKBACK)
+                        if (str(r["id"]), r["updated_at"]) not in seen]
                 count = await repo.unread(tx)
             for r in rows:
-                seen.add(str(r["id"]))
-                cursor = max(cursor, r["created_at"])
+                seen.add((str(r["id"]), r["updated_at"]))
+                cursor = max(cursor, r["updated_at"])
                 yield _sse("notification", _view(r).model_dump(mode="json"))
             if count != unread or rows:
                 unread = count

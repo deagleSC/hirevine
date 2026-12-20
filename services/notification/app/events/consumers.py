@@ -20,6 +20,11 @@ async def _notify(tx: Tx, event: Envelope) -> None:
     listing = event.data.get("listing_id")
     title = await DEPS["listings"].title(uuid.UUID(str(listing))) if listing else ""
     for n in compose(event.type, event.data, event.workspace_id, title):
+        if n.rollup and n.workspace_id:
+            await repo.add_grouped(tx, workspace_id=n.workspace_id, kind=n.kind, group_key=n.rollup.group,
+                                   source_event_id=event.id, single=(n.title, n.body, n.link),
+                                   rolled=(n.rollup.title, n.rollup.body, n.rollup.link))
+            continue
         await repo.add(tx, audience=n.audience, user_id=n.user_id, workspace_id=n.workspace_id, kind=n.kind,
                        title=n.title, body=n.body, link=n.link, source_event_id=event.id)
 
