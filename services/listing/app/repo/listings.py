@@ -11,7 +11,7 @@ from hirevine_core.db import Tx
 
 _JOB = ("id, workspace_id, created_by, title, summary, description, location, seniority, status, current_version, "
         "published_version, published_at, company, policy_flags, policy_confirmations, builder_thread_id, created_at, "
-        "updated_at, hidden_at, hidden_reason")
+        "updated_at, hidden_at, hidden_reason, first_applied_at")
 
 
 async def create(tx: Tx, *, workspace_id: uuid.UUID, created_by: uuid.UUID, fields: dict[str, Any],
@@ -54,6 +54,11 @@ async def update_fields(tx: Tx, job_id: uuid.UUID, fields: dict[str, Any]) -> No
         return
     sets = ", ".join(f"{k} = :{k}" for k in fields)
     await tx.execute(f"update jobs set {sets}, updated_at = now() where id = :id", {**fields, "id": job_id})
+
+
+async def mark_applied(tx: Tx, job_id: uuid.UUID) -> None:
+    await tx.execute("update jobs set first_applied_at = now() where id = :id and first_applied_at is null",
+                     {"id": job_id})
 
 
 async def set_confirmations(tx: Tx, job_id: uuid.UUID, confirmations: list[dict[str, Any]]) -> None:

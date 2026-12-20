@@ -2669,6 +2669,12 @@ export interface components {
             id: string;
             /** Location */
             location: string;
+            /**
+             * Locked
+             * @description Candidates have applied: the details and pipeline can't change
+             * @default false
+             */
+            locked: boolean;
             pipeline: components["schemas"]["PipelineVersion"];
             policy: components["schemas"]["PolicyState"];
             /** Published At */
@@ -2873,6 +2879,12 @@ export interface components {
             /** Body */
             body: string;
             /**
+             * Count
+             * @description How many events a rolled-up notification counts
+             * @default 1
+             */
+            count: number;
+            /**
              * Created At
              * Format: date-time
              */
@@ -2893,6 +2905,12 @@ export interface components {
             read: boolean;
             /** Title */
             title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description The last event counted in, for a rolled-up notification
+             */
+            updated_at: string;
         };
         /** NotificationPage */
         NotificationPage: {

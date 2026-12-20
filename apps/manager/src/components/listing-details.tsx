@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Badge } from "@hirevine/ui/components/badge";
+import { Markdown } from "@hirevine/ui/blocks/markdown";
 import { Button } from "@hirevine/ui/components/button";
 import {
   Dialog,
@@ -80,6 +81,40 @@ function ConfirmFlag({ listing, flag, onClose }: { listing: Listing; flag: Flag 
 }
 
 /** The listing's own fields, and the JD lines the policy check flagged. */
+/** The details as candidates see them, once candidates have applied and they can't change. */
+function LockedDetails({ listing }: { listing: Listing }) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div className="flex flex-col gap-6">
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <div className="flex flex-col gap-1">
+            <dt className="text-muted-foreground">Title</dt>
+            <dd className="font-medium">{listing.title}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="text-muted-foreground">Location</dt>
+            <dd>{listing.location || "Not set"}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="text-muted-foreground">Seniority</dt>
+            <dd>{listing.seniority ? listing.seniority[0]!.toUpperCase() + listing.seniority.slice(1) : "Not set"}</dd>
+          </div>
+        </dl>
+        {listing.summary ? (
+          <section className="flex flex-col gap-1">
+            <h3 className="text-sm text-muted-foreground">Summary</h3>
+            <p className="text-sm">{listing.summary}</p>
+          </section>
+        ) : null}
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm text-muted-foreground">Description</h3>
+          <Markdown>{listing.description}</Markdown>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export function ListingDetails({ listing }: { listing: Listing }) {
   const queryClient = useQueryClient();
   const ids = { title: useId(), location: useId(), seniority: useId(), summary: useId(), description: useId() };
@@ -100,6 +135,7 @@ export function ListingDetails({ listing }: { listing: Listing }) {
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => setForm((f) => ({ ...f, [k]: v }));
   const open = listing.policy.open;
 
+  if (listing.locked) return <LockedDetails listing={listing} />;
   return (
     <>
     <form

@@ -329,3 +329,33 @@ async def test_admin_hides_and_restores_a_listing(client: AsyncClient, settings:
     r = await client.post(f"/internal/admin/listings/{live['id']}/moderation", headers=builder_token(settings),
                           json=body)
     assert r.status_code == 403
+
+
+async def test_first_application_locks_the_listing_and_its_pipeline(client: AsyncClient, settings: Settings,
+                                                                     db: Database) -> None:
+    from app.events import consumers
+
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    listing = await new_listing(client, headers)
+    assert listing["locked"] is False
+    event = Envelope.new(type="application.submitted", source="application", subject=uuid.uuid4(), workspace_id=ws,
+                         data={"application_id": uuid.uuid4(), "listing_id": listing["id"],
+                               "candidate_id": uuid.uuid4(), "resume_id": uuid.uuid4(), "pipeline_version": 1})
+    assert await handle(db, consumers.lock_on_first_application, event)
+    got = (await client.get(f"/v1/listing/listings/{listing['id']}", headers=headers)).json()
+    assert got["locked"] is True
+
+    defn = got["pipeline"]["definition"]
+    defn["nodes"] = [n for n in defn["nodes"] if n["type"] != "take_home"]
+    r = await client.put(f"/v1/listing/listings/{listing['id']}/pipeline", headers=headers,
+                         json={"base_version": 1, "definition": defn})
+    assert r.status_code == 409 and r.json()["code"] == "listing_locked"
+    r = await client.patch(f"/v1/listing/listings/{listing['id']}", headers=headers, json={"title": "New title"})
+    assert r.status_code == 409 and r.json()["code"] == "listing_locked"
+    patch = {"workspace_id": str(ws), "actor_id": str(uuid.uuid4()), "patch_id": str(uuid.uuid4()),
+             "base_version": 1, "operations": [{"op": "remove_node", "node": "take_home"}],
+             "changes": ["Remove the take-home"]}
+    r = await client.post(f"/internal/listings/{listing['id']}/patches", json=patch, headers=builder_token(settings))
+    assert r.status_code == 409 and r.json()["code"] == "listing_locked"
+    assert (await client.get(f"/v1/listing/listings/{listing['id']}", headers=headers)).json()["current_version"] == 1

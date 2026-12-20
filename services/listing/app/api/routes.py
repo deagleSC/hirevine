@@ -103,8 +103,7 @@ async def update_listing(listing_id: uuid.UUID, body: schemas.ListingFields, req
             fields.pop(required)
     async with _db(request).transaction(principal.claims()) as tx:
         job, _ = await domain.load(tx, listing_id, for_update=True)
-        if job["status"] == "closed":
-            raise Problem(409, "listing_closed", "This listing is closed")
+        domain.ensure_editable(job)
         await listings.update_fields(tx, listing_id, {k: ("" if v is None and k != "seniority" else v)
                                                       for k, v in fields.items()})
         job, ver = await domain.load(tx, listing_id)

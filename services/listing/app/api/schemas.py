@@ -104,6 +104,7 @@ class Listing(BaseModel):
     can_publish: bool
     hidden: bool = Field(False, description="Hidden from the job board by Hirevine; takes no applications")
     hidden_reason: str | None = None
+    locked: bool = Field(False, description="Candidates have applied: the details and pipeline can't change")
 
 
 class ListingSummary(BaseModel):

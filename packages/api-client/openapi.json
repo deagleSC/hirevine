@@ -3139,6 +3139,12 @@
             "title": "Location",
             "type": "string"
           },
+          "locked": {
+            "default": false,
+            "description": "Candidates have applied: the details and pipeline can't change",
+            "title": "Locked",
+            "type": "boolean"
+          },
           "pipeline": {
             "$ref": "#/components/schemas/PipelineVersion"
           },
@@ -3718,6 +3724,12 @@
             "title": "Body",
             "type": "string"
           },
+          "count": {
+            "default": 1,
+            "description": "How many events a rolled-up notification counts",
+            "title": "Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3744,6 +3756,12 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "updated_at": {
+            "description": "The last event counted in, for a rolled-up notification",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           }
         },
         "required": [
@@ -3753,7 +3771,8 @@
           "body",
           "link",
           "read",
-          "created_at"
+          "created_at",
+          "updated_at"
         ],
         "title": "Notification",
         "type": "object"
