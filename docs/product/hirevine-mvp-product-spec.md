@@ -271,7 +271,7 @@ Each case lists the expected behaviour; these become acceptance tests.
 | JD contains discriminatory requirements (age, gender, nationality, "native speaker") | Chat flags the line and suggests neutral wording; publish is blocked until the manager edits or confirms a legitimate requirement |
 | Chat edit is ambiguous ("make it harder") | Chat asks which node, or proposes a diff and waits for approval |
 | Chat edit would remove every node except outcome | Refused; resume analysis is required |
-| Pipeline edited after candidates applied | Refused: the listing is locked once the first candidate applies (409 `listing_locked`); the editor shows why and suggests a new listing |
+| Pipeline edited after publish | Refused: a published listing is read-only (409 `listing_published`, or `listing_locked` once candidates have applied); the page shows why and suggests a new listing |
 | Manager deletes a node some candidates are inside | Those candidates finish the node; it is removed for everyone else |
 | Listing closed while candidates are mid-pipeline | Manager chooses: wait for in-progress stages to finish (default, with a cut-off date) or stop now; stopped candidates are marked "not completed" and still get feedback |
 | Listing closed with no applicants | Closes; no outcome step |

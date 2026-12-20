@@ -8,7 +8,7 @@ roadmap are in [docs/](docs/). **Phase 0 (platform foundations)** is in place: s
 roles, the event bus (transactional outbox → Inngest → idempotent consumers), a template service
 every later service is copied from, and Storybook with accessibility checks on every component.
 **Phase 1 (pipeline builder)** adds listings: paste a JD into the manager app, and the builder drafts
-the listing and a five-step pipeline, flags biased lines, takes chat or form edits as new versions (until the first candidate applies, when the listing locks),
+the listing and a five-step pipeline, flags biased lines, takes chat or form edits as new versions while it's a draft (a published listing is read-only),
 and publishes within the free plan's 2 listings. It is merged (PR 52): the builder eval scores 95 to 97%
 against a 90% target. What shipped, the model settings, eval results and failure handling are in
 [docs/engineering/phase-1-pipeline-builder.md](docs/engineering/phase-1-pipeline-builder.md).
