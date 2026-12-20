@@ -76,8 +76,9 @@ function HowReviewed({ t }: { t: TakeHome }) {
   return (
     <Card aria-labelledby="rubric-heading">
       <CardHeader>
-        <CardTitle id="rubric-heading" className="flex items-center gap-2">
-          <ListChecks className="size-5 text-muted-foreground" aria-hidden /> How it's reviewed
+        <CardTitle className="flex items-center gap-2">
+          <ListChecks className="size-5 text-muted-foreground" aria-hidden />
+          <h3 id="rubric-heading">How it's reviewed</h3>
         </CardTitle>
         <CardDescription>What the review looks for, and how much each part counts.</CardDescription>
       </CardHeader>

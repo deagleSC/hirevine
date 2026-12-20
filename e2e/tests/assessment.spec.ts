@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, draftFromJd, publish, resolveFlags, signUp } from "./helpers";
+import { advanceWhenScored, applyAsNewCandidate, draftFromJd, openCandidate, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 4 exit check: a manager publishes a listing with an online assessment, the question pool is written,
 // an advanced candidate takes the timed assessment, reconnects and picks up where they were, and either hands
@@ -91,8 +91,7 @@ test("a candidate takes the timed assessment, reconnects, submits, and the manag
 
   // The manager sees the graded report: MCQs marked in code, the open answer with quoted evidence.
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const sheet = manager.getByRole("dialog");
+  const sheet = await openCandidate(manager, row, /Meera Iyer/);
   const report = sheet.locator("[data-slot=card]", { hasText: "Online assessment" });
   await expect(report.getByText("AI graded")).toBeVisible();
   await expect(report.getByText(/Handed in after/)).toBeVisible();
@@ -122,7 +121,6 @@ test("when the time runs out, the saved answers are handed in", async ({ browser
               from assessment.attempts a where application_id = '${applicationId}'`)).toBe("timeout 2");
 
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const report = manager.getByRole("dialog").locator("[data-slot=card]", { hasText: "Online assessment" });
+  const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "Online assessment" });
   await expect(report.getByText("Time ran out: saved answers submitted")).toBeVisible();
 });

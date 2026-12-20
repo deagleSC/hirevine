@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { CANDIDATE, draftFromJd, PASSWORD, pdf, publish, resolveFlags, RESUME, signUp } from "./helpers";
+import { CANDIDATE, draftFromJd, openCandidate, PASSWORD, pdf, publish, resolveFlags, RESUME, signUp } from "./helpers";
 
 // Phase 2 exit check: a candidate finds a published job, applies with a resume, the resume is analysed,
 // the manager sees the score with quoted evidence and advances them, and the candidate is notified of
@@ -54,15 +54,14 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   const row = manager.getByRole("row", { name: /Meera Iyer/ });
   await expect(row).toBeVisible();
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
-  await row.getByRole("button", { name: /Meera Iyer/ }).click();
-  const sheet = manager.getByRole("dialog");
+  const sheet = await openCandidate(manager, row, /Meera Iyer/);
   await expect(sheet.getByText("AI scored")).toBeVisible();
   await expect(sheet.locator("blockquote").first()).toBeVisible();
   await expect(sheet.getByText("Resume as the AI saw it")).toBeVisible();
   const lines = sheet.locator('[id^="resume-line-"]');
   await expect(lines.filter({ hasText: "Ledgerly" })).toHaveCount(1);
   await expect(lines.filter({ hasText: /Meera|Iyer|meera\.iyer|98450/ })).toHaveCount(0);
-  await manager.keyboard.press("Escape");
+  await manager.goBack();
   await row.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Advance" }).click();
   await manager.getByRole("dialog").getByRole("button", { name: "Advance" }).click();
