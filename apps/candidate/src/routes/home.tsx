@@ -38,7 +38,7 @@ export function HomePage() {
       <div className="flex flex-col gap-6">
         <h2 className="font-heading text-3xl font-semibold tracking-tight">Hi, {name}</h2>
         {apps.isPending ? (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             <Skeleton className="h-36" />
             <Skeleton className="h-36" />
           </div>
@@ -62,7 +62,7 @@ export function HomePage() {
             </EmptyContent>
           </Empty>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             {apps.data.map((a) => (
               <Link key={a.id} to="/applications/$applicationId" params={{ applicationId: a.id }} className="group rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                 <Card className="h-full transition-colors group-hover:border-foreground/20">
