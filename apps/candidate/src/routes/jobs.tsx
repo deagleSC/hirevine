@@ -82,35 +82,34 @@ export function JobBoardPage() {
         <ul className="flex flex-col gap-4">
           {items.map((j) => (
             <li key={j.id}>
-              <Card className="h-full">
-                <CardHeader>
-                  <CardTitle>
-                    <Link to="/jobs/$listingId" params={{ listingId: j.id }} className="hover:opacity-80">
-                      {j.title}
-                    </Link>
-                  </CardTitle>
-                  <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {j.company ? <span>{j.company}</span> : null}
-                    {j.location ? (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5" aria-hidden /> {j.location}
-                      </span>
-                    ) : null}
-                    {j.seniority ? <Badge variant="outline">{SENIORITY[j.seniority]}</Badge> : null}
-                  </CardDescription>
-                </CardHeader>
-                {j.summary ? (
-                  <CardContent>
-                    <p className="line-clamp-3 text-sm text-muted-foreground">{j.summary}</p>
-                  </CardContent>
-                ) : null}
-                <CardFooter className="mt-auto justify-between text-xs text-muted-foreground">
-                  <span>Posted {date(j.published_at)}</span>
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/jobs/$listingId" params={{ listingId: j.id }}>View job</Link>
-                  </Button>
-                </CardFooter>
-              </Card>
+              <Link
+                to="/jobs/$listingId"
+                params={{ listingId: j.id }}
+                className="group block h-full rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <Card className="h-full transition-colors group-hover:border-foreground/20">
+                  <CardHeader>
+                    <CardTitle>{j.title}</CardTitle>
+                    <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {j.company ? <span>{j.company}</span> : null}
+                      {j.location ? (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="size-3.5" aria-hidden /> {j.location}
+                        </span>
+                      ) : null}
+                      {j.seniority ? <Badge variant="outline">{SENIORITY[j.seniority]}</Badge> : null}
+                    </CardDescription>
+                  </CardHeader>
+                  {j.summary ? (
+                    <CardContent>
+                      <p className="line-clamp-3 text-sm text-muted-foreground">{j.summary}</p>
+                    </CardContent>
+                  ) : null}
+                  <CardFooter className="mt-auto text-xs text-muted-foreground">
+                    <span>Posted {date(j.published_at)}</span>
+                  </CardFooter>
+                </Card>
+              </Link>
             </li>
           ))}
         </ul>
