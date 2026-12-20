@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Building2, Search } from "lucide-react";
 import { useState } from "react";
 
@@ -15,6 +15,7 @@ import { unwrap } from "../lib/http";
 import { useDebounced } from "../lib/use-debounced";
 
 export function WorkspacesPage() {
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
   const query = useDebounced(q);
   const rows = useQuery({
@@ -49,9 +50,18 @@ export function WorkspacesPage() {
             </TableHeader>
             <TableBody>
               {rows.data.map((w) => (
-                <TableRow key={w.id}>
+                <TableRow
+                  key={w.id}
+                  className="cursor-pointer"
+                  onClick={() => void navigate({ to: "/workspaces/$workspaceId", params: { workspaceId: w.id } })}
+                >
                   <TableCell className="font-medium">
-                    <Link to="/workspaces/$workspaceId" params={{ workspaceId: w.id }} className="text-link hover:opacity-80">
+                    <Link
+                      to="/workspaces/$workspaceId"
+                      params={{ workspaceId: w.id }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
                       {w.name}
                     </Link>
                   </TableCell>

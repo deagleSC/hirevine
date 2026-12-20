@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Search } from "lucide-react";
 import { useState } from "react";
 
@@ -18,6 +18,7 @@ import { useDebounced } from "../lib/use-debounced";
 type Show = "all" | "hidden";
 
 export function ListingsPage() {
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [show, setShow] = useState<Show>("all");
   const query = useDebounced(q);
@@ -65,9 +66,18 @@ export function ListingsPage() {
             </TableHeader>
             <TableBody>
               {listings.data.map((l) => (
-                <TableRow key={l.id}>
+                <TableRow
+                  key={l.id}
+                  className="cursor-pointer"
+                  onClick={() => void navigate({ to: "/workspaces/$workspaceId", params: { workspaceId: l.workspace_id } })}
+                >
                   <TableCell className="font-medium">
-                    <Link to="/workspaces/$workspaceId" params={{ workspaceId: l.workspace_id }} className="hover:underline">
+                    <Link
+                      to="/workspaces/$workspaceId"
+                      params={{ workspaceId: l.workspace_id }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    >
                       {l.title || "Untitled listing"}
                     </Link>
                     {l.hidden_reason ? <div className="text-xs font-normal text-muted-foreground">Hidden: {l.hidden_reason}</div> : null}
@@ -77,7 +87,9 @@ export function ListingsPage() {
                     <ListingStatus listing={l} />
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground lg:table-cell">{l.published_at ? shortDate(l.published_at) : "–"}</TableCell>
-                  <TableCell className="text-right">{l.status !== "draft" ? <ModerateButton listing={l} /> : null}</TableCell>
+                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    {l.status !== "draft" ? <ModerateButton listing={l} /> : null}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
