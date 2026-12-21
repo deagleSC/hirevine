@@ -14,7 +14,7 @@ name: migrate-production
 
 on:
   push:
-    branches: [refactor/mvp]
+    branches: [main, refactor/mvp]
     paths:
       - "services/*/migrations/**"
       - "libs/hirevine_core/src/hirevine_core/sql/**"

@@ -25,6 +25,65 @@
         "title": "AdminAddGrant",
         "type": "object"
       },
+      "AdminAiCost": {
+        "description": "AI and voice cost per candidate, from the analytics service.",
+        "properties": {
+          "ai_cost_inr": {
+            "title": "Ai Cost Inr",
+            "type": "number"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "cost_per_candidate_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Candidate Inr"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/AdminListingCost"
+            },
+            "title": "Listings",
+            "type": "array"
+          },
+          "voice_cost_inr": {
+            "title": "Voice Cost Inr",
+            "type": "number"
+          },
+          "voice_minutes": {
+            "title": "Voice Minutes",
+            "type": "number"
+          },
+          "voice_price_inr_per_minute": {
+            "title": "Voice Price Inr Per Minute",
+            "type": "number"
+          }
+        },
+        "required": [
+          "days",
+          "ai_cost_inr",
+          "voice_minutes",
+          "voice_cost_inr",
+          "candidates",
+          "cost_per_candidate_inr",
+          "voice_price_inr_per_minute",
+          "listings"
+        ],
+        "title": "AdminAiCost",
+        "type": "object"
+      },
       "AdminAiUsage": {
         "properties": {
           "budget_overrides": {
@@ -526,6 +585,95 @@
           "hidden_reason"
         ],
         "title": "AdminListing",
+        "type": "object"
+      },
+      "AdminListingCost": {
+        "properties": {
+          "ai_cost_inr": {
+            "title": "Ai Cost Inr",
+            "type": "number"
+          },
+          "by_service": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "By Service",
+            "type": "object"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "cost_per_candidate_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Candidate Inr"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "voice_cost_inr": {
+            "title": "Voice Cost Inr",
+            "type": "number"
+          },
+          "voice_minutes": {
+            "title": "Voice Minutes",
+            "type": "number"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "listing_id",
+          "workspace_id",
+          "candidates",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "ai_cost_inr",
+          "by_service",
+          "voice_minutes",
+          "voice_cost_inr",
+          "cost_per_candidate_inr"
+        ],
+        "title": "AdminListingCost",
         "type": "object"
       },
       "AdminListingUsage": {
@@ -1183,6 +1331,69 @@
           }
         },
         "summary": "Set Platform Budget",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/ai-cost": {
+      "get": {
+        "description": "AI cost (priced as the budgets are) and voice minutes per listing and per candidate, from analytics.",
+        "operationId": "admin_ai_cost",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAiCost"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Cost",
         "tags": [
           "admin"
         ]

@@ -14,6 +14,7 @@ const routes = loadRoutes({
   ASSESSMENT_URL: "https://assessment.example.com",
   INTERVIEW_URL: "https://interview.example.com",
   OUTCOME_URL: "https://outcome.example.com",
+  ANALYTICS_URL: "https://analytics.example.com",
   ADMIN_URL: "https://admin.example.com",
 });
 

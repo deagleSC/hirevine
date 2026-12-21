@@ -150,3 +150,19 @@ class MyOutcome(BaseModel):
     message: str
     steps: list[CandidateStep]
     released_at: datetime
+
+
+class DecisionsRequest(BaseModel):
+    listing_ids: list[uuid.UUID]
+
+
+class DecisionRow(BaseModel):
+    listing_id: uuid.UUID
+    application_id: uuid.UUID
+    decision: Literal["shortlist", "not_selected"] | None
+    absolute: float | None
+    released: bool
+
+
+class Decisions(BaseModel):
+    rows: list[DecisionRow]

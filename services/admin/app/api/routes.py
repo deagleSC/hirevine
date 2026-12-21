@@ -317,6 +317,18 @@ async def ai_usage(
     return await _down(request).call("plan", "GET", f"/internal/ai-usage{_qs(days=days, workspace_id=workspace_id)}")
 
 
+@public.get("/ai-cost", response_model=schemas.AdminAiCost, operation_id="admin_ai_cost")
+async def ai_cost(
+    request: Request,
+    days: int = Query(30, ge=1, le=365),
+    workspace_id: uuid.UUID | None = None,
+    principal: Principal = Admin,
+) -> schemas.AdminAiCost:
+    """AI cost (priced as the budgets are) and voice minutes per listing and per candidate, from analytics."""
+    path = f"/internal/ai-cost{_qs(days=days, workspace_id=workspace_id)}"
+    return await _down(request).call("analytics", "GET", path)
+
+
 # ---- moderation ----------------------------------------------------------------------------------
 
 

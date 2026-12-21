@@ -128,7 +128,8 @@ async def advance(tx: Tx, bus: EventBus, app: dict[str, Any], run: dict[str, Any
     await move(tx, run, "advanced", actor="auto" if by == "auto" else "manager", actor_id=actor_id, note=note,
                decided_by=actor_id, decided_at=now)
     await bus.publish(tx, bus.event("stage.advanced", subject=run["id"], workspace_id=app["workspace_id"],
-                                    data=_event_data(app, run) | {"by": by}))
+                                    data=_event_data(app, run) | {"by": by,
+                                                                  "recommendation": run.get("recommendation")}))
     nxt = sm.next_node(app["stages"], run["node_type"])
     if nxt is None:
         return
@@ -149,7 +150,8 @@ async def stop(tx: Tx, bus: EventBus, app: dict[str, Any], run: dict[str, Any], 
     await move(tx, run, "stopped", actor="manager", actor_id=actor_id, note=note, decided_by=actor_id,
                decided_at=datetime.now(UTC))
     await bus.publish(tx, bus.event("stage.stopped", subject=run["id"], workspace_id=app["workspace_id"],
-                                    data=_event_data(app, run) | {"by": "manager"}))
+                                    data=_event_data(app, run) | {"by": "manager",
+                                                                  "recommendation": run.get("recommendation")}))
 
 
 async def on_scored(tx: Tx, bus: EventBus, data: dict[str, Any]) -> None:

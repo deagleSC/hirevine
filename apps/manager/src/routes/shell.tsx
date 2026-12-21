@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, Gauge } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, Gauge } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
@@ -47,7 +47,7 @@ function Bell() {
   );
 }
 
-/** The manager app's shell: sidebar with Listings, the user menu and a top bar. */
+/** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar. */
 export function ManagerShell({ title, actions, fill, children }: {
   title: string; actions?: ReactNode; fill?: boolean; children: ReactNode;
 }) {
@@ -68,7 +68,8 @@ export function ManagerShell({ title, actions, fill, children }: {
       fill={fill}
       Link={Link}
       nav={[
-        { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") },
+        { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || (path.startsWith("/listings") && !path.endsWith("/analytics")) },
+        { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" || path.endsWith("/analytics") },
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
       ]}
       user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}

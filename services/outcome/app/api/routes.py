@@ -8,8 +8,8 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
-from hirevine_core.auth import Principal, require_role
-from hirevine_core.db import Database
+from hirevine_core.auth import Principal, require_role, require_service
+from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
 from hirevine_events import EventBus
 
@@ -20,6 +20,7 @@ from app.domain.clients import Services
 from app.repo import outcome as repo
 
 public = APIRouter(prefix="/v1/outcome", tags=["outcome"])
+internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
 
 Manager = require_role("manager")
 Candidate = require_role("candidate")
@@ -204,3 +205,19 @@ async def mine(application_id: uuid.UUID, request: Request, principal: Principal
         steps=[schemas.CandidateStep(label=s["label"], reached=s["reached"]) for s in msg["stage_summary"]
                if s["node_type"] != "outcome"],
         released_at=msg["released_at"])
+
+
+# ---- internal: analytics -----------------------------------------------------------------------------------------
+
+
+@internal.post("/decisions", response_model=schemas.Decisions)
+async def decisions(body: schemas.DecisionsRequest, request: Request,
+                    caller: str = require_service("analytics")) -> schemas.Decisions:
+    """Frozen decisions and absolute scores per candidate for closed listings: the shortlist count and the final
+    score distribution on the analytics pages. No names, messages, ranks or percentiles."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        rows = await repo.decisions(tx, body.listing_ids[:200])
+    return schemas.Decisions(rows=[schemas.DecisionRow(
+        listing_id=r["listing_id"], application_id=r["application_id"],
+        decision=r["decision"] if r["status"] == "active" else None, absolute=_f(r["absolute"]),
+        released=bool(r["released"])) for r in rows])

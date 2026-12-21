@@ -41,7 +41,14 @@ cut-off, or stop now), scores freeze once every stage has ended (an absolute sco
 people who completed the same steps), each candidate's message is drafted from the evidence of the steps they
 completed and checked for scores, ranks and tone, and the manager edits and releases every outcome at once.
 Candidates see their decision and feedback, never a score. Details in
-[docs/engineering/phase-7-outcome.md](docs/engineering/phase-7-outcome.md).
+[docs/engineering/phase-7-outcome.md](docs/engineering/phase-7-outcome.md). It is merged (PR 72).
+**Phase 8 (analytics and demo readiness)** adds the analytics service, whose read models are built only from
+events: managers get an Analytics page (funnel, drop-off, time in each stage, score spreads with the pass mark, AI
+agreement, applications per day, and a fairness view) drawn with shadcn charts, and the admin app shows AI and voice
+cost per candidate. It also adds the full journey test from JD to release, `pnpm seed:demo` (a demo workspace with
+candidates at every stage), `pnpm load-test` (200 applicants on one listing and 5 interviews at once) and
+`scripts/cutover.sh` (rehearses making `refactor/mvp` the new `main`; pushes nothing unless asked). Details in
+[docs/engineering/phase-8-analytics-and-demo.md](docs/engineering/phase-8-analytics-and-demo.md).
 **UI feedback and pipeline assistant** (after Phase 6, PR 63): routine notifications roll up per listing and
 are marked read when opened, with a notifications page behind the bell; stage reports are candidate pages instead of
 sheets; table rows are clickable with icon actions; a listing locks once someone applies; Markdown renders in job
@@ -64,6 +71,7 @@ never sends names or contact details to the model. Details in
 | `services/interview` | AI interviews: `interview_plan` per candidate, sessions against a server clock, typed answers, the `interviewer` graph (shared by voice and typing), LiveKit join tokens with agent dispatch, routes for the voice agent, and `interview_score` (theme levels backed by quoted answers). :8011 |
 | `services/outcome` | Outcomes: absolute and relative scores frozen when a listing closes, `outcome_draft` messages with every point cited to stage evidence, manager edits, and one release to every candidate at once. :8012 |
 | `services/voice-agent` | The LiveKit Agents worker for voice interviews: speech to text, turn detection and text to speech, posting each turn to the interview service. Not in the uv workspace; deployed to LiveKit Cloud. |
+| `services/analytics` | Read models built from events (listings, applications, stage runs, AI usage); the manager's listing and overview analytics, and AI and voice cost per candidate for the admin app. :8013 |
 | `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
 | `libs/hirevine_core` | Settings, DB sessions with RLS claims, auth, errors, idempotency keys, tracing, logging, the migration runner. |
@@ -215,6 +223,13 @@ are typed only. Run `hirevine-migrate` first (the interview schema and screening
 `INTERVIEW_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_TRUSTED_KEYS`, add `outcome=<url>` to `ADMIN_JOB_SERVICES`, and set
 `OUTCOME_URL` on the gateway. Run `hirevine-migrate` first (the outcome schema, listing close columns, application
 closures and the notification fan-out key).
+
+**Phase 8 project.** Add `hirevine-analytics` (`services/analytics`) with `ANALYTICS_DATABASE_URL`, `JWKS_URL`,
+`INNGEST_*`, `ANALYTICS_SERVICE_SIGNING_KEY`, `ANALYTICS_SERVICE_TRUSTED_KEYS` (admin's public key),
+`ANALYTICS_LISTING_URL`, `ANALYTICS_OUTCOME_URL`, `ANALYTICS_MODEL_PRICES` and `ANALYTICS_MODEL_PRICE_DEFAULT` (equal to
+plan's) and optionally `ANALYTICS_VOICE_PRICE_INR_PER_MINUTE`. Add analytics' public key to
+`LISTING_SERVICE_TRUSTED_KEYS` and `OUTCOME_SERVICE_TRUSTED_KEYS`, add `analytics=<url>` and `outcome=<url>` to
+`ADMIN_JOB_SERVICES`, and set `ANALYTICS_URL` on the gateway. Run `hirevine-migrate` first (the analytics schema).
 
 ## Adding a service
 

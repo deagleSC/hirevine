@@ -10,7 +10,7 @@ name: inngest-sync
 
 on:
   push:
-    branches: [refactor/mvp]
+    branches: [main, refactor/mvp]
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
           SHA: ${{ github.sha }}
           MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          services="identity template listing builder application screening notification plan admin assessment interview outcome"
+          services="identity template listing builder application screening notification plan admin assessment interview outcome analytics"
           pending="$services"
           failed=""
           # Vercel skips projects a commit doesn't touch, so a service without a status after the wait

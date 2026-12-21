@@ -87,13 +87,14 @@ jobs:
           ASSESSMENT_URL: https://assessment.example.com
           INTERVIEW_URL: https://interview.example.com
           OUTCOME_URL: https://outcome.example.com
+          ANALYTICS_URL: https://analytics.example.com
 
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
-        service: [template, identity, listing, builder, application, screening, notification, plan, admin, assessment, interview, outcome]
+        service: [template, identity, listing, builder, application, screening, notification, plan, admin, assessment, interview, outcome, analytics]
     steps:
       - uses: actions/checkout@v4
       - name: Build ${{ matrix.service }} image

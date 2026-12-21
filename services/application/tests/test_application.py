@@ -154,10 +154,13 @@ async def test_score_recommends_and_manager_advances_or_stops(client: AsyncClien
     assert types == ["stage.advanced", "stage.invited"]
     invited = next(e for e in dispatcher.sent if e.type == "stage.invited")
     assert invited.data["node_type"] == "take_home" and invited.data["deadline"]
+    # Analytics measures agreement from what the AI recommended when the team decided.
+    assert next(e for e in dispatcher.sent if e.type == "stage.advanced").data["recommendation"] == "advance"
 
     r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
                           json={"action": "stop", "application_ids": [b_id], "note": "Not enough Python"})
     assert r.json()["changed"] == [b_id]
+    assert next(e for e in dispatcher.sent if e.type == "stage.stopped").data["recommendation"] == "stop"
     # The candidate sees "Under review", not the stop, and never a score
     b_view = (await client.get(f"/v1/application/applications/mine/{b_id}", headers=auth("candidate", cb))).json()
     assert b_view["current_stage"]["status_text"] == "Under review" and "score" not in str(b_view)

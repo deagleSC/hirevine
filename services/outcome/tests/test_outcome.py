@@ -261,3 +261,27 @@ async def test_account_deletion_erases_the_name_and_the_feedback(
     got = (await client.get(f"/v1/outcome/listings/{lid}/candidates/{ids['asha']}",
                             headers=auth("manager", workspace_id=ws))).json()
     assert got["candidate"]["candidate_name"] == "" and got["message"]["body"] == ""
+
+
+async def test_analytics_reads_frozen_decisions_without_names_or_ranks(
+        client: AsyncClient, services: FakeServices, db: Database) -> None:
+    from hirevine_core.auth import issue_service_token
+
+    from app.config import Settings
+    from tests.conftest import ANALYTICS_SVC
+
+    ws, lid, ids = setup_listing(services)
+    await settle(db, lid, ws, 4)
+    tok = issue_service_token(Settings().model_copy(update={"service_name": "analytics",
+                                                            "service_signing_key": ANALYTICS_SVC.private_pem}),
+                              "outcome")
+    assert (await client.post("/internal/decisions", json={"listing_ids": [str(lid)]})).status_code == 401
+    r = await client.post("/internal/decisions", json={"listing_ids": [str(lid)]},
+                          headers={"authorization": f"Bearer {tok}"})
+    assert r.status_code == 200, r.text
+    rows = {row["application_id"]: row for row in r.json()["rows"]}
+    assert len(rows) == 4 and set(next(iter(rows.values()))) == {"listing_id", "application_id", "decision",
+                                                                 "absolute", "released"}
+    assert rows[ids["gone"]]["decision"] is None  # withdrawn: no decision
+    assert rows[ids["asha"]]["decision"] == "shortlist" and rows[ids["asha"]]["absolute"] is not None
+    assert not any(row["released"] for row in rows.values())

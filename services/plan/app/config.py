@@ -1,7 +1,7 @@
-import json
 from functools import cached_property, lru_cache
 
 from hirevine_core.config import ServiceSettings
+from hirevine_core.pricing import ModelPrices
 
 
 class Settings(ServiceSettings):
@@ -17,17 +17,11 @@ class Settings(ServiceSettings):
     model_price_default: str = "10,40"
 
     @cached_property
-    def prices(self) -> dict[str, tuple[float, float]]:
-        raw = json.loads(self.model_prices or "{}")
-        return {str(k): (float(v[0]), float(v[1])) for k, v in raw.items()}
-
-    @cached_property
-    def default_price(self) -> tuple[float, float]:
-        a, _, b = self.model_price_default.partition(",")
-        return float(a), float(b or a)
+    def model_price_table(self) -> ModelPrices:
+        return ModelPrices.parse(self.model_prices, self.model_price_default)
 
     def price(self, model: str) -> tuple[float, float]:
-        return self.prices.get(model, self.default_price)
+        return self.model_price_table.price(model)
 
 
 @lru_cache(maxsize=1)

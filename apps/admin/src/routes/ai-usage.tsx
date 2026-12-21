@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Building2, Coins, Sparkles } from "lucide-react";
+import { Building2, Coins, Mic, Sparkles, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@hirevine/ui/components/button";
@@ -44,6 +44,74 @@ function PlatformBudget({ current }: { current: number }) {
         <FieldDescription>Each workspace also has its own daily budget.</FieldDescription>
       </Field>
     </ReasonDialog>
+  );
+}
+
+/** AI and voice cost per candidate (Phase 8), from the analytics service: what each listing's candidates cost. */
+function CostPerCandidate({ days }: { days: number }) {
+  const cost = useQuery({
+    queryKey: ["ai-cost", days],
+    queryFn: () => unwrap(api.GET("/v1/admin/ai-cost", { params: { query: { days } } })),
+  });
+  const listings = useQuery({ queryKey: ["listings", ""], queryFn: () => unwrap(api.GET("/v1/admin/listings")) });
+  const titles = Object.fromEntries((listings.data ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
+  const c = cost.data;
+  return (
+    <>
+      <QueryState isPending={cost.isPending} error={cost.error} label="cost per candidate" />
+      {c ? (
+        <>
+          <div className="grid gap-6 md:grid-cols-3">
+            <StatCard label="Per candidate" icon={UserRound} value={c.cost_per_candidate_inr == null ? "–" : inr(c.cost_per_candidate_inr)}
+              hint={`AI and voice, over ${c.candidates} candidate${c.candidates === 1 ? "" : "s"}`} />
+            <StatCard label="AI" icon={Sparkles} value={inr(c.ai_cost_inr)} hint="Priced with the budgets' model prices" />
+            <StatCard label="Voice" icon={Mic} value={inr(c.voice_cost_inr)}
+              hint={`${c.voice_minutes} minutes at ${inr(c.voice_price_inr_per_minute)} a minute`} />
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Cost per candidate</CardTitle>
+              <CardDescription>Each listing's AI work (building, screening, assessments, interviews, outcome drafts) and voice minutes, over everyone who applied.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {c.listings.length ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Listing</TableHead>
+                      <TableHead className="text-right">Candidates</TableHead>
+                      <TableHead className="text-right">AI</TableHead>
+                      <TableHead className="text-right">Voice</TableHead>
+                      <TableHead className="text-right">Per candidate</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {c.listings.map((l) => (
+                      <TableRow key={l.listing_id ?? "unassigned"}>
+                        <TableCell>
+                          {l.listing_id ? (titles[l.listing_id] ?? "Listing") : <span className="text-muted-foreground">Not tied to a listing</span>}
+                          {l.workspace_id ? (
+                            <Link to="/workspaces/$workspaceId" params={{ workspaceId: l.workspace_id }} className="ml-2 text-sm text-link hover:opacity-80">
+                              Workspace
+                            </Link>
+                          ) : null}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{l.candidates}</TableCell>
+                        <TableCell className="text-right tabular-nums">{inr(l.ai_cost_inr)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{l.voice_minutes ? `${inr(l.voice_cost_inr)} (${l.voice_minutes} min)` : "–"}</TableCell>
+                        <TableCell className="text-right tabular-nums">{l.cost_per_candidate_inr == null ? "–" : inr(l.cost_per_candidate_inr)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <Nothing icon={UserRound} title="No candidate costs in this period" description="Costs show here once candidates apply and their stages are scored." />
+              )}
+            </CardContent>
+          </Card>
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -130,6 +198,7 @@ export function AiUsagePage() {
                 )}
               </CardContent>
             </Card>
+            <CostPerCandidate days={Number(days)} />
             {u.budget_overrides.length ? (
               <Card>
                 <CardHeader>

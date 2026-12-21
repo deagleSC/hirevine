@@ -25,6 +25,65 @@
         "title": "AdminAddGrant",
         "type": "object"
       },
+      "AdminAiCost": {
+        "description": "AI and voice cost per candidate, from the analytics service.",
+        "properties": {
+          "ai_cost_inr": {
+            "title": "Ai Cost Inr",
+            "type": "number"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "cost_per_candidate_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Candidate Inr"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/AdminListingCost"
+            },
+            "title": "Listings",
+            "type": "array"
+          },
+          "voice_cost_inr": {
+            "title": "Voice Cost Inr",
+            "type": "number"
+          },
+          "voice_minutes": {
+            "title": "Voice Minutes",
+            "type": "number"
+          },
+          "voice_price_inr_per_minute": {
+            "title": "Voice Price Inr Per Minute",
+            "type": "number"
+          }
+        },
+        "required": [
+          "days",
+          "ai_cost_inr",
+          "voice_minutes",
+          "voice_cost_inr",
+          "candidates",
+          "cost_per_candidate_inr",
+          "voice_price_inr_per_minute",
+          "listings"
+        ],
+        "title": "AdminAiCost",
+        "type": "object"
+      },
       "AdminAiUsage": {
         "properties": {
           "budget_overrides": {
@@ -526,6 +585,95 @@
           "hidden_reason"
         ],
         "title": "AdminListing",
+        "type": "object"
+      },
+      "AdminListingCost": {
+        "properties": {
+          "ai_cost_inr": {
+            "title": "Ai Cost Inr",
+            "type": "number"
+          },
+          "by_service": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "By Service",
+            "type": "object"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "cost_per_candidate_inr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Candidate Inr"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "voice_cost_inr": {
+            "title": "Voice Cost Inr",
+            "type": "number"
+          },
+          "voice_minutes": {
+            "title": "Voice Minutes",
+            "type": "number"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "listing_id",
+          "workspace_id",
+          "candidates",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "ai_cost_inr",
+          "by_service",
+          "voice_minutes",
+          "voice_cost_inr",
+          "cost_per_candidate_inr"
+        ],
+        "title": "AdminListingCost",
         "type": "object"
       },
       "AdminListingUsage": {
@@ -1091,6 +1239,36 @@
         "title": "AdminWorkspaceRow",
         "type": "object"
       },
+      "AiAgreement": {
+        "properties": {
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "team_decisions": {
+            "title": "Team Decisions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "team_decisions",
+          "agreed",
+          "rate"
+        ],
+        "title": "AiAgreement",
+        "type": "object"
+      },
       "AiInterviewNode": {
         "additionalProperties": false,
         "properties": {
@@ -1145,6 +1323,206 @@
           }
         },
         "title": "AiInterviewNode",
+        "type": "object"
+      },
+      "AnalyticsListingRow": {
+        "properties": {
+          "agreement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Rate"
+          },
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          },
+          "completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Rate"
+          },
+          "furthest_node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Furthest Node"
+          },
+          "furthest_node_reached": {
+            "title": "Furthest Node Reached",
+            "type": "integer"
+          },
+          "in_pipeline": {
+            "title": "In Pipeline",
+            "type": "integer"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "shortlisted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortlisted"
+          },
+          "times": {
+            "$ref": "#/components/schemas/AnalyticsListingTimes"
+          },
+          "withdrawn": {
+            "title": "Withdrawn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "listing_id",
+          "times",
+          "applicants",
+          "withdrawn",
+          "in_pipeline",
+          "furthest_node",
+          "furthest_node_reached",
+          "completion_rate",
+          "agreement_rate",
+          "shortlisted"
+        ],
+        "title": "AnalyticsListingRow",
+        "type": "object"
+      },
+      "AnalyticsListingTimes": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          }
+        },
+        "title": "AnalyticsListingTimes",
+        "type": "object"
+      },
+      "AnalyticsOutcome": {
+        "properties": {
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "histogram": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreBin"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "median_absolute": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Absolute"
+          },
+          "not_selected": {
+            "title": "Not Selected",
+            "type": "integer"
+          },
+          "released": {
+            "title": "Released",
+            "type": "boolean"
+          },
+          "shortlisted": {
+            "title": "Shortlisted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "candidates",
+          "shortlisted",
+          "not_selected",
+          "released",
+          "median_absolute",
+          "histogram"
+        ],
+        "title": "AnalyticsOutcome",
         "type": "object"
       },
       "ApplicationDetail": {
@@ -2152,6 +2530,24 @@
         "title": "CriterionEvidence",
         "type": "object"
       },
+      "DayCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "count"
+        ],
+        "title": "DayCount",
+        "type": "object"
+      },
       "Decision": {
         "properties": {
           "listing_version": {
@@ -2386,6 +2782,29 @@
           "source"
         ],
         "title": "FlagOut",
+        "type": "object"
+      },
+      "FunnelStep": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "FunnelStep",
         "type": "object"
       },
       "GithubIn": {
@@ -3715,6 +4134,79 @@
         "title": "Listing",
         "type": "object"
       },
+      "ListingAnalytics": {
+        "description": "One listing's analytics: the funnel, each node's completion, time, scores and pass rate, AI agreement,\nfrozen outcomes once closed, and applications per day.",
+        "properties": {
+          "agreement": {
+            "$ref": "#/components/schemas/AiAgreement"
+          },
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          },
+          "applications_per_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "title": "Applications Per Day",
+            "type": "array"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStep"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeStats"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "released": {
+            "title": "Released",
+            "type": "integer"
+          },
+          "times": {
+            "$ref": "#/components/schemas/AnalyticsListingTimes"
+          },
+          "withdrawn": {
+            "title": "Withdrawn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "listing_id",
+          "times",
+          "applicants",
+          "withdrawn",
+          "released",
+          "nodes",
+          "funnel",
+          "outcome",
+          "agreement",
+          "applications_per_day"
+        ],
+        "title": "ListingAnalytics",
+        "type": "object"
+      },
       "ListingFields": {
         "additionalProperties": false,
         "description": "Editable listing details. Omitted fields are left as they are.",
@@ -4373,6 +4865,176 @@
           }
         },
         "title": "NewThread",
+        "type": "object"
+      },
+      "NodeStats": {
+        "properties": {
+          "advanced": {
+            "title": "Advanced",
+            "type": "integer"
+          },
+          "agreed": {
+            "title": "Agreed",
+            "type": "integer"
+          },
+          "agreement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Rate"
+          },
+          "at_or_above_threshold": {
+            "title": "At Or Above Threshold",
+            "type": "integer"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Rate"
+          },
+          "drop_off_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Off Rate"
+          },
+          "histogram": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreBin"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "median_hours_in_node": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Hours In Node"
+          },
+          "median_hours_to_complete": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Hours To Complete"
+          },
+          "median_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Score"
+          },
+          "needs_review": {
+            "title": "Needs Review",
+            "type": "integer"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "integer"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "stopped": {
+            "title": "Stopped",
+            "type": "integer"
+          },
+          "team_decisions": {
+            "title": "Team Decisions",
+            "type": "integer"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "integer"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "integer"
+          },
+          "uneven": {
+            "title": "Uneven",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "node_type",
+          "label",
+          "threshold",
+          "reached",
+          "completed",
+          "completion_rate",
+          "drop_off_rate",
+          "timed_out",
+          "needs_review",
+          "scored",
+          "median_score",
+          "at_or_above_threshold",
+          "histogram",
+          "advanced",
+          "stopped",
+          "pass_rate",
+          "median_hours_to_complete",
+          "median_hours_in_node",
+          "team_decisions",
+          "agreed",
+          "agreement_rate",
+          "uneven"
+        ],
+        "title": "NodeStats",
         "type": "object"
       },
       "NodeWeight": {
@@ -5734,6 +6396,90 @@
         "title": "Override",
         "type": "object"
       },
+      "Overview": {
+        "description": "Every listing in the workspace: totals, applications per day over `days`, the funnel across listings (nodes\nin the usual order) and one row per listing.",
+        "properties": {
+          "agreement": {
+            "$ref": "#/components/schemas/AiAgreement"
+          },
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          },
+          "applicants_in_period": {
+            "title": "Applicants In Period",
+            "type": "integer"
+          },
+          "applications_per_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "title": "Applications Per Day",
+            "type": "array"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStep"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "in_pipeline": {
+            "title": "In Pipeline",
+            "type": "integer"
+          },
+          "listings": {
+            "title": "Listings",
+            "type": "integer"
+          },
+          "live": {
+            "title": "Live",
+            "type": "integer"
+          },
+          "median_days_to_release": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Days To Release"
+          },
+          "released": {
+            "title": "Released",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsListingRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "listings",
+          "live",
+          "applicants",
+          "applicants_in_period",
+          "in_pipeline",
+          "released",
+          "median_days_to_release",
+          "agreement",
+          "funnel",
+          "applications_per_day",
+          "rows"
+        ],
+        "title": "Overview",
+        "type": "object"
+      },
       "Ping": {
         "properties": {
           "created_at": {
@@ -6830,6 +7576,29 @@
           "diff"
         ],
         "title": "SaveResult",
+        "type": "object"
+      },
+      "ScoreBin": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "count"
+        ],
+        "title": "ScoreBin",
         "type": "object"
       },
       "SendMessage": {
@@ -8135,6 +8904,69 @@
         ]
       }
     },
+    "/v1/admin/ai-cost": {
+      "get": {
+        "description": "AI cost (priced as the budgets are) and voice minutes per listing and per candidate, from analytics.",
+        "operationId": "admin_ai_cost",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAiCost"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Cost",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/ai-usage": {
       "get": {
         "operationId": "admin_ai_usage",
@@ -9027,6 +9859,96 @@
         "summary": "Add Grant",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/v1/analytics/listings/{listing_id}": {
+      "get": {
+        "description": "One listing: the funnel, completion, drop-off, time and scores per node, the pass rates (fairness view), AI\nagreement, frozen outcomes once closed, and applications per day.",
+        "operationId": "analytics_listing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingAnalytics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listing",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/analytics/overview": {
+      "get": {
+        "description": "Every listing in the workspace: totals, applications per day over the last `days` (IST), the funnel across\nlistings and one row per listing.",
+        "operationId": "analytics_overview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "analytics"
         ]
       }
     },

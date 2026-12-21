@@ -5,7 +5,9 @@ Each phase adds the events it needs: Phase 0 the identity events and the platfor
 the pipeline and publish events, Phase 2 the application and stage events, Phase 3 the plan, budget and
 moderation events, Phase 4 the started and submitted stage events of the online assessment, Phase 5 the
 extension event. Phase 6 adds the AI interview as a producer of the stage events (no new types). Phase 7 adds
-closing a listing, settling its applications and the outcome service's drafting and release events.
+closing a listing, settling its applications and the outcome service's drafting and release events. Phase 8 adds
+the analytics service as a consumer of the hiring events (no new types), the AI recommendation on stage decisions
+and the interview mode on stage.started, both optional so older events still validate.
 """
 
 from __future__ import annotations
@@ -99,6 +101,8 @@ class StageStartedV1(_Data):
     listing_id: uuid.UUID
     node_type: NodeTypeName
     deadline_at: datetime | None = None
+    # AI interview only: voice or typed, so analytics can count voice minutes.
+    mode: Literal["voice", "typed"] | None = None
 
 
 class StageSubmittedV1(_Data):
@@ -135,6 +139,9 @@ class StageDecidedV1(_Data):
     candidate_id: uuid.UUID
     node_type: NodeTypeName
     by: Literal["manager", "auto"]
+    # What the AI recommended for this run when it was decided (from the threshold), so analytics can measure how
+    # often the team agrees. None when the run was never scored.
+    recommendation: Literal["advance", "stop"] | None = None
 
 
 class StageExtendedV1(_Data):
@@ -258,7 +265,7 @@ CATALOG: dict[str, EventSpec] = {
         EventSpec("workspace.created", 1, WorkspaceCreatedV1, "identity", ("plan",),
                   "A new workspace exists, and plan adds the free plan grant"),
         EventSpec("user.deleted", 1, UserDeletedV1, "identity",
-                  ("application", "screening", "assessment", "interview", "outcome", "notification"),
+                  ("application", "screening", "assessment", "interview", "outcome", "notification", "analytics"),
                   "A user deleted their account, and every service erases or anonymises their data"),
         EventSpec("pipeline.patch.approved", 1, PipelinePatchApprovedV1, "builder", ("listing",),
                   "The manager approved a pipeline change proposed in chat"),
@@ -273,7 +280,8 @@ CATALOG: dict[str, EventSpec] = {
         EventSpec("application.withdrawn", 1, ApplicationWithdrawnV1, "application",
                   ("assessment", "analytics", "notification"),
                   "A candidate withdrew an application, which leaves the ranking"),
-        EventSpec("stage.invited", 1, StageInvitedV1, "application", ("assessment", "interview", "notification"),
+        EventSpec("stage.invited", 1, StageInvitedV1, "application",
+                  ("assessment", "interview", "notification", "analytics"),
                   "A candidate was invited to a node"),
         EventSpec("stage.started", 1, StageStartedV1, "assessment, interview", ("application", "analytics"),
                   "A candidate started a timed node, and its server timer is running"),
@@ -292,11 +300,11 @@ CATALOG: dict[str, EventSpec] = {
         EventSpec("listing.closed", 1, ListingClosedV1, "listing",
                   ("application", "outcome", "notification", "analytics"),
                   "A listing stopped taking applications; open stages finish or stop, then outcomes follow"),
-        EventSpec("applications.settled", 1, ApplicationsSettledV1, "application", ("outcome",),
+        EventSpec("applications.settled", 1, ApplicationsSettledV1, "application", ("outcome", "analytics"),
                   "Every open stage run on a closed listing has ended, so outcomes can be computed"),
         EventSpec("outcome.drafts.requested", 1, OutcomeDraftsRequestedV1, "outcome", ("outcome",),
                   "Outcome messages are waiting to be drafted, a batch at a time"),
-        EventSpec("outcome.ready", 1, OutcomeReadyV1, "outcome", ("notification",),
+        EventSpec("outcome.ready", 1, OutcomeReadyV1, "outcome", ("notification", "analytics"),
                   "A closed listing's outcome messages are drafted and ready for the manager"),
         EventSpec("outcome.released", 1, OutcomeReleasedV1, "outcome", ("application", "notification", "analytics"),
                   "Outcomes are now visible to candidates, all at once"),

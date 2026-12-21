@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, ChevronRight, ChevronsRight, Flag, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, Ban, ChartColumn, ChevronRight, ChevronsRight, Flag, Sparkles, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -101,6 +101,13 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
       actions={
         <>
           {board.data?.rows.length ? <PipelineAssistant listingId={listingId} /> : null}
+          {board.data?.rows.length ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/listings/$listingId/analytics" params={{ listingId }}>
+                <ChartColumn aria-hidden /> Analytics
+              </Link>
+            </Button>
+          ) : null}
           {board.data?.rows.length ? (
             <Button asChild size="sm" variant="outline">
               <Link to="/listings/$listingId/outcome" params={{ listingId }}>

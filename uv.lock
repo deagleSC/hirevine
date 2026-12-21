@@ -6,6 +6,7 @@ requires-python = "==3.13.*"
 members = [
     "hirevine-admin",
     "hirevine-ai",
+    "hirevine-analytics",
     "hirevine-application",
     "hirevine-assessment",
     "hirevine-builder",
@@ -702,6 +703,21 @@ requires-dist = [
     { name = "langchain-openai", specifier = ">=1.8" },
 ]
 provides-extras = ["anthropic", "gemini", "bedrock", "groq"]
+
+[[package]]
+name = "hirevine-analytics"
+version = "0.1.0"
+source = { virtual = "services/analytics" }
+dependencies = [
+    { name = "hirevine-core" },
+    { name = "hirevine-events" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "hirevine-core", editable = "libs/hirevine_core" },
+    { name = "hirevine-events", editable = "libs/hirevine_events" },
+]
 
 [[package]]
 name = "hirevine-application"

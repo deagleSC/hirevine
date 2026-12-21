@@ -1,0 +1,49 @@
+"""Internal reads analytics makes when a page is opened: the listing's pipeline (stage order, labels and pass
+marks) and the frozen outcome decisions and absolute scores. Both are best effort: without the pipeline the nodes
+come in the usual order with the default pass mark, and without outcome the page leaves out the shortlist and the
+final score distribution. A Protocol so tests swap in a fake."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from typing import Any, Protocol
+
+from hirevine_core.http import call_internal
+
+from app.config import Settings
+
+log = logging.getLogger("hirevine.analytics")
+
+
+class Services(Protocol):
+    async def pipeline(self, listing_id: uuid.UUID) -> list[dict[str, Any]] | None: ...
+
+    async def decisions(self, listing_ids: list[uuid.UUID]) -> list[dict[str, Any]]: ...
+
+
+class HttpServices:
+    def __init__(self, settings: Settings) -> None:
+        self.s = settings
+
+    async def pipeline(self, listing_id: uuid.UUID) -> list[dict[str, Any]] | None:
+        try:
+            resp = await call_internal(self.s, "listing", self.s.listing_url, "GET",
+                                       f"/internal/listings/{listing_id}/service-view")
+            if resp.status_code != 200:
+                return None
+            return list(resp.json()["definition"]["nodes"])
+        except Exception as exc:
+            log.warning("pipeline of %s unavailable (%s)", listing_id, exc)
+            return None
+
+    async def decisions(self, listing_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+        if not listing_ids:
+            return []
+        try:
+            resp = await call_internal(self.s, "outcome", self.s.outcome_url, "POST", "/internal/decisions",
+                                       json={"listing_ids": [str(i) for i in listing_ids]})
+            return list(resp.json()["rows"]) if resp.status_code == 200 else []
+        except Exception as exc:
+            log.warning("outcome decisions unavailable (%s)", exc)
+            return []
