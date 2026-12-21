@@ -135,7 +135,8 @@ is stale.
 ## Deploying (Vercel)
 
 Each service, the gateway and each app is its own Vercel project with its folder as the root
-directory (services deploy from `services/<name>` with `api/index.py`, region `bom1`). Services need
+directory (services deploy from `services/<name>` with `api/index.py`, region `bom1`; each service's `vercel.json`
+points `outputDirectory` at an empty `public/` so every request reaches the function instead of a static copy of the source). Services need
 `<SERVICE>_DATABASE_URL` (Supabase pooler, port 6543), `JWKS_URL`, the `INNGEST_*` keys and, for
 identity, `IDENTITY_JWT_PRIVATE_KEY`. The gateway needs one `<SERVICE>_URL` per line of `gateway/routes.json` (`IDENTITY_URL`, `TEMPLATE_URL`, `LISTING_URL`, `BUILDER_URL`,
 `APPLICATION_URL`, `SCREENING_URL`, `NOTIFICATION_URL`, `PLAN_URL`, `ADMIN_URL`, `ASSESSMENT_URL`).
@@ -163,7 +164,8 @@ is a public suffix, so the gateway's cookie would be third-party) and `VITE_API_
    is IPv6-only), and optionally `HIREVINE_ADMIN_EMAIL` and `HIREVINE_ADMIN_PASSWORD`. `DB_ROLE_PASSWORDS` (the
    `DB_PASSWORD_*` lines from `.env.production`) is only needed when a migration creates a new service's role. `.github/workflows/migrate-production.yml` runs `hirevine-migrate`
    whenever a migration changes on `refactor/mvp`, and creates that admin once.
-3. Deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to `refactor/mvp`, then
+3. Install the Inngest Vercel integration on every `hirevine-<service>` project (it sets `INNGEST_EVENT_KEY` and
+   `INNGEST_SIGNING_KEY`), then deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to `refactor/mvp`, then
    registers its functions with Inngest.
 
 The per-phase notes below list what each service reads; `scripts/production-env.mjs` sets all of it.
