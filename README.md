@@ -145,6 +145,29 @@ production deploy, `.github/workflows/inngest-sync.yml` re-registers the service
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
 
+**Production setup.** Production deploys from `refactor/mvp` (each project's Settings → Git → Production Branch).
+The hosted stack is one Supabase project in Mumbai (Postgres and the private `hirevine-files` storage bucket), Inngest
+Cloud, and these Vercel projects: one `hirevine-<service>` per service, `hirevine-gateway`, and the apps
+`hirevine-manager`, `hirevine-candidate` and `hirevine-admin-app`. Browsers never call the gateway directly: each app's
+`vercel.json` rewrites `/v1/*` to it, so the refresh cookie stays first-party on the app's own origin (`*.vercel.app`
+is a public suffix, so the gateway's cookie would be third-party) and `VITE_API_URL` stays unset.
+
+1. `node scripts/production-env.mjs` writes a `.env.production` template (gitignored). Fill in the Supabase project ref,
+   Transaction pooler host and service role key, and the OpenRouter key, then run it again. The Inngest keys come from the
+   Inngest Vercel integration (connect it to every `hirevine-<service>` project); set `INNGEST_EVENT_KEY` and
+   `INNGEST_SIGNING_KEY` here only if you don't use it. It generates each service's database password and signing key, identity's token key and the interview agent
+   secret (kept in `.env.production`), writes every project's variables to `.vercel-env.production.json`, and writes the
+   public keys to `infra/production/public-keys.json` (committed). `VERCEL_TOKEN=... node scripts/production-env.mjs --push`
+   sets them on Vercel (production target, secrets as sensitive variables).
+2. Add the repository secret `MIGRATE_DATABASE_URL` (the Session pooler string with the postgres password; the direct host
+   is IPv6-only), and optionally `HIREVINE_ADMIN_EMAIL` and `HIREVINE_ADMIN_PASSWORD`. `DB_ROLE_PASSWORDS` (the
+   `DB_PASSWORD_*` lines from `.env.production`) is only needed when a migration creates a new service's role. `.github/workflows/migrate-production.yml` runs `hirevine-migrate`
+   whenever a migration changes on `refactor/mvp`, and creates that admin once.
+3. Deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to `refactor/mvp`, then
+   registers its functions with Inngest.
+
+The per-phase notes below list what each service reads; `scripts/production-env.mjs` sets all of it.
+
 **Phase 2 projects.** Add `hirevine-application` (`services/application`), `hirevine-screening` (`services/screening`) and
 `hirevine-notification` (`services/notification`), each with the usual variables and its own `*_SERVICE_SIGNING_KEY`.
 Application takes `APPLICATION_LISTING_URL`, `APPLICATION_SCREENING_URL` and `APPLICATION_IDENTITY_URL`; screening takes

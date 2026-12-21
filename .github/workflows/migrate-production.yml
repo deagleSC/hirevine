@@ -1,0 +1,84 @@
+# Applies database migrations to the production Supabase project, and creates the first admin.
+#
+# Runs on pushes to the production branch that change a migration (and when this file changes), or by
+# hand from the Actions tab. Repository secrets:
+#   MIGRATE_DATABASE_URL     Supabase "Session pooler" connection string (IPv4, port 5432) with the
+#                            postgres password. The direct db.<ref>.supabase.co host is IPv6-only and
+#                            GitHub's runners can't reach it.
+#   DB_ROLE_PASSWORDS        Optional: DB_PASSWORD_<SERVICE>=... lines from .env.production. Only needed to
+#                            create a new service's role or change a password; without it existing roles
+#                            keep theirs (a new role would have none, so set it when adding a service).
+#   HIREVINE_ADMIN_EMAIL     Optional: creates this admin account once (later runs skip it).
+#   HIREVINE_ADMIN_PASSWORD  Required with HIREVINE_ADMIN_EMAIL.
+name: migrate-production
+
+on:
+  push:
+    branches: [refactor/mvp]
+    paths:
+      - "services/*/migrations/**"
+      - "libs/hirevine_core/src/hirevine_core/sql/**"
+      - "libs/hirevine_core/src/hirevine_core/migrate.py"
+      - "libs/hirevine_events/src/hirevine_events/sql/**"
+      - ".github/workflows/migrate-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.x"
+          enable-cache: true
+      - run: uv sync --all-packages --frozen
+      - name: Check secrets
+        env:
+          MIGRATE_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+        run: |
+          if [ -z "$MIGRATE_DATABASE_URL" ]; then
+            echo "::error::Set the MIGRATE_DATABASE_URL repository secret"
+            exit 1
+          fi
+      - name: Load role passwords
+        env:
+          DB_ROLE_PASSWORDS: ${{ secrets.DB_ROLE_PASSWORDS }}
+        run: |
+          while IFS= read -r line; do
+            line="${line%$'\r'}"
+            case "$line" in
+              DB_PASSWORD_*=*)
+                echo "::add-mask::${line#*=}"
+                echo "$line" >> "$GITHUB_ENV" ;;
+            esac
+          done <<< "$DB_ROLE_PASSWORDS"
+      - name: Migrate
+        env:
+          MIGRATE_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+        run: uv run hirevine-migrate
+      - name: Create the first admin
+        env:
+          HIREVINE_ADMIN_EMAIL: ${{ secrets.HIREVINE_ADMIN_EMAIL }}
+          HIREVINE_ADMIN_PASSWORD: ${{ secrets.HIREVINE_ADMIN_PASSWORD }}
+          IDENTITY_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+          APP_ENV: production
+          # Creating an admin publishes no events; nothing here needs Inngest.
+          EVENT_DISPATCHER: recording
+        working-directory: services/identity
+        run: |
+          if [ -z "$HIREVINE_ADMIN_EMAIL" ]; then echo "no HIREVINE_ADMIN_EMAIL secret: skipped"; exit 0; fi
+          # The CLI signs a session it then discards, so a throwaway key is enough.
+          export IDENTITY_JWT_PRIVATE_KEY="$(openssl genpkey -algorithm ed25519)"
+          out=$(uv run python -m app.cli create-admin --email "$HIREVINE_ADMIN_EMAIL" --name "Admin" 2>&1) && { echo "admin created"; exit 0; }
+          if echo "$out" | grep -q email_taken; then echo "admin already exists"; exit 0; fi
+          echo "$out" | grep -v -i "password" >&2
+          exit 1

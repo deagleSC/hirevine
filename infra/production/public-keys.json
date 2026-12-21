@@ -1,0 +1,17 @@
+{
+  "identity_jwt": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAgvkYxgWFFpkYtvqUXVgTP4iHwkrIEfeRlMHkG+v+wWs=\n-----END PUBLIC KEY-----\n",
+  "services": {
+    "identity": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAAG4GjPjVLfuDeVCgW4yKp6/7/Dtk4dhz7MPnyfbtkB4=\n-----END PUBLIC KEY-----\n",
+    "template": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAqhBFp9syKZnMLKerru9WIXu06/eDlOHU5E+RRaRfsvU=\n-----END PUBLIC KEY-----\n",
+    "listing": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAzz/1XB2rMuqCR89drHTCTzenfQCuLHK1oG0gaC+5u8E=\n-----END PUBLIC KEY-----\n",
+    "builder": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAmBhu1Je31t92DtML9IDX4z9qpkUMWqXZS+60DsNZ7lg=\n-----END PUBLIC KEY-----\n",
+    "application": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA8f7bZ80Z6yYq5C/L8k1amZgYlq6Sqhu/Sqo88pFRVGU=\n-----END PUBLIC KEY-----\n",
+    "screening": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAnt/GhbvM/KIraGcN+o+hxOJyKfge85i+sWR4XeUmTDg=\n-----END PUBLIC KEY-----\n",
+    "notification": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA6zztGbIWsdGP7wYZyMtXGwU6gNkX4Fbuot2qo4Xw0oY=\n-----END PUBLIC KEY-----\n",
+    "plan": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAyED9SyfbEOTy+0da2Ik0c8qQgEYYa3N5ERpSn8MokVE=\n-----END PUBLIC KEY-----\n",
+    "admin": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQpWXMLPC+jlsqx+NfJm2+eUhFcKPVsHk4RUHIFnWCVk=\n-----END PUBLIC KEY-----\n",
+    "assessment": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA6vWFF5Ye/AZPFqH1CkM++vR8WetdzVt7uqbIB3i/MGU=\n-----END PUBLIC KEY-----\n",
+    "interview": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAnAebqBI9ES80gkAscVQek915HhhQkSsLX7N91rqSCXE=\n-----END PUBLIC KEY-----\n",
+    "outcome": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi1VwqtEPqqPg0oDiEedS1o+r762/rHpmvU0LRsd2sfk=\n-----END PUBLIC KEY-----\n"
+  }
+}

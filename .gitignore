@@ -38,3 +38,6 @@ playwright-report/
 e2e/.admin.json
 gitleaks.yml
 .storage/
+
+# production inputs and generated env (scripts/production-env.mjs)
+.vercel-env.production.json

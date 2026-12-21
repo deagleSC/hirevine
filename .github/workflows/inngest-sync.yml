@@ -1,40 +1,68 @@
-# After Vercel finishes a production deploy of a service, re-register its functions with Inngest.
+# After Vercel finishes production deploys, re-register each service's functions with Inngest.
 # Inngest only runs functions it knows about; without a sync, new functions never trigger.
 # The sync is a PUT to the service's own serve endpoint, which authenticates to Inngest with the
 # signing key already set on Vercel, so CI needs no secrets.
+#
+# It runs on pushes to the production branch: it waits for Vercel's commit status for each service
+# ("Vercel – hirevine-<service>") on the pushed commit, then syncs the services that deployed. A
+# `status` trigger would be simpler, but GitHub only runs the default branch's copy of it.
 name: inngest-sync
 
 on:
-  status:
+  push:
+    branches: [refactor/mvp]
+  workflow_dispatch:
 
-permissions: {}
+permissions:
+  statuses: read
+
+concurrency:
+  group: inngest-sync
+  cancel-in-progress: true
 
 jobs:
   sync:
-    # Vercel reports deploys as commit statuses named "Vercel – <project>". Each service is its own
-    # Vercel project named hirevine-<service>, served at https://hirevine-<service>.vercel.app.
-    if: >-
-      startsWith(github.event.context, 'Vercel – hirevine-') &&
-      github.event.state == 'success' &&
-      contains(github.event.branches.*.name, 'main')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
-      - name: Sync Inngest app
+      - name: Wait for Vercel and sync
         env:
-          CONTEXT: ${{ github.event.context }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          project="${CONTEXT#Vercel – }"
-          case "$project" in
-            hirevine-identity|hirevine-template|hirevine-listing|hirevine-builder|hirevine-application|\
-            hirevine-screening|hirevine-notification|hirevine-plan|hirevine-admin|hirevine-assessment) ;;
-            *) echo "no Inngest functions in $project"; exit 0 ;;
-          esac
-          for i in 1 2 3 4 5 6; do
-            body=$(curl -sS -X PUT --max-time 30 "https://$project.vercel.app/api/inngest" || true)
-            echo "attempt $i: $body"
-            if echo "$body" | grep -q '"ok": *true'; then exit 0; fi
-            sleep 10
+          services="identity template listing builder application screening notification plan admin assessment interview outcome"
+          pending="$services"
+          failed=""
+          # Vercel skips projects a commit doesn't touch, so a service without a status after the wait
+          # simply didn't deploy. A manual run syncs everything without waiting.
+          for round in $(seq 1 40); do
+            [ "$MANUAL" = "true" ] && break
+            statuses=$(gh api "repos/$REPO/commits/$SHA/statuses?per_page=100" --jq '.[] | "\(.context)=\(.state)"' | sort -u)
+            still=""
+            for s in $pending; do
+              state=$(echo "$statuses" | grep -m1 "^Vercel – hirevine-$s=" | cut -d= -f2)
+              case "$state" in
+                pending|"") still="$still $s" ;;
+              esac
+            done
+            pending="$still"
+            [ -z "${pending// }" ] && break
+            sleep 30
           done
-          echo "::error::Inngest sync failed for $project"
-          exit 1
+          for s in $services; do
+            if [ "$MANUAL" != "true" ]; then
+              state=$(gh api "repos/$REPO/commits/$SHA/statuses?per_page=100" --jq "[.[] | select(.context == \"Vercel – hirevine-$s\")][0].state // \"\"")
+              [ "$state" = "success" ] || { echo "$s: not deployed by this commit ($state)"; continue; }
+            fi
+            ok=""
+            for i in 1 2 3 4 5; do
+              body=$(curl -sS -X PUT --max-time 30 "https://hirevine-$s.vercel.app/api/inngest" || true)
+              if echo "$body" | grep -q '"ok": *true'; then ok=1; break; fi
+              echo "$s attempt $i: $body"
+              sleep 10
+            done
+            if [ -n "$ok" ]; then echo "$s: synced"; else failed="$failed $s"; fi
+          done
+          if [ -n "$failed" ]; then echo "::error::Inngest sync failed for:$failed"; exit 1; fi

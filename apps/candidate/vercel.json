@@ -4,5 +4,8 @@
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "cd ../.. && pnpm turbo run build --filter=@hirevine/candidate",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/v1/:path*", "destination": "https://hirevine-gateway.vercel.app/v1/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
