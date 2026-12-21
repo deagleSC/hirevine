@@ -43,10 +43,10 @@ def _claims(principal: Principal) -> dict[str, Any]:
     return principal.claims()
 
 
-def _times(row: dict[str, Any] | None) -> schemas.ListingTimes:
+def _times(row: dict[str, Any] | None) -> schemas.AnalyticsListingTimes:
     if row is None:
-        return schemas.ListingTimes()
-    return schemas.ListingTimes(**{k: row.get(k) for k in schemas.ListingTimes.model_fields})
+        return schemas.AnalyticsListingTimes()
+    return schemas.AnalyticsListingTimes(**{k: row.get(k) for k in schemas.AnalyticsListingTimes.model_fields})
 
 
 @public.get("/listings/{listing_id}", response_model=schemas.ListingAnalytics, operation_id="analytics_listing")

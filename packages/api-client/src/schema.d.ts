@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Cost
+         * @description AI cost (priced as the budgets are) and voice minutes per listing and per candidate, from analytics.
+         */
+        get: operations["admin_ai_cost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/ai-usage": {
         parameters: {
             query?: never;
@@ -325,6 +345,48 @@ export interface paths {
          * @description Add listings to a workspace's quota, as a new grant in its history.
          */
         post: operations["admin_add_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listing
+         * @description One listing: the funnel, completion, drop-off, time and scores per node, the pass rates (fairness view), AI
+         *     agreement, frozen outcomes once closed, and applications per day.
+         */
+        get: operations["analytics_listing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description Every listing in the workspace: totals, applications per day over the last `days` (IST), the funnel across
+         *     listings and one row per listing.
+         */
+        get: operations["analytics_overview"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1576,6 +1638,28 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * AdminAiCost
+         * @description AI and voice cost per candidate, from the analytics service.
+         */
+        AdminAiCost: {
+            /** Ai Cost Inr */
+            ai_cost_inr: number;
+            /** Candidates */
+            candidates: number;
+            /** Cost Per Candidate Inr */
+            cost_per_candidate_inr: number | null;
+            /** Days */
+            days: number;
+            /** Listings */
+            listings: components["schemas"]["AdminListingCost"][];
+            /** Voice Cost Inr */
+            voice_cost_inr: number;
+            /** Voice Minutes */
+            voice_minutes: number;
+            /** Voice Price Inr Per Minute */
+            voice_price_inr_per_minute: number;
+        };
         /** AdminAiUsage */
         AdminAiUsage: {
             /** Budget Overrides */
@@ -1777,6 +1861,33 @@ export interface components {
              * Format: uuid
              */
             workspace_id: string;
+        };
+        /** AdminListingCost */
+        AdminListingCost: {
+            /** Ai Cost Inr */
+            ai_cost_inr: number;
+            /** By Service */
+            by_service: {
+                [key: string]: number;
+            };
+            /** Calls */
+            calls: number;
+            /** Candidates */
+            candidates: number;
+            /** Cost Per Candidate Inr */
+            cost_per_candidate_inr: number | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Listing Id */
+            listing_id: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Voice Cost Inr */
+            voice_cost_inr: number;
+            /** Voice Minutes */
+            voice_minutes: number;
+            /** Workspace Id */
+            workspace_id: string | null;
         };
         /** AdminListingUsage */
         AdminListingUsage: {
@@ -1986,6 +2097,15 @@ export interface components {
             /** Owner Status */
             owner_status: string | null;
         };
+        /** AiAgreement */
+        AiAgreement: {
+            /** Agreed */
+            agreed: number;
+            /** Rate */
+            rate: number | null;
+            /** Team Decisions */
+            team_decisions: number;
+        };
         /** AiInterviewNode */
         AiInterviewNode: {
             /**
@@ -2023,6 +2143,59 @@ export interface components {
              * @default 30
              */
             weight: number;
+        };
+        /** AnalyticsListingRow */
+        AnalyticsListingRow: {
+            /** Agreement Rate */
+            agreement_rate: number | null;
+            /** Applicants */
+            applicants: number;
+            /** Completion Rate */
+            completion_rate: number | null;
+            /** Furthest Node */
+            furthest_node: string | null;
+            /** Furthest Node Reached */
+            furthest_node_reached: number;
+            /** In Pipeline */
+            in_pipeline: number;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Shortlisted */
+            shortlisted: number | null;
+            times: components["schemas"]["AnalyticsListingTimes"];
+            /** Withdrawn */
+            withdrawn: number;
+        };
+        /** AnalyticsListingTimes */
+        AnalyticsListingTimes: {
+            /** Closed At */
+            closed_at?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Released At */
+            released_at?: string | null;
+            /** Settled At */
+            settled_at?: string | null;
+        };
+        /** AnalyticsOutcome */
+        AnalyticsOutcome: {
+            /** Candidates */
+            candidates: number;
+            /** Histogram */
+            histogram: components["schemas"]["ScoreBin"][];
+            /** Median Absolute */
+            median_absolute: number | null;
+            /** Not Selected */
+            not_selected: number;
+            /** Released */
+            released: boolean;
+            /** Shortlisted */
+            shortlisted: number;
         };
         /** ApplicationDetail */
         ApplicationDetail: {
@@ -2467,6 +2640,13 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** DayCount */
+        DayCount: {
+            /** Count */
+            count: number;
+            /** Day */
+            day: string;
+        };
         /** Decision */
         Decision: {
             /**
@@ -2558,6 +2738,15 @@ export interface components {
             source: string;
             /** Suggestion */
             suggestion: string;
+        };
+        /** FunnelStep */
+        FunnelStep: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** GithubIn */
         GithubIn: {
@@ -3033,6 +3222,33 @@ export interface components {
             workspace_id: string;
         };
         /**
+         * ListingAnalytics
+         * @description One listing's analytics: the funnel, each node's completion, time, scores and pass rate, AI agreement,
+         *     frozen outcomes once closed, and applications per day.
+         */
+        ListingAnalytics: {
+            agreement: components["schemas"]["AiAgreement"];
+            /** Applicants */
+            applicants: number;
+            /** Applications Per Day */
+            applications_per_day: components["schemas"]["DayCount"][];
+            /** Funnel */
+            funnel: components["schemas"]["FunnelStep"][];
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Nodes */
+            nodes: components["schemas"]["NodeStats"][];
+            outcome: components["schemas"]["AnalyticsOutcome"] | null;
+            /** Released */
+            released: number;
+            times: components["schemas"]["AnalyticsListingTimes"];
+            /** Withdrawn */
+            withdrawn: number;
+        };
+        /**
          * ListingFields
          * @description Editable listing details. Omitted fields are left as they are.
          */
@@ -3265,6 +3481,53 @@ export interface components {
              * @description Open the chat for an existing listing (one thread each)
              */
             listing_id?: string | null;
+        };
+        /** NodeStats */
+        NodeStats: {
+            /** Advanced */
+            advanced: number;
+            /** Agreed */
+            agreed: number;
+            /** Agreement Rate */
+            agreement_rate: number | null;
+            /** At Or Above Threshold */
+            at_or_above_threshold: number;
+            /** Completed */
+            completed: number;
+            /** Completion Rate */
+            completion_rate: number | null;
+            /** Drop Off Rate */
+            drop_off_rate: number | null;
+            /** Histogram */
+            histogram: components["schemas"]["ScoreBin"][];
+            /** Label */
+            label: string;
+            /** Median Hours In Node */
+            median_hours_in_node: number | null;
+            /** Median Hours To Complete */
+            median_hours_to_complete: number | null;
+            /** Median Score */
+            median_score: number | null;
+            /** Needs Review */
+            needs_review: number;
+            /** Node Type */
+            node_type: string;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /** Reached */
+            reached: number;
+            /** Scored */
+            scored: number;
+            /** Stopped */
+            stopped: number;
+            /** Team Decisions */
+            team_decisions: number;
+            /** Threshold */
+            threshold: number;
+            /** Timed Out */
+            timed_out: number;
+            /** Uneven */
+            uneven: boolean;
         };
         /** NodeWeight */
         NodeWeight: {
@@ -3860,6 +4123,36 @@ export interface components {
             /** Score */
             score: number;
         };
+        /**
+         * Overview
+         * @description Every listing in the workspace: totals, applications per day over `days`, the funnel across listings (nodes
+         *     in the usual order) and one row per listing.
+         */
+        Overview: {
+            agreement: components["schemas"]["AiAgreement"];
+            /** Applicants */
+            applicants: number;
+            /** Applicants In Period */
+            applicants_in_period: number;
+            /** Applications Per Day */
+            applications_per_day: components["schemas"]["DayCount"][];
+            /** Days */
+            days: number;
+            /** Funnel */
+            funnel: components["schemas"]["FunnelStep"][];
+            /** In Pipeline */
+            in_pipeline: number;
+            /** Listings */
+            listings: number;
+            /** Live */
+            live: number;
+            /** Median Days To Release */
+            median_days_to_release: number | null;
+            /** Released */
+            released: number;
+            /** Rows */
+            rows: components["schemas"]["AnalyticsListingRow"][];
+        };
         /** Ping */
         Ping: {
             /**
@@ -4303,6 +4596,15 @@ export interface components {
             /** Diff */
             diff: components["schemas"]["DiffEntry"][];
             listing: components["schemas"]["Listing"];
+        };
+        /** ScoreBin */
+        ScoreBin: {
+            /** Count */
+            count: number;
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
         };
         /** SendMessage */
         SendMessage: {
@@ -4823,6 +5125,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_ai_cost: {
+        parameters: {
+            query?: {
+                days?: number;
+                workspace_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAiCost"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5359,6 +5693,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminGrant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_listing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingAnalytics"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_overview: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
             /** @description Validation Error */

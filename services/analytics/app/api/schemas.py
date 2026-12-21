@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
-class Bin(BaseModel):
+class ScoreBin(BaseModel):
     start: int
     end: int
     count: int
@@ -36,7 +36,7 @@ class NodeStats(BaseModel):
     scored: int
     median_score: float | None
     at_or_above_threshold: int
-    histogram: list[Bin]
+    histogram: list[ScoreBin]
     advanced: int
     stopped: int
     pass_rate: float | None
@@ -49,22 +49,22 @@ class NodeStats(BaseModel):
     uneven: bool
 
 
-class Agreement(BaseModel):
+class AiAgreement(BaseModel):
     team_decisions: int
     agreed: int
     rate: float | None
 
 
-class OutcomeStats(BaseModel):
+class AnalyticsOutcome(BaseModel):
     candidates: int
     shortlisted: int
     not_selected: int
     released: bool
     median_absolute: float | None
-    histogram: list[Bin]
+    histogram: list[ScoreBin]
 
 
-class ListingTimes(BaseModel):
+class AnalyticsListingTimes(BaseModel):
     published_at: datetime | None = None
     closed_at: datetime | None = None
     settled_at: datetime | None = None
@@ -77,20 +77,20 @@ class ListingAnalytics(BaseModel):
     frozen outcomes once closed, and applications per day."""
 
     listing_id: uuid.UUID
-    times: ListingTimes
+    times: AnalyticsListingTimes
     applicants: int
     withdrawn: int
     released: int
     nodes: list[NodeStats]
     funnel: list[FunnelStep]
-    outcome: OutcomeStats | None
-    agreement: Agreement
+    outcome: AnalyticsOutcome | None
+    agreement: AiAgreement
     applications_per_day: list[DayCount]
 
 
-class ListingSummary(BaseModel):
+class AnalyticsListingRow(BaseModel):
     listing_id: uuid.UUID
-    times: ListingTimes
+    times: AnalyticsListingTimes
     applicants: int
     withdrawn: int
     in_pipeline: int
@@ -113,10 +113,10 @@ class Overview(BaseModel):
     in_pipeline: int
     released: int
     median_days_to_release: float | None
-    agreement: Agreement
+    agreement: AiAgreement
     funnel: list[FunnelStep]
     applications_per_day: list[DayCount]
-    rows: list[ListingSummary]
+    rows: list[AnalyticsListingRow]
 
 
 class ListingCost(BaseModel):
