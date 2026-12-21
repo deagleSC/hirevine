@@ -3,6 +3,7 @@ offline model."""
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -16,6 +17,7 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 URLS = create_test_database(["outcome"])
 KEYS = new_keypair()
 SERVICE = new_keypair("outcome-svc")
+ANALYTICS_SVC = new_keypair("analytics-svc")
 os.environ.update(
     APP_ENV="test",
     DATABASE_URL=URLS["outcome"],
@@ -26,6 +28,7 @@ os.environ.update(
     MODEL_PROVIDER="fake",
     LLM_CACHE="false",
     OUTCOME_SERVICE_SIGNING_KEY=SERVICE.private_pem,
+    OUTCOME_SERVICE_TRUSTED_KEYS=json.dumps({"analytics": ANALYTICS_SVC.public_pem}),
 )
 
 from hirevine_ai.budget import BudgetStatus  # noqa: E402

@@ -188,7 +188,7 @@ async def start(tx: Tx, bus: EventBus, services: Services, gate: BudgetGate | No
         "ends_at": started + timedelta(minutes=s["duration_minutes"]), "room_name": room_name(s["id"]),
         "device_check": device_check})
     await bus.publish(tx, bus.event("stage.started", subject=s["stage_run_id"], workspace_id=s["workspace_id"],
-                                    data=_event_data(s) | {"deadline_at": s["ends_at"]}))
+                                    data=_event_data(s) | {"deadline_at": s["ends_at"], "mode": mode}))
     s, _, _ = await _interviewer_turn(tx, bus, services, settings, s, plan, [], opening=True)
     return s
 

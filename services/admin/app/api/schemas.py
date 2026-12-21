@@ -150,6 +150,33 @@ class AdminAiUsage(BaseModel):
     budget_overrides: list[AdminBudgetOverride]
 
 
+class AdminListingCost(BaseModel):
+    listing_id: uuid.UUID | None
+    workspace_id: uuid.UUID | None
+    candidates: int
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    ai_cost_inr: float
+    by_service: dict[str, float]
+    voice_minutes: float
+    voice_cost_inr: float
+    cost_per_candidate_inr: float | None
+
+
+class AdminAiCost(BaseModel):
+    """AI and voice cost per candidate, from the analytics service."""
+
+    days: int
+    ai_cost_inr: float
+    voice_minutes: float
+    voice_cost_inr: float
+    candidates: int
+    cost_per_candidate_inr: float | None
+    voice_price_inr_per_minute: float
+    listings: list[AdminListingCost]
+
+
 # ---- jobs ----------------------------------------------------------------------------------------
 
 

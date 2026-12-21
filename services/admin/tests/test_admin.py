@@ -179,3 +179,18 @@ async def test_workspaces_merge_identity_and_plan(client: AsyncClient, down: Fak
     rows = (await client.get("/v1/admin/workspaces", params={"q": "Acme & Co"}, headers=auth())).json()
     assert rows[0]["listings_used"] == 2 and rows[0]["ai_spent_today_inr"] == 3.5
     assert ("identity", "GET", "/internal/admin/workspaces?q=Acme+%26+Co", None) in down.calls
+
+
+async def test_ai_cost_per_candidate_comes_from_analytics(client: AsyncClient, down: FakeDownstream) -> None:
+    ws = uuid.uuid4()
+    answer = {"days": 30, "ai_cost_inr": 12.5, "voice_minutes": 40.0, "voice_cost_inr": 100.0, "candidates": 25,
+              "cost_per_candidate_inr": 4.5, "voice_price_inr_per_minute": 2.5, "listings": [
+                  {"listing_id": str(uuid.uuid4()), "workspace_id": str(ws), "candidates": 25, "calls": 300,
+                   "input_tokens": 900_000, "output_tokens": 100_000, "ai_cost_inr": 12.5,
+                   "by_service": {"screening": 5.0, "interview": 7.5}, "voice_minutes": 40.0, "voice_cost_inr": 100.0,
+                   "cost_per_candidate_inr": 4.5}]}
+    down.on("analytics", "GET", "/internal/ai-cost", answer)
+    r = await client.get(f"/v1/admin/ai-cost?days=30&workspace_id={ws}", headers=auth())
+    assert r.status_code == 200 and r.json()["cost_per_candidate_inr"] == 4.5
+    assert down.calls[-1][:3] == ("analytics", "GET", f"/internal/ai-cost?days=30&workspace_id={ws}")
+    assert (await client.get("/v1/admin/ai-cost", headers=auth("manager"))).status_code == 403

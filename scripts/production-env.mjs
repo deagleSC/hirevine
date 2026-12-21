@@ -26,7 +26,7 @@ const pubPath = new URL("infra/production/public-keys.json", root);
 const TEAM_ID = process.env.VERCEL_TEAM_ID || "team_POS8E6TthpQoIWBN4USXpkGw";
 
 const SERVICES = ["identity", "template", "listing", "builder", "application", "screening", "notification",
-  "plan", "admin", "assessment", "interview", "outcome"];
+  "plan", "admin", "assessment", "interview", "outcome", "analytics"];
 const url = (name) => `https://hirevine-${name}.vercel.app`;
 const GATEWAY = url("gateway");
 const APPS = { manager: url("manager"), candidate: url("candidate"), admin: url("admin-app"), marketing: "https://hirevine.vercel.app" };
@@ -37,7 +37,7 @@ const APPS = { manager: url("manager"), candidate: url("candidate"), admin: url(
 const TRUSTS = {
   identity: ["application", "screening", "listing"],
   template: [],
-  listing: ["builder", "application", "screening", "notification", "assessment", "interview", "outcome"],
+  listing: ["builder", "application", "screening", "notification", "assessment", "interview", "outcome", "analytics"],
   builder: ["listing"],
   application: ["builder", "outcome"],
   screening: ["application", "interview", "outcome"],
@@ -46,7 +46,8 @@ const TRUSTS = {
   admin: [],
   assessment: ["outcome"],
   interview: ["outcome"],
-  outcome: [],
+  outcome: ["analytics"],
+  analytics: [],
 };
 const AI = new Set(["builder", "screening", "assessment", "interview", "outcome"]);
 const STORAGE = new Set(["screening", "assessment"]);
@@ -62,6 +63,7 @@ const CALLS = {
   assessment: ["listing"],
   interview: ["listing", "screening"],
   outcome: ["listing", "application", "screening", "assessment", "interview"],
+  analytics: ["listing", "outcome"],
 };
 
 const REQUIRED = [
@@ -91,7 +93,9 @@ if (missing.length) {
       "# INNGEST_EVENT_KEY=", "# INNGEST_SIGNING_KEY=",
       "MODEL_DEFAULT=openai/gpt-oss-120b,openai/gpt-oss-20b", "STORAGE_BUCKET=hirevine-files",
       "# LIVEKIT_URL=wss://your-project.livekit.cloud", "# LIVEKIT_API_KEY=", "# LIVEKIT_API_SECRET=",
-      "# ASSESSMENT_GITHUB_TOKEN=", "# SENTRY_DSN=", ""].join("\n");
+      "# ASSESSMENT_GITHUB_TOKEN=", "# SENTRY_DSN=",
+      "# Rupees per million tokens, for budgets and cost per candidate: {\"openai/gpt-oss-120b\": [9, 45]}",
+      "# MODEL_PRICES=", "# MODEL_PRICE_DEFAULT=10,40", ""].join("\n");
     writeFileSync(inputPath, template, { mode: 0o600 });
     console.error("wrote .env.production: fill in the empty values and run again");
   } else {
@@ -184,6 +188,11 @@ for (const s of SERVICES) {
     v.STORAGE_SIGNING_SECRET = storageSecret;
     v.SUPABASE_URL = `https://${ref}.supabase.co`;
     v.SUPABASE_SERVICE_ROLE_KEY = input.SUPABASE_SERVICE_ROLE_KEY;
+  }
+  // The plan service's budgets and analytics' cost per candidate price model calls the same way.
+  if (s === "plan" || s === "analytics") {
+    if (input.MODEL_PRICES) v[`${P}_MODEL_PRICES`] = input.MODEL_PRICES;
+    if (input.MODEL_PRICE_DEFAULT) v[`${P}_MODEL_PRICE_DEFAULT`] = input.MODEL_PRICE_DEFAULT;
   }
   if (input.SENTRY_DSN) v.SENTRY_DSN = input.SENTRY_DSN;
   projects[`hirevine-${s}`] = v;

@@ -125,3 +125,11 @@ async def erase_candidate(tx: Tx, candidate_id: uuid.UUID) -> None:
     await tx.execute("update final_reports set candidate_name = '' where candidate_id = :c", {"c": candidate_id})
     await tx.execute("update messages set body = '', ai_body = null, citations = '[]', updated_at = now() "
                      "where candidate_id = :c", {"c": candidate_id})
+
+
+async def decisions(tx: Tx, job_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+    """Frozen decisions and absolute scores for analytics: no names, no messages, no ranks."""
+    return await tx.fetch_all(
+        "select f.job_id as listing_id, f.application_id, f.status, f.absolute, m.decision, "
+        "(m.released_at is not null) as released from final_reports f "
+        "left join messages m on m.application_id = f.application_id where f.job_id = any(:ids)", {"ids": job_ids})

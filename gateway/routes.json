@@ -12,6 +12,7 @@
     { "prefix": "/v1/admin", "service": "admin", "env": "ADMIN_URL", "local": "http://localhost:8009" },
     { "prefix": "/v1/assessment", "service": "assessment", "env": "ASSESSMENT_URL", "local": "http://localhost:8010" },
     { "prefix": "/v1/interview", "service": "interview", "env": "INTERVIEW_URL", "local": "http://localhost:8011" },
-    { "prefix": "/v1/outcome", "service": "outcome", "env": "OUTCOME_URL", "local": "http://localhost:8012" }
+    { "prefix": "/v1/outcome", "service": "outcome", "env": "OUTCOME_URL", "local": "http://localhost:8012" },
+    { "prefix": "/v1/analytics", "service": "analytics", "env": "ANALYTICS_URL", "local": "http://localhost:8013" }
   ]
 }

@@ -6,7 +6,7 @@
 #
 #   pnpm backend:up (the same with --profile backend up -d --build)
 #       Also migrations, every service (identity, template, listing, builder, application, screening,
-#       notification, plan, admin, assessment, interview, outcome) and the gateway, in containers.
+#       notification, plan, admin, assessment, interview, outcome, analytics) and the gateway, in containers.
 #
 # Either way, `pnpm dev` then starts the web apps. Values come from ../.env (`pnpm setup:env`).
 name: hirevine
@@ -51,6 +51,7 @@ services:
       -u http://assessment:8000/api/inngest
       -u http://interview:8000/api/inngest
       -u http://outcome:8000/api/inngest
+      -u http://analytics:8000/api/inngest
     ports: ["8288:8288"]
     extra_hosts: ["host.docker.internal:host-gateway"]
 
@@ -169,7 +170,7 @@ services:
       ADMIN_LISTING_URL: http://listing:8000
       ADMIN_PLAN_URL: http://plan:8000
       ADMIN_JOB_SERVICES: >-
-        identity=http://identity:8000,listing=http://listing:8000,builder=http://builder:8000,application=http://application:8000,screening=http://screening:8000,notification=http://notification:8000,plan=http://plan:8000,assessment=http://assessment:8000,interview=http://interview:8000,outcome=http://outcome:8000
+        identity=http://identity:8000,listing=http://listing:8000,builder=http://builder:8000,application=http://application:8000,screening=http://screening:8000,notification=http://notification:8000,plan=http://plan:8000,assessment=http://assessment:8000,interview=http://interview:8000,outcome=http://outcome:8000,analytics=http://analytics:8000
       INNGEST_BASE_URL: http://inngest:8288
       INNGEST_SERVE_ORIGIN: http://admin:8000
     ports: ["8009:8000"]
@@ -218,6 +219,18 @@ services:
       INNGEST_SERVE_ORIGIN: http://outcome:8000
     ports: ["8012:8000"]
 
+  analytics:
+    <<: *service
+    build: { context: .., dockerfile: services/analytics/Dockerfile }
+    environment:
+      ANALYTICS_DATABASE_URL: postgresql://svc_analytics:${DB_SERVICE_PASSWORD}@postgres:5432/hirevine
+      JWKS_URL: http://identity:8000/v1/identity/jwks.json
+      ANALYTICS_LISTING_URL: http://listing:8000
+      ANALYTICS_OUTCOME_URL: http://outcome:8000
+      INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_SERVE_ORIGIN: http://analytics:8000
+    ports: ["8013:8000"]
+
   gateway:
     image: node:22-alpine
     working_dir: /gateway
@@ -236,9 +249,10 @@ services:
       ASSESSMENT_URL: http://assessment:8000
       INTERVIEW_URL: http://interview:8000
       OUTCOME_URL: http://outcome:8000
+      ANALYTICS_URL: http://analytics:8000
     ports: ["8080:8080"]
     depends_on: [identity, template, listing, builder, application, screening, notification, plan, admin, assessment,
-                 interview, outcome]
+                 interview, outcome, analytics]
     profiles: [backend]
 
 volumes:

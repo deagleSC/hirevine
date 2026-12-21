@@ -12,7 +12,7 @@ from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
 from hirevine_events import Cron, EventBus
 
-from app.api.routes import public
+from app.api.routes import internal, public
 from app.config import Settings, get_settings
 from app.domain import reports
 from app.domain.clients import HttpServices, Services
@@ -37,7 +37,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         from app.graphs import offline
 
         offline.install()
-    app = create_service_app(settings, routers=[public], db=db, mount_events=bus.mount,
+    app = create_service_app(settings, routers=[public, internal], db=db, mount_events=bus.mount,
                              description="Outcomes: frozen scores, feedback drafts, edits and the release")
     app.state.bus = bus
     app.state.budget = budget

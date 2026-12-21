@@ -156,7 +156,8 @@ async def test_typed_interview_runs_to_the_wrap_up_and_is_scored_with_quotes(
     assert opening["kind"] == "opening" and "AI interviewer" in opening["text"]
     assert "no audio is kept" in opening["text"]
     assert view["current_question"] == 1
-    assert sent(dispatcher, "stage.started")[0]["node_type"] == "ai_interview"
+    started = sent(dispatcher, "stage.started")[0]
+    assert started["node_type"] == "ai_interview" and started["mode"] == "typed"
 
     for text in ANSWERS[:3]:
         r = await say(client, inv, view, text)

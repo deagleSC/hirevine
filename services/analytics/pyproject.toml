@@ -1,0 +1,15 @@
+[project]
+name = "hirevine-analytics"
+version = "0.1.0"
+description = "Analytics: read models built from hiring events (funnels, stage times, score distributions, AI agreement, AI and voice cost)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "hirevine-core", "hirevine-events",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }
