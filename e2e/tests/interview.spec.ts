@@ -44,7 +44,6 @@ async function publishWithInterview(manager: Page, company: string) {
   await resolveFlags(manager);
   await publish(manager);
   await expect(manager.getByText("Listing published")).toBeVisible();
-  await manager.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
   return manager.url();
 }
 
