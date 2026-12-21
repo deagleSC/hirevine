@@ -140,7 +140,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await expect(async () => {
     await manager.goto(`${MANAGER}/listings/${listingId}/analytics`);
     const funnel = manager.getByRole("table", { name: "Pipeline funnel" });
-    await expect(funnel.getByRole("row", { name: /Completed ai interview 1/ })).toBeAttached({ timeout: 3_000 });
+    await expect(funnel.getByRole("row", { name: /Completed AI interview 1/ })).toBeAttached({ timeout: 3_000 });
     await expect(funnel.getByRole("row", { name: /Shortlisted 1/ })).toBeAttached({ timeout: 3_000 });
   }).toPass({ timeout: 60_000 });
   const funnel = manager.getByRole("table", { name: "Pipeline funnel" });

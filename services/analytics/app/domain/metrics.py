@@ -31,6 +31,11 @@ BIN = 10  # score histogram bins: 0-9, 10-19, ..., 90-100
 MIN_DECISIONS_FOR_FLAG = 5
 
 
+def in_sentence(label: str) -> str:
+    """A stage label inside a sentence: "Take-home" becomes "take-home", but "AI interview" keeps its acronym."""
+    return label if label[:2].isupper() else label[:1].lower() + label[1:]
+
+
 def _hours(a: datetime | None, b: datetime | None) -> float | None:
     if a is None or b is None or b < a:
         return None
@@ -150,9 +155,9 @@ def funnel(applicants: int, nodes: list[dict[str, Any]], outcome: dict[str, Any]
     steps = [{"key": "applied", "label": "Applied", "count": applicants}]
     for i, n in enumerate(nodes):
         if i > 0:
-            steps.append({"key": f"{n['node_type']}:reached", "label": f"Reached {n['label'].lower()}",
+            steps.append({"key": f"{n['node_type']}:reached", "label": f"Reached {in_sentence(n['label'])}",
                           "count": n["reached"]})
-        steps.append({"key": f"{n['node_type']}:completed", "label": f"Completed {n['label'].lower()}",
+        steps.append({"key": f"{n['node_type']}:completed", "label": f"Completed {in_sentence(n['label'])}",
                       "count": n["completed"]})
     if outcome is not None:
         steps.append({"key": "shortlisted", "label": "Shortlisted", "count": outcome["shortlisted"]})

@@ -618,10 +618,30 @@ The full-height screen frame for the candidate app, so the site feels like an ap
 
 ### Charts
 
-shadcn charts (`npx shadcn@latest add chart`, built on Recharts) with their default styles and the `chart-1` to `chart-5` colours.
+shadcn charts (`chart`, built on Recharts 3) with their default styles and the `chart-1` to `chart-5` colours, in
+`packages/ui/blocks/analytics.tsx` (Phase 8). Each sits in a `ChartCard` (title, one-line description, an optional
+action such as the period toggle) and has a screen-reader table with the same numbers.
 
-- **Area** with a tooltip for volume over time (applications per day, with a Daily/Weekly toggle).
-- **Radial** for a single percentage (AI agreement), with the breakdown as a legend below.
-- **Horizontal bar** for the pipeline funnel; **bar histogram** with a reference line for score distributions (bars at or above the pass mark in orange).
-- **Radar** for rubric averages; **line** for days in each stage; **pie (donut)** for applicant sources.
-- One idea per chart. Legends under the plot, tooltips on hover, a table view for the fairness check.
+- **`VolumeChart`** (area) for volume over time: applications per day, with a Daily/Weekly `Toggle`.
+- **`AgreementRadial`** (radial) for a single percentage (AI agreement), with "N of M decisions matched" below.
+- **`FunnelChart`** (horizontal bar) for the pipeline funnel: applied, then reached and completed each stage, then shortlisted.
+- **`ScoreHistogram`** (bar) for score spreads, with the pass mark as a reference line; bars at or above it in orange (`chart-2`), below in slate blue (`chart-1`).
+- **`StageTimeChart`** (bar) for median days in each stage and to hand in.
+- **`FairnessTable`** (a table, not a chart) for pass rates per stage, marking a stage "Worth a review" when its rate is under half the others'.
+- Radar (rubric averages) and donut (applicant sources) are specified but not built: no source tracking yet, and rubric averages live on the candidate report.
+- One idea per chart. Legends under the plot, tooltips on hover.
+
+### Toggle
+
+A small `ButtonGroup` of outline buttons with `aria-pressed`, for switching a view in place (7, 30 or 90 days;
+daily or weekly). Use it instead of `Tabs` when nothing below is a tab panel: tabs need `aria-controls` targets,
+and axe flags them otherwise.
+
+### Analytics pages
+
+Manager sidebar: **Analytics** (`ChartColumn` icon) between Listings and Plan. The overview has stat cards
+(applicants, in progress, shortlisted, listings), applications per day, a workspace funnel and a listings table;
+each listing's page (from **Analytics** on the candidates board) has stat cards with the cap meter, the funnel and
+AI agreement side by side, then applications per day and time in each stage, score spreads per stage, the final
+score spread after release, and the fairness table. The admin app's **AI usage** adds "Cost per candidate": three
+stat cards (AI, voice, per candidate) and a table per listing.

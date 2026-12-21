@@ -33,6 +33,9 @@ import { ManagerShell } from "./shell";
 // come from the analytics service's read models; titles and applicant caps from the listing and plan services the
 // app already reads.
 
+// A stage label inside a sentence: "Take-home" becomes "take-home", "AI interview" keeps its acronym.
+const inSentence = (label: string) => (/^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
+
 function useListingTitles() {
   const listings = useInfiniteQuery({
     queryKey: ["listings"],
@@ -206,7 +209,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
                 hint={r.withdrawn ? `${r.withdrawn} withdrew` : undefined} />
               <StatCard label="Completed every stage" icon={Inbox}
                 value={r.nodes.length ? r.nodes[r.nodes.length - 1]!.completed : 0}
-                hint={r.nodes.length ? `Finished ${r.nodes[r.nodes.length - 1]!.label.toLowerCase()}` : undefined} />
+                hint={r.nodes.length ? `Finished ${inSentence(r.nodes[r.nodes.length - 1]!.label)}` : undefined} />
               <StatCard label="Shortlisted" icon={Handshake} value={r.outcome ? r.outcome.shortlisted : "–"}
                 hint={r.outcome ? `${r.outcome.not_selected} not selected${r.outcome.released ? ", released" : ", not released yet"}` : "After you close the listing"} />
               <StatCard label="Time to decide" icon={Clock} value={duration(r.nodes[0]?.median_hours_in_node)}

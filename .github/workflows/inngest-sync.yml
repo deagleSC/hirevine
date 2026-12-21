@@ -10,7 +10,7 @@ name: inngest-sync
 
 on:
   push:
-    branches: [refactor/mvp]
+    branches: [main, refactor/mvp]
   workflow_dispatch:
 
 permissions:

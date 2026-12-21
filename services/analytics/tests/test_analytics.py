@@ -147,7 +147,7 @@ async def test_listing_analytics_match_the_hand_computed_numbers(client: AsyncCl
     assert body["agreement"] == {"team_decisions": 4, "agreed": 3, "rate": 0.75}
     assert [(s["label"], s["count"]) for s in body["funnel"]] == [
         ("Applied", 5), ("Completed resume analysis", 5), ("Reached online assessment", 2),
-        ("Completed online assessment", 1), ("Reached ai interview", 1), ("Completed ai interview", 1),
+        ("Completed online assessment", 1), ("Reached AI interview", 1), ("Completed AI interview", 1),
         ("Shortlisted", 1)]
     out = body["outcome"]
     assert (out["candidates"], out["shortlisted"], out["not_selected"], out["median_absolute"]) == (5, 1, 3, 71.2)

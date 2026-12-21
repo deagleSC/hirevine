@@ -65,25 +65,54 @@ DESIGN = ["Product Designer, 5 years", "Shipped the merchant onboarding and payo
 
 APPROACH = """# Approach
 
-The payments API is FastAPI on PostgreSQL. Every ledger entry is an immutable row with a unique key per payment, and
-every request carries an idempotency key, so a retried payout replays the first response instead of paying twice.
+The payments API is FastAPI on PostgreSQL, with an immutable ledger.
+
+- Each payment request stores its idempotency key under a unique index.
+- A retried payment with the same idempotency key replays the first response, so nobody pays twice.
+- Payment rows are immutable: a refund is a new ledger row against the payment, never an update.
 
 ## Testing
 
-Automated tests cover each endpoint, a duplicate payment and a refund larger than the payment.
+- Tests cover each payment endpoint and the refund endpoint (tests/test_payments.py).
+- A test sends a duplicate payment request and checks there is one ledger entry.
+- A test refunds more than the payment and expects the refund to be refused with a 422.
 
 ## Trade-offs
 
-One database, no queue, synchronous refunds. The README explains when each would need to change.
+- Trade-off: one database and no queue. The README explains when a queue becomes worth it.
+- Trade-off: refunds are synchronous. The README explains the limits and when to move them to a job.
 """
+# The take-home's rubric, as the builder would draft it from the JD.
+TAKEHOME_RUBRIC = [
+    {"id": "idempotency", "name": "Idempotent payments", "weight": 5,
+     "description": "A retried payment request with the same idempotency key never pays twice"},
+    {"id": "tests", "name": "Tests for payments and refunds", "weight": 4,
+     "description": "Tests cover the payment endpoints, duplicates and refunds"},
+    {"id": "tradeoffs", "name": "Trade-offs explained", "weight": 3,
+     "description": "The README explains each trade-off and when it would change"},
+]
 
+# The interview's focus areas and a strong candidate's typed answers (several sentences on each area).
+BACKEND_FOCUS = ["Payments API idempotency", "Database query performance", "Mentoring engineers"]
 ANSWERS = [
-    "At my last job I designed the payouts API in FastAPI on PostgreSQL. Each request carries an idempotency key "
-    "stored with a unique index, so a retry replays the first response instead of paying twice.",
-    "When the ledger queries slowed down I read the query plans, added a partial index on unsettled entries and "
-    "moved the nightly reconciliation to a replica. p95 went from 800 ms to 90 ms.",
-    "I mentor by pairing on the first change in a new area and then reviewing, and I write down the decisions so the "
-    "next person doesn't have to ask.",
+    "At my last job I designed the payouts API in FastAPI on PostgreSQL, so I have hands-on experience with payments. "
+    "Each payments request carries an idempotency key stored with a unique index. A retry with the same idempotency "
+    "key replays the first response instead of paying twice.",
+    "When the ledger database queries slowed down I read the query plans first. I added a partial index on unsettled "
+    "entries and moved the nightly reconciliation query to a replica. Query performance went from 800 ms to 90 ms "
+    "at p95, and I kept a dashboard of database performance afterwards.",
+    "Mentoring engineers is part of my job, and I have hands-on experience with it. I mentor by pairing with engineers "
+    "on their first change in a new area, then reviewing. I write down decisions so the next engineers don't have "
+    "to ask.",
+]
+DESIGN_FOCUS = ["Merchant onboarding flows", "Usability research", "Design system work"]
+DESIGN_ANSWERS = [
+    "I redesigned the merchant onboarding flows at a fintech and have hands-on experience shipping them. The "
+    "onboarding flows dropped from nine screens to five. Merchant activation went up after we shipped the new flows.",
+    "I run usability research every sprint: five merchant interviews and a usability test on a prototype. The "
+    "research changed our payouts screen twice before launch.",
+    "I helped build our design system in Figma with the engineers. Every design system component had a coded twin, "
+    "so design system work saved each team a week per feature.",
 ]
 
 # (name, resume lines, how far they get) for the open listing. Each stage appears at least once.
@@ -106,6 +135,21 @@ CLOSED = [
     ("Farhan Qureshi", DESIGN, "interview_scored"),
     ("Pooja Hegde", DESIGN, "stopped_resume"),
     ("Tanvi Joshi", WEAK, "stopped_resume"),
+]
+
+# Resume criteria, as the builder would draft them from each JD.
+BACKEND_CRITERIA = [
+    {"id": "python", "name": "Python and FastAPI APIs", "weight": 5, "must_have": True},
+    {"id": "postgres", "name": "PostgreSQL schema and data modelling", "weight": 4, "must_have": True},
+    {"id": "aws", "name": "Running services on AWS", "weight": 3},
+    {"id": "mentoring", "name": "Mentored engineers", "weight": 2},
+    {"id": "kafka", "name": "Kafka or payments events", "weight": 1},
+]
+DESIGN_CRITERIA = [
+    {"id": "product", "name": "Product designer shipping flows", "weight": 5, "must_have": True},
+    {"id": "research", "name": "Usability tests and merchant interviews", "weight": 4},
+    {"id": "system", "name": "Figma and a design system", "weight": 3},
+    {"id": "fintech", "name": "Fintech or payouts", "weight": 2},
 ]
 
 ORDER = ["resume_analysis", "take_home", "online_assessment", "ai_interview"]
@@ -139,28 +183,32 @@ async def walk(http: httpx.AsyncClient, m: api.Session, listing_id: str, pipelin
         await api.wait_for_stage(m, listing_id, app_id, "resume_analysis")
         await api.decide(m, listing_id, [app_id], "stop", "Not enough of the core skills for this role")
         return target
+    careful = lines is not MEDIUM
+    answers = DESIGN_ANSWERS if lines is DESIGN else ANSWERS
     stage, state = target.split("_", 1)
     node = {"takehome": "take_home", "assessment": "online_assessment", "interview": "ai_interview"}[stage]
     for prev in pipeline[: pipeline.index(node)]:
         await advance(m, listing_id, app_id, prev)
         nxt = pipeline[pipeline.index(prev) + 1]
         if nxt != node:
-            await do_stage(c, app_id, nxt, finish=True)
+            await do_stage(c, app_id, nxt, finish=True, careful=careful, answers=answers)
     if state == "invited":
         return target
-    await do_stage(c, app_id, node, finish=state != "in_progress")
+    await do_stage(c, app_id, node, finish=state != "in_progress", careful=careful, answers=answers)
     if state != "in_progress":
         await api.wait_for_stage(m, listing_id, app_id, node, timeout=180)
     return target
 
 
-async def do_stage(c: api.Session, app_id: str, node: str, finish: bool) -> None:
+async def do_stage(c: api.Session, app_id: str, node: str, finish: bool, careful: bool = True,
+                   answers: list[str] = ANSWERS) -> None:
+    """Take a stage as a candidate. A careful candidate reads every option and picks the fullest answer."""
     if node == "take_home":
         await api.hand_in_takehome(c, app_id, APPROACH)
     elif node == "online_assessment":
-        await api.take_assessment(c, app_id, submit=finish)
+        await api.take_assessment(c, app_id, submit=finish, careful=careful)
     elif node == "ai_interview":
-        await api.take_interview(c, app_id, ANSWERS, end=finish)
+        await api.take_interview(c, app_id, answers, end=finish)
 
 
 async def seed(gateway: str, fresh: bool) -> None:
@@ -170,7 +218,9 @@ async def seed(gateway: str, fresh: bool) -> None:
         m = await api.sign_up(http, "manager", "Priya Raman", email=email, workspace="Northwind Pay")
         print(f"manager {email} signed in")
 
-        backend = await api.create_listing(m, "Senior Backend Engineer, Payments", BACKEND_JD)
+        backend = await api.create_listing(m, "Senior Backend Engineer, Payments", BACKEND_JD,
+                                           criteria=BACKEND_CRITERIA, rubric=TAKEHOME_RUBRIC,
+                                           focus=BACKEND_FOCUS)
         print(f"published {backend['title']}")
         for i in range(0, len(OPEN), 4):  # a few at a time, as people really apply
             batch = OPEN[i: i + 4]
@@ -179,7 +229,9 @@ async def seed(gateway: str, fresh: bool) -> None:
                 print(f"  {n}: {t}")
 
         design = await api.create_listing(m, "Product Designer, Merchant Dashboard", DESIGN_JD,
-                                          drop=("take_home", "online_assessment"), seniority="mid")
+                                          drop=("take_home", "online_assessment"), criteria=DESIGN_CRITERIA,
+                                          focus=DESIGN_FOCUS,
+                                          seniority="mid")
         print(f"published {design['title']}")
         pipeline = ["resume_analysis", "ai_interview"]
         done = await asyncio.gather(*(walk(http, m, design["id"], pipeline, n, lines, t) for n, lines, t in CLOSED))

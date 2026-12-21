@@ -94,7 +94,7 @@ if (missing.length) {
       "MODEL_DEFAULT=openai/gpt-oss-120b,openai/gpt-oss-20b", "STORAGE_BUCKET=hirevine-files",
       "# LIVEKIT_URL=wss://your-project.livekit.cloud", "# LIVEKIT_API_KEY=", "# LIVEKIT_API_SECRET=",
       "# ASSESSMENT_GITHUB_TOKEN=", "# SENTRY_DSN=",
-      "# Rupees per million tokens, for budgets and cost per candidate: {\"openai/gpt-oss-120b\": [9, 45]}",
+      "# Rupees per million tokens, for budgets and cost per candidate: {\"openai/gpt-oss-120b\": [14, 34]}",
       "# MODEL_PRICES=", "# MODEL_PRICE_DEFAULT=10,40", ""].join("\n");
     writeFileSync(inputPath, template, { mode: 0o600 });
     console.error("wrote .env.production: fill in the empty values and run again");

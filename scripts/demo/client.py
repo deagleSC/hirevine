@@ -119,14 +119,25 @@ async def poll(fn: Any, until: Any, *, timeout: float = 120, every: float = 1.0,
 
 
 async def create_listing(m: Session, title: str, description: str, *, drop: tuple[str, ...] = (),
-                         location: str = "Bengaluru", seniority: str | None = "senior") -> dict[str, Any]:
-    """A listing from the form with the five default steps, minus any node types in `drop`, then published."""
+                         criteria: list[dict[str, Any]] | None = None, rubric: list[dict[str, Any]] | None = None,
+                         focus: list[str] | None = None, location: str = "Bengaluru",
+                         seniority: str | None = "senior") -> dict[str, Any]:
+    """A listing from the form with the five default steps, minus any node types in `drop`, with the resume
+    criteria, take-home rubric and interview focus areas given (the builder would normally draft these from the JD;
+    the form leaves placeholders), then published."""
     listing = await m.call("POST", "/v1/listing/listings", "create listing",
                            json={"title": title, "description": description, "location": location,
                                  "seniority": seniority, "summary": description.split("\n")[0][:200]})
-    if drop:
+    if drop or criteria or rubric or focus:
         definition = dict(listing["pipeline"]["definition"])
         definition["nodes"] = [n for n in definition["nodes"] if n["type"] not in drop]
+        for node in definition["nodes"]:
+            if node["type"] == "resume_analysis" and criteria:
+                node["criteria"] = criteria
+            if node["type"] == "take_home" and rubric:
+                node["rubric"] = rubric
+            if node["type"] == "ai_interview" and focus:
+                node["focus_areas"] = focus
         saved = await m.call("PUT", f"/v1/listing/listings/{listing['id']}/pipeline", "save pipeline",
                              json={"base_version": listing["current_version"], "definition": definition})
         listing = saved["listing"]
@@ -222,14 +233,27 @@ async def assessment(c: Session, application_id: str) -> dict[str, Any]:
                       what="assessment")
 
 
-async def take_assessment(c: Session, application_id: str, submit: bool = True) -> dict[str, Any]:
+OPEN_ANSWER = ("I would measure and profile before changing anything, then narrow the cause with logs, metrics and "
+               "tracing.\nI would name a concrete approach, explain the trade-off and why it matters, and test the "
+               "result.\nIf I made a mistake I would describe its impact honestly, explain what I learned, and add "
+               "tests to prevent it.")
+
+
+async def take_assessment(c: Session, application_id: str, submit: bool = True,
+                          careful: bool = False) -> dict[str, Any]:
+    """Answer every question. A careful candidate picks the fullest option and writes a structured answer;
+    otherwise the first option and one line."""
     a = await assessment(c, application_id)
     a = await c.call("POST", f"/v1/assessment/attempts/{a['id']}/start", "start assessment")
     answers = []
     for seq, q in enumerate(a["questions"], start=1):
-        answers.append({"question_id": q["id"], "seq": seq, "choice": 0} if q["kind"] == "mcq" else
-                       {"question_id": q["id"], "seq": seq,
-                        "text": "I would write a failing test first, read the error, and fix the smallest cause."})
+        if q["kind"] == "mcq":
+            options = q.get("options") or []
+            pick = max(range(len(options)), key=lambda i: len(options[i])) if careful and options else 0
+            answers.append({"question_id": q["id"], "seq": seq, "choice": pick})
+        else:
+            answers.append({"question_id": q["id"], "seq": seq, "text": OPEN_ANSWER if careful else
+                            "I would write a failing test first, read the error, and fix the smallest cause."})
     await c.call("PUT", f"/v1/assessment/attempts/{a['id']}/answers", "save answers", json={"answers": answers})
     if submit:
         a = await c.call("POST", f"/v1/assessment/attempts/{a['id']}/submit", "submit assessment")

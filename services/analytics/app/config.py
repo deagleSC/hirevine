@@ -16,7 +16,7 @@ class Settings(ServiceSettings):
     model_price_default: str = "10,40"
     # Voice interviews: rupees per minute of a voice session (LiveKit agent session, speech to text and text to
     # speech together). See docs/engineering/phase-8-analytics-and-demo.md for how the default was worked out.
-    voice_price_inr_per_minute: float = 2.5
+    voice_price_inr_per_minute: float = 3.1
 
     @cached_property
     def price_table(self) -> ModelPrices:
