@@ -6,7 +6,7 @@ Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artif
 
 Hirevine turns a pasted job description into a working hiring pipeline in one chat, runs candidates through it with AI, and leaves every decision to the hiring manager. The MVP is a rebuild from scratch on branch `refactor/mvp`, replacing `main` when it is ready.
 
-**Two phases.** The build runs in two phases, and everything after them is beyond MVP. The **demo phase** runs the full loop from JD to outcome end to end, for demos and design partners. The **MVP phase** adds what real pilot customers and their candidates need: password reset and email verification, email notifications, admin invite links, counsel-reviewed compliance, and the monitoring and feedback to run pilots. Items that belong to the MVP phase are marked; everything else is in the demo phase.
+**Two phases.** The build runs in two phases, and everything after them is beyond MVP. The **demo phase** runs the full loop from JD to outcome end to end, for demos and design partners. The **MVP phase** adds what real pilot customers and their candidates need: password reset and email verification, email notifications, admin invite links, compliance basics for a closed pilot, and the monitoring and feedback to run pilots. Items that belong to the MVP phase are marked; everything else is in the demo phase.
 
 **First market.** Indian startups and SMEs hiring English-language white-collar roles, on a free plan with 2 listings per workspace. Paid plans come later.
 
@@ -135,7 +135,7 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 - **Account recovery:** password reset by an emailed link, and email verification at sign-up, for managers and candidates.
 - **Email notifications:** candidates get stage invites with deadlines, 24-hour deadline reminders and outcome releases by email; managers get new applications and results ready for review. In-app notifications stay.
 - **Admin invite links** that grant listings to one email address, used to onboard pilot customers (see Plans and usage limits).
-- **Compliance for real candidates:** privacy notice, AI use notice and consent texts reviewed by counsel; retention purge with 48 hours’ notice; a named grievance contact with a request queue in the admin app; a breach runbook.
+- **Compliance for real candidates:** plain-language privacy notice, AI use notice and consent texts (a closed pilot runs on these; a freelance lawyer familiar with the DPDP Act reviews them once before any wider launch); retention purge with 48 hours’ notice; a named grievance contact with a request queue in the admin app; a breach runbook.
 - **Operations:** an engineering page in the admin app showing each vendor’s usage against its limits, with alerts; tested backups and runbooks.
 - **Pilot feedback:** in-app feedback from managers and a one-question survey for candidates after release; the success metrics above on an admin page.
 
@@ -322,7 +322,7 @@ Each case lists the expected behaviour; these become acceptance tests.
 
 ## Fairness, privacy and compliance
 
-India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice; counsel should review it before the MVP phase launches.
+India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice. The closed pilot runs on plain-language notices built to these rules; a freelance lawyer familiar with the DPDP Act should review the notices and consent texts once before any wider launch (roadmap, Monetise stage).
 
 **Product requirements**
 

@@ -322,7 +322,7 @@ The page shows:
 
 ### 8.8 Account and privacy `/account`, `/privacy`, `/terms`, `/ai-evaluation`
 - Notifications, a data export request (`POST /candidate/privacy/export`, which emails or shows a download link when ready), and a deletion request (`POST /candidate/privacy/delete` with a typed confirmation and an explanation of what is deleted).
-- The static policy pages are linked from the consent step and the footer. The privacy notice names every processor, including Inngest for background jobs (product doc §11). Their copy needs legal review before the pilot (§11).
+- The static policy pages are linked from the consent step and the footer. The privacy notice names every processor, including Inngest for background jobs (product doc §11). The closed pilot runs on their plain-language copy; it needs a one-off legal review by a freelance lawyer familiar with the DPDP Act before any wider launch (§11).
 
 ### 8.9 Performance budget
 - First-load JS of 150 KB gzip or less on `/jobs` and `/applications`, checked in CI with `@next/bundle-analyzer` output plus a size-limit script.
@@ -430,4 +430,4 @@ Phase 9 can overlap with phases 6–7 once applications exist (§15).
 | Feedback usefulness rating | Needs a backend endpoint (pilot measure, §2). Not in the backend v1 endpoint table yet |
 | Email notification copy | Needed for stage invites and release (pilot) |
 | Vercel project limits on Hobby | Three projects from one repo. Check the current limits (§16) |
-| Consent and privacy copy | Legal review before real data (§11). It must name Inngest as a processor alongside the model hosts |
+| Consent and privacy copy | Plain-language copy for the closed pilot; legal review before any wider launch (§11). It must name Inngest as a processor alongside the model hosts |

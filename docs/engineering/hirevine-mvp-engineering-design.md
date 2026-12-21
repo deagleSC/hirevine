@@ -569,7 +569,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** |
 | 9. Pilot accounts and email | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces; plan service: admin invite links as an `invite_link` grant source, with the admin screen | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox; an invite link grants its listings once and refuses reuse |
-| 10. Pilot readiness | Counsel-reviewed privacy notice, AI use notice and consent texts; retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
+| 10. Pilot readiness | Plain-language privacy notice, AI use notice and consent texts (legal review comes later, before a wider launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
 
 ### **Demo checklist (end of Phase 8)**
 
@@ -582,7 +582,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 ### **Pilot launch checklist (end of Phase 10)**
 
 - [ ] Demo checklist still green on the pilot build
-- [ ] Privacy notice, AI use notice and consent texts reviewed by counsel against the DPDP Act and Rules; grievance contact named
+- [ ] Privacy notice, AI use notice and consent texts written in plain language and checked against the product spec's DPDP requirements; grievance contact named. A one-off review by a freelance lawyer familiar with the DPDP Act is required before any wider launch, not before the closed pilot
 - [ ] Password reset, email verification and every notification email tested on Gmail and Outlook; bounces recorded
 - [ ] Retention purge and data export run on a copy, with the 48-hour notice sent
 - [ ] Backup restored on a copy; Sentry alerts, vendor limit alerts and runbooks in place

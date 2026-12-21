@@ -1022,6 +1022,6 @@ These are the product doc's 11 phases in its order. Phase 9 can overlap with 6โ€
 | Supabase idle pause | `housekeeping` pings the DB every 30 min, plus an outside uptime monitor. Observe over 7+ days | 1 |
 | Inngest free plan fit (50,000 executions/month, 5 concurrent steps, 256 KiB events) | Count executions per synthetic campaign. If it does not fit, switch to the Postgres-queue fallback (ยง10.6) | 2 |
 | Inngest Python SDK: exact signatures, encryption middleware coverage (some features are TypeScript-only) | Check against the pinned SDK version's reference. Throttle and concurrency are already confirmed by the product doc | 2 |
-| Inngest named as a processor in the privacy notice | Part of the pilot legal review | Pilot |
+| Inngest named as a processor in the privacy notice | Check in the pilot's plain-language notice; part of the one-off freelance DPDP lawyer review before a wider launch | Pilot |
 | Vercel Hobby non-commercial rule for the pilot | Read the fair use guidelines. Pro is $20/month if needed | Pilot |
 | Email provider free tier | Resend limits (or an alternative behind `Notifier`) | Pilot |
