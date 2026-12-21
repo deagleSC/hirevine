@@ -31,7 +31,6 @@ async function publishWithAssessment(manager: Page, company: string) {
   await resolveFlags(manager);
   await publish(manager);
   await expect(manager.getByText("Listing published")).toBeVisible();
-  await manager.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
   const listingUrl = manager.url();
 
   // The pool is written once the listing is published, and the manager can read it with the keys.
