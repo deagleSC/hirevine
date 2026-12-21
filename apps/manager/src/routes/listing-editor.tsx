@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleCheck, History, Plus, Send, Users } from "lucide-react";
+import { ChevronDown, CircleCheck, Flag, History, Lock, Plus, Send, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -31,6 +31,7 @@ import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { BuilderChat, type ProposalStatus } from "../components/builder-chat";
+import { CloseListingButton } from "../components/close-listing";
 import { ListingDetails } from "../components/listing-details";
 import { QuestionPool } from "../components/question-pool";
 import { StageFields, tidy } from "../components/stage-fields";
@@ -74,6 +75,25 @@ function PublishButton({ listing, onPublished }: { listing: Listing; onPublished
       onPublished();
     },
   });
+  if (listing.status === "closed") {
+    return (
+      <>
+        <Badge variant="secondary">
+          <Lock aria-hidden /> Closed
+        </Badge>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/listings/$listingId/candidates" params={{ listingId: listing.id }}>
+            <Users aria-hidden /> Candidates
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/listings/$listingId/outcome" params={{ listingId: listing.id }}>
+            <Flag aria-hidden /> Outcome
+          </Link>
+        </Button>
+      </>
+    );
+  }
   if (listing.status === "published" && !open) {
     return (
       <>
@@ -85,6 +105,7 @@ function PublishButton({ listing, onPublished }: { listing: Listing; onPublished
             <Users aria-hidden /> Candidates
           </Link>
         </Button>
+        <CloseListingButton listingId={listing.id} title={listing.title} />
       </>
     );
   }
@@ -426,7 +447,14 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
           </div>
           {!chat ? (
             <>
-              {data.locked ? (
+              {data.status === "closed" ? (
+              <div className="border-b p-2 md:px-4">
+                <Note tone="info" title={`Closed${data.closed_at ? ` ${new Date(data.closed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}`}>
+                  It's off the job board and takes no more applications. The outcome page has the frozen scores and the
+                  messages to release.
+                </Note>
+              </div>
+              ) : data.locked ? (
               <div className="border-b p-2 md:px-4">
                 <Note tone="info" title="Candidates have applied, so this listing is locked">
                   Everyone goes through the pipeline they applied to, so the details and stages can't change now. To hire

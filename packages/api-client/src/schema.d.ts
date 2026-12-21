@@ -1103,6 +1103,29 @@ export interface paths {
         patch: operations["listing_update"];
         trace?: never;
     };
+    "/v1/listing/listings/{listing_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close
+         * @description Close a listing: it leaves the job board and stops taking applications at once, and `listing.closed` tells
+         *     the application service what to do with candidates still in a stage. Outcomes are drafted once every stage
+         *     has ended. Closing a waiting listing again with `mode: stop` stops waiting. A closed listing still counts
+         *     against the plan.
+         */
+        post: operations["listing_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/listing/listings/{listing_id}/pipeline": {
         parameters: {
             query?: never;
@@ -1271,6 +1294,113 @@ export interface paths {
         get: operations["notification_stream"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/applications/{application_id}/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mine
+         * @description The candidate's decision and feedback, once the hiring team has released outcomes for the listing. Before
+         *     that it doesn't exist here (RLS hides the row).
+         */
+        get: operations["outcome_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description The listing's candidates ranked with absolute and relative scores. Live while the listing is open (scores
+         *     move with every new result); frozen once every stage on the closed listing has ended, with each candidate's
+         *     decision and message.
+         */
+        get: operations["outcome_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}/candidates/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidate
+         * @description One candidate's frozen scores, their message (with what each point cites) and the evidence it can cite.
+         */
+        get: operations["outcome_candidate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit
+         * @description Change the decision or the message before release. A changed decision without new text is drafted again.
+         */
+        patch: operations["outcome_edit"];
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}/candidates/{application_id}/redraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redraft
+         * @description Draft this candidate's message again from the evidence, replacing any edits.
+         */
+        post: operations["outcome_redraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release
+         * @description Release every candidate's decision and feedback at once. It can't be undone; type the listing's title.
+         */
+        post: operations["outcome_release"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1976,6 +2106,7 @@ export interface components {
         };
         /** Board */
         Board: {
+            closure?: components["schemas"]["Closure"] | null;
             /**
              * Counts
              * @description Rows per stage at the candidate's current stage, plus withdrawn
@@ -2058,6 +2189,12 @@ export interface components {
             listing_id: string;
             /** Listing Title */
             listing_title: string;
+            /**
+             * Outcome Released
+             * @description The listing's outcomes are released: the decision can be read
+             * @default false
+             */
+            outcome_released: boolean;
             /** Stages */
             stages: components["schemas"]["CandidateStage"][];
             /**
@@ -2065,6 +2202,70 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "withdrawn";
+        };
+        /**
+         * CandidateOutcome
+         * @description One candidate's outcome for the hiring team: scores, the message and the evidence it can cite.
+         */
+        CandidateOutcome: {
+            candidate: components["schemas"]["CandidateRow"];
+            /** Evidence */
+            evidence: components["schemas"]["OutcomeEvidence"][];
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Listing Title */
+            listing_title: string;
+            message: components["schemas"]["Message"] | null;
+            /**
+             * Report Status
+             * @enum {string}
+             */
+            report_status: "drafting" | "ready" | "released" | "empty";
+        };
+        /** CandidateRow */
+        CandidateRow: {
+            /** Absolute */
+            absolute: number | null;
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Candidate Id
+             * Format: uuid
+             */
+            candidate_id: string;
+            /** Candidate Name */
+            candidate_name: string;
+            /** Coverage Done */
+            coverage_done: number;
+            /** Coverage Total */
+            coverage_total: number;
+            /** Decision */
+            decision?: ("shortlist" | "not_selected") | null;
+            /**
+             * Flags
+             * @default []
+             */
+            flags: string[];
+            /** Message Status */
+            message_status?: ("pending" | "drafted" | "template" | "edited") | null;
+            /** Reached Final */
+            reached_final: boolean;
+            relative: components["schemas"]["Relative"] | null;
+            /** Stages */
+            stages: components["schemas"]["StageScore"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "withdrawn";
+            /** Suggested */
+            suggested: ("shortlist" | "not_selected") | null;
         };
         /**
          * CandidateStage
@@ -2088,6 +2289,13 @@ export interface components {
             /** Status Text */
             status_text: string;
         };
+        /** CandidateStep */
+        CandidateStep: {
+            /** Label */
+            label: string;
+            /** Reached */
+            reached: boolean;
+        };
         /** CapChange */
         CapChange: {
             /**
@@ -2104,6 +2312,66 @@ export interface components {
             created_at: string;
             /** Reason */
             reason: string;
+        };
+        /** Citation */
+        Citation: {
+            /** Name */
+            name: string;
+            /** Node Type */
+            node_type: string;
+            /**
+             * Point
+             * @default
+             */
+            point: string;
+            /** Ref */
+            ref: string;
+            /**
+             * Used In
+             * @enum {string}
+             */
+            used_in: "strengths" | "gaps";
+        };
+        /**
+         * CloseListing
+         * @description Close a published listing: it stops taking applications at once. `wait` lets candidates finish the stage
+         *     they are in until `cutoff_at` (default 3 days, at most 30); `stop` stops everyone not in a timed stage right
+         *     now. Closing a waiting listing again with `stop` stops waiting.
+         */
+        CloseListing: {
+            /** Cutoff At */
+            cutoff_at?: string | null;
+            /**
+             * Mode
+             * @default wait
+             * @enum {string}
+             */
+            mode: "wait" | "stop";
+        };
+        /**
+         * Closure
+         * @description The listing is closed: whether candidates may still finish their stage, and when everything ended.
+         */
+        Closure: {
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /** Cutoff At */
+            cutoff_at: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "wait" | "stop";
+            /**
+             * Open Runs
+             * @description Stages still under way (invited, in progress or being scored)
+             */
+            open_runs: number;
+            /** Settled At */
+            settled_at: string | null;
         };
         /** ConfirmFlag */
         ConfirmFlag: {
@@ -2239,6 +2507,13 @@ export interface components {
             /** Key */
             key: string;
             upload: components["schemas"]["UploadTarget"];
+        };
+        /** EditOutcome */
+        EditOutcome: {
+            /** Body */
+            body?: string | null;
+            /** Decision */
+            decision?: ("shortlist" | "not_selected") | null;
         };
         /** EvidenceOut */
         EvidenceOut: {
@@ -2683,6 +2958,18 @@ export interface components {
             /** Can Publish */
             can_publish: boolean;
             /**
+             * Close Cutoff At
+             * @description When waiting ends and the rest are stopped
+             */
+            close_cutoff_at?: string | null;
+            /**
+             * Close Mode
+             * @description What happened to candidates still in a stage at close
+             */
+            close_mode?: ("wait" | "stop") | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /**
              * Company
              * @description The workspace name, copied when the listing is published
              */
@@ -2772,6 +3059,8 @@ export interface components {
         ListingSummary: {
             /** Builder Thread Id */
             builder_thread_id: string | null;
+            /** Closed At */
+            closed_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2829,6 +3118,67 @@ export interface components {
              * @description Leave out to mark everything read
              */
             ids?: string[] | null;
+        };
+        /** Message */
+        Message: {
+            /** Ai Body */
+            ai_body: string | null;
+            /** Body */
+            body: string;
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "shortlist" | "not_selected";
+            /** Drafted At */
+            drafted_at: string | null;
+            /** Edited At */
+            edited_at: string | null;
+            /** Flags */
+            flags: string[];
+            /** Model Id */
+            model_id?: string | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            /** Released At */
+            released_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "drafted" | "template" | "edited";
+        };
+        /**
+         * MyOutcome
+         * @description A candidate's released outcome: the decision and the feedback, and which steps they reached. Never a score,
+         *     a rank or anything about other candidates.
+         */
+        MyOutcome: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Company */
+            company: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "shortlisted" | "not_selected";
+            /** Listing Title */
+            listing_title: string;
+            /** Message */
+            message: string;
+            /**
+             * Released At
+             * Format: date-time
+             */
+            released_at: string;
+            /** Steps */
+            steps: components["schemas"]["CandidateStep"][];
         };
         /**
          * NewApplication
@@ -2915,6 +3265,15 @@ export interface components {
              * @description Open the chat for an existing listing (one thread each)
              */
             listing_id?: string | null;
+        };
+        /** NodeWeight */
+        NodeWeight: {
+            /** Label */
+            label: string;
+            /** Node Type */
+            node_type: string;
+            /** Weight */
+            weight: number;
         };
         /** Notification */
         Notification: {
@@ -3418,6 +3777,29 @@ export interface components {
              */
             window_days: number;
         };
+        /** OutcomeEvidence */
+        OutcomeEvidence: {
+            /** Level */
+            level: string;
+            /** Name */
+            name: string;
+            /** Node Type */
+            node_type: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Quotes
+             * @default []
+             */
+            quotes: string[];
+            /** Ref */
+            ref: string;
+            /** Strength */
+            strength: string;
+        };
         /** OutcomeNode */
         OutcomeNode: {
             /**
@@ -3425,6 +3807,48 @@ export interface components {
              * @enum {string}
              */
             type: "outcome";
+        };
+        /**
+         * OutcomeReport
+         * @description A listing's outcomes for the hiring team. `live` while it is open (the scores still move), `drafting` once
+         *     frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.
+         */
+        OutcomeReport: {
+            /** Candidates */
+            candidates: components["schemas"]["CandidateRow"][];
+            /**
+             * Counts
+             * @description Candidates per decision
+             */
+            counts?: {
+                [key: string]: number;
+            };
+            /** Frozen At */
+            frozen_at?: string | null;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Listing Title */
+            listing_title: string;
+            /** Nodes */
+            nodes: components["schemas"]["NodeWeight"][];
+            /**
+             * Pending
+             * @description Messages still being drafted
+             * @default 0
+             */
+            pending: number;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Released At */
+            released_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "drafting" | "ready" | "released" | "empty";
         };
         /** Override */
         Override: {
@@ -3667,6 +4091,36 @@ export interface components {
             message: string;
             /** Url */
             url?: string | null;
+        };
+        /**
+         * Relative
+         * @description Where the candidate stands among candidates who completed the same steps. For the hiring team only.
+         */
+        Relative: {
+            /**
+             * Percentile
+             * @description Only for pools of 10 or more
+             */
+            percentile: number | null;
+            /** Pool Label */
+            pool_label: string;
+            /** Pool Size */
+            pool_size: number;
+            /** Rank */
+            rank: number;
+        };
+        /** Release */
+        Release: {
+            /**
+             * Confirm Title
+             * @description The listing's title, typed to confirm: release can't be undone
+             */
+            confirm_title: string;
+        };
+        /** Released */
+        Released: {
+            /** Released */
+            released: number;
         };
         /**
          * Report
@@ -3981,6 +4435,27 @@ export interface components {
             status: "invited" | "in_progress" | "submitted" | "scored" | "failed" | "missed" | "advanced" | "stopped" | "withdrawn";
             /** Threshold */
             threshold: number | null;
+        };
+        /** StageScore */
+        StageScore: {
+            /**
+             * Counted
+             * @description Counts in the absolute score
+             */
+            counted: boolean;
+            /** Label */
+            label: string;
+            /** Node Type */
+            node_type: string;
+            /** Score */
+            score: number | null;
+            /**
+             * Status
+             * @description The stage run's status, or not_reached
+             */
+            status: string;
+            /** Weight */
+            weight: number;
         };
         /** Submission */
         Submission: {
@@ -6198,6 +6673,41 @@ export interface operations {
             };
         };
     };
+    listing_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseListing"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listing_save_pipeline: {
         parameters: {
             query?: never;
@@ -6475,6 +6985,203 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    outcome_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOutcome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcome_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcome_candidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOutcome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcome_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditOutcome"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOutcome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcome_redraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOutcome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcome_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Release"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Released"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

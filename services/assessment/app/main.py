@@ -12,6 +12,7 @@ from hirevine_core.db import Database
 from hirevine_events import Cron, EventBus
 from hirevine_storage import Storage, make_storage
 
+from app.api.internal_routes import internal
 from app.api.routes import public
 from app.api.takehome_routes import UPLOAD_PATH, takehome
 from app.config import Settings, get_settings
@@ -54,7 +55,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         from app.graphs import offline
 
         offline.install()
-    app = create_service_app(settings, routers=[public, takehome], db=db, mount_events=bus.mount,
+    app = create_service_app(settings, routers=[public, takehome, internal], db=db, mount_events=bus.mount,
                              description="Online assessments and take-homes: question pools, timed attempts, hand-ins, "
                                          "grading and review")
     app.state.bus = bus

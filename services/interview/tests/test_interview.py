@@ -13,7 +13,7 @@ from hirevine_events.dispatcher import RecordingDispatcher
 from hirevine_testing import rls_gaps
 
 from app.graphs.schemas import NextQuestion
-from tests.conftest import URLS, VOICE, FakeServices, Gate, auth, deliver
+from tests.conftest import URLS, VOICE, FakeServices, Gate, auth, deliver, outcome_token
 
 ANSWERS = [
     "I designed the refunds API in FastAPI. Every write takes an idempotency key so a retried request never refunds "
@@ -186,6 +186,13 @@ async def test_typed_interview_runs_to_the_wrap_up_and_is_scored_with_quotes(
     assert all(t["level"] == 0 or t["evidence"] for t in rep["themes"])
     [scored] = sent(dispatcher, "stage.scored")
     assert scored["status"] == "scored" and scored["score"] == rep["score"]
+
+    # The outcome service reads each theme as an evidence item for the candidate's feedback (Phase 7).
+    url = f"/internal/applications/{inv['application_id']}/evidence"
+    ev = (await client.get(url, headers=outcome_token(client.app.state.settings))).json()  # type: ignore[attr-defined]
+    assert [i["ref"] for i in ev["items"]] == [f"ai:{t['id']}" for t in rep["themes"]]
+    assert all(i["node_type"] == "ai_interview" and len(i["quotes"]) <= 2 for i in ev["items"])
+    assert (await client.get(url, headers=auth("manager", workspace_id=ws))).status_code in (401, 403)
 
 
 async def test_a_retried_answer_counts_once_and_a_stale_one_is_refused(client: AsyncClient, db: Database,

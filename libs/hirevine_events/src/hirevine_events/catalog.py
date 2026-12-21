@@ -4,7 +4,8 @@ Only IDs and small values go in `data`, never personal data. A breaking change i
 Each phase adds the events it needs: Phase 0 the identity events and the platform test event, Phase 1
 the pipeline and publish events, Phase 2 the application and stage events, Phase 3 the plan, budget and
 moderation events, Phase 4 the started and submitted stage events of the online assessment, Phase 5 the
-extension event. Phase 6 adds the AI interview as a producer of the stage events (no new types).
+extension event. Phase 6 adds the AI interview as a producer of the stage events (no new types). Phase 7 adds
+closing a listing, settling its applications and the outcome service's drafting and release events.
 """
 
 from __future__ import annotations
@@ -148,6 +149,51 @@ class StageExtendedV1(_Data):
     deadline: datetime
 
 
+class ListingClosedV1(_Data):
+    """The manager closed a listing. `wait`: candidates finish the stage they are in until `cutoff_at`, then the
+    rest are stopped. `stop`: everyone not in a timed stage right now is stopped at once. Sent again with `stop`
+    when the manager stops waiting."""
+
+    listing_id: uuid.UUID
+    mode: Literal["wait", "stop"]
+    cutoff_at: datetime | None = None
+
+
+class ApplicationsSettledV1(_Data):
+    """Every stage run of a closed listing has ended (scored, failed, missed, stopped or withdrawn), so outcomes
+    can be computed and frozen. Once per listing."""
+
+    listing_id: uuid.UUID
+    applications: int
+
+
+class OutcomeDraftsRequestedV1(_Data):
+    """Outcome messages for a listing are waiting to be drafted. Outcome drafts a batch and asks again while any
+    are left, so no single run is long."""
+
+    listing_id: uuid.UUID
+
+
+class OutcomeReadyV1(_Data):
+    """Every outcome message of a closed listing is drafted: the manager can review, edit and release them."""
+
+    listing_id: uuid.UUID
+    candidates: int
+
+
+class OutcomeRecipient(_Data):
+    application_id: uuid.UUID
+    candidate_id: uuid.UUID
+
+
+class OutcomeReleasedV1(_Data):
+    """The manager released a listing's outcomes: every candidate can read their decision and feedback from now
+    on, all at once (ADR 0004). Carries IDs only, never decisions or scores."""
+
+    listing_id: uuid.UUID
+    recipients: tuple[OutcomeRecipient, ...]
+
+
 class ListingModeratedV1(_Data):
     """An admin hid a listing from the job board (it stops taking applications), or restored it."""
 
@@ -243,13 +289,24 @@ CATALOG: dict[str, EventSpec] = {
                   "The manager stopped a candidate at a node"),
         EventSpec("stage.extended", 1, StageExtendedV1, "application", ("assessment", "notification", "analytics"),
                   "The manager gave a candidate more time on a take-home, and a missed stage opens again"),
+        EventSpec("listing.closed", 1, ListingClosedV1, "listing",
+                  ("application", "outcome", "notification", "analytics"),
+                  "A listing stopped taking applications; open stages finish or stop, then outcomes follow"),
+        EventSpec("applications.settled", 1, ApplicationsSettledV1, "application", ("outcome",),
+                  "Every open stage run on a closed listing has ended, so outcomes can be computed"),
+        EventSpec("outcome.drafts.requested", 1, OutcomeDraftsRequestedV1, "outcome", ("outcome",),
+                  "Outcome messages are waiting to be drafted, a batch at a time"),
+        EventSpec("outcome.ready", 1, OutcomeReadyV1, "outcome", ("notification",),
+                  "A closed listing's outcome messages are drafted and ready for the manager"),
+        EventSpec("outcome.released", 1, OutcomeReleasedV1, "outcome", ("application", "notification", "analytics"),
+                  "Outcomes are now visible to candidates, all at once"),
         EventSpec("listing.moderated", 1, ListingModeratedV1, "listing", ("notification", "analytics"),
                   "An admin hid or restored a listing"),
         EventSpec("quota.granted", 1, QuotaGrantedV1, "plan", ("analytics", "notification"),
                   "Listings were added to a workspace's quota"),
         EventSpec("listing.cap_reached", 1, ListingCapReachedV1, "plan", ("notification", "admin"),
                   "A listing reached its applicant cap and stopped taking applications"),
-        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening, assessment, interview",
+        EventSpec("ai.usage.recorded", 1, AiUsageRecordedV1, "builder, screening, assessment, interview, outcome",
                   ("plan", "analytics"),
                   "Model calls were made for a workspace; plan counts their cost against the daily budgets"),
         EventSpec("budget.exceeded", 1, BudgetExceededV1, "plan", ("notification", "analytics", "admin"),

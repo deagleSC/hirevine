@@ -95,7 +95,8 @@ def view(job: dict[str, Any], ver: dict[str, Any]) -> schemas.Listing:
         published_at=job["published_at"], created_at=job["created_at"], updated_at=job["updated_at"],
         builder_thread_id=job["builder_thread_id"], pipeline=pipeline, policy=policy, blockers=blocks,
         can_publish=not blocks, hidden=job.get("hidden_at") is not None, hidden_reason=job.get("hidden_reason"),
-        locked=locked(job))
+        locked=locked(job), closed_at=job.get("closed_at"), close_mode=job.get("close_mode"),
+        close_cutoff_at=job.get("close_cutoff_at"))
 
 
 def summary(job: dict[str, Any]) -> schemas.ListingSummary:

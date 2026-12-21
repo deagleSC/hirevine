@@ -162,7 +162,7 @@ async def internal_resume(resume_id: uuid.UUID, candidate_id: uuid.UUID, request
 
 @internal.get("/applications/{application_id}/evidence", response_model=schemas.InternalEvidence)
 async def internal_evidence(application_id: uuid.UUID, request: Request,
-                            caller: str = require_service("interview")) -> schemas.InternalEvidence:
+                            caller: str = require_service("interview", "outcome")) -> schemas.InternalEvidence:
     """The resume analysis the interview plan builds on: criteria scores with their verified quotes."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         row = await repo.analysis(tx, application_id)

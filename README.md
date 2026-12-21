@@ -36,6 +36,12 @@ own resume (hybrid keyword and embedding search in screening), a device check, t
 against the server's clock with rejoin and a switch to typing, and scoring where every theme level quotes the
 candidate's answers. No audio is kept. Details in
 [docs/engineering/phase-6-ai-interview.md](docs/engineering/phase-6-ai-interview.md). It is merged (PR 62).
+**Phase 7 (outcome)** adds the outcome service: a manager closes a listing (candidates finish their stage until a
+cut-off, or stop now), scores freeze once every stage has ended (an absolute score with its coverage, and a rank among
+people who completed the same steps), each candidate's message is drafted from the evidence of the steps they
+completed and checked for scores, ranks and tone, and the manager edits and releases every outcome at once.
+Candidates see their decision and feedback, never a score. Details in
+[docs/engineering/phase-7-outcome.md](docs/engineering/phase-7-outcome.md).
 **UI feedback and pipeline assistant** (after Phase 6, PR 63): routine notifications roll up per listing and
 are marked read when opened, with a notifications page behind the bell; stage reports are candidate pages instead of
 sheets; table rows are clickable with icon actions; a listing locks once someone applies; Markdown renders in job
@@ -56,6 +62,7 @@ never sends names or contact details to the model. Details in
 | `services/plan` | Quota grants, listing reservations, applicant counters and caps, AI usage priced in rupees and daily budgets. :8008 |
 | `services/assessment` | Online assessments: question pools (`oa_generate`), per-candidate draws, timed attempts with a server deadline and seq-guarded autosave, time-out hand-in, and `oa_grade` (MCQs in code, open answers with verified quotes). Take-homes: GitHub or document hand-ins, pinned commits, extensions, and `takehome_review` (rubric levels backed by quoted lines). :8010 |
 | `services/interview` | AI interviews: `interview_plan` per candidate, sessions against a server clock, typed answers, the `interviewer` graph (shared by voice and typing), LiveKit join tokens with agent dispatch, routes for the voice agent, and `interview_score` (theme levels backed by quoted answers). :8011 |
+| `services/outcome` | Outcomes: absolute and relative scores frozen when a listing closes, `outcome_draft` messages with every point cited to stage evidence, manager edits, and one release to every candidate at once. :8012 |
 | `services/voice-agent` | The LiveKit Agents worker for voice interviews: speech to text, turn detection and text to speech, posting each turn to the interview service. Not in the uv workspace; deployed to LiveKit Cloud. |
 | `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
@@ -174,6 +181,15 @@ settings. Add interview's public key to `LISTING_SERVICE_TRUSTED_KEYS`, `SCREENI
 For voice, set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, set `INTERVIEW_AGENT_API_URL` to the public
 gateway URL, and deploy `services/voice-agent` to LiveKit Cloud (its README has the steps); without them interviews
 are typed only. Run `hirevine-migrate` first (the interview schema and screening's embedding columns).
+
+**Phase 7 project.** Add `hirevine-outcome` (`services/outcome`) with `OUTCOME_DATABASE_URL`, `JWKS_URL`,
+`INNGEST_*`, `OUTCOME_SERVICE_SIGNING_KEY`, `OUTCOME_SERVICE_TRUSTED_KEYS` (admin's public key), `OUTCOME_LISTING_URL`,
+`OUTCOME_APPLICATION_URL`, `OUTCOME_SCREENING_URL`, `OUTCOME_ASSESSMENT_URL`, `OUTCOME_INTERVIEW_URL`,
+`OUTCOME_PLAN_URL` and the model settings. Add outcome's public key to `LISTING_SERVICE_TRUSTED_KEYS`,
+`APPLICATION_SERVICE_TRUSTED_KEYS`, `SCREENING_SERVICE_TRUSTED_KEYS`, `ASSESSMENT_SERVICE_TRUSTED_KEYS`,
+`INTERVIEW_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_TRUSTED_KEYS`, add `outcome=<url>` to `ADMIN_JOB_SERVICES`, and set
+`OUTCOME_URL` on the gateway. Run `hirevine-migrate` first (the outcome schema, listing close columns, application
+closures and the notification fan-out key).
 
 ## Adding a service
 

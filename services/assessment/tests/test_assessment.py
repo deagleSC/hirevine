@@ -12,7 +12,7 @@ from hirevine_events.dispatcher import RecordingDispatcher
 from hirevine_testing import rls_gaps
 
 from app.domain import pools
-from tests.conftest import URLS, FakeServices, Gate, auth, deliver
+from tests.conftest import URLS, FakeServices, Gate, auth, deliver, outcome_token
 
 
 def test_every_table_has_rls_and_a_policy() -> None:
@@ -290,6 +290,12 @@ async def test_submit_grades_mcqs_exactly_and_open_answers_with_verified_quotes(
     # Candidates never see a score.
     view = await mine(client, inv)
     assert "score" not in view and view["status"] == "submitted"
+    # The outcome service reads one evidence item per skill, with only verified quotes (Phase 7).
+    url = f"/internal/applications/{inv['application_id']}/evidence"
+    ev = (await client.get(url, headers=outcome_token(client.app.state.settings))).json()  # type: ignore[attr-defined]
+    assert {i["name"] for i in ev["items"]} == {s["skill"] for s in rep["skills"]}
+    assert all(i["ref"].startswith("oa:") and all(q in GOOD for q in i["quotes"]) for i in ev["items"])
+    assert (await client.get(url, headers=auth("manager", workspace_id=ws))).status_code in (401, 403)
     # A repeated event grades nothing twice.
     before = len(sent(dispatcher, "stage.scored"))
     await deliver(db, "grade-oa-attempt", "stage.submitted", submitted, ws, source="assessment")

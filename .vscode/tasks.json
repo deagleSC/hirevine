@@ -19,6 +19,8 @@
     { "label": "eval: assessment (offline harness check)", "type": "shell", "command": "pnpm eval:assessment -- --offline", "group": "test", "problemMatcher": [] },
     { "label": "eval: AI interview scoring and interviewer (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:interview", "group": "test", "problemMatcher": [] },
     { "label": "eval: AI interview (offline harness check)", "type": "shell", "command": "pnpm eval:interview -- --offline", "group": "test", "problemMatcher": [] },
+    { "label": "eval: outcome messages (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:outcome", "group": "test", "problemMatcher": [] },
+    { "label": "eval: outcome messages (offline harness check)", "type": "shell", "command": "pnpm eval:outcome -- --offline", "group": "test", "problemMatcher": [] },
     { "label": "voice agent: run locally (needs LIVEKIT_* in .env)", "type": "shell", "command": "cd services/voice-agent && uv sync && uv run --env-file ../../.env python agent.py dev", "problemMatcher": [] },
     { "label": "eval: take-home review (real models, needs a MODEL_PROVIDER key in .env)", "type": "shell", "command": "pnpm eval:takehome", "group": "test", "problemMatcher": [] },
     { "label": "eval: take-home review (offline harness check)", "type": "shell", "command": "pnpm eval:takehome -- --offline", "group": "test", "problemMatcher": [] },

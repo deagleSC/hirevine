@@ -359,3 +359,49 @@ async def test_first_application_locks_the_listing_and_its_pipeline(client: Asyn
     r = await client.post(f"/internal/listings/{listing['id']}/patches", json=patch, headers=builder_token(settings))
     assert r.status_code == 409 and r.json()["code"] == "listing_locked"
     assert (await client.get(f"/v1/listing/listings/{listing['id']}", headers=headers)).json()["current_version"] == 1
+
+
+async def test_close_waits_or_stops_and_leaves_the_board(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    a = await new_listing(client, headers, title="Closing role")
+    draft = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers, json={})
+    assert draft.status_code == 409 and draft.json()["code"] == "listing_draft"
+    assert (await client.post(f"/v1/listing/listings/{a['id']}/publish", headers=headers)).status_code == 200
+
+    past = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers,
+                             json={"mode": "wait", "cutoff_at": "2020-01-01T00:00:00Z"})
+    assert past.status_code == 400 and past.json()["code"] == "cutoff_in_past"
+    far = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers,
+                            json={"mode": "wait", "cutoff_at": "2099-01-01T00:00:00Z"})
+    assert far.status_code == 400 and far.json()["code"] == "cutoff_too_far"
+
+    r = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers, json={"mode": "wait"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "closed" and body["close_mode"] == "wait" and body["closed_at"]
+    assert body["close_cutoff_at"] > body["closed_at"]
+    [event] = [e for e in dispatcher.sent if e.type == "listing.closed"]
+    assert event.data["mode"] == "wait" and event.data["cutoff_at"] and event.workspace_id == ws
+
+    # Off the board, and its public page says it takes no applications.
+    board = (await client.get("/v1/listing/public/listings")).json()["items"]
+    assert a["id"] not in [i["id"] for i in board]
+    page = (await client.get(f"/v1/listing/public/listings/{a['id']}")).json()
+    assert page["open"] is False
+
+    again = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers, json={"mode": "wait"})
+    assert again.status_code == 409 and again.json()["code"] == "listing_closed"
+    # Stop waiting: switches to stop once, and says so with another event.
+    stop = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers, json={"mode": "stop"})
+    assert stop.status_code == 200 and stop.json()["close_mode"] == "stop" and stop.json()["close_cutoff_at"] is None
+    assert stop.json()["closed_at"] == body["closed_at"]
+    events = [e for e in dispatcher.sent if e.type == "listing.closed"]
+    assert [e.data["mode"] for e in events] == ["wait", "stop"]
+    assert (await client.post(f"/v1/listing/listings/{a['id']}/close", headers=headers,
+                              json={"mode": "stop"})).status_code == 409
+
+    # Another workspace can't close it.
+    other = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=auth("manager", uuid.uuid4()),
+                              json={"mode": "stop"})
+    assert other.status_code == 404

@@ -1,0 +1,17 @@
+[project]
+name = "hirevine-outcome"
+version = "0.1.0"
+description = "Outcomes: absolute and relative scores frozen at close, feedback drafted from cited evidence, edited and released to every candidate at once"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "langgraph>=1.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hirevine-core = { workspace = true }
+hirevine-events = { workspace = true }
+hirevine-ai = { workspace = true }
+hirevine-pipeline = { workspace = true }

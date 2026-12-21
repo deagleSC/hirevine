@@ -105,6 +105,23 @@ class Listing(BaseModel):
     hidden: bool = Field(False, description="Hidden from the job board by Hirevine; takes no applications")
     hidden_reason: str | None = None
     locked: bool = Field(False, description="Candidates have applied: the details and pipeline can't change")
+    closed_at: datetime | None = None
+    close_mode: CloseMode | None = Field(None, description="What happened to candidates still in a stage at close")
+    close_cutoff_at: datetime | None = Field(None, description="When waiting ends and the rest are stopped")
+
+
+CloseMode = Literal["wait", "stop"]
+
+
+class CloseListing(BaseModel):
+    """Close a published listing: it stops taking applications at once. `wait` lets candidates finish the stage
+    they are in until `cutoff_at` (default 3 days, at most 30); `stop` stops everyone not in a timed stage right
+    now. Closing a waiting listing again with `stop` stops waiting."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: CloseMode = "wait"
+    cutoff_at: datetime | None = None
 
 
 class ListingSummary(BaseModel):
@@ -116,6 +133,7 @@ class ListingSummary(BaseModel):
     hidden: bool = False
     current_version: int
     published_at: datetime | None
+    closed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
     builder_thread_id: uuid.UUID | None
@@ -253,6 +271,7 @@ class ServiceListing(BaseModel):
     current_version: int
     version: int
     definition: PipelineDefinition
+    closed_at: datetime | None = None
 
 
 # ---- internal (admin) -------------------------------------------------------------------------

@@ -76,22 +76,33 @@ def board_row(app: dict[str, Any], runs: list[dict[str, Any]]) -> schemas.BoardR
 def candidate_view(app: dict[str, Any], runs: list[dict[str, Any]], existing: bool = False
                    ) -> schemas.CandidateApplication:
     by_type = {r["node_type"]: r for r in runs}
+    released = app.get("outcome_released_at") is not None and app["status"] == "active"
     stages: list[schemas.CandidateStage] = []
     for s in app["stages"]:
         run = by_type.get(s["type"])
         if run is None:
-            state, text = ("withdrawn", "Withdrawn") if app["status"] == "withdrawn" else ("upcoming", "Not started")
+            if app["status"] == "withdrawn":
+                state, text = "withdrawn", "Withdrawn"
+            elif released and s["type"] == "outcome":
+                state, text = "done", "Decision released"
+            elif released:
+                state, text = "upcoming", "Not reached"
+            else:
+                state, text = "upcoming", "Not started"
             stages.append(schemas.CandidateStage(node_type=s["type"], label=sm.node_label(s["type"]), state=state,
                                                  status_text=text, deadline=None))
             continue
-        state, text = sm.candidate_status(run["status"], run["node_type"])
+        state, text = sm.candidate_status(run["status"], run["node_type"], released)
         stages.append(schemas.CandidateStage(node_type=run["node_type"], label=sm.node_label(run["node_type"]),
                                              state=state, status_text=text, deadline=run["deadline"]))
     cur = current_run(runs)
     current = next((s for s in stages if cur and s.node_type == cur["node_type"]), None)
+    if released:
+        current = next((s for s in stages if s.node_type == "outcome"), current)
     return schemas.CandidateApplication(
         id=app["id"], listing_id=app["job_id"], listing_title=app["listing_title"], company=app["company"],
-        status=app["status"], applied_at=app["created_at"], current_stage=current, stages=stages, existing=existing)
+        status=app["status"], applied_at=app["created_at"], current_stage=current, stages=stages, existing=existing,
+        outcome_released=released)
 
 
 # ---- moving a stage run --------------------------------------------------------------------------
@@ -162,7 +173,8 @@ async def on_scored(tx: Tx, bus: EventBus, data: dict[str, Any]) -> None:
     rec = sm.recommend(score, node.get("threshold"))
     run = await move(tx, run, "scored", actor="system", actor_id=None, score=score, ai_score=score,
                      recommendation=rec, scored_at=now, reason=None)
-    if rec == "advance" and node.get("auto_advance") and app["status"] == "active":
+    closed = await repo.closure(tx, app["job_id"]) is not None
+    if rec == "advance" and node.get("auto_advance") and app["status"] == "active" and not closed:
         await advance(tx, bus, app, run, by="auto", actor_id=None, note="Auto-advance: at or above the threshold")
 
 

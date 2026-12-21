@@ -15,7 +15,7 @@ async def add(tx: Tx, *, audience: str, user_id: uuid.UUID | None, workspace_id:
               title: str, body: str, link: str, source_event_id: uuid.UUID) -> None:
     await tx.execute(
         "insert into notifications (audience, user_id, workspace_id, kind, title, body, link, source_event_id) "
-        "values (:a, :u, :w, :k, :t, :b, :l, :e) on conflict (source_event_id, audience) do nothing",
+        "values (:a, :u, :w, :k, :t, :b, :l, :e) on conflict (source_event_id, audience, user_id) do nothing",
         {"a": audience, "u": user_id, "w": workspace_id, "k": kind, "t": title, "b": body, "l": link,
          "e": source_event_id})
 
@@ -34,7 +34,8 @@ async def add_grouped(tx: Tx, *, workspace_id: uuid.UUID, kind: str, group_key: 
         title, body, link = single
         await tx.execute(
             "insert into notifications (audience, workspace_id, kind, title, body, link, source_event_id, group_key) "
-            "values ('workspace', :w, :k, :t, :b, :l, :e, :g) on conflict (source_event_id, audience) do nothing",
+            "values ('workspace', :w, :k, :t, :b, :l, :e, :g) "
+            "on conflict (source_event_id, audience, user_id) do nothing",
             {"w": workspace_id, "k": kind, "t": title, "b": body, "l": link, "e": source_event_id, "g": group_key})
         return
     n = int(row["count"]) + 1

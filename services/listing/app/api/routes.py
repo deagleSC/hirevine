@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Query, Request, status
@@ -195,6 +195,45 @@ async def publish(listing_id: uuid.UUID, request: Request, principal: Principal 
     return domain.view(job, ver)
 
 
+# ---- close ------------------------------------------------------------------------------------
+
+
+MAX_CUTOFF_DAYS = 30
+DEFAULT_CUTOFF_DAYS = 3
+
+
+@public.post("/listings/{listing_id}/close", response_model=schemas.Listing, operation_id="listing_close")
+async def close(listing_id: uuid.UUID, body: schemas.CloseListing, request: Request,
+                principal: Principal = Manager) -> schemas.Listing:
+    """Close a listing: it leaves the job board and stops taking applications at once, and `listing.closed` tells
+    the application service what to do with candidates still in a stage. Outcomes are drafted once every stage
+    has ended. Closing a waiting listing again with `mode: stop` stops waiting. A closed listing still counts
+    against the plan."""
+    now = datetime.now(UTC)
+    cutoff = None
+    if body.mode == "wait":
+        cutoff = body.cutoff_at or now + timedelta(days=DEFAULT_CUTOFF_DAYS)
+        if cutoff.tzinfo is None:
+            raise Problem(400, "cutoff_without_zone", "Give the cut-off with a time zone")
+        if cutoff <= now:
+            raise Problem(400, "cutoff_in_past", "The cut-off must be in the future")
+        if cutoff > now + timedelta(days=MAX_CUTOFF_DAYS):
+            raise Problem(400, "cutoff_too_far", f"The cut-off can be at most {MAX_CUTOFF_DAYS} days away")
+    async with _db(request).transaction(principal.claims()) as tx:
+        job, _ = await domain.load(tx, listing_id, for_update=True)
+        if job["status"] == "draft":
+            raise Problem(409, "listing_draft", "A draft can't be closed", detail="Only a published listing closes.")
+        if job["status"] == "closed" and not (job["close_mode"] == "wait" and body.mode == "stop"):
+            raise Problem(409, "listing_closed", "This listing is already closed")
+        changed = await listings.close(tx, listing_id, body.mode, cutoff)
+        if changed:
+            await _bus(request).publish(tx, _bus(request).event(
+                "listing.closed", subject=listing_id, workspace_id=job["workspace_id"],
+                data={"listing_id": listing_id, "mode": body.mode, "cutoff_at": cutoff}))
+        job, ver = await domain.load(tx, listing_id)
+    return domain.view(job, ver)
+
+
 async def _workspace_name(request: Request, workspace_id: uuid.UUID) -> str:
     """The company name shown on the job board. Best effort: a listing publishes without it."""
     settings = request.app.state.settings
@@ -254,7 +293,7 @@ async def board_listing(listing_id: uuid.UUID, request: Request) -> schemas.Publ
 @internal.get("/listings/{listing_id}/service-view", response_model=schemas.ServiceListing)
 async def service_view(listing_id: uuid.UUID, request: Request, version: int | None = None,
                        caller: str = require_service("application", "screening", "notification", "assessment",
-                                                     "interview")) -> schemas.ServiceListing:
+                                                     "interview", "outcome")) -> schemas.ServiceListing:
     """A listing for another service: its status and the pipeline of `version` (default: the current one,
     which new applicants get)."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
@@ -269,7 +308,8 @@ async def service_view(listing_id: uuid.UUID, request: Request, version: int | N
                                   company=job["company"], description=job.get("description") or "",
                                   seniority=job.get("seniority"), status=job["status"],
                                   hidden=job["hidden_at"] is not None,
-                                  current_version=job["current_version"], version=v, definition=ver["definition"])
+                                  current_version=job["current_version"], version=v, definition=ver["definition"],
+                                  closed_at=job["closed_at"])
 
 
 # ---- internal: the builder agent's tools --------------------------------------------------------

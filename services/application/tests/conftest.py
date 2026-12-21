@@ -17,7 +17,8 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 URLS = create_test_database(["application"])
 KEYS = new_keypair()
 BUILDER_SVC = new_keypair("builder-svc")
-TRUSTED = json.dumps({"builder": BUILDER_SVC.public_pem})
+OUTCOME_SVC = new_keypair("outcome-svc")
+TRUSTED = json.dumps({"builder": BUILDER_SVC.public_pem, "outcome": OUTCOME_SVC.public_pem})
 os.environ.update(
     APPLICATION_SERVICE_TRUSTED_KEYS=TRUSTED,
     SERVICE_TRUSTED_KEYS=TRUSTED,
@@ -141,4 +142,9 @@ def auth(role: str, user_id: uuid.UUID | None = None, workspace_id: uuid.UUID | 
 
 def builder_token(settings: Settings) -> dict[str, str]:
     s = settings.model_copy(update={"service_name": "builder", "service_signing_key": BUILDER_SVC.private_pem})
+    return {"authorization": f"Bearer {issue_service_token(s, 'application')}"}
+
+
+def outcome_token(settings: Settings) -> dict[str, str]:
+    s = settings.model_copy(update={"service_name": "outcome", "service_signing_key": OUTCOME_SVC.private_pem})
     return {"authorization": f"Bearer {issue_service_token(s, 'application')}"}

@@ -115,12 +115,35 @@ const candidateRoute = createRoute({
   },
 });
 
+const OutcomePage = lazy(() => import("./routes/outcome").then((m) => ({ default: m.OutcomePage })));
+const OutcomeCandidatePage = lazy(() => import("./routes/outcome").then((m) => ({ default: m.OutcomeCandidatePage })));
+
+const outcomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/listings/$listingId/outcome",
+  component: function OutcomeRoute() {
+    const { listingId } = outcomeRoute.useParams();
+    return <Protected><OutcomePage listingId={listingId} /></Protected>;
+  },
+});
+
+const outcomeCandidateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/listings/$listingId/outcome/$applicationId",
+  component: function OutcomeCandidateRoute() {
+    const { listingId, applicationId } = outcomeCandidateRoute.useParams();
+    return <Protected><OutcomeCandidatePage key={applicationId} listingId={listingId} applicationId={applicationId} /></Protected>;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
   listingRoute,
   candidatesRoute,
   candidateRoute,
+  outcomeRoute,
+  outcomeCandidateRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/notifications", component: () => <Protected><NotificationsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),

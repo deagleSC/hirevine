@@ -11,7 +11,7 @@ from hirevine_core.db import Tx
 
 _APP = ("id, workspace_id, job_id, candidate_id, resume_id, listing_title, company, candidate_name, candidate_email, "
         "pipeline_version, stages, current_ctc_lpa, expected_ctc_lpa, notice_period_days, current_city, "
-        "willing_to_relocate, status, withdrawn_at, created_at, updated_at")
+        "willing_to_relocate, status, withdrawn_at, created_at, updated_at, outcome_released_at")
 _RUN = ("id, application_id, workspace_id, job_id, candidate_id, node_type, position, status, score, ai_score, "
         "recommendation, reason, override_note, overridden_by, overridden_at, deadline, decided_by, decided_at, "
         "scored_at, extensions, created_at, updated_at")
@@ -141,6 +141,70 @@ async def history(tx: Tx, application_id: uuid.UUID) -> list[dict[str, Any]]:
         "select h.stage_run_id, r.node_type, h.from_status, h.to_status, h.actor, h.actor_id, h.note, h.at "
         "from stage_run_history h join stage_runs r on r.id = h.stage_run_id where r.application_id = :a "
         "order by h.at, h.id", {"a": application_id})
+
+
+# ---- closing a listing ----------------------------------------------------------------------------
+
+_CLOSURE = "job_id, workspace_id, mode, cutoff_at, closed_at, settled_at, applications"
+
+
+async def upsert_closure(tx: Tx, *, job_id: uuid.UUID, workspace_id: uuid.UUID, mode: str,
+                         cutoff_at: datetime | None) -> dict[str, Any] | None:
+    """Record the close, or a switch from waiting to stopping now. A settled closure doesn't change."""
+    return await tx.fetch_one(
+        f"insert into closures (job_id, workspace_id, mode, cutoff_at) values (:j, :w, :m, :c) "
+        f"on conflict (job_id) do update set mode = excluded.mode, cutoff_at = excluded.cutoff_at, updated_at = now() "
+        f"where closures.settled_at is null returning {_CLOSURE}",
+        {"j": job_id, "w": workspace_id, "m": mode, "c": cutoff_at})
+
+
+async def closure(tx: Tx, job_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any] | None:
+    lock = " for update" if for_update else ""
+    return await tx.fetch_one(f"select {_CLOSURE} from closures where job_id = :j{lock}", {"j": job_id})
+
+
+async def closures_past_cutoff(tx: Tx, limit: int = 50) -> list[dict[str, Any]]:
+    return await tx.fetch_all(
+        f"select {_CLOSURE} from closures where settled_at is null and mode = 'wait' and cutoff_at < now() "
+        f"order by cutoff_at limit :n", {"n": limit})
+
+
+async def unsettled_closures(tx: Tx, limit: int = 50) -> list[dict[str, Any]]:
+    return await tx.fetch_all(f"select {_CLOSURE} from closures where settled_at is null order by closed_at limit :n",
+                              {"n": limit})
+
+
+async def runs_to_stop(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Runs of active applications that haven't started a timed stage: invited (not started) or missed."""
+    cols = ", ".join(f"r.{c.strip()}" for c in _RUN.split(","))
+    return await tx.fetch_all(
+        f"select {cols} from stage_runs r join applications a on a.id = r.application_id "
+        f"where r.job_id = :j and a.status = 'active' and r.node_type <> 'outcome' "
+        f"and r.status in ('invited', 'missed') order by r.created_at for update of r", {"j": job_id})
+
+
+async def open_runs(tx: Tx, job_id: uuid.UUID) -> int:
+    """Runs still under way on a listing: invited, in progress or submitted (being scored). The outcome node is
+    where finalists wait, not a stage they do."""
+    row = await tx.fetch_one(
+        "select count(*) as n from stage_runs r join applications a on a.id = r.application_id "
+        "where r.job_id = :j and a.status = 'active' and r.node_type <> 'outcome' "
+        "and r.status in ('invited', 'in_progress', 'submitted')", {"j": job_id})
+    return int(row["n"]) if row else 0
+
+
+async def settle(tx: Tx, job_id: uuid.UUID) -> dict[str, Any] | None:
+    return await tx.fetch_one(
+        f"update closures set settled_at = now(), updated_at = now(), applications = (select count(*) from "
+        f"applications where job_id = :j) where job_id = :j and settled_at is null returning {_CLOSURE}",
+        {"j": job_id})
+
+
+async def mark_released(tx: Tx, job_id: uuid.UUID) -> int:
+    rows = await tx.fetch_all(
+        "update applications set outcome_released_at = now(), updated_at = now() where job_id = :j "
+        "and outcome_released_at is null returning id", {"j": job_id})
+    return len(rows)
 
 
 # ---- plan stub (when PLAN_URL is empty: unit tests, or running without the plan service) ------------
