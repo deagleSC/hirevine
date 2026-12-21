@@ -12,6 +12,7 @@
     "admin": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAQpWXMLPC+jlsqx+NfJm2+eUhFcKPVsHk4RUHIFnWCVk=\n-----END PUBLIC KEY-----\n",
     "assessment": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA6vWFF5Ye/AZPFqH1CkM++vR8WetdzVt7uqbIB3i/MGU=\n-----END PUBLIC KEY-----\n",
     "interview": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAnAebqBI9ES80gkAscVQek915HhhQkSsLX7N91rqSCXE=\n-----END PUBLIC KEY-----\n",
-    "outcome": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi1VwqtEPqqPg0oDiEedS1o+r762/rHpmvU0LRsd2sfk=\n-----END PUBLIC KEY-----\n"
+    "outcome": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi1VwqtEPqqPg0oDiEedS1o+r762/rHpmvU0LRsd2sfk=\n-----END PUBLIC KEY-----\n",
+    "analytics": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAFhzKUzd7AdY8KRGcH7SOou78dP9ItwJ3Kt1Qmg0ipb0=\n-----END PUBLIC KEY-----\n"
   }
 }
