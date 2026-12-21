@@ -1,6 +1,6 @@
 # Hirevine roadmap and fresh-repo evaluation
 
-Last updated Dec 18, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp); this file is an exported copy.
+Last updated Dec 21, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp); this file is an exported copy.
 
 ## Summary
 
@@ -9,14 +9,14 @@ Rebuild in the existing `deagleSC/hirevine` repo on the orphan `refactor/mvp` br
 The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP in three stages:
 
 1. **Demo phase** (Phases 0 to 8 of the engineering design): JD to released outcome for one manager on the free plan, ready to demo. Gate: the demo checklist.
-2. **MVP phase** (Phases 9 and 10): password reset and email verification, email notifications, admin invite links, counsel-reviewed compliance, the observability dashboard and pilot feedback. This is the MVP for real users. Gate: 3 to 5 pilot companies run a real hire end to end.
-3. **Beyond MVP: Monetise**: paid plans with Razorpay, commercial hosting (Vercel Hobby forbids commercial use), paid models and LiveKit Ship, DPDP compliance before about May 2027. Gate: first paying workspace.
+2. **MVP phase** (Phases 9 and 10): password reset and email verification, email notifications, admin invite links, compliance basics for a closed pilot (plain-language notices and consent, retention purge, grievance queue, breach runbook), the observability dashboard and pilot feedback. This is the MVP for real users. Gate: 3 to 5 pilot companies run a real hire end to end.
+3. **Beyond MVP: Monetise**: paid plans with Razorpay, commercial hosting (Vercel Hobby forbids commercial use), paid models and LiveKit Ship, a one-off legal review of notices and consent by a freelance lawyer familiar with India's DPDP Act before any wider launch, DPDP compliance before about May 2027. Gate: first paying workspace.
 4. **Beyond MVP: Depth and teams**: the company knowledge base (Phase 11), an MCP server for managers’ AI assistants (Phase 12) when pilots ask, organisations and roles, ATS and job-board integrations, proctoring, more take-home types. Gate: retention of paying teams.
 5. **Beyond MVP: Scale and expand**: AWS migration (Phase 13) with Cognito, the docs app (Phase 14), Hindi, WhatsApp and phone sign-in, then markets outside India.
 
 ## Progress
 
-Phases 0 to 6 of the demo phase are merged into `refactor/mvp`; Phase 7 (outcome) is in review on `feat/phase-7-outcome`. Phase 6 (AI interview) merged on Dec 19, 2026 in PR 62, and the UI feedback round in PR 63 on Dec 20. Phase 7 closes a listing (let candidates finish until a cut-off, or stop now), freezes absolute and relative scores once every stage has ended, drafts each candidate's message from the evidence of the steps they completed, and releases every outcome at once. Candidates see their decision and feedback, never a score or rank. Voice interviews still need a LiveKit project and the real-device checks, and counsel review of notices and consent should start now.
+Phases 0 to 6 of the demo phase are merged into `refactor/mvp`; Phase 7 (outcome) is in review on `feat/phase-7-outcome`. Phase 6 (AI interview) merged on Dec 19, 2026 in PR 62, and the UI feedback round in PR 63 on Dec 20. Phase 7 closes a listing (let candidates finish until a cut-off, or stop now), freezes absolute and relative scores once every stage has ended, drafts each candidate's message from the evidence of the steps they completed, and releases every outcome at once. Candidates see their decision and feedback, never a score or rank. Voice interviews still need a LiveKit project and the real-device checks. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
@@ -92,11 +92,13 @@ The demo and MVP phases are the engineering design's eleven phases in two groups
 | 7. Outcome | Absolute and relative scores, freeze, `outcome_draft`, release | Release reaches all candidates at once; relative score never shown to candidates | Release-gated outcomes, report agent |
 | 8. Analytics and demo readiness | Analytics read models, shadcn charts, full Playwright journey, load test, demo seed data, cutover | Demo checklist passes: demo phase | Seeded analytics check, journey and tour specs |
 | 9. Pilot accounts and email | Password reset and email verification in identity; email adapter; candidate invites, reminders and outcome emails, manager emails for new applications and results; admin invite links as a grant source | Reset works without support; every candidate notification reaches the inbox; an invite link grants listings once | Email sending through Resend |
-| 10. Pilot readiness | Counsel-reviewed notices and consent; retention purge with 48 hours’ notice; grievance queue; breach runbook; engineering observability dashboard; backup restore test, alerts and runbooks; pilot feedback and success metrics page | Pilot launch checklist passes: MVP phase | Retention purge job |
+| 10. Pilot readiness | Plain-language notices and consent (no legal review yet); retention purge with 48 hours’ notice; grievance queue; breach runbook; engineering observability dashboard; backup restore test, alerts and runbooks; pilot feedback and success metrics page | Pilot launch checklist passes: MVP phase | Retention purge job |
 
 **UI feedback after Phase 6 (decided Dec 20, 2026).** Testing through Phase 6 led to a round of changes before Phase 7, shipped as one PR (PR 63): routine manager notifications roll up per listing, are marked read when opened, and the bell shows two with a notifications page behind it; stage reports are candidate pages; table rows are clickable with icon actions; a listing locks once someone applies (to change the pipeline, start a new listing); and "Ask about candidates" lets a manager ask about a listing's pipeline in a read-only chat that never sends names or contact details to the model. Details in `docs/engineering/ui-feedback-and-pipeline-assistant.md`.
 
-**Demo phase and MVP phase (decided Dec 16, 2026).** What this plan first called the MVP is a demo-ready release: the full loop works, but real pilot users also need to recover accounts, get emails, be onboarded by invite, and be covered by counsel-reviewed notices and consent. Those make the MVP phase, and the success metrics are measured there.
+**Demo phase and MVP phase (decided Dec 16, 2026).** What this plan first called the MVP is a demo-ready release: the full loop works, but real pilot users also need to recover accounts, get emails, be onboarded by invite, and be covered by clear notices and consent. Those make the MVP phase, and the success metrics are measured there.
+
+**Legal review moves to the full launch (decided Dec 21, 2026).** There is no legal team, so counsel review of the privacy notice, AI use notice and consent texts is no longer a Phase 7 task or a Phase 10 exit criterion. The closed pilot (3 to 5 invited companies) runs on the current plain-language notices and consent, which follow the product spec's DPDP requirements. Before any wider launch, a freelance lawyer familiar with India's DPDP Act does a one-off review of those texts; that sits in the Monetise stage, ahead of the first paying workspace and well before DPDP duties apply in about May 2027.
 
 **MCP: designed for, not built (decided Dec 16, 2026).** No MCP server in the MVP. Hirevine’s agents call tools in-process, from one registry in `hirevine_ai` where each tool is a typed function with Pydantic schemas and MCP-style flags, calls service APIs rather than the database, and runs through one wrapper for audit, budget and tracing. An MCP server for managers’ own AI assistants (Phase 12) then registers the same functions instead of rewriting them. Details: the engineering design’s Agent tools section and [PR 44](https://github.com/deagleSC/hirevine/pull/44).
 
@@ -114,7 +116,7 @@ After the MVP phase, order work by what the next customer milestone needs: reven
 
 | Stage | Builds | Why now | Gate to the next stage |
 | --- | --- | --- | --- |
-| 3. Monetise | Paid plans as a `purchase` grant source with Razorpay; Vercel Pro or an early AWS move for the services; paid models for the live interviewer and grading; LiveKit Ship ($50 a month); DPDP review of anything added since the pilot | Vercel Hobby terms cover non-commercial use only; DPDP duties apply from about May 2027; free-model limits hurt candidates first | First paying workspace; cost per candidate measured and below plan price |
+| 3. Monetise | Paid plans as a `purchase` grant source with Razorpay; Vercel Pro or an early AWS move for the services; paid models for the live interviewer and grading; LiveKit Ship ($50 a month); one-off review of the privacy notice, AI use notice and consent texts by a freelance lawyer familiar with India's DPDP Act, before any wider launch | Vercel Hobby terms cover non-commercial use only; DPDP duties apply from about May 2027; free-model limits hurt candidates first | First paying workspace; cost per candidate measured and below plan price |
 | 4. Depth and teams | Company knowledge base with agentic RAG (Phase 11); MCP server for managers’ AI assistants with per-user OAuth and read and draft tools (Phase 12), when pilots ask; organisations, members and roles; semantic search across applicants and hybrid retrieval (issues 26, 29); OA proctoring; more take-home types (live coding, private repos); Naukri and LinkedIn job posting, calendar scheduling; job board filters | Paying teams need shared hiring, their own question banks and policies, and candidates from the big boards | Paying teams retained month over month; more than one hiring manager per workspace |
 | 5. Scale and expand | AWS migration in Mumbai (Phase 13) with Cognito (Google sign-in, MFA, SSO) and Bedrock; documentation app (Phase 14); WhatsApp notifications, phone sign-in, Hindi and regional languages; volume and non-tech roles; candidate freemium; EU AI Act and US rules before entering those markets | Vendor cost and limits, enterprise buyers asking for SSO, and India volume hiring all arrive with scale | Production on AWS with only adapter and config changes; first customer outside the launch segment |
 
@@ -141,7 +143,7 @@ The biggest roadmap risk is time: the rebuild restarts a working product, and 12
 | 12 deployables slow a small team | Phases 0 to 3 stretch | Walking-skeleton Phase 0; the design's own exit: merge quiet services (notification, analytics) into one deployable without changing APIs |
 | Free OpenRouter models and LiveKit Build limits | Interviews fail under load at launch | Evals on free models from Phase 1; budget paid models and LiveKit Ship into the Monetise stage, sooner if pilots overlap |
 | Vercel Hobby is non-commercial | Can't charge customers on current hosting | Check pilot use against the terms before the MVP phase; move to Vercel Pro or AWS before the first invoice at the latest |
-| DPDP duties from about May 2027 | MVP phase slips if legal review is late | Start counsel review of notices and consent during Phase 7 |
+| DPDP duties from about May 2027 | No legal team; unreviewed notices could block a wider launch | Closed pilot runs on plain-language notices built to the product spec's DPDP rules; book a one-off freelance DPDP lawyer review in the Monetise stage, before any wider launch |
 | No password reset in the demo phase | Support load and lost pilots | Accepted for the demo phase, which has no real users; self-serve reset ships in the MVP phase (Phase 9) |
 | MVP phase scope grows | Pilots start later | Only Phases 9 and 10 gate pilots; new asks go to beyond MVP unless a pilot can’t start without them |
 
