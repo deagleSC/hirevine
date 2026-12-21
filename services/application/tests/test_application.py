@@ -15,7 +15,7 @@ from hirevine_testing import rls_gaps
 
 from app.config import Settings
 from app.events.consumers import CONSUMERS
-from tests.conftest import URLS, FakeServices, auth, builder_token
+from tests.conftest import URLS, FakeServices, auth, builder_token, outcome_token
 
 
 def test_every_table_has_rls_and_a_policy() -> None:
@@ -402,3 +402,128 @@ async def test_snapshot_is_for_the_builder_and_keeps_to_the_workspace(client: As
     manager = auth("manager", workspace_id=listing.workspace_id)
     assert (await client.get(url, params={"workspace_id": str(listing.workspace_id)}, headers=manager)).status_code in (
         401, 403)
+
+
+# ---- closing a listing (Phase 7) ------------------------------------------------------------------
+
+
+async def closed(db: Database, listing, mode: str, cutoff: str | None = None) -> None:
+    await deliver(db, "listing.closed", listing.workspace_id,
+                  {"listing_id": str(listing.id), "mode": mode, "cutoff_at": cutoff})
+
+
+def settled_events(dispatcher: RecordingDispatcher) -> list[Any]:
+    return [e for e in dispatcher.sent if e.type == "applications.settled"]
+
+
+async def test_stop_now_stops_whoever_hasnt_started_and_settles(
+        client: AsyncClient, services: FakeServices, settings: Settings, db: Database,
+        dispatcher: RecordingDispatcher) -> None:
+    listing = services.add_listing(drop=("take_home",))
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    (a, cand_a), (b, _), (c, _) = [await apply(client, services, settings, listing=listing) for _ in range(3)]
+    a_id, b_id, c_id = a.json()["id"], b.json()["id"], c.json()["id"]
+    for app_id, s in ((a_id, 80), (b_id, 75), (c_id, 40)):
+        await scored(db, listing, app_id, s)
+    await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                      json={"action": "advance", "application_ids": [a_id, b_id]})
+    invites = {e.data["application_id"]: e.data for e in dispatcher.sent if e.type == "stage.invited"}
+    # b is in the assessment right now; a hasn't started it.
+    oa_b = {"stage_run_id": invites[b_id]["stage_run_id"], "application_id": b_id, "listing_id": str(listing.id),
+            "node_type": "online_assessment"}
+    await deliver(db, "stage.started", listing.workspace_id, oa_b)
+
+    await closed(db, listing, "stop")
+    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
+    rows = {r["application_id"]: r for r in board["rows"]}
+    assert rows[a_id]["current"]["status"] == "stopped"
+    assert rows[b_id]["current"]["status"] == "in_progress"  # a timed stage under way finishes
+    assert rows[c_id]["current"]["status"] == "scored"  # waiting for a decision: settled as it is
+    assert board["closure"]["mode"] == "stop" and board["closure"]["open_runs"] == 1
+    assert board["closure"]["settled_at"] is None and settled_events(dispatcher) == []
+    detail = (await client.get(f"/v1/application/applications/{a_id}", headers=manager)).json()
+    assert detail["history"][-1]["note"] == "Not completed: the listing closed"
+
+    # The candidate still reads "Under review": a stop isn't shown until outcomes are released.
+    view = (await client.get(f"/v1/application/applications/mine/{a_id}", headers=auth("candidate", cand_a))).json()
+    assert view["current_stage"]["status_text"] == "Under review" and view["outcome_released"] is False
+
+    # The board's decisions are over.
+    r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                          json={"action": "advance", "application_ids": [c_id]})
+    assert r.status_code == 409 and r.json()["code"] == "listing_closed"
+
+    # b hands in; settles only once the score is in.
+    await deliver(db, "stage.submitted", listing.workspace_id, oa_b | {"by": "candidate"})
+    assert settled_events(dispatcher) == []
+    await deliver(db, "stage.scored", listing.workspace_id, oa_b | {"status": "scored", "score": 70})
+    [event] = settled_events(dispatcher)
+    assert event.data == {"listing_id": str(listing.id), "applications": 3}
+    # Settles once.
+    await closed(db, listing, "stop")
+    assert (await client._transport.app.state.sweep_closures())["settled"] == 0  # type: ignore[attr-defined]
+    assert len(settled_events(dispatcher)) == 1
+
+
+async def test_wait_until_the_cutoff_then_the_cron_stops_the_rest(
+        client: AsyncClient, services: FakeServices, settings: Settings, db: Database,
+        dispatcher: RecordingDispatcher) -> None:
+    listing = services.add_listing(auto_advance=True, threshold=50, drop=("take_home",))
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    (a, _), (b, _) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
+    await scored(db, listing, a.json()["id"], 80)  # auto-advanced to the assessment
+    await closed(db, listing, "wait", "2099-01-01T00:00:00+00:00")
+    # b is still being scored; after the close, auto-advance no longer invites anyone.
+    await scored(db, listing, b.json()["id"], 90)
+    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
+    rows = {r["application_id"]: r for r in board["rows"]}
+    assert rows[b.json()["id"]]["current"]["node_type"] == "resume_analysis"
+    assert rows[a.json()["id"]]["current"]["status"] == "invited"
+    assert settled_events(dispatcher) == []
+
+    async with db.transaction() as tx:
+        await tx.execute("update closures set cutoff_at = now() - interval '1 minute' where job_id = :j",
+                         {"j": listing.id})
+    out = await client._transport.app.state.sweep_closures()  # type: ignore[attr-defined]
+    assert out == {"stopped": 1, "settled": 1}
+    detail = (await client.get(f"/v1/application/applications/{a.json()['id']}", headers=manager)).json()
+    assert detail["history"][-1]["note"] == "Not completed by the listing's cut-off"
+    assert len(settled_events(dispatcher)) == 1
+
+
+async def test_a_listing_with_no_one_left_settles_at_once_and_release_shows_the_decision(
+        client: AsyncClient, services: FakeServices, settings: Settings, db: Database,
+        dispatcher: RecordingDispatcher) -> None:
+    empty = services.add_listing()
+    await closed(db, empty, "wait", "2099-01-01T00:00:00+00:00")
+    assert settled_events(dispatcher)[-1].data == {"listing_id": str(empty.id), "applications": 0}
+
+    listing = services.add_listing(drop=("take_home", "online_assessment", "ai_interview"))
+    manager = auth("manager", workspace_id=listing.workspace_id)
+    (a, cand_a), (b, cand_b) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
+    for r in (a, b):
+        await scored(db, listing, r.json()["id"], 80)
+    await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                      json={"action": "advance", "application_ids": [a.json()["id"]]})
+    await closed(db, listing, "stop")
+    assert settled_events(dispatcher)[-1].data["listing_id"] == str(listing.id)
+
+    await deliver(db, "outcome.released", listing.workspace_id, {"listing_id": str(listing.id), "recipients": []})
+    view_a = (await client.get(f"/v1/application/applications/mine/{a.json()['id']}",
+                               headers=auth("candidate", cand_a))).json()
+    assert view_a["outcome_released"] is True
+    assert view_a["current_stage"] == {"node_type": "outcome", "label": "Outcome", "state": "done",
+                                       "status_text": "Decision released", "deadline": None}
+    view_b = (await client.get(f"/v1/application/applications/mine/{b.json()['id']}",
+                               headers=auth("candidate", cand_b))).json()
+    assert [s["status_text"] for s in view_b["stages"]] == ["Ended here", "Decision released"]
+
+
+async def test_outcome_service_reads_the_snapshot(client: AsyncClient, services: FakeServices, settings: Settings,
+                                                  db: Database) -> None:
+    listing = services.add_listing()
+    a, _ = await apply(client, services, settings, listing=listing)
+    headers = outcome_token(settings)
+    r = await client.get(f"/internal/listings/{listing.id}/snapshot",
+                         params={"workspace_id": str(listing.workspace_id)}, headers=headers)
+    assert r.status_code == 200 and r.json()["rows"][0]["application_id"] == a.json()["id"]

@@ -13,6 +13,7 @@
 | scored                     | advanced    | manager, or auto-advance when the node allows it     |
 | scored, failed             | stopped     | manager only: auto-reject does not exist             |
 | any open state             | withdrawn   | candidate withdraws or deletes the account           |
+| invited, missed            | stopped     | the listing closed before the candidate started      |
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ OPEN: tuple[str, ...] = ("invited", "in_progress", "submitted", "scored", "faile
 TERMINAL: tuple[str, ...] = ("advanced", "stopped", "withdrawn")
 
 ALLOWED: dict[str, set[str]] = {
-    "invited": {"invited", "in_progress", "submitted", "missed", "withdrawn"},
+    "invited": {"invited", "in_progress", "submitted", "missed", "stopped", "withdrawn"},
     "in_progress": {"submitted", "scored", "failed", "withdrawn"},
     "submitted": {"scored", "failed", "withdrawn"},
     "scored": {"scored", "advanced", "stopped", "withdrawn"},
@@ -85,13 +86,15 @@ def recommend(score: float, threshold: int | None) -> Literal["advance", "stop"]
 # ---- what a candidate sees -----------------------------------------------------------------------
 
 
-def candidate_status(run_status: str, node_type: str) -> tuple[str, str]:
-    """(state, words) for the candidate's tracker. A stop is not shown until outcomes are released (Phase 7):
-    stopped candidates keep seeing "Under review" and still get feedback at release."""
+def candidate_status(run_status: str, node_type: str, released: bool = False) -> tuple[str, str]:
+    """(state, words) for the candidate's tracker. A stop is not shown until outcomes are released: stopped
+    candidates keep seeing "Under review" and get their decision and feedback with everyone else."""
     if run_status == "withdrawn":
         return "withdrawn", "Withdrawn"
     if node_type == "outcome":
-        return "waiting", "Final decision when the role closes"
+        return ("done", "Decision released") if released else ("waiting", "Final decision when the role closes")
+    if released and run_status in ("stopped", "scored", "failed", "missed", "invited", "in_progress", "submitted"):
+        return "done", "Ended here"
     if run_status in ("invited", "in_progress"):
         return "action", "Your turn" if run_status == "invited" else "In progress"
     if run_status == "advanced":

@@ -36,6 +36,12 @@ own resume (hybrid keyword and embedding search in screening), a device check, t
 against the server's clock with rejoin and a switch to typing, and scoring where every theme level quotes the
 candidate's answers. No audio is kept. Details in
 [docs/engineering/phase-6-ai-interview.md](docs/engineering/phase-6-ai-interview.md). It is merged (PR 62).
+**Phase 7 (outcome)** adds the outcome service: a manager closes a listing (candidates finish their stage until a
+cut-off, or stop now), scores freeze once every stage has ended (an absolute score with its coverage, and a rank among
+people who completed the same steps), each candidate's message is drafted from the evidence of the steps they
+completed and checked for scores, ranks and tone, and the manager edits and releases every outcome at once.
+Candidates see their decision and feedback, never a score. Details in
+[docs/engineering/phase-7-outcome.md](docs/engineering/phase-7-outcome.md).
 **UI feedback and pipeline assistant** (after Phase 6, PR 63): routine notifications roll up per listing and
 are marked read when opened, with a notifications page behind the bell; stage reports are candidate pages instead of
 sheets; table rows are clickable with icon actions; a listing locks once someone applies; Markdown renders in job
@@ -56,6 +62,7 @@ never sends names or contact details to the model. Details in
 | `services/plan` | Quota grants, listing reservations, applicant counters and caps, AI usage priced in rupees and daily budgets. :8008 |
 | `services/assessment` | Online assessments: question pools (`oa_generate`), per-candidate draws, timed attempts with a server deadline and seq-guarded autosave, time-out hand-in, and `oa_grade` (MCQs in code, open answers with verified quotes). Take-homes: GitHub or document hand-ins, pinned commits, extensions, and `takehome_review` (rubric levels backed by quoted lines). :8010 |
 | `services/interview` | AI interviews: `interview_plan` per candidate, sessions against a server clock, typed answers, the `interviewer` graph (shared by voice and typing), LiveKit join tokens with agent dispatch, routes for the voice agent, and `interview_score` (theme levels backed by quoted answers). :8011 |
+| `services/outcome` | Outcomes: absolute and relative scores frozen when a listing closes, `outcome_draft` messages with every point cited to stage evidence, manager edits, and one release to every candidate at once. :8012 |
 | `services/voice-agent` | The LiveKit Agents worker for voice interviews: speech to text, turn detection and text to speech, posting each turn to the interview service. Not in the uv workspace; deployed to LiveKit Cloud. |
 | `services/admin` | The admin API: calls identity, listing and plan, and keeps the append-only audit log. :8009 |
 | `services/template` | The service to copy for new services: schema + RLS, an API, an event it publishes and consumes, Vercel and Docker entry points, tests. |
@@ -128,7 +135,8 @@ is stale.
 ## Deploying (Vercel)
 
 Each service, the gateway and each app is its own Vercel project with its folder as the root
-directory (services deploy from `services/<name>` with `api/index.py`, region `bom1`). Services need
+directory (services deploy from `services/<name>` with `api/index.py`, region `bom1`; each service's `vercel.json`
+points `outputDirectory` at an empty `public/` so every request reaches the function instead of a static copy of the source). Services need
 `<SERVICE>_DATABASE_URL` (Supabase pooler, port 6543), `JWKS_URL`, the `INNGEST_*` keys and, for
 identity, `IDENTITY_JWT_PRIVATE_KEY`. The gateway needs one `<SERVICE>_URL` per line of `gateway/routes.json` (`IDENTITY_URL`, `TEMPLATE_URL`, `LISTING_URL`, `BUILDER_URL`,
 `APPLICATION_URL`, `SCREENING_URL`, `NOTIFICATION_URL`, `PLAN_URL`, `ADMIN_URL`, `ASSESSMENT_URL`).
@@ -137,6 +145,30 @@ Listing needs `BUILDER_URL` and builder needs `LISTING_URL` (their internal APIs
 production deploy, `.github/workflows/inngest-sync.yml` re-registers the service's functions with
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
+
+**Production setup.** Production deploys from `refactor/mvp` (each project's Settings → Git → Production Branch).
+The hosted stack is one Supabase project in Mumbai (Postgres and the private `hirevine-files` storage bucket), Inngest
+Cloud, and these Vercel projects: one `hirevine-<service>` per service, `hirevine-gateway`, and the apps
+`hirevine-manager`, `hirevine-candidate` and `hirevine-admin-app`. Browsers never call the gateway directly: each app's
+`vercel.json` rewrites `/v1/*` to it, so the refresh cookie stays first-party on the app's own origin (`*.vercel.app`
+is a public suffix, so the gateway's cookie would be third-party) and `VITE_API_URL` stays unset.
+
+1. `node scripts/production-env.mjs` writes a `.env.production` template (gitignored). Fill in the Supabase project ref,
+   Transaction pooler host and service role key, and the OpenRouter key, then run it again. The Inngest keys come from the
+   Inngest Vercel integration (connect it to every `hirevine-<service>` project); set `INNGEST_EVENT_KEY` and
+   `INNGEST_SIGNING_KEY` here only if you don't use it. It generates each service's database password and signing key, identity's token key and the interview agent
+   secret (kept in `.env.production`), writes every project's variables to `.vercel-env.production.json`, and writes the
+   public keys to `infra/production/public-keys.json` (committed). `VERCEL_TOKEN=... node scripts/production-env.mjs --push`
+   sets them on Vercel (production target, secrets as sensitive variables).
+2. Add the repository secret `MIGRATE_DATABASE_URL` (the Session pooler string with the postgres password; the direct host
+   is IPv6-only), and optionally `HIREVINE_ADMIN_EMAIL` and `HIREVINE_ADMIN_PASSWORD`. `DB_ROLE_PASSWORDS` (the
+   `DB_PASSWORD_*` lines from `.env.production`) is only needed when a migration creates a new service's role. `.github/workflows/migrate-production.yml` runs `hirevine-migrate`
+   whenever a migration changes on `refactor/mvp`, and creates that admin once.
+3. Install the Inngest Vercel integration on every `hirevine-<service>` project (it sets `INNGEST_EVENT_KEY` and
+   `INNGEST_SIGNING_KEY`), then deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to `refactor/mvp`, then
+   registers its functions with Inngest.
+
+The per-phase notes below list what each service reads; `scripts/production-env.mjs` sets all of it.
 
 **Phase 2 projects.** Add `hirevine-application` (`services/application`), `hirevine-screening` (`services/screening`) and
 `hirevine-notification` (`services/notification`), each with the usual variables and its own `*_SERVICE_SIGNING_KEY`.
@@ -174,6 +206,15 @@ settings. Add interview's public key to `LISTING_SERVICE_TRUSTED_KEYS`, `SCREENI
 For voice, set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, set `INTERVIEW_AGENT_API_URL` to the public
 gateway URL, and deploy `services/voice-agent` to LiveKit Cloud (its README has the steps); without them interviews
 are typed only. Run `hirevine-migrate` first (the interview schema and screening's embedding columns).
+
+**Phase 7 project.** Add `hirevine-outcome` (`services/outcome`) with `OUTCOME_DATABASE_URL`, `JWKS_URL`,
+`INNGEST_*`, `OUTCOME_SERVICE_SIGNING_KEY`, `OUTCOME_SERVICE_TRUSTED_KEYS` (admin's public key), `OUTCOME_LISTING_URL`,
+`OUTCOME_APPLICATION_URL`, `OUTCOME_SCREENING_URL`, `OUTCOME_ASSESSMENT_URL`, `OUTCOME_INTERVIEW_URL`,
+`OUTCOME_PLAN_URL` and the model settings. Add outcome's public key to `LISTING_SERVICE_TRUSTED_KEYS`,
+`APPLICATION_SERVICE_TRUSTED_KEYS`, `SCREENING_SERVICE_TRUSTED_KEYS`, `ASSESSMENT_SERVICE_TRUSTED_KEYS`,
+`INTERVIEW_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_TRUSTED_KEYS`, add `outcome=<url>` to `ADMIN_JOB_SERVICES`, and set
+`OUTCOME_URL` on the gateway. Run `hirevine-migrate` first (the outcome schema, listing close columns, application
+closures and the notification fan-out key).
 
 ## Adding a service
 

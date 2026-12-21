@@ -47,6 +47,7 @@ const notificationKey = keyFor("NOTIFICATION");
 const planKey = keyFor("PLAN");
 const assessmentKey = keyFor("ASSESSMENT");
 const interviewKey = keyFor("INTERVIEW");
+const outcomeKey = keyFor("OUTCOME");
 // Public keys for the trust lists: derive them from the private key when it came from .env.
 const pub = (k) => k.pub ?? createPublicKey(createPrivateKey(k.priv)).export({ type: "spki", format: "pem" }).toString();
 
@@ -68,6 +69,7 @@ const entries = [
   ["ADMIN_DATABASE_URL", `postgresql://svc_admin:${password}@localhost:5432/hirevine`],
   ["ASSESSMENT_DATABASE_URL", `postgresql://svc_assessment:${password}@localhost:5432/hirevine`],
   ["INTERVIEW_DATABASE_URL", `postgresql://svc_interview:${password}@localhost:5432/hirevine`],
+  ["OUTCOME_DATABASE_URL", `postgresql://svc_outcome:${password}@localhost:5432/hirevine`],
   [""],
   ["# Access tokens: identity signs, every service verifies against its JWKS."],
   ["IDENTITY_JWT_PRIVATE_KEY", q(identityKey.priv)],
@@ -86,16 +88,18 @@ const entries = [
   ["PLAN_SERVICE_SIGNING_KEY", q(planKey.priv)],
   ["ASSESSMENT_SERVICE_SIGNING_KEY", q(assessmentKey.priv)],
   ["INTERVIEW_SERVICE_SIGNING_KEY", q(interviewKey.priv)],
+  ["OUTCOME_SERVICE_SIGNING_KEY", q(outcomeKey.priv)],
   // Every service trusts admin: its Jobs page reads and retries each service's failed background work.
-  ["LISTING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey), application: pub(applicationKey), screening: pub(screeningKey), notification: pub(notificationKey), assessment: pub(assessmentKey), interview: pub(interviewKey), admin: pub(adminKey) }))],
+  ["LISTING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey), application: pub(applicationKey), screening: pub(screeningKey), notification: pub(notificationKey), assessment: pub(assessmentKey), interview: pub(interviewKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
   ["BUILDER_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ listing: pub(listingKey), admin: pub(adminKey) }))],
   ["IDENTITY_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ application: pub(applicationKey), screening: pub(screeningKey), listing: pub(listingKey), admin: pub(adminKey) }))],
-  ["SCREENING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ application: pub(applicationKey), interview: pub(interviewKey), admin: pub(adminKey) }))],
-  ["APPLICATION_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey), admin: pub(adminKey) }))],
+  ["SCREENING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ application: pub(applicationKey), interview: pub(interviewKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
+  ["APPLICATION_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
   ["NOTIFICATION_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ admin: pub(adminKey) }))],
-  ["PLAN_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ listing: pub(listingKey), application: pub(applicationKey), builder: pub(builderKey), screening: pub(screeningKey), assessment: pub(assessmentKey), interview: pub(interviewKey), admin: pub(adminKey) }))],
-  ["ASSESSMENT_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ admin: pub(adminKey) }))],
-  ["INTERVIEW_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ admin: pub(adminKey) }))],
+  ["PLAN_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ listing: pub(listingKey), application: pub(applicationKey), builder: pub(builderKey), screening: pub(screeningKey), assessment: pub(assessmentKey), interview: pub(interviewKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
+  ["ASSESSMENT_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ outcome: pub(outcomeKey), admin: pub(adminKey) }))],
+  ["INTERVIEW_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ outcome: pub(outcomeKey), admin: pub(adminKey) }))],
+  ["OUTCOME_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ admin: pub(adminKey) }))],
   [""],
   ["# Plan limits (Phase 3): the plan service reserves listings, admits applicants and checks the daily AI"],
   ["# budgets. Leave a *_PLAN_URL empty to run that service without it (a local stub, no budget check)."],
@@ -105,6 +109,7 @@ const entries = [
   ["SCREENING_PLAN_URL", "http://localhost:8008"],
   ["ASSESSMENT_PLAN_URL", "http://localhost:8008"],
   ["INTERVIEW_PLAN_URL", "http://localhost:8008"],
+  ["OUTCOME_PLAN_URL", "http://localhost:8008"],
   ["# Daily AI budgets in rupees (IST days), and model prices in rupees per million tokens:"],
   ["# PLAN_MODEL_PRICES='{\"openai/gpt-oss-20b\": [3, 13]}' ([input, output]); unlisted models use the default."],
   ["PLAN_AI_BUDGET_WORKSPACE_INR", "100"],

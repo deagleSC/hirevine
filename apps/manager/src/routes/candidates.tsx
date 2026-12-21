@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, ChevronRight, ChevronsRight, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, Ban, ChevronRight, ChevronsRight, Flag, Sparkles, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -15,9 +15,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
+import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
 import { DecisionDialog, type Action } from "../components/decision-dialog";
 import { PipelineAssistant } from "../components/pipeline-assistant";
-import { lpa, NOTICE, shortDate } from "../lib/format";
+import { dateTime, lpa, NOTICE, shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
@@ -69,9 +70,13 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
     const all = board.data?.rows ?? [];
     return stage === "all" ? all : all.filter((r) => r.status === "active" && r.current?.node_type === stage);
   }, [board.data, stage]);
-  const recommended = (board.data?.rows ?? []).filter(
-    (r) => r.status === "active" && r.current?.status === "scored" && r.current.recommendation === "advance",
-  );
+  const closure = board.data?.closure ?? null;
+  // Once the listing closes nobody moves to a new stage: the board is read-only.
+  const recommended = closure
+    ? []
+    : (board.data?.rows ?? []).filter(
+        (r) => r.status === "active" && r.current?.status === "scored" && r.current.recommendation === "advance",
+      );
   const picked = rows.filter((r) => selected.has(r.application_id));
 
   const open = (id: string) =>
@@ -96,6 +101,15 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
       actions={
         <>
           {board.data?.rows.length ? <PipelineAssistant listingId={listingId} /> : null}
+          {board.data?.rows.length ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/listings/$listingId/outcome" params={{ listingId }}>
+                <Flag aria-hidden /> Outcome
+              </Link>
+            </Button>
+          ) : null}
+          {listing.data?.status === "published" ? <CloseListingButton listingId={listingId} title={listing.data.title} /> : null}
+          {closure && closure.mode === "wait" && !closure.settled_at ? <StopWaitingButton listingId={listingId} /> : null}
           {recommended.length ? (
             <Button size="sm" onClick={() => setConfirm({ action: "advance", all: true })}>
               <ChevronsRight aria-hidden />
@@ -132,6 +146,24 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
           })}
         </div>
 
+        {closure ? (
+          <Note tone="info" title={`Closed ${dateTime(closure.closed_at)}`}>
+            {closure.settled_at ? (
+              <>
+                Every stage has ended and the scores are frozen.{" "}
+                <Link to="/listings/$listingId/outcome" params={{ listingId }} className="font-medium underline underline-offset-2">
+                  Review the outcome
+                </Link>
+              </>
+            ) : (
+              <>
+                {closure.open_runs} {closure.open_runs === 1 ? "stage is" : "stages are"} still under way
+                {closure.mode === "wait" && closure.cutoff_at ? `; candidates can finish until ${dateTime(closure.cutoff_at)}` : ""}. Nobody
+                moves to a new stage. Scores freeze when the last one ends.
+              </>
+            )}
+          </Note>
+        ) : null}
         {result?.skipped.length ? (
           <Note tone="warning" title={`${result.skipped.length} not moved`}>
             <ul className="list-disc pl-4">
@@ -217,7 +249,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
                       aria-label={`Select ${r.candidate_name}`}
                       checked={selected.has(r.application_id)}
                       onCheckedChange={(v) => toggle(r.application_id, v === true)}
-                      disabled={r.status !== "active"}
+                      disabled={r.status !== "active" || !!closure}
                     />
                   </TableCell>
                   <TableCell>

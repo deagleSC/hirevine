@@ -3,6 +3,7 @@ model."""
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from collections.abc import AsyncIterator
@@ -16,6 +17,7 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 URLS = create_test_database(["interview"])
 KEYS = new_keypair()
 SERVICE = new_keypair("interview-svc")
+OUTCOME_SVC = new_keypair("outcome-svc")
 os.environ.update(
     APP_ENV="test",
     DATABASE_URL=URLS["interview"],
@@ -26,6 +28,7 @@ os.environ.update(
     MODEL_PROVIDER="fake",
     LLM_CACHE="false",
     INTERVIEW_SERVICE_SIGNING_KEY=SERVICE.private_pem,
+    INTERVIEW_SERVICE_TRUSTED_KEYS=json.dumps({"outcome": OUTCOME_SVC.public_pem}),
 )
 
 from hirevine_ai.budget import BudgetStatus  # noqa: E402
@@ -199,3 +202,10 @@ async def deliver(db: Database, name: str, type: str, data: dict[str, Any], work
     env = Envelope.new(type=type, source=source, subject=subject,
                        data=data, workspace_id=workspace_id)
     return await handle(db, consumer(name), env)
+
+
+def outcome_token(settings: Settings) -> dict[str, str]:
+    from hirevine_core.auth import issue_service_token
+
+    s = settings.model_copy(update={"service_name": "outcome", "service_signing_key": OUTCOME_SVC.private_pem})
+    return {"authorization": f"Bearer {issue_service_token(s, 'interview')}"}

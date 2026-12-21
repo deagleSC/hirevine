@@ -57,6 +57,7 @@ class CandidateApplication(BaseModel):
     current_stage: CandidateStage | None
     stages: list[CandidateStage]
     existing: bool = Field(False, description="True when the candidate had already applied: this is that application")
+    outcome_released: bool = Field(False, description="The listing's outcomes are released: the decision can be read")
 
 
 class IndiaFields(BaseModel):
@@ -102,10 +103,21 @@ class BoardRow(BaseModel):
     fields: IndiaFields
 
 
+class Closure(BaseModel):
+    """The listing is closed: whether candidates may still finish their stage, and when everything ended."""
+
+    mode: Literal["wait", "stop"]
+    cutoff_at: datetime | None
+    closed_at: datetime
+    settled_at: datetime | None
+    open_runs: int = Field(description="Stages still under way (invited, in progress or being scored)")
+
+
 class Board(BaseModel):
     listing_id: uuid.UUID
     rows: list[BoardRow]
     counts: dict[str, int] = Field(description="Rows per stage at the candidate's current stage, plus withdrawn")
+    closure: Closure | None = None
 
 
 class SnapshotRow(BoardRow):

@@ -130,6 +130,16 @@
       },
       "Board": {
         "properties": {
+          "closure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Closure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "counts": {
             "additionalProperties": {
               "type": "integer"
@@ -284,6 +294,12 @@
             "title": "Listing Title",
             "type": "string"
           },
+          "outcome_released": {
+            "default": false,
+            "description": "The listing's outcomes are released: the decision can be read",
+            "title": "Outcome Released",
+            "type": "boolean"
+          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/CandidateStage"
@@ -369,6 +385,62 @@
           "deadline"
         ],
         "title": "CandidateStage",
+        "type": "object"
+      },
+      "Closure": {
+        "description": "The listing is closed: whether candidates may still finish their stage, and when everything ended.",
+        "properties": {
+          "closed_at": {
+            "format": "date-time",
+            "title": "Closed At",
+            "type": "string"
+          },
+          "cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff At"
+          },
+          "mode": {
+            "enum": [
+              "wait",
+              "stop"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "open_runs": {
+            "description": "Stages still under way (invited, in progress or being scored)",
+            "title": "Open Runs",
+            "type": "integer"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          }
+        },
+        "required": [
+          "mode",
+          "cutoff_at",
+          "closed_at",
+          "settled_at",
+          "open_runs"
+        ],
+        "title": "Closure",
         "type": "object"
       },
       "Consent": {

@@ -4,6 +4,7 @@ the offline model."""
 from __future__ import annotations
 
 import io
+import json
 import os
 import tarfile
 import uuid
@@ -17,6 +18,7 @@ from hirevine_testing import access_token, create_test_database, new_keypair
 
 URLS = create_test_database(["assessment"])
 KEYS = new_keypair()
+OUTCOME_SVC = new_keypair("outcome-svc")
 os.environ.update(
     APP_ENV="test",
     DATABASE_URL=URLS["assessment"],
@@ -26,6 +28,7 @@ os.environ.update(
     EVENT_DISPATCHER="recording",
     MODEL_PROVIDER="fake",
     LLM_CACHE="false",
+    ASSESSMENT_SERVICE_TRUSTED_KEYS=json.dumps({"outcome": OUTCOME_SVC.public_pem}),
 )
 
 from hirevine_ai.budget import BudgetStatus  # noqa: E402
@@ -210,3 +213,10 @@ async def deliver(db: Database, name: str, type: str, data: dict[str, Any], work
     env = Envelope.new(type=type, source=source, subject=data.get("stage_run_id") or data.get("listing_id"),
                        data=data, workspace_id=workspace_id)
     return await handle(db, consumer(name), env)
+
+
+def outcome_token(settings: Settings) -> dict[str, str]:
+    from hirevine_core.auth import issue_service_token
+
+    s = settings.model_copy(update={"service_name": "outcome", "service_signing_key": OUTCOME_SVC.private_pem})
+    return {"authorization": f"Bearer {issue_service_token(s, 'assessment')}"}

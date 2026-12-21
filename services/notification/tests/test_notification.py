@@ -216,3 +216,30 @@ async def test_scores_roll_up_per_stage(client: AsyncClient, db: Database) -> No
     titles = sorted(n["title"] for n in (await client.get(
         "/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()["items"])
     assert titles == ["2 resumes analysed for Backend engineer", "Online assessment graded for Backend engineer"]
+
+
+async def test_closing_and_releasing_outcomes(client: AsyncClient, db: Database) -> None:
+    """Phase 7: the team hears the listing closed and when outcomes are ready; every candidate hears at once that
+    their decision is ready, from one event."""
+    ws, listing = uuid.uuid4(), uuid.uuid4()
+    await deliver(db, "listing.closed", ws, {"listing_id": str(listing), "mode": "wait",
+                                             "cutoff_at": "2026-12-25T06:30:00+00:00"})
+    await deliver(db, "outcome.ready", ws, {"listing_id": str(listing), "candidates": 3})
+    mgr = (await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()
+    by_kind = {n["kind"]: n for n in mgr["items"]}
+    assert by_kind["listing_closed"]["title"] == "Backend engineer is closed"
+    assert "until 25 Dec, 12:00 PM IST" in by_kind["listing_closed"]["body"]
+    assert by_kind["outcome_ready"]["title"] == "Outcomes for Backend engineer are ready to review"
+    assert "3 candidates" in by_kind["outcome_ready"]["body"]
+    assert by_kind["outcome_ready"]["link"] == f"/listings/{listing}/outcome"
+
+    people = [(uuid.uuid4(), uuid.uuid4()) for _ in range(3)]
+    await deliver(db, "outcome.released", ws, {"listing_id": str(listing), "recipients": [
+        {"application_id": str(a), "candidate_id": str(c)} for a, c in people]})
+    for app_id, cand in people:
+        page = (await client.get("/v1/notification/notifications", headers=auth("candidate", cand))).json()
+        [n] = page["items"]
+        assert n["title"] == "Your decision for Backend engineer is ready" and n["link"] == f"/applications/{app_id}"
+    # Nothing about it for the team (they released it).
+    mgr = (await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()
+    assert "outcome_released" not in {n["kind"] for n in mgr["items"]}

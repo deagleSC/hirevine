@@ -81,6 +81,35 @@
         "title": "Blocker",
         "type": "object"
       },
+      "CloseListing": {
+        "additionalProperties": false,
+        "description": "Close a published listing: it stops taking applications at once. `wait` lets candidates finish the stage\nthey are in until `cutoff_at` (default 3 days, at most 30); `stop` stops everyone not in a timed stage right\nnow. Closing a waiting listing again with `stop` stops waiting.",
+        "properties": {
+          "cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff At"
+          },
+          "mode": {
+            "default": "wait",
+            "enum": [
+              "wait",
+              "stop"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "title": "CloseListing",
+        "type": "object"
+      },
       "ConfirmFlag": {
         "additionalProperties": false,
         "properties": {
@@ -304,6 +333,47 @@
           "can_publish": {
             "title": "Can Publish",
             "type": "boolean"
+          },
+          "close_cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When waiting ends and the rest are stopped",
+            "title": "Close Cutoff At"
+          },
+          "close_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "wait",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What happened to candidates still in a stage at close",
+            "title": "Close Mode"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
           },
           "company": {
             "description": "The workspace name, copied when the listing is published",
@@ -571,6 +641,18 @@
               }
             ],
             "title": "Builder Thread Id"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
           },
           "created_at": {
             "format": "date-time",
@@ -1618,6 +1700,60 @@
           }
         },
         "summary": "Update Listing",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}/close": {
+      "post": {
+        "description": "Close a listing: it leaves the job board and stops taking applications at once, and `listing.closed` tells\nthe application service what to do with candidates still in a stage. Outcomes are drafted once every stage\nhas ended. Closing a waiting listing again with `mode: stop` stops waiting. A closed listing still counts\nagainst the plan.",
+        "operationId": "listing_close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseListing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close",
         "tags": [
           "listing"
         ]

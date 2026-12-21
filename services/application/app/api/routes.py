@@ -19,6 +19,7 @@ from hirevine_events import EventBus
 from app.api import schemas
 from app.config import Settings
 from app.domain import applications as domain
+from app.domain import closures
 from app.domain import stages as sm
 from app.domain.clients import Services
 from app.repo import applications as repo
@@ -165,7 +166,11 @@ async def withdraw(application_id: uuid.UUID, request: Request,
         await domain.withdraw(tx, _bus(request), app, actor="candidate", actor_id=principal.user_id)
         app = await repo.get(tx, application_id)
         assert app is not None
-        return domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]))
+        view = domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]))
+    # A withdrawal can be the last thing a closed listing waits for. The closure isn't the candidate's to read.
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        await closures.settle(tx, _bus(request), app["job_id"])
+    return view
 
 
 # ---- managers ------------------------------------------------------------------------------------
@@ -177,19 +182,25 @@ async def board(listing_id: uuid.UUID, request: Request, principal: Principal = 
     async with _db(request).transaction(principal.claims()) as tx:
         apps = await repo.for_job(tx, listing_id)
         runs = await repo.runs_for(tx, [a["id"] for a in apps])
+        closure = await repo.closure(tx, listing_id)
+        open_runs = await repo.open_runs(tx, listing_id) if closure else 0
     rows = [domain.board_row(a, [r for r in runs if r["application_id"] == a["id"]]) for a in apps]
     counts: dict[str, int] = {}
     for row in rows:
         key = "withdrawn" if row.status == "withdrawn" else (row.current.node_type if row.current else "none")
         counts[key] = counts.get(key, 0) + 1
-    return schemas.Board(listing_id=listing_id, rows=rows, counts=counts)
+    return schemas.Board(listing_id=listing_id, rows=rows, counts=counts,
+                         closure=schemas.Closure(**{k: closure[k] for k in ("mode", "cutoff_at", "closed_at",
+                                                                             "settled_at")}, open_runs=open_runs)
+                         if closure else None)
 
 
 @internal.get("/listings/{listing_id}/snapshot", response_model=schemas.PipelineSnapshot)
 async def snapshot(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: Request,
-                   caller: str = require_service("builder")) -> schemas.PipelineSnapshot:
-    """Every candidate for a listing with every stage they've reached, for the builder's read-only pipeline
-    assistant. Runs as a manager of `workspace_id`, so RLS keeps it to that workspace's listing."""
+                   caller: str = require_service("builder", "outcome")) -> schemas.PipelineSnapshot:
+    """Every candidate for a listing with every stage they've reached: for the builder's read-only pipeline
+    assistant, and for the outcome service's scores. Runs as a manager of `workspace_id`, so RLS keeps it to that
+    workspace's listing."""
     claims = {"role": "manager", "workspace_id": str(workspace_id), "sub": None}
     async with _db(request).transaction(claims) as tx:
         apps = await repo.for_job(tx, listing_id)
@@ -231,6 +242,7 @@ async def decide(listing_id: uuid.UUID, body: schemas.StageDecision, request: Re
     changed: list[uuid.UUID] = []
     skipped: list[schemas.Skipped] = []
     async with _db(request).transaction(principal.claims()) as tx:
+        await closures.ensure_open(tx, listing_id)
         apps = {a["id"]: a for a in await repo.for_job(tx, listing_id)}
         runs = await repo.runs_for(tx, list(apps))
         current = {aid: domain.current_run([r for r in runs if r["application_id"] == aid]) for aid in apps}
@@ -298,5 +310,6 @@ async def extend(run_id: uuid.UUID, body: schemas.Extension, request: Request,
         assert app is not None
         if app["status"] != "active":
             raise Problem(409, "not_active", "This application is closed")
+        await closures.ensure_open(tx, app["job_id"])
         await domain.extend(tx, _bus(request), app, run, body, principal.user_id)
     return await detail(app["id"], request, principal)

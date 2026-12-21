@@ -18,7 +18,7 @@ from hirevine_storage import LocalStorage
 from app.domain import sources
 from app.graphs import offline, takehome_review
 from app.graphs.schemas import ItemReview
-from tests.conftest import FakeGitHub, FakeServices, Gate, auth, deliver
+from tests.conftest import FakeGitHub, FakeServices, Gate, auth, deliver, outcome_token
 
 GOOD_REPO: dict[str, str | bytes] = {
     "README.md": "# Applications API\n\nA REST API in FastAPI that stores job applications in PostgreSQL.\n\n"
@@ -195,6 +195,11 @@ async def test_review_scores_each_rubric_item_with_verified_quotes(client: Async
     assert rep["files_read"] == 4
     assert rep["skipped"] == {"dependencies_or_build": 1, "lock_file": 1, "binary_or_generated": 1}
     assert not rep["partial"] and rep["flags"] == []
+    # The outcome service reads one evidence item per rubric item (Phase 7).
+    ev = (await client.get(f"/internal/applications/{inv['application_id']}/evidence",
+                           headers=outcome_token(client.app.state.settings))).json()  # type: ignore[attr-defined]
+    assert [i["name"] for i in ev["items"]] == ["REST API design", "PostgreSQL schema", "Automated tests"]
+    assert all(i["ref"].startswith("th:") and i["quotes"] and i["strength"] != "none" for i in ev["items"])
 
 
 # ---- injection ------------------------------------------------------------------------------------

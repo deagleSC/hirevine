@@ -96,6 +96,25 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
         return Note("workspace", None, workspace_id, kind, t, body, link)
 
     match event_type:
+        case "listing.closed" if data.get("mode") == "wait":
+            until = f" until {_ist(data['cutoff_at'])}" if data.get("cutoff_at") else ""
+            return [plan("listing_closed", f"{role} is closed",
+                         f"It no longer takes applications. Candidates in a stage can finish it{until}; outcomes "
+                         "are drafted once everyone's done.", f"/listings/{listing}/outcome")]
+        case "listing.closed":
+            return [plan("listing_closed", f"{role} is closed",
+                         "It no longer takes applications, and candidates who hadn't started their stage were "
+                         "stopped. Outcomes are drafted once the rest are scored.", f"/listings/{listing}/outcome")]
+        case "outcome.ready":
+            n = int(data.get("candidates") or 0)
+            return [plan("outcome_ready", f"Outcomes for {role} are ready to review",
+                         f"Feedback for {n} candidate{'' if n == 1 else 's'} is drafted. Review it, then release "
+                         "it to everyone at once.", f"/listings/{listing}/outcome")]
+        case "outcome.released":
+            return [Note("user", uuid.UUID(str(r["candidate_id"])), None, "outcome_released",
+                         f"Your decision for {role} is ready", "Open your application to read it and your feedback.",
+                         f"/applications/{r['application_id']}")
+                    for r in data.get("recipients", [])]
         case "listing.cap_reached":
             return [plan("listing_cap_reached", f"{role} reached its applicant limit",
                          f"It has {data['applicants']} applicants and no longer takes applications. "

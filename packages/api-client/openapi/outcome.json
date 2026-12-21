@@ -1,0 +1,1113 @@
+{
+  "components": {
+    "schemas": {
+      "CandidateOutcome": {
+        "description": "One candidate's outcome for the hiring team: scores, the message and the evidence it can cite.",
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/CandidateRow"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Message"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_status": {
+            "enum": [
+              "drafting",
+              "ready",
+              "released",
+              "empty"
+            ],
+            "title": "Report Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "listing_title",
+          "report_status",
+          "candidate",
+          "message",
+          "evidence"
+        ],
+        "title": "CandidateOutcome",
+        "type": "object"
+      },
+      "CandidateRow": {
+        "properties": {
+          "absolute": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absolute"
+          },
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "coverage_done": {
+            "title": "Coverage Done",
+            "type": "integer"
+          },
+          "coverage_total": {
+            "title": "Coverage Total",
+            "type": "integer"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "shortlist",
+                  "not_selected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "message_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "drafted",
+                  "template",
+                  "edited"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Status"
+          },
+          "reached_final": {
+            "title": "Reached Final",
+            "type": "boolean"
+          },
+          "relative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Relative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageScore"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "enum": [
+                  "shortlist",
+                  "not_selected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_id",
+          "candidate_name",
+          "status",
+          "absolute",
+          "coverage_done",
+          "coverage_total",
+          "relative",
+          "stages",
+          "reached_final",
+          "suggested"
+        ],
+        "title": "CandidateRow",
+        "type": "object"
+      },
+      "CandidateStep": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "reached"
+        ],
+        "title": "CandidateStep",
+        "type": "object"
+      },
+      "Citation": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "point": {
+            "default": "",
+            "title": "Point",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "used_in": {
+            "enum": [
+              "strengths",
+              "gaps"
+            ],
+            "title": "Used In",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "node_type",
+          "name",
+          "used_in"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "EditOutcome": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "shortlist",
+                  "not_selected"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          }
+        },
+        "title": "EditOutcome",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Message": {
+        "properties": {
+          "ai_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Body"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "decision": {
+            "enum": [
+              "shortlist",
+              "not_selected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "drafted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drafted At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "drafted",
+              "template",
+              "edited"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "status",
+          "body",
+          "ai_body",
+          "citations",
+          "flags",
+          "drafted_at",
+          "edited_at",
+          "released_at"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
+      "MyOutcome": {
+        "description": "A candidate's released outcome: the decision and the feedback, and which steps they reached. Never a score,\na rank or anything about other candidates.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "shortlisted",
+              "not_selected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "released_at": {
+            "format": "date-time",
+            "title": "Released At",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "application_id",
+          "listing_title",
+          "company",
+          "decision",
+          "message",
+          "steps",
+          "released_at"
+        ],
+        "title": "MyOutcome",
+        "type": "object"
+      },
+      "NodeWeight": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node_type",
+          "label",
+          "weight"
+        ],
+        "title": "NodeWeight",
+        "type": "object"
+      },
+      "OutcomeEvidence": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "quotes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "node_type",
+          "name",
+          "strength",
+          "level"
+        ],
+        "title": "OutcomeEvidence",
+        "type": "object"
+      },
+      "OutcomeReport": {
+        "description": "A listing's outcomes for the hiring team. `live` while it is open (the scores still move), `drafting` once\nfrozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.",
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRow"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Candidates per decision",
+            "title": "Counts",
+            "type": "object"
+          },
+          "frozen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen At"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeWeight"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "pending": {
+            "default": 0,
+            "description": "Messages still being drafted",
+            "title": "Pending",
+            "type": "integer"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "drafting",
+              "ready",
+              "released",
+              "empty"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "listing_title",
+          "status",
+          "nodes",
+          "candidates"
+        ],
+        "title": "OutcomeReport",
+        "type": "object"
+      },
+      "Relative": {
+        "description": "Where the candidate stands among candidates who completed the same steps. For the hiring team only.",
+        "properties": {
+          "percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for pools of 10 or more",
+            "title": "Percentile"
+          },
+          "pool_label": {
+            "title": "Pool Label",
+            "type": "string"
+          },
+          "pool_size": {
+            "title": "Pool Size",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "pool_size",
+          "percentile",
+          "pool_label"
+        ],
+        "title": "Relative",
+        "type": "object"
+      },
+      "Release": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_title": {
+            "description": "The listing's title, typed to confirm: release can't be undone",
+            "maxLength": 200,
+            "title": "Confirm Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_title"
+        ],
+        "title": "Release",
+        "type": "object"
+      },
+      "Released": {
+        "properties": {
+          "released": {
+            "title": "Released",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "released"
+        ],
+        "title": "Released",
+        "type": "object"
+      },
+      "StageScore": {
+        "properties": {
+          "counted": {
+            "description": "Counts in the absolute score",
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "description": "The stage run's status, or not_reached",
+            "title": "Status",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node_type",
+          "label",
+          "weight",
+          "status",
+          "score",
+          "counted"
+        ],
+        "title": "StageScore",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Outcomes: frozen scores, feedback drafts, edits and the release",
+    "title": "hirevine outcome",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/outcome/applications/{application_id}/mine": {
+      "get": {
+        "description": "The candidate's decision and feedback, once the hiring team has released outcomes for the listing. Before\nthat it doesn't exist here (RLS hides the row).",
+        "operationId": "outcome_mine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mine",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}": {
+      "get": {
+        "description": "The listing's candidates ranked with absolute and relative scores. Live while the listing is open (scores\nmove with every new result); frozen once every stage on the closed listing has ended, with each candidate's\ndecision and message.",
+        "operationId": "outcome_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/candidates/{application_id}": {
+      "get": {
+        "description": "One candidate's frozen scores, their message (with what each point cites) and the evidence it can cite.",
+        "operationId": "outcome_candidate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Candidate",
+        "tags": [
+          "outcome"
+        ]
+      },
+      "patch": {
+        "description": "Change the decision or the message before release. A changed decision without new text is drafted again.",
+        "operationId": "outcome_edit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditOutcome"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/candidates/{application_id}/redraft": {
+      "post": {
+        "description": "Draft this candidate's message again from the evidence, replacing any edits.",
+        "operationId": "outcome_redraft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateOutcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redraft",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/release": {
+      "post": {
+        "description": "Release every candidate's decision and feedback at once. It can't be undone; type the listing's title.",
+        "operationId": "outcome_release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Release"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Released"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Release",
+        "tags": [
+          "outcome"
+        ]
+      }
+    }
+  }
+}

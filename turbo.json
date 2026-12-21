@@ -38,7 +38,8 @@
         "PLAN_URL",
         "ASSESSMENT_URL",
         "ADMIN_URL",
-        "INTERVIEW_URL"
+        "INTERVIEW_URL",
+        "OUTCOME_URL"
       ]
     },
     "dev": {

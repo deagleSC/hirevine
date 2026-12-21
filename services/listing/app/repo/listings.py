@@ -11,7 +11,7 @@ from hirevine_core.db import Tx
 
 _JOB = ("id, workspace_id, created_by, title, summary, description, location, seniority, status, current_version, "
         "published_version, published_at, company, policy_flags, policy_confirmations, builder_thread_id, created_at, "
-        "updated_at, hidden_at, hidden_reason, first_applied_at")
+        "updated_at, hidden_at, hidden_reason, first_applied_at, closed_at, close_mode, close_cutoff_at")
 
 
 async def create(tx: Tx, *, workspace_id: uuid.UUID, created_by: uuid.UUID, fields: dict[str, Any],
@@ -99,6 +99,16 @@ async def mark_published(tx: Tx, job_id: uuid.UUID, company: str = "") -> dict[s
         f"update jobs set status = 'published', published_version = current_version, published_at = now(), "
         f"company = :company, updated_at = now() where id = :id and status = 'draft' returning {_JOB}",
         {"id": job_id, "company": company})
+
+
+async def close(tx: Tx, job_id: uuid.UUID, mode: str, cutoff_at: datetime | None) -> dict[str, Any] | None:
+    """Close a published listing, or switch a closed one from waiting to stopping now. Returns the row only if
+    it changed."""
+    return await tx.fetch_one(
+        f"update jobs set status = 'closed', closed_at = coalesce(closed_at, now()), close_mode = :mode, "
+        f"close_cutoff_at = :cutoff, updated_at = now() where id = :id and (status = 'published' or "
+        f"(status = 'closed' and close_mode = 'wait' and :mode = 'stop')) returning {_JOB}",
+        {"id": job_id, "mode": mode, "cutoff": cutoff_at})
 
 
 # ---- public board ------------------------------------------------------------------------------

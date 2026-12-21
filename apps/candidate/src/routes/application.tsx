@@ -4,6 +4,7 @@ import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, Fi
 import { useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
+import { OutcomeLetter } from "@hirevine/ui/blocks/outcome";
 import { STAGES, StageBadge } from "@hirevine/ui/blocks/stage-badge";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
@@ -83,6 +84,28 @@ function Step({ stage, last }: { stage: CandidateStage; last: boolean }) {
   );
 }
 
+/** The released decision and feedback. It exists only once the hiring team releases outcomes for the listing,
+ *  to everyone at once; there is no score or rank in it. */
+function Outcome({ applicationId }: { applicationId: string }) {
+  const q = useQuery({
+    queryKey: ["outcome", applicationId],
+    queryFn: () => unwrap(api.GET("/v1/outcome/applications/{application_id}/mine", { params: { path: { application_id: applicationId } } })),
+  });
+  if (q.isPending) return <Skeleton className="h-48" />;
+  if (q.isError) return <Note tone="danger" title="Couldn't load your decision">{errorMessage(q.error)}</Note>;
+  const o = q.data;
+  return (
+    <OutcomeLetter
+      title={o.listing_title}
+      company={o.company}
+      decision={o.decision}
+      body={o.message}
+      steps={o.steps}
+      footer={<p className="text-sm text-muted-foreground">Sent {dateTime(o.released_at)}</p>}
+    />
+  );
+}
+
 /** One application: every step in order, what's happening now, and withdraw. */
 export function ApplicationPage({ applicationId }: { applicationId: string }) {
   const queryClient = useQueryClient();
@@ -142,6 +165,8 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
               <Note tone="info" title="You withdrew this application">
                 Nothing more will happen on it.
               </Note>
+            ) : a.outcome_released ? (
+              <Outcome applicationId={applicationId} />
             ) : a.current_stage ? (
               <Card>
                 <CardHeader>
