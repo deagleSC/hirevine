@@ -146,8 +146,9 @@ Cloud, and these Vercel projects: one `hirevine-<service>` per service, `hirevin
 is a public suffix, so the gateway's cookie would be third-party) and `VITE_API_URL` stays unset.
 
 1. `node scripts/production-env.mjs` writes a `.env.production` template (gitignored). Fill in the Supabase project ref,
-   Transaction pooler host and service role key, the Inngest event and signing keys, and the OpenRouter key, then run it
-   again. It generates each service's database password and signing key, identity's token key and the interview agent
+   Transaction pooler host and service role key, and the OpenRouter key, then run it again. The Inngest keys come from the
+   Inngest Vercel integration (connect it to every `hirevine-<service>` project); set `INNGEST_EVENT_KEY` and
+   `INNGEST_SIGNING_KEY` here only if you don't use it. It generates each service's database password and signing key, identity's token key and the interview agent
    secret (kept in `.env.production`), writes every project's variables to `.vercel-env.production.json`, and writes the
    public keys to `infra/production/public-keys.json` (committed). `VERCEL_TOKEN=... node scripts/production-env.mjs --push`
    sets them on Vercel (production target, secrets as sensitive variables).

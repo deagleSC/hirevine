@@ -68,8 +68,6 @@ const REQUIRED = [
   ["SUPABASE_PROJECT_REF", "the project id in your Supabase URL"],
   ["SUPABASE_POOLER_HOST", "host of the Transaction pooler string, e.g. aws-1-ap-south-1.pooler.supabase.com"],
   ["SUPABASE_SERVICE_ROLE_KEY", "Project Settings → API Keys → service_role / secret key"],
-  ["INNGEST_EVENT_KEY", "Inngest → Production → Event Keys"],
-  ["INNGEST_SIGNING_KEY", "Inngest → Production → Signing Key"],
   ["OPENROUTER_API_KEY", "openrouter.ai → Keys"],
 ];
 
@@ -89,6 +87,8 @@ if (missing.length) {
   if (!existsSync(inputPath)) {
     const template = ["# Production inputs for scripts/production-env.mjs. Never commit this file.",
       ...REQUIRED.map(([k, hint]) => `# ${hint}\n${k}=`), "", "# Optional",
+      "# Leave both unset when the Inngest Vercel integration manages them.",
+      "# INNGEST_EVENT_KEY=", "# INNGEST_SIGNING_KEY=",
       "MODEL_DEFAULT=openai/gpt-oss-120b,openai/gpt-oss-20b", "STORAGE_BUCKET=hirevine-files",
       "# LIVEKIT_URL=wss://your-project.livekit.cloud", "# LIVEKIT_API_KEY=", "# LIVEKIT_API_SECRET=",
       "# ASSESSMENT_GITHUB_TOKEN=", "# SENTRY_DSN=", ""].join("\n");
@@ -148,13 +148,16 @@ for (const s of SERVICES) {
     CORS_ORIGINS: cors,
     EVENT_DISPATCHER: "inngest",
     INNGEST_DEV: "false",
-    INNGEST_EVENT_KEY: input.INNGEST_EVENT_KEY,
-    INNGEST_SIGNING_KEY: input.INNGEST_SIGNING_KEY,
     INNGEST_SERVE_ORIGIN: url(s),
     [`${P}_SERVICE_SIGNING_KEY`]: signing[s],
     [`${P}_SERVICE_TRUSTED_KEYS`]: JSON.stringify(Object.fromEntries(
       [...TRUSTS[s], ...(s === "admin" ? [] : ["admin"])].map((c) => [c, pub[c]]))),
   };
+  // The Inngest Vercel integration sets INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY itself; set them here only
+  // without it. INNGEST_SERVE_ORIGIN makes Inngest call the public production domain, not the protected
+  // per-deployment URL.
+  if (input.INNGEST_EVENT_KEY) v.INNGEST_EVENT_KEY = input.INNGEST_EVENT_KEY;
+  if (input.INNGEST_SIGNING_KEY) v.INNGEST_SIGNING_KEY = input.INNGEST_SIGNING_KEY;
   for (const callee of CALLS[s] ?? []) v[`${P}_${env(callee)}_URL`] = url(callee);
   if (USES_PLAN.has(s)) v[`${P}_PLAN_URL`] = url("plan");
   if (s === "identity") {
