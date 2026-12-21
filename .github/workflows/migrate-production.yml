@@ -5,8 +5,9 @@
 #   MIGRATE_DATABASE_URL     Supabase "Session pooler" connection string (IPv4, port 5432) with the
 #                            postgres password. The direct db.<ref>.supabase.co host is IPv6-only and
 #                            GitHub's runners can't reach it.
-#   DB_ROLE_PASSWORDS        One DB_PASSWORD_<SERVICE>=... line per service, from .env.production
-#                            (scripts/production-env.mjs). Sets each svc_<service> role's password.
+#   DB_ROLE_PASSWORDS        Optional: DB_PASSWORD_<SERVICE>=... lines from .env.production. Only needed to
+#                            create a new service's role or change a password; without it existing roles
+#                            keep theirs (a new role would have none, so set it when adding a service).
 #   HIREVINE_ADMIN_EMAIL     Optional: creates this admin account once (later runs skip it).
 #   HIREVINE_ADMIN_PASSWORD  Required with HIREVINE_ADMIN_EMAIL.
 name: migrate-production
@@ -43,10 +44,9 @@ jobs:
       - name: Check secrets
         env:
           MIGRATE_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
-          DB_ROLE_PASSWORDS: ${{ secrets.DB_ROLE_PASSWORDS }}
         run: |
-          if [ -z "$MIGRATE_DATABASE_URL" ] || [ -z "$DB_ROLE_PASSWORDS" ]; then
-            echo "::error::Set the MIGRATE_DATABASE_URL and DB_ROLE_PASSWORDS repository secrets"
+          if [ -z "$MIGRATE_DATABASE_URL" ]; then
+            echo "::error::Set the MIGRATE_DATABASE_URL repository secret"
             exit 1
           fi
       - name: Load role passwords

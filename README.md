@@ -151,9 +151,9 @@ is a public suffix, so the gateway's cookie would be third-party) and `VITE_API_
    secret (kept in `.env.production`), writes every project's variables to `.vercel-env.production.json`, and writes the
    public keys to `infra/production/public-keys.json` (committed). `VERCEL_TOKEN=... node scripts/production-env.mjs --push`
    sets them on Vercel (production target, secrets as sensitive variables).
-2. Add repository secrets `MIGRATE_DATABASE_URL` (the Session pooler string with the postgres password; the direct host is
-   IPv6-only) and `DB_ROLE_PASSWORDS` (the `DB_PASSWORD_*` lines from `.env.production`), and optionally
-   `HIREVINE_ADMIN_EMAIL` and `HIREVINE_ADMIN_PASSWORD`. `.github/workflows/migrate-production.yml` runs `hirevine-migrate`
+2. Add the repository secret `MIGRATE_DATABASE_URL` (the Session pooler string with the postgres password; the direct host
+   is IPv6-only), and optionally `HIREVINE_ADMIN_EMAIL` and `HIREVINE_ADMIN_PASSWORD`. `DB_ROLE_PASSWORDS` (the
+   `DB_PASSWORD_*` lines from `.env.production`) is only needed when a migration creates a new service's role. `.github/workflows/migrate-production.yml` runs `hirevine-migrate`
    whenever a migration changes on `refactor/mvp`, and creates that admin once.
 3. Deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to `refactor/mvp`, then
    registers its functions with Inngest.
