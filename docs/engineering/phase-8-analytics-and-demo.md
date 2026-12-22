@@ -1,6 +1,6 @@
 # Phase 8: Analytics and demo readiness
 
-Done Dec 21, 2026 in [PR 75](https://github.com/deagleSC/hirevine/pull/75), merged into `refactor/mvp`. The exit criterion is the demo checklist:
+**Done Dec 21, 2026** in [PR 75](https://github.com/deagleSC/hirevine/pull/75). The exit criterion is the demo checklist:
 
 | Demo checklist item | Status |
 | --- | --- |
@@ -107,8 +107,8 @@ Rehearsed on Dec 21, 2026:
 - `inngest-sync.yml` and `migrate-production.yml` only ran on `refactor/mvp`; they now also run on `main`, so the
   first push after cutover syncs Inngest and migrates as before.
 
-After `--execute`: point every Vercel project's production branch at `main` with `scripts/set-production-branch.sh`,
-then run the demo checklist on production.
+The real move ran on Dec 22, 2026. After it: point every Vercel project's production branch at `main` with
+`scripts/set-production-branch.sh`, then run the demo checklist on production.
 
 ## Configuration
 

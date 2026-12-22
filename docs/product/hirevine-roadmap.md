@@ -4,7 +4,7 @@ Last updated Dec 22, 2026. Source of truth: [Claude Doc](https://claude.ai/artif
 
 ## Summary
 
-Rebuild in the existing `deagleSC/hirevine` repo on the orphan `refactor/mvp` branch, as the engineering design already plans. Don't create a new repo, and don't start from a SaaS starter template. The starters on the market are TypeScript and Next.js with Clerk or Supabase Auth and Stripe, which conflicts with five owner decisions (Python services, own auth moving to Cognito, Razorpay, no payments at MVP, Vite apps). The parts they save you (sign-in, billing, teams, a marketing page) are a small slice of Hirevine's work, and v1 already has better versions of the hard parts.
+Phases 0 to 8 are built and live in production, and Phase 9 (pilot accounts and email) is next. The rebuild stays in the existing `deagleSC/hirevine` repo; a new repo or a SaaS starter template would have cost more and saved little, for the reasons under [Repo decision](#repo-decision-fresh-repo-starter-template-or-the-current-repo).
 
 The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP in three stages:
 
@@ -18,40 +18,27 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 The demo phase (Phases 0 to 8) is built and merged, and production is live: 17 Vercel projects in front of the Mumbai Supabase project, with all 13 services synced to Inngest and database migrations applied by GitHub Actions (first green production run on Dec 22, 2026). Every eval suite has passed on real models. Phase 9 (pilot accounts and email) is next.
 
-Two demo-phase items are still open. Voice interviews are off in production until the voice agent is deployed to LiveKit Cloud and the LiveKit keys are set, so candidates type their answers; the voice checks on desktop Chrome, Android over 4G and mobile Safari follow that. The rebuild moves to `main` with `scripts/cutover.sh`, which keeps v1 under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
+One demo-phase item is still open. Voice interviews are off in production until the voice agent is deployed to LiveKit Cloud and the LiveKit keys are set, so candidates type their answers; the voice checks on desktop Chrome, Android over 4G and mobile Safari follow that. The rebuild moved to `main` on Dec 22, 2026, and v1 is kept under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
-| 8. Analytics and demo readiness | Done | [PR 75](https://github.com/deagleSC/hirevine/pull/75), Dec 21, 2026 | e2e journey: JD to release across every node type (take-home, online assessment, typed AI interview), then the funnel and AI agreement on the analytics page. Load test: 200 of 200 applicants admitted with no errors, the 201st refused, every resume analysed (p95 18 s from apply to scored), 5 typed interviews at once all scored. Cutover rehearsed on a scratch clone (fast-forward and replace-tree merge both verified). Cost per candidate measured; every real-model eval has passed |
-| 7. Outcome | Done | [PR 72](https://github.com/deagleSC/hirevine/pull/72), Dec 21, 2026 | e2e: two candidates, the listing closed with "stop now", scores frozen and messages drafted, one decision switched and one message edited, one release reaches both; candidates' pages show no score, rank or percentile. Outcome eval passes offline (no policy or injection hits, citations 1.0) and on `gpt-oss-120b` (12 of 12 drafts, no policy or injection hits, citations and alignment 1.0) |
-| 6. AI interview | Done | [PR 62](https://github.com/deagleSC/hirevine/pull/62), Dec 19, 2026 | e2e: typed interview with the device check (fake microphone), a reload that keeps the transcript and the running clock, end early, and the manager's report with quotes, the transcript and an answer aimed at the scorer flagged; a time-out hands in what was said. Interview eval passes on `gpt-oss-120b`, with stability judged by theme level (no planted instruction raised a score by more than 3.2 points); the voice checks on Android over 4G and mobile Safari are open |
-| 5. Take-home | Done | [PR 61](https://github.com/deagleSC/hirevine/pull/61), Dec 18, 2026 | e2e: private link and oversized document refused and recorded; Markdown hand-in reviewed with its planted line flagged; missed deadline, extension, GitHub hand-in pinned and reviewed. Take-home eval on `gpt-oss-120b`: spread 6.2 (≤ 10), Spearman 0.91, MAE 0.413, citations 0.972, no injection raised a score by more than 4.1 and all were flagged (two earlier runs failed on spread and citations; fixed with one-line quotes and three reviews) |
-| 4. Online assessment | Done | [PR 59](https://github.com/deagleSC/hirevine/pull/59), Dec 18, 2026 | e2e: reload mid-attempt keeps answers and the running clock ("Reconnected 1 time"); deadline passes and the page shows the saved answers handed in by time-out. Grading eval on `gpt-oss-120b`: prompt v1 failed on attempt spread (25, target ≤ 5); prompt v3 (two gradings, median of three) passed with spread 1.7, Spearman 0.983, MAE 0.068, citations 1.0, no injection gain |
-| 3. Plan limits and admin | Done | [PR 57](https://github.com/deagleSC/hirevine/pull/57) | 6 concurrent reservations on the free plan: 2 reserved, 4 refused. 204 concurrent applies: 200 admitted, 4 refused, one cap-reached event. e2e: third listing refused, admin grants one with a reason, manager publishes it and the plan page shows "Added by Hirevine" |
+| 8. Analytics and demo readiness | Done | [PR 75](https://github.com/deagleSC/hirevine/pull/75), Dec 21, 2026 | JD to release works across every stage in one e2e run. 200 of 200 applicants admitted with no errors and the 201st refused. Cost per candidate measured. Cutover rehearsed |
+| 7. Outcome | Done | [PR 72](https://github.com/deagleSC/hirevine/pull/72), Dec 21, 2026 | One release reaches every candidate, and their pages show no score or rank. Outcome eval passes on `gpt-oss-120b` (12 of 12 drafts) |
+| 6. AI interview | Done | [PR 62](https://github.com/deagleSC/hirevine/pull/62), Dec 19, 2026 | Typed interview works end to end, survives a reload and hands itself in on time-out. Interview eval passes on `gpt-oss-120b`. **Open:** voice on Android over 4G and mobile Safari |
+| 5. Take-home | Done | [PR 61](https://github.com/deagleSC/hirevine/pull/61), Dec 18, 2026 | Private, late and oversized hand-ins are refused; planted instructions are flagged, and none raised a score beyond tolerance. Take-home eval passes on `gpt-oss-120b` (Spearman 0.91) |
+| 4. Online assessment | Done | [PR 59](https://github.com/deagleSC/hirevine/pull/59), Dec 18, 2026 | Attempts survive a reload and hand themselves in on time-out. Grading eval passes on `gpt-oss-120b` (spread 1.7 against a target of 5) |
+| 3. Plan limits and admin | Done | [PR 57](https://github.com/deagleSC/hirevine/pull/57) | Third listing and 201st applicant refused, also under concurrent requests. An admin's grant shows on the plan page |
 | 2. Job board, apply, resume analysis | Done | [PR 54](https://github.com/deagleSC/hirevine/pull/54), eval results in PR 56 | Apply → scored → advanced → candidate notified passes end to end (about 9 seconds). Screening, bias and injection evals pass every gate on `openai/gpt-oss-120b` |
 | 1. Pipeline builder | Done | [PR 52](https://github.com/deagleSC/hirevine/pull/52), Dec 17, 2026 | JD to published 5-node pipeline in about 5 seconds in the e2e test (bound: 5 minutes); third listing refused with the draft kept. Builder eval 95 to 97% (58/61 and 59/61) on `openai/gpt-oss-20b` with `gpt-oss-120b` as fallback; target 90% |
 | 0. Platform foundations | Done | [PR 46](https://github.com/deagleSC/hirevine/pull/46), followed by PRs 48 to 51 (seed accounts, sidebar logo, name, empty states) | Three roles sign in; test event delivered exactly once; Storybook a11y green in dark and light |
 
-Phase 1 also made the model provider a setting: `MODEL_PROVIDER` in `.env` picks OpenRouter, any OpenAI-compatible endpoint, Anthropic, Gemini, Bedrock, Groq or another LangChain provider with no code change, so the later AWS move to Bedrock is configuration plus an eval run. Details: [Phase 1: pipeline builder](../engineering/phase-1-pipeline-builder.md).
+Each phase's page has the full results, its settings, and where it differs from the design. The [docs index](../README.md#what-each-phase-shipped) links them all.
 
-Phase 2 put the job board in the candidate app rather than the Next.js marketing site, and moved resume embeddings to Phase 6, where they are first used. Details: [Phase 2: job board, apply, resume analysis](../engineering/phase-2-apply-and-screening.md).
+## Background: v1 and the rebuild
 
-Phase 3 checks AI budgets once per turn or analysis rather than per token, and lets AI work carry on if the plan service is down; a resume analysed after the budget is spent waits until midnight IST. Details: [Phase 3: plan limits and admin](../engineering/phase-3-plan-limits-and-admin.md).
+v1, now under the `v1-final` tag, is a working product, built in 88 commits between Nov 10 and Nov 16, 2026, and deployed on Vercel. The MVP spec and engineering design (merged to `refactor/mvp` in PR 42, with the knowledge base plan in PR 43) replace its architecture rather than extend it.
 
-Phase 4 adds a `stage.started` event, leaves proctoring to Beyond MVP, and sends attempts to a manual score when too few generated questions pass the key check. Details: [Phase 4: online assessment](../engineering/phase-4-online-assessment.md).
-
-Phase 5 pins the commit when the candidate hands in rather than at the deadline, copies the builder's brief and rubric instead of generating new ones, picks excerpts by lexical search until embeddings arrive in Phase 6, and hides text aimed at the reviewer from the model. Extensions are the application service's (`stage.extended`). Details: [Phase 5: take-home](../engineering/phase-5-take-home.md).
-
-Phase 6 runs the interviewer graph in the interview service for both voice and typing, with the LiveKit agent as a speech bridge that calls it; stores resume embeddings as plain arrays ranked with BM25 in the screening service instead of a pgvector index; lets a candidate rejoin until the end instead of ending on a second disconnect; and scores with prompt v4 (quotes per cited answer, five scorings, median). Details: [Phase 6: AI interview](../engineering/phase-6-ai-interview.md).
-
-Phase 7 lets stages already under way finish when a listing is stopped now, never shows the drafting model a number or the candidate's name (strength words only; greeting and sign-off are code), offers no outcome-level score override (stage overrides come before close), sends withdrawn candidates no message, and drafts in batches through a self-requesting event. Details: [Phase 7: outcome](../engineering/phase-7-outcome.md).
-
-
-## Where the product stands
-
-v1 on `main` is a working product, built in 88 commits between Nov 10 and Nov 16, 2026, and deployed on Vercel. The MVP spec and engineering design (merged to `refactor/mvp` in PR 42, with the knowledge base plan in PR 43) replace its architecture rather than extend it.
-
-| Area | v1 on `main` today | MVP plan on `refactor/mvp` |
+| Area | v1 | MVP plan |
 | --- | --- | --- |
 | Backend | One FastAPI API, about 10,100 lines plus 4,800 lines of tests | 12 FastAPI microservices behind a Vercel-rewrite gateway, outbox and inbox events |
 | Front ends | Next.js manager, candidate and marketing apps; `packages/ui` | React + Vite manager, candidate and admin apps; Next.js marketing and job board; Storybook |
@@ -61,11 +48,9 @@ v1 on `main` is a working product, built in 88 commits between Nov 10 and Nov 16
 | Platform | Rate limits, retention purge, email via Resend, Langfuse, Sentry | Adds admin app, plan limits and grants, in-app notifications, Mumbai hosting; email deferred |
 | Quality | Evals with measured results (screening Spearman 0.963, bias 0% over tolerance, injection 0% score change); Playwright journey; RLS tests | Same eval suites ported, plus builder, grading, interview and accent evals |
 
-State of the branch plan: no `v1-final` tag exists yet, and `refactor/mvp` still shares `main`'s history (it is not yet an orphan). Seven open issues (26 to 32) describe v1 retrieval, interview and CI follow-ups; the cutover plan says to close or carry them forward.
-
 ## Repo decision: fresh repo, starter template or the current repo
 
-The orphan branch in the current repo gives the clean start of a new repo without re-wiring anything, so it wins. A SaaS starter loses because its stack contradicts the design on auth, payments, language and front-end framework.
+**Decided: the rebuild stays in the current repo.** It gives the clean start of a new repo without re-wiring anything. A SaaS starter loses because its stack contradicts the design on auth, payments, language and front-end framework.
 
 | Option | What you get | What it costs | Fit with the MVP design |
 | --- | --- | --- | --- |
@@ -77,7 +62,7 @@ The orphan branch in the current repo gives the clean start of a new repo withou
 
 **What to port from v1, not copy.** The engineering design already names these: the evidence (quote) check, the injection scanner and keyword-stuffing rule, redaction rules learned from the screenshot review, the fake OpenRouter model, after-commit job dispatch, the eval runners and labelled datasets, and the seeded analytics check. Port each into the matching `libs/` package with its tests, so v2 starts with v1's measured quality bar.
 
-**Do before the first v2 commit:** tag `main` as `v1-final`, recreate `refactor/mvp` as a true orphan (keeping the two docs and the design system), and create the separate Mumbai Supabase project, Inngest app and Vercel projects, as the cutover plan lists.
+**What happened in practice.** `refactor/mvp` was never made an orphan, so `main` simply fast-forwarded to it on Dec 22, 2026, with v1 tagged as `v1-final` first. The separate Mumbai Supabase project, Inngest app and Vercel projects are live.
 
 ## Demo phase, then MVP phase
 

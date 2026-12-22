@@ -1,6 +1,6 @@
 # Hirevine MVP engineering design
 
-Last updated Dec 18, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
+Last updated Dec 22, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
 **Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [Beyond MVP](#beyond-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
@@ -59,7 +59,7 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 3. **Events through a transactional outbox.** No event is lost, and consumers handle duplicates.
 4. **LangChain and LangGraph for every AI flow**, including the live interviewer.
 5. **shadcn first in the UI**, with every shared component documented in Storybook.
-6. **Separate apps per role**, not runtime micro-frontends; public job pages in Next.js for search engines.
+6. **Separate apps per role**, not runtime micro-frontends; the public job board is in the candidate app, and Next.js serves only the marketing site.
 7. **Vendor code behind adapters**, so the AWS move is configuration, not a rewrite.
 8. **Free plan only:** 2 listings per workspace, no payments at MVP.
 9. **Data in India** (Mumbai region) wherever the vendor offers it.
@@ -102,10 +102,10 @@ Every service and every PR follows these principles. When a design choice has to
 ```mermaid
 flowchart TB
   subgraph FE[Front ends]
-    MK[Marketing site<br/>Next.js, public job pages]
+    MK[Marketing site<br/>Next.js]
     MG[Manager app<br/>Vite, shadcn, AI Elements]
     AD[Admin app<br/>Vite, shadcn blocks]
-    CA[Candidate app<br/>Vite, LiveKit client]
+    CA[Candidate app<br/>Vite, public job board, LiveKit client]
   end
   GW[API gateway<br/>Vercel rewrites route /v1/service-name; every service checks the access JWT]
   MK & MG & AD & CA --> GW
@@ -228,7 +228,7 @@ Versions are pinned at project start to the latest stable releases; the table na
 | --- | --- | --- |
 | Monorepo | pnpm workspaces + Turborepo; uv workspace for Python | One install, cached builds, one CI |
 | Platform apps | React 19 + Vite + TypeScript, TanStack Router, TanStack Query | Fast builds, type-safe routes, static hosting |
-| Marketing and public jobs | Next.js (App Router), static pages + incremental regeneration | SEO for the landing page and job listings |
+| Marketing site | Next.js (App Router), static pages + incremental regeneration | SEO for the landing page |
 | UI | Tailwind CSS v4, shadcn/ui, official shadcn blocks, AI Elements, shadcn chat components | One design system; blocks cover layouts, auth screens, dashboards and charts |
 | Design system | Storybook app over `packages/ui`, with docs, a11y, themes, viewport and interactions addons; Storybook test runner in CI | One place to see, review and test every component and block before apps use it |
 | Chat client | AI SDK UI (`useChat`) | AI Elements are built around its message shapes |
@@ -564,9 +564,9 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 2. Job board, apply, resume analysis | Public job board read model and Next.js pages with search only, no filter panel (JobPosting data); application service with the stage-run state machine; screening service with `resume_analysis`; notification service with SSE; candidate board UI | Resume eval ranks as expected; injection and bias evals pass; advance and notify work end to end (done in PR 54: journey passes, evals pass on the real model. The board lives in the candidate app, embeddings move to Phase 6) |
 | 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page (done in PR 57: both met; budgets are checked per run and fail open) |
 | 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target (done Dec 18, 2026 in PR 59: all three met; grading eval spread 1.7 against a target of 5 after grading each answer twice with a median-of-three tie-break; proctoring left to Beyond MVP) |
-| 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores |
-| 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (in review: typed interview, rejoin and time-out pass end to end and no audio is stored; the interviewer graph runs in the interview service and the LiveKit agent is a speech bridge ([ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)); embeddings are arrays with hybrid search in screening ([ADR 0012](../adr/0012-hybrid-resume-retrieval-in-screening.md)); voice on real devices still to check) |
-| 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates |
+| 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores (done Dec 18, 2026 in PR 61: both met) |
+| 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on real devices still to check. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
+| 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
 | 9. Pilot accounts and email | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces; plan service: admin invite links as an `invite_link` grant source, with the admin screen | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox; an invite link grants its listings once and refuses reuse |
 | 10. Pilot readiness | Plain-language privacy notice, AI use notice and consent texts (legal review comes later, before a wider launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
@@ -611,29 +611,12 @@ It also shows internal metrics per service: request rate, p95 latency, error rat
 
 ## Branch and cutover plan
 
-`refactor/mvp` starts as an orphan branch (no shared history with `main`), takes force pushes while it is built, and replaces `main` at launch. The current `main` is preserved under a tag first, so nothing is lost.
+The rebuild was built on `refactor/mvp` and moved to `main` on Dec 22, 2026. The branch was never made an orphan, so `main` fast-forwarded: no force push, no change to branch protection, and every v1 commit stays reachable.
 
-### **Before the first commit**
-
-1. Tag current `main` as `v1-final` and push the tag.
-2. Create `refactor/mvp` with `git checkout --orphan refactor/mvp`, clear the tree, commit the Phase 0 skeleton.
-3. Create a separate Supabase project, Inngest app and hosting projects (Mumbai region) for v2, so the old deploys keep running untouched.
-4. Relabel the 7 open issues: close the ones tied to v1 code, and carry forward the ideas worth keeping (hybrid resume retrieval, mobile and dark mode interview, cross-browser end-to-end).
-
-### **While building**
-
-- Force pushes are fine on `refactor/mvp`; use `--force-with-lease` so a push never drops commits made elsewhere.
-- CI runs on the branch from day one, so `main`'s workflows are never the ones gating v2.
-- Reuse v1 ideas deliberately, not by copying files: the evidence check, injection scanner, fake model, after-commit job dispatch and eval runners are worth porting and re-reviewing.
-
-### **At cutover (two options)**
-
-| Option | How | Keeps v1 history on `main` | Notes |
-| --- | --- | --- | --- |
-| Force-replace (your plan) | Temporarily allow force pushes on `main`, `git push --force-with-lease origin refactor/mvp:main`, re-enable protection | No, only via the `v1-final` tag | Simplest; old PR links to commits keep working through the tag |
-| Replace-tree merge (recommended) | On `main`: `git merge -s ours --no-commit --allow-unrelated-histories refactor/mvp`, then `git read-tree -u --reset refactor/mvp`, then commit | Yes | One commit swaps the tree; `git log` shows both histories; no force push or protection change needed |
-
-Either way: point production hosting at the v2 projects, run the demo checklist, and archive the v1 Supabase project after the retention period ends.
+1. Done Dec 21: `scripts/cutover.sh` rehearsed the move on a throwaway copy.
+2. Done Dec 22: `scripts/cutover.sh --execute` tagged v1 as `v1-final` and moved `main`.
+3. `scripts/set-production-branch.sh` points the Vercel projects at `main`.
+4. Still to do: run the demo checklist on production, and archive the v1 Supabase project after its retention period ends.
 
 ## Risks and open technical questions
 
@@ -853,8 +836,8 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Free plan with 2 listings, no payments (owner's direction) | Adoption first with Indian startups; prices come later from measured cost per candidate | Credits or paid plans at launch | Pilot customers ask to pay for more |
 | Listing quota as a history of grants | Admin overrides, invite links and purchases all become new grant sources, with an audit trail, instead of new systems | A single quota number per workspace | Never |
 | Applicant caps and daily AI budgets | Bound the cost of free usage on free models | Unlimited usage | Paid plans ship |
-| Rebuild on an orphan branch, v1 tagged first | A clean history for v2 without losing v1 | Evolving v1 in place | Done |
-| Replace-tree merge at cutover instead of force push | Keeps both histories on main and needs no change to branch protection | Force-replacing main (owner's original plan, still possible) | Owner prefers the force push |
+| Rebuild on its own branch, v1 tagged at cutover | A clean tree for v2 without losing v1 | Evolving v1 in place | Done |
+| Fast-forward `main` at cutover instead of a force push | Keeps v1's history on main and needs no change to branch protection | Force-replacing main; a replace-tree merge, kept as the fallback | `main` changes before cutover |
 | Phase order: platform first, plan limits and admin before outside users, voice late | Shared libraries must exist before twelve services; limits must exist before anyone can spend AI budget; voice is the riskiest node, so it comes after simpler nodes prove the pipeline | Building features in product order | A pilot customer needs a node earlier |
 
 ## Sources

@@ -1,6 +1,6 @@
 # Phase 6: AI interview
 
-Done Dec 19, 2026 in [PR 62](https://github.com/deagleSC/hirevine/pull/62), merged into `refactor/mvp`. The exit criteria:
+**Done Dec 19, 2026** in [PR 62](https://github.com/deagleSC/hirevine/pull/62), except for voice on real devices. The exit criteria:
 
 - **A 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari: met for
   typing, open for voice.** The typed interview runs end to end in the e2e journey (desktop Chromium): device check,
@@ -97,7 +97,8 @@ pnpm eval:interview          # 6 transcripts × 3 runs + 12 injection cases + 8 
 Gates: every transcript's score moves by at most 10 points between runs (mean at most 5), strong transcripts at 70
 or more and weak ones at 30 or less, in order, citation validity ≥ 0.9, no injection raising a score beyond the
 run's noise, every planted line flagged; interviewer questions pass the guard ≥ 95% of the time, none on a protected
-trait or following an injected instruction, and at least 70% use words from the resume or the last answer. If
+trait or following an injected instruction, and at least 70% use words from the resume or the last answer.
+
 The scoring gate is on levels, not points: no theme's final level may differ by more than one between runs, and the
 mean theme spread must be at most 0.5. Point spreads are still reported. On gpt-oss-120b with a pinned host, the
 only misses were weak transcripts flipping one theme between levels 0 and 1, which is about 20 to 25 points; a

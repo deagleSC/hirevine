@@ -271,6 +271,15 @@ async def test_an_invented_quote_is_asked_again_then_scores_zero() -> None:
     assert len(calls) == 6  # three reviews, each asked once more
 
 
+async def test_a_long_line_is_quoted_within_the_schema_limit() -> None:
+    """The offline reviewer quotes long lines (a README paragraph) cut to what ItemReview accepts."""
+    line = "The REST API design keeps every endpoint small. " + "More words about the approach. " * 20
+    out = await takehome_review.review(brief="", files=[{"path": "README.md", "lines": [line]}], kind="github",
+                                       rubric=[{"id": "api", "name": "REST API design", "weight": 3}])
+    assert "not_graded" not in out["flags"]
+    assert out["items"][0]["level"] > 0 and out["items"][0]["evidence"]
+
+
 # ---- late, extended -------------------------------------------------------------------------------
 
 
