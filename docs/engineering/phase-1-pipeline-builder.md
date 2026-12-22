@@ -1,7 +1,6 @@
 # Phase 1: pipeline builder
 
-Done Dec 17, 2026 in [PR 52](https://github.com/deagleSC/hirevine/pull/52), merged into `refactor/mvp`. Both exit
-criteria are met: a JD becomes a published five-node pipeline in about 5 seconds in the e2e test (the bound is 5
+**Done Dec 17, 2026** in [PR 52](https://github.com/deagleSC/hirevine/pull/52). Both exit criteria are met: a JD becomes a published five-node pipeline in about 5 seconds in the e2e test (the bound is 5
 minutes), and the builder eval scores 95 to 97% against a 90% target.
 
 ## What shipped
@@ -13,7 +12,7 @@ within the free plan's 2 listings.
 | Part | What it does |
 | --- | --- |
 | `libs/hirevine_pipeline` | The pipeline definition and its rules, typed patch operations with readable diffs ("Online assessment: time limit (minutes) 30 → 45"), and the rule-based policy scan (age, gender, nationality, language, religion, caste, marital status, disability, appearance) |
-| `services/listing` (:8003) | Listings, versioned pipelines (every chat or form edit is a new version), policy flags with confirm-with-reason, and the publish saga (blockers, plan reservation, `listing.published`). Plan limits use a stub (2 listings, advisory lock per workspace) until the Phase 3 plan service |
+| `services/listing` (:8003) | Listings, versioned pipelines (every chat or form edit is a new version), policy flags with confirm-with-reason, and the publish saga (blockers, plan reservation, `listing.published`). Plan limits were a stub in this phase; the plan service replaced it in Phase 3 |
 | `services/builder` (:8004) | `builder_agent` in LangGraph, streamed as the AI SDK UI message stream. Suggested changes are stored and applied only when the manager presses Apply |
 | Events | `pipeline.patch.approved`, `pipeline.versioned`, `listing.published` |
 | `packages/ui` | AI Elements (`conversation`, `message`, `prompt-input`) and the `PipelineCanvas` block; `AppShell` gets `fill`. Stories for both, axe-clean in dark and light |

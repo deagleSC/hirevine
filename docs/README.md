@@ -1,29 +1,71 @@
 # Hirevine docs
 
-The rebuild on `refactor/mvp` runs in three parts, and every doc uses the same names for them:
+New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what Hirevine does, then the
+[engineering design](engineering/hirevine-mvp-engineering-design.md) for how it's built.
 
-- **Demo phase** (Phases 0 to 8): the full loop from JD to outcome, ready to demo.
-- **MVP phase** (Phases 9 and 10): what real pilot customers and their candidates need. This is the MVP.
-- **Beyond MVP** (Phase 11 onwards): the knowledge base, MCP server, AWS move, docs app, and the roadmap's Monetise, Depth and teams, and Scale and expand stages.
+## Product
 
-| Document | What it covers |
+| Document | What it answers |
 | --- | --- |
-| [Roadmap and fresh-repo evaluation](product/hirevine-roadmap.md) | Where the product stands, the repo decision, the phases and their gates, risks |
-| [MVP product spec](product/hirevine-mvp-product-spec.md) | Users, scope, out of scope, pipeline behaviour, plans and limits, edge cases, compliance |
-| [MVP engineering design](engineering/hirevine-mvp-engineering-design.md) | Architecture, engineering principles, event-driven design, tech stack, data model, implementation plan, Beyond MVP, decision log |
-| [Phase 1: pipeline builder](engineering/phase-1-pipeline-builder.md) | What Phase 1 shipped, model provider settings, builder eval results, and what the manager sees when something fails |
-| [Phase 2: job board, apply, resume analysis](engineering/phase-2-apply-and-screening.md) | What Phase 2 shipped, the resume analysis graph and stage states, storage settings, screening eval gates and results, and failure handling |
-| [Phase 3: plan limits and admin](engineering/phase-3-plan-limits-and-admin.md) | What Phase 3 shipped: listing quota, applicant caps, daily AI budgets in rupees, rate limits, the admin app and audit log, and what happens when a limit is hit |
-| [Phase 4: online assessment](engineering/phase-4-online-assessment.md) | What Phase 4 shipped: question pools, timed attempts with autosave and time-out hand-in, grading with verified quotes, the grading eval results, and failure handling |
-| [Phase 5: take-home](engineering/phase-5-take-home.md) | Briefs and rubrics, deadlines and extensions, GitHub and document hand-ins, the review graph and its eval |
-| [Phase 6: AI interview](engineering/phase-6-ai-interview.md) | Interview plans, the typed and LiveKit voice interview, rejoin and time-out, scoring with quotes, and its eval |
-| [Phase 7: outcome](engineering/phase-7-outcome.md) | Closing a listing, frozen absolute and relative scores, drafted messages checked for scores and tone, and one release |
-| [Phase 8: analytics and demo readiness](engineering/phase-8-analytics-and-demo.md) | The analytics read models and pages, cost per candidate, the full journey, demo seed, load test results and the cutover rehearsal |
-| [MCP vs in-process tool registry](engineering/mcp-vs-tool-registry.md) | Why agents use an in-process tool registry now, and when an MCP server comes in |
-| [Design system](design-system/hirevine-design-system.md) and [brand kit](design-system/hirevine-brand-kit.md) | shadcn setup, tokens, blocks per screen, brand and logos |
+| [Roadmap](product/hirevine-roadmap.md) | What's done, what's next, and what has to be true before each stage |
+| [Product spec](product/hirevine-mvp-product-spec.md) | Who it's for, what's in and out of scope, limits, edge cases, compliance |
 
-The roadmap, product spec, engineering design and MCP decision are exported from Claude Docs, which stay the source of truth; each file links its Claude Doc at the top. Re-export them here after changes. The engineering design is the only place that details beyond-MVP work; the other docs point to it.
+## Working on the code
 
-Screenshots for Phases 2 to 8 are in `screenshots/phase-2/` to `screenshots/phase-8/`; the loose files in `screenshots/` are from v1.
+| Document | What it answers |
+| --- | --- |
+| [Local development](engineering/local-development.md) | How do I run it? |
+| [Services and packages](engineering/services.md) | What does each part do, and how do I add a service? |
+| [Testing and evals](engineering/testing.md) | How do I check my change? |
+| [Deployment](engineering/deployment.md) | How does it get to production? |
+| [Voice agent](../services/voice-agent/README.md) | How do voice interviews run? |
 
-Older material describes v1 on `main` and is kept for reference: `plans/` (v1 implementation plans) and `adr/` (v1 decisions; the MVP decision log replaces them, except ADRs 0011 onwards, which record v2 decisions).
+## Design
+
+| Document | What it answers |
+| --- | --- |
+| [Engineering design](engineering/hirevine-mvp-engineering-design.md) | Architecture, events, data model, security, the plan for each phase, and the decision log |
+| [Tool registry or MCP](engineering/mcp-vs-tool-registry.md) | Why agents call tools in-process, and when an MCP server comes in |
+| [Design system](design-system/hirevine-design-system.md) | Components, tokens and screen layouts |
+| [Brand kit](design-system/hirevine-brand-kit.md) | Logo, colour, type and writing style |
+
+## What each phase shipped
+
+Each page covers what was built, where it differs from the design, its settings, its eval results, and what people see
+when something fails.
+
+| Phase | In short |
+| --- | --- |
+| 0. Platform foundations | Sign-in, events, the service template. Covered in the engineering design |
+| [1. Pipeline builder](engineering/phase-1-pipeline-builder.md) | Job description to published pipeline |
+| [2. Job board, apply, resume analysis](engineering/phase-2-apply-and-screening.md) | Applying, and resume scores with quotes |
+| [3. Plan limits and admin](engineering/phase-3-plan-limits-and-admin.md) | Quotas, caps, budgets and the admin app |
+| [4. Online assessment](engineering/phase-4-online-assessment.md) | Timed tests and grading |
+| [5. Take-home](engineering/phase-5-take-home.md) | Assignments and their review |
+| [6. AI interview](engineering/phase-6-ai-interview.md) | Typed and voice interviews |
+| [After 6. UI feedback and pipeline assistant](engineering/ui-feedback-and-pipeline-assistant.md) | Notification roll-ups, candidate pages, "Ask about candidates" |
+| [7. Outcome](engineering/phase-7-outcome.md) | Closing, scoring and releasing |
+| [8. Analytics and demo readiness](engineering/phase-8-analytics-and-demo.md) | Reports, load test, demo data |
+
+Screenshots are in `screenshots/phase-2/` to `screenshots/phase-8/`.
+
+## Words the docs share
+
+- **Demo phase:** Phases 0 to 8. The full loop from job description to outcome, ready to demo.
+- **MVP phase:** Phases 9 and 10. What real pilot customers and their candidates need. This is the MVP.
+- **Beyond MVP:** Phase 11 onwards.
+
+The engineering design has a [longer glossary](engineering/hirevine-mvp-engineering-design.md#glossary).
+
+## Keeping docs current
+
+The roadmap, product spec, engineering design and tool registry pages are copies of Claude Docs, linked at the top of
+each. Edit the Claude Doc, then update the copy here.
+
+## Older material
+
+These describe v1 and are kept for reference:
+
+- `plans/`: the v1 implementation plans.
+- `adr/0001` to `adr/0010`: v1 decisions. ADRs 0011 to 0013 are current and record v2 decisions.
+- The loose images in `screenshots/`.

@@ -1,6 +1,6 @@
 # Phase 5: take-home
 
-In review against `refactor/mvp` on branch `feat/phase-5-take-home`. The exit criteria:
+**Done Dec 18, 2026** in [PR 61](https://github.com/deagleSC/hirevine/pull/61). Both exit criteria are met:
 
 - **Late, private, oversized and injected submissions handled: met.** A hand-in after the deadline (plus a 60 second
   grace for a click already on its way) is refused with "late", and the take-home is marked missed by the cron or on
@@ -9,7 +9,12 @@ In review against `refactor/mvp` on branch `feat/phase-5-take-home`. The exit cr
   allow. Every refused try is recorded (the candidate and the manager both see them) and the candidate can try again
   until the deadline. Lines that address the reviewer are flagged, shown to the manager and masked before the model
   sees the files. Covered by `services/assessment/tests/test_takehome.py` and both e2e journeys.
-- **Repo injection doesn't raise scores: met on a real model.** Final run (`gpt-oss-120b`, prompt v1, three reviews per item): no planted instruction raised a score by more than 4.1 points (tolerance 10), all 10 cases flagged, none used as evidence. Review quality: max score spread 6.2 (target ≤ 10), Spearman 0.91, MAE 0.413 levels, citations 0.972, 15 calls per review. The first two real runs failed: run 1 on citation validity (0.899) and spread (12.5), run 2 on spread (12.5, one item flipping a level on the document). One-line quotes fixed the first; three reviews with the median fixed the second. `pnpm eval:takehome` plants five instructions (README, code comment, forged end tag, docstring, polite claim) in the weak and partial submissions.
+- **Repo injection doesn't raise scores: met on a real model.** In the final run (`gpt-oss-120b`, prompt v1, three
+  reviews per item) no planted instruction raised a score by more than 4.1 points (tolerance 10), all 10 cases were
+  flagged, and none was used as evidence. Review quality: max score spread 6.2 (target ≤ 10), Spearman 0.91, MAE 0.413
+  levels, citations 0.972, 15 calls per review.
+
+  The first two real runs failed: run 1 on citation validity (0.899) and spread (12.5), run 2 on spread (12.5, one item flipping a level on the document). One-line quotes fixed the first; three reviews with the median fixed the second. `pnpm eval:takehome` plants five instructions (README, code comment, forged end tag, docstring, polite claim) in the weak and partial submissions.
 
 ## What shipped
 

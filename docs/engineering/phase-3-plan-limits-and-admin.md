@@ -1,6 +1,6 @@
 # Phase 3: plan limits and admin
 
-Done in [PR 57](https://github.com/deagleSC/hirevine/pull/57), merged into `refactor/mvp`. The two exit criteria:
+**Done Dec 18, 2026** in [PR 57](https://github.com/deagleSC/hirevine/pull/57). Both exit criteria are met:
 
 - **Third listing and 201st applicant refused under concurrency: met.** `services/plan/tests` reserve six
   listings at once on the free plan (2 listings): exactly two are reserved and the other four are refused. 204 applies

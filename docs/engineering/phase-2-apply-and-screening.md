@@ -1,6 +1,6 @@
 # Phase 2: job board, apply, resume analysis
 
-Done in [PR 54](https://github.com/deagleSC/hirevine/pull/54), merged into `refactor/mvp`; real-model eval results in [PR 56](https://github.com/deagleSC/hirevine/pull/56). The two exit criteria:
+**Done Dec 17, 2026** in [PR 54](https://github.com/deagleSC/hirevine/pull/54), with real-model eval results in [PR 56](https://github.com/deagleSC/hirevine/pull/56). Both exit criteria are met:
 
 - **Advance and notify end to end: met.** The Playwright journey publishes a listing, has a candidate find it on
   the public board, sign up from Apply, upload a PDF and apply; the resume is scored; the manager sees the score
@@ -75,12 +75,12 @@ review" until outcomes are released in Phase 7, so nobody learns of a rejection 
   steps. One resume takes a few model calls, the consumer is idempotent, and Inngest retries it whole. If a model
   call fails twice the stage becomes `failed` ("needs you") instead of retrying for ever.
 - **`stage.scored` carries `status: needs_review`** instead of a separate failure event.
-- **Plan limits are a stub** (200 applicants per listing, counted under an advisory lock) until Phase 3.
+- **Plan limits were a stub** in this phase; the plan service replaced it in Phase 3.
 - **Knock-out questions and required India fields are not built.** All India answers are optional and never
   scored.
-- **`ai.usage.recorded`** still waits for budgets in Phase 3.
-- **`supabase` storage is written but not yet run** against a real bucket; the local backend is what the tests and
-  the journey use.
+- **`ai.usage.recorded`** had no consumer in this phase; Phase 3 added budgets that use it.
+- **`supabase` storage hasn't stored a real file yet.** Production is set to use it, but the bucket was still empty on
+  Dec 22, 2026. The tests and the journey use the local backend, so check the first production upload.
 
 ## Configuration
 

@@ -1,6 +1,6 @@
 # Phase 8: Analytics and demo readiness
 
-Done Dec 21, 2026 in [PR 75](https://github.com/deagleSC/hirevine/pull/75), merged into `refactor/mvp`. The exit criterion is the demo checklist:
+**Done Dec 21, 2026** in [PR 75](https://github.com/deagleSC/hirevine/pull/75). The exit criterion is the demo checklist:
 
 | Demo checklist item | Status |
 | --- | --- |

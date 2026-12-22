@@ -1,7 +1,6 @@
 # UI feedback round and the pipeline assistant
 
-Thirteen changes from testing Phases 0 to 6 locally, on branch `feat/ui-feedback-and-candidate-chat` against
-`refactor/mvp`. Two were design questions, decided before building: manager notifications **roll up per
+**Done Dec 20, 2026** in [PR 63](https://github.com/deagleSC/hirevine/pull/63): thirteen changes from testing Phases 0 to 6 locally. Two were design questions, decided before building: manager notifications **roll up per
 listing**, and the pipeline chat is **for hiring managers**.
 
 ## Candidate app
