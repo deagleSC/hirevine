@@ -611,12 +611,12 @@ It also shows internal metrics per service: request rate, p95 latency, error rat
 
 ## Branch and cutover plan
 
-The rebuild lives on `refactor/mvp`, and production deploys from there until it moves to `main`. The branch was never made an orphan, so `main` can fast-forward: no force push, no change to branch protection, and every v1 commit stays reachable.
+The rebuild was built on `refactor/mvp` and moved to `main` on Dec 22, 2026. The branch was never made an orphan, so `main` fast-forwarded: no force push, no change to branch protection, and every v1 commit stays reachable.
 
-1. `scripts/cutover.sh` rehearses the move on a throwaway copy. Rehearsed Dec 21, 2026.
-2. `scripts/cutover.sh --execute` tags v1 as `v1-final` and moves `main`. If `main` has changed since, the script swaps the tree in one merge commit instead, which also keeps both histories.
+1. Done Dec 21: `scripts/cutover.sh` rehearsed the move on a throwaway copy.
+2. Done Dec 22: `scripts/cutover.sh --execute` tagged v1 as `v1-final` and moved `main`.
 3. `scripts/set-production-branch.sh` points the Vercel projects at `main`.
-4. Run the demo checklist on production, and archive the v1 Supabase project after its retention period ends.
+4. Still to do: run the demo checklist on production, and archive the v1 Supabase project after its retention period ends.
 
 ## Risks and open technical questions
 

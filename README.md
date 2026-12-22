@@ -27,7 +27,7 @@ without a person deciding.
 | --- | --- |
 | Built | Phases 0 to 8, the demo phase: the full loop from job description to outcome |
 | Live | In production on Vercel, Supabase (Mumbai) and Inngest |
-| Still open | Voice interviews are off in production, so candidates type their answers. The rebuild is still to move from `refactor/mvp` to `main`, which holds v1 |
+| Still open | Voice interviews are off in production, so candidates type their answers |
 | Next | Phase 9: password reset, email verification and notification emails |
 
 The [roadmap](docs/product/hirevine-roadmap.md) has the full plan.

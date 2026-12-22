@@ -107,8 +107,8 @@ Rehearsed on Dec 21, 2026:
 - `inngest-sync.yml` and `migrate-production.yml` only ran on `refactor/mvp`; they now also run on `main`, so the
   first push after cutover syncs Inngest and migrates as before.
 
-After `--execute`: point every Vercel project's production branch at `main` with `scripts/set-production-branch.sh`,
-then run the demo checklist on production.
+The real move ran on Dec 22, 2026. After it: point every Vercel project's production branch at `main` with
+`scripts/set-production-branch.sh`, then run the demo checklist on production.
 
 ## Configuration
 

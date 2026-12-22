@@ -14,7 +14,9 @@ Production is live. This page covers how it's laid out, how to ship a change, an
 | Events and jobs | Inngest Cloud |
 | Voice agent | LiveKit Cloud. Not deployed yet, so interviews are typed in production |
 
-**Production branch.** Production deploys from `refactor/mvp` until the [move to `main`](#moving-production-to-main).
+**Production branch.** Production deploys from `main`. The rebuild moved there from `refactor/mvp` on Dec 22, 2026, and
+v1 is kept under the `v1-final` tag. `scripts/set-production-branch.sh` sets the branch on every service, gateway and app
+project.
 
 **Sign-in cookies.** Browsers never call the gateway directly. Each app's `vercel.json` rewrites `/v1/*` to it, so the
 refresh cookie stays on the app's own address. Leave `VITE_API_URL` unset in production.
@@ -38,15 +40,6 @@ You need a LiveKit Cloud project and its three `LIVEKIT_*` values in `.env` or `
 2. Run `scripts/enable-voice.sh`, which sets the LiveKit values on `hirevine-interview`.
 3. Redeploy `hirevine-interview`.
 4. Run the [real-device checks](phase-6-ai-interview.md#real-device-voice-checks).
-
-## Moving production to `main`
-
-`main` holds v1 until this is done.
-
-1. `scripts/cutover.sh` rehearses the move on a throwaway copy and pushes nothing.
-2. `scripts/cutover.sh --execute` tags v1 as `v1-final` and moves `main` to the rebuild. This also redeploys the
-   marketing site.
-3. `scripts/set-production-branch.sh` points the Vercel projects at `main`.
 
 ## Setting up production from scratch
 

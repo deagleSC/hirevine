@@ -18,7 +18,7 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 The demo phase (Phases 0 to 8) is built and merged, and production is live: 17 Vercel projects in front of the Mumbai Supabase project, with all 13 services synced to Inngest and database migrations applied by GitHub Actions (first green production run on Dec 22, 2026). Every eval suite has passed on real models. Phase 9 (pilot accounts and email) is next.
 
-Two demo-phase items are still open. Voice interviews are off in production until the voice agent is deployed to LiveKit Cloud and the LiveKit keys are set, so candidates type their answers; the voice checks on desktop Chrome, Android over 4G and mobile Safari follow that. The rebuild moves to `main` with `scripts/cutover.sh`, which keeps v1 under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
+One demo-phase item is still open. Voice interviews are off in production until the voice agent is deployed to LiveKit Cloud and the LiveKit keys are set, so candidates type their answers; the voice checks on desktop Chrome, Android over 4G and mobile Safari follow that. The rebuild moved to `main` on Dec 22, 2026, and v1 is kept under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
@@ -36,9 +36,9 @@ Each phase's page has the full results, its settings, and where it differs from 
 
 ## Background: v1 and the rebuild
 
-v1 on `main` is a working product, built in 88 commits between Nov 10 and Nov 16, 2026, and deployed on Vercel. The MVP spec and engineering design (merged to `refactor/mvp` in PR 42, with the knowledge base plan in PR 43) replace its architecture rather than extend it.
+v1, now under the `v1-final` tag, is a working product, built in 88 commits between Nov 10 and Nov 16, 2026, and deployed on Vercel. The MVP spec and engineering design (merged to `refactor/mvp` in PR 42, with the knowledge base plan in PR 43) replace its architecture rather than extend it.
 
-| Area | v1 on `main` today | MVP plan on `refactor/mvp` |
+| Area | v1 | MVP plan |
 | --- | --- | --- |
 | Backend | One FastAPI API, about 10,100 lines plus 4,800 lines of tests | 12 FastAPI microservices behind a Vercel-rewrite gateway, outbox and inbox events |
 | Front ends | Next.js manager, candidate and marketing apps; `packages/ui` | React + Vite manager, candidate and admin apps; Next.js marketing and job board; Storybook |
@@ -62,7 +62,7 @@ v1 on `main` is a working product, built in 88 commits between Nov 10 and Nov 16
 
 **What to port from v1, not copy.** The engineering design already names these: the evidence (quote) check, the injection scanner and keyword-stuffing rule, redaction rules learned from the screenshot review, the fake OpenRouter model, after-commit job dispatch, the eval runners and labelled datasets, and the seeded analytics check. Port each into the matching `libs/` package with its tests, so v2 starts with v1's measured quality bar.
 
-**What happened in practice.** `refactor/mvp` was never made an orphan, so it still shares `main`'s history and `main` can simply fast-forward to it. `scripts/cutover.sh` does that, and tags v1 as `v1-final` first. The separate Mumbai Supabase project, Inngest app and Vercel projects are live.
+**What happened in practice.** `refactor/mvp` was never made an orphan, so `main` simply fast-forwarded to it on Dec 22, 2026, with v1 tagged as `v1-final` first. The separate Mumbai Supabase project, Inngest app and Vercel projects are live.
 
 ## Demo phase, then MVP phase
 

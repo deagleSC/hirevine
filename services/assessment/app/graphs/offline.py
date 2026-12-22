@@ -195,7 +195,7 @@ def review(messages: list[BaseMessage]) -> dict[str, Any]:
     hits.sort(key=lambda h: -h[0])
     n = len(hits)
     level = 0 if n == 0 else 1 if n == 1 else 2 if n == 2 else 3 if n <= 4 else 4
-    return {"level": level, "evidence": [{"file": p, "quote": q[:300]} for _, p, q in hits[:2]],
+    return {"level": level, "evidence": [{"file": p, "quote": q[:240]} for _, p, q in hits[:2]],
             "feedback": f"Offline review: {n} lines use this item's words."}
 
 
