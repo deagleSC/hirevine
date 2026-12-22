@@ -1,6 +1,6 @@
 # Phase 7: Outcome
 
-In review against `refactor/mvp` on branch `feat/phase-7-outcome`. The exit criteria:
+Done Dec 21, 2026 in [PR 72](https://github.com/deagleSC/hirevine/pull/72), merged into `refactor/mvp`. The exit criteria:
 
 - **Release reaches all candidates at once: met.** One `POST /v1/outcome/listings/{id}/release` stamps every
   candidate's message in one transaction and publishes one `outcome.released` event that lists them all; the

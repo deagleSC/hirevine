@@ -1,10 +1,10 @@
 # Phase 8: Analytics and demo readiness
 
-In review against `refactor/mvp` on branch `feat/phase-8-analytics-demo`. The exit criterion is the demo checklist:
+Done Dec 21, 2026 in [PR 75](https://github.com/deagleSC/hirevine/pull/75), merged into `refactor/mvp`. The exit criterion is the demo checklist:
 
 | Demo checklist item | Status |
 | --- | --- |
-| All eval suites at or above thresholds on the release prompts and models | **Open.** Every offline harness passes; the real-model runs for outcome and interview need a model key (the builder, screening, assessment and take-home real runs passed in their phases) |
+| All eval suites at or above thresholds on the release prompts and models | **Met.** The builder, screening, assessment, take-home and interview real-model runs passed in their phases, and outcome passed on `gpt-oss-120b` on Dec 21, 2026 |
 | End-to-end journey green: JD to release, across all node types | **Met.** `e2e/tests/journey.spec.ts` (about 36 s) |
 | AI and voice cost per candidate measured; free-plan caps and daily budgets confirmed | **Met locally**, with prices checked against current vendor rates (below). The admin app now shows the real figure once real models run |
 | Demo workspace seeded with listings and candidates at every stage | **Met.** `pnpm seed:demo` (about 21 s) |
@@ -107,8 +107,8 @@ Rehearsed on Dec 21, 2026:
 - `inngest-sync.yml` and `migrate-production.yml` only ran on `refactor/mvp`; they now also run on `main`, so the
   first push after cutover syncs Inngest and migrates as before.
 
-After `--execute`: set every Vercel project's production branch to `main` (the reverse of the hosting thread's
-`set-production-branch.sh`), then run the demo checklist on production.
+After `--execute`: point every Vercel project's production branch at `main` with `scripts/set-production-branch.sh`,
+then run the demo checklist on production.
 
 ## Configuration
 
