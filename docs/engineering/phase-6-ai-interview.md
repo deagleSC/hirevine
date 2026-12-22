@@ -1,6 +1,6 @@
 # Phase 6: AI interview
 
-In review against `refactor/mvp` on branch `feat/phase-6-ai-interview`. The exit criteria:
+Done Dec 19, 2026 in [PR 62](https://github.com/deagleSC/hirevine/pull/62), merged into `refactor/mvp`. The exit criteria:
 
 - **A 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari: met for
   typing, open for voice.** The typed interview runs end to end in the e2e journey (desktop Chromium): device check,

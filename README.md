@@ -154,7 +154,8 @@ production deploy, `.github/workflows/inngest-sync.yml` re-registers the service
 Inngest. Run `hirevine-migrate` with `MIGRATE_DATABASE_URL` against the direct connection before
 deploying a service with new migrations.
 
-**Production setup.** Production deploys from `refactor/mvp` (each project's Settings → Git → Production Branch).
+**Production setup.** Production deploys from `main` once `scripts/cutover.sh --execute` and
+`scripts/set-production-branch.sh` have run, and from `refactor/mvp` until then.
 The hosted stack is one Supabase project in Mumbai (Postgres and the private `hirevine-files` storage bucket), Inngest
 Cloud, and these Vercel projects: one `hirevine-<service>` per service, `hirevine-gateway`, and the apps
 `hirevine-manager`, `hirevine-candidate` and `hirevine-admin-app`. Browsers never call the gateway directly: each app's
@@ -171,9 +172,9 @@ is a public suffix, so the gateway's cookie would be third-party) and `VITE_API_
 2. Add the repository secret `MIGRATE_DATABASE_URL` (the Session pooler string with the postgres password; the direct host
    is IPv6-only), and optionally `HIREVINE_ADMIN_EMAIL` and `HIREVINE_ADMIN_PASSWORD`. `DB_ROLE_PASSWORDS` (the
    `DB_PASSWORD_*` lines from `.env.production`) is only needed when a migration creates a new service's role. `.github/workflows/migrate-production.yml` runs `hirevine-migrate`
-   whenever a migration changes on `refactor/mvp`, and creates that admin once.
+   whenever a migration changes on the production branch, and creates that admin once.
 3. Install the Inngest Vercel integration on every `hirevine-<service>` project (it sets `INNGEST_EVENT_KEY` and
-   `INNGEST_SIGNING_KEY`), then deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to `refactor/mvp`, then
+   `INNGEST_SIGNING_KEY`), then deploy. `.github/workflows/inngest-sync.yml` waits for each service's Vercel deploy on a push to the production branch, then
    registers its functions with Inngest.
 
 The per-phase notes below list what each service reads; `scripts/production-env.mjs` sets all of it.
@@ -212,7 +213,8 @@ Add assessment's public key to `LISTING_SERVICE_TRUSTED_KEYS` and `PLAN_SERVICE_
 settings. Add interview's public key to `LISTING_SERVICE_TRUSTED_KEYS`, `SCREENING_SERVICE_TRUSTED_KEYS` and
 `PLAN_SERVICE_TRUSTED_KEYS`, add `interview=<url>` to `ADMIN_JOB_SERVICES`, and set `INTERVIEW_URL` on the gateway.
 For voice, set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, set `INTERVIEW_AGENT_API_URL` to the public
-gateway URL, and deploy `services/voice-agent` to LiveKit Cloud (its README has the steps); without them interviews
+gateway URL, and deploy `services/voice-agent` to LiveKit Cloud (its README has the steps). In production, deploy the
+agent first, then run `scripts/enable-voice.sh` and redeploy `hirevine-interview`; without them interviews
 are typed only. Run `hirevine-migrate` first (the interview schema and screening's embedding columns).
 
 **Phase 7 project.** Add `hirevine-outcome` (`services/outcome`) with `OUTCOME_DATABASE_URL`, `JWKS_URL`,
