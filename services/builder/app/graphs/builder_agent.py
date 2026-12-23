@@ -64,6 +64,7 @@ class TurnState(TypedDict, total=False):
     actor_id: uuid.UUID
     listing_id: uuid.UUID | None
     message: str
+    document: str  # the job description from an attached file; without one, the message is the JD
     history: list[dict[str, str]]
     pending_change: bool
     # First turn
@@ -87,8 +88,19 @@ class TurnState(TypedDict, total=False):
 # ---- first turn -------------------------------------------------------------------------------
 
 
+def job_description(state: TurnState) -> str:
+    return (state.get("document") or state["message"]).strip()
+
+
+def everything_said(state: TurnState) -> str:
+    """The JD with whatever the manager wrote beside the file, which can say what the JD doesn't."""
+    if state.get("document") and state["message"].strip():
+        return f"{state['document'].strip()}\n\n{state['message'].strip()}"
+    return job_description(state)
+
+
 async def classify_input(state: TurnState) -> TurnState:
-    text = state["message"].strip()
+    text = job_description(state)
     if len(text) < MIN_JD_CHARS:
         return {"kind": "not_job_description",
                 "reply": "Paste the job description you're hiring for (the responsibilities and requirements), "
@@ -115,7 +127,7 @@ def is_our_rule(name: str, jd: str) -> bool:
 
 
 async def draft_listing(state: TurnState) -> TurnState:
-    jd = state["message"]
+    jd = everything_said(state)
     model = structured("draft_listing", ListingDraft)
     out: ListingDraft = await model.ainvoke(prompts.draft_messages(jd))
     if copied := [c.name for c in out.criteria if is_our_rule(c.name, jd)]:
@@ -154,7 +166,7 @@ def draft_pipeline(state: TurnState) -> TurnState:
 
 
 async def check_policy(state: TurnState) -> TurnState:
-    flags = await policy_check.check(state["message"], "description")
+    flags = await policy_check.check(job_description(state), "description")
     return {"flags": [f.model_dump() for f in flags]}
 
 
@@ -162,7 +174,7 @@ async def create_listing(state: TurnState) -> TurnState:
     draft = ListingDraft.model_validate(state["draft"])
     created = await BUILDER_TOOLS.call("create_listing_draft", {
         "workspace_id": state["workspace_id"], "actor_id": state["actor_id"], "thread_id": state["thread_id"],
-        "title": draft.title, "summary": draft.summary, "description": state["message"].strip(),
+        "title": draft.title, "summary": draft.summary, "description": job_description(state),
         "location": draft.location, "seniority": draft.seniority, "definition": state["definition"],
         "policy_flags": state.get("flags", []),
     }, workspace_id=state["workspace_id"], actor_id=state["actor_id"])
@@ -179,13 +191,13 @@ def draft_reply(draft: ListingDraft, state: TurnState) -> str:
         f"resume analysis against {len(defn.node('resume_analysis').criteria)} criteria, a take-home, a "
         f"{oa.time_limit_minutes}-minute online assessment, a {interview.duration_minutes}-minute AI interview, "
         "then the outcome.",
-        "Tell me what to change, such as “drop the take-home” or “make the OA 45 minutes”, or edit it in the form.",
+        "Tell me what to change, such as “drop the take-home” or “make the OA 45 minutes”, or edit any stage yourself.",
     ]
     n = len(state.get("flags", []))
     if n:
         lines.append(f"**{n} {'line' if n == 1 else 'lines'} in the JD may screen on a protected trait.** "
-                     "I've marked them with suggested wording: edit them, or confirm a genuine requirement, "
-                     "before you publish.")
+                     f"Take the suggested wording for {'it' if n == 1 else 'each'}, or keep it with a reason, before "
+                     "you publish.")
     return "\n\n".join(lines)
 
 
@@ -212,15 +224,14 @@ async def propose_patch(state: TurnState) -> TurnState:
 
 
 def publish_reply(state: TurnState) -> TurnState:
-    """The manager is happy with the draft: open the publish step in the app. The chat never publishes by
-    itself; the manager confirms in the same dialog the Publish button opens."""
+    """The manager is happy with the draft: show the publish checklist in the chat. The assistant never
+    publishes by itself; the manager presses Publish."""
     if state.get("pending_change"):
         return {"publish": False, "reply": "There's a suggested change above that isn't applied yet. Apply or discard "
                                            "it first, then tell me to publish."}
     if state["listing"].get("can_publish", True):
-        return {"publish": True, "reply": "Great. Confirm in the publish window and the listing goes live."}
-    return {"publish": True, "reply": "Almost there. The publish window lists what to fix before the listing can go "
-                                      "live."}
+        return {"publish": True, "reply": "Everything is ready. Publish it below and candidates can apply."}
+    return {"publish": True, "reply": "Here's what the listing needs before it can go live."}
 
 
 OFF_TOPIC = ("That isn't something I can help with here. I can only change this listing and its hiring pipeline, "

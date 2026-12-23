@@ -424,3 +424,40 @@ async def test_close_waits_or_stops_and_leaves_the_board(client: AsyncClient, di
     other = await client.post(f"/v1/listing/listings/{a['id']}/close", headers=auth("manager", uuid.uuid4()),
                               json={"mode": "stop"})
     assert other.status_code == 404
+
+
+async def test_a_flagged_line_can_take_the_suggested_edit(client: AsyncClient) -> None:
+    headers = auth("manager")
+    listing = await new_listing(client, headers, description=f"{JD}\n- 5+ years of Python\n- Native English speaker\n"
+                                                             "- Age below 30 years")
+    edits = {f["quote"]: f["fix"] for f in listing["policy"]["open"]}
+    assert edits["Native English speaker"] == {"before": "Native English speaker", "after": "Fluent English speaker"}
+    assert edits["Age below 30 years"] == {"before": "Age below 30 years", "after": ""}
+    url = f"/v1/listing/listings/{listing['id']}/policy/fix"
+    for f in listing["policy"]["open"]:
+        r = await client.post(url, json={"key": f["key"]}, headers=headers)
+        assert r.status_code == 200, r.text
+    after = r.json()
+    assert after["description"] == f"{JD}\n- 5+ years of Python\n- Fluent English speaker"
+    assert after["can_publish"] is True
+    assert (await client.post(url, json={"key": f["key"]}, headers=headers)).status_code == 404
+
+
+async def test_undo_restores_the_version_before(client: AsyncClient, settings: Settings) -> None:
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    listing = await new_listing(client, headers)
+    url = f"/internal/listings/{listing['id']}"
+    who = {"workspace_id": str(ws), "actor_id": str(uuid.uuid4())}
+    r = await client.post(f"{url}/undo", json=who | {"version": 1}, headers=builder_token(settings))
+    assert r.status_code == 409 and r.json()["code"] == "nothing_to_undo"
+    r = await client.post(f"{url}/patches", headers=builder_token(settings), json=who | {
+        "patch_id": str(uuid.uuid4()), "base_version": 1, "operations": [{"op": "remove_node", "node": "take_home"}]})
+    assert r.json()["version"] == 2
+    r = await client.post(f"{url}/undo", json=who | {"version": 1}, headers=builder_token(settings))
+    assert r.status_code == 409 and r.json()["code"] == "version_conflict"
+    r = await client.post(f"{url}/undo", json=who | {"version": 2}, headers=builder_token(settings))
+    assert r.status_code == 200 and r.json()["version"] == 3
+    now = (await client.get(f"/v1/listing/listings/{listing['id']}", headers=headers)).json()
+    assert now["pipeline"]["definition"] == listing["pipeline"]["definition"]
+    assert now["pipeline"]["changes"] == ["Undo version 2"]

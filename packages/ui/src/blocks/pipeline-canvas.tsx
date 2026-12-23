@@ -34,6 +34,8 @@ export type PipelineStage = {
   icon?: LucideIcon;
   /** The AI changed this stage and the change is not applied or discarded yet. */
   changed?: boolean;
+  /** Pointed at from somewhere else, such as a change in the chat. */
+  highlighted?: boolean;
 };
 
 export type PipelineCanvasProps = {
@@ -47,9 +49,11 @@ export type PipelineCanvasProps = {
   className?: string;
   /** Where the selected stage's config opens: below the canvas (vertical) or beside it (horizontal). */
   layout?: "vertical" | "horizontal";
+  /** Draw the stages one after another as the canvas appears: a pipeline that was just drafted. */
+  drawIn?: boolean;
 };
 
-type StageData = PipelineStage & { selected: boolean; onSelect?: (id: string) => void };
+type StageData = PipelineStage & { drawIn?: number; selected: boolean; onSelect?: (id: string) => void };
 type EndData = { label: string; tone: "start" | "pass" | "fail" };
 
 const NODE_WIDTH = 264;
@@ -67,7 +71,10 @@ function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
         className={cn(
           "relative w-[264px] gap-2 py-4 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring/60",
           data.selected && "ring-2 ring-ring",
+          data.highlighted && "ring-2 ring-violet-foreground",
+          data.drawIn !== undefined && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-4 motion-safe:fill-mode-backwards motion-safe:duration-320",
         )}
+        style={data.drawIn !== undefined ? { animationDelay: `${data.drawIn * 140}ms` } : undefined}
       >
         <CardHeader className="px-4">
           <div className="flex items-start justify-between gap-2">
@@ -144,7 +151,7 @@ function useColorMode(): ColorMode {
 /** Lays the stages out left to right, wrapping to a new row when `columns` are used; one column is the vertical
  *  layout phones get. "Applications open" sits above the first stage, the two outcomes below the last. */
 function layout(stages: PipelineStage[], selectedId: string | null | undefined, branches: [string, string],
-                columns: number, onSelect?: (id: string) => void) {
+                columns: number, onSelect?: (id: string) => void, drawIn = false) {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
   const cols = Math.max(1, Math.min(columns, stages.length || 1));
@@ -154,7 +161,7 @@ function layout(stages: PipelineStage[], selectedId: string | null | undefined, 
                data: { label: "Applications open", tone: "start" }, selectable: false });
   let prev = "__start";
   stages.forEach((s, i) => {
-    nodes.push({ id: s.id, type: "stage", position: at(i), data: { ...s, selected: s.id === selectedId, onSelect },
+    nodes.push({ id: s.id, type: "stage", position: at(i), data: { ...s, selected: s.id === selectedId, onSelect, drawIn: drawIn ? i : undefined },
                  selectable: false });
     const sameRow = i > 0 && i % cols !== 0;
     edges.push({ id: `${prev}-${s.id}`, source: prev, target: s.id, type: "smoothstep",
@@ -193,14 +200,14 @@ function useColumns(ref: React.RefObject<HTMLElement | null>) {
   return columns;
 }
 
-function Canvas({ stages, selectedId, onSelect, branches, columns }: Required<Pick<PipelineCanvasProps, "stages" | "branches">> &
-  Pick<PipelineCanvasProps, "selectedId" | "onSelect"> & { columns: number }) {
+function Canvas({ stages, selectedId, onSelect, branches, columns, drawIn, overview }: Required<Pick<PipelineCanvasProps, "stages" | "branches">> &
+  Pick<PipelineCanvasProps, "selectedId" | "onSelect" | "drawIn"> & { columns: number; overview: boolean }) {
   const colorMode = useColorMode();
   const flow = useReactFlow();
   const { nodes, edges } = useMemo(
     () => layout(stages, selectedId, branches, columns,
-                 onSelect ? (id) => onSelect(id === selectedId ? null : id) : undefined),
-    [stages, selectedId, branches, columns, onSelect],
+                 onSelect ? (id) => onSelect(id === selectedId ? null : id) : undefined, drawIn),
+    [stages, selectedId, branches, columns, onSelect, drawIn],
   );
 
   // Centre the selected stage; fit the whole pipeline when nothing is selected.
@@ -238,7 +245,7 @@ function Canvas({ stages, selectedId, onSelect, branches, columns }: Required<Pi
     >
       <Background gap={20} size={1} />
       <Controls showInteractive={false} />
-      <MiniMap pannable zoomable ariaLabel="Pipeline overview" />
+      {overview ? <MiniMap pannable zoomable ariaLabel="Pipeline overview" /> : null}
     </ReactFlow>
   );
 }
@@ -254,6 +261,7 @@ export function PipelineCanvas({
   branches = ["Shortlist message", "Not-selected message"],
   className,
   layout = "vertical",
+  drawIn = false,
 }: PipelineCanvasProps) {
   const open = !!selectedId && !!children;
   const ref = useRef<HTMLElement>(null);
@@ -264,7 +272,9 @@ export function PipelineCanvas({
         <ResizablePanel id="canvas" order={1} defaultSize={open ? 50 : 100} minSize={20}>
           <section ref={ref} aria-label="Pipeline canvas" className="h-full min-h-0">
             <ReactFlowProvider>
-              <Canvas stages={stages} selectedId={selectedId} onSelect={onSelect} branches={branches} columns={columns} />
+              <Canvas stages={stages} selectedId={selectedId} onSelect={onSelect} branches={branches} columns={columns} drawIn={drawIn}
+                      // Shown on its own, the canvas fits the whole pipeline.
+                      overview={layout === "vertical"} />
             </ReactFlowProvider>
           </section>
         </ResizablePanel>

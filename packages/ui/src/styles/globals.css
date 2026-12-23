@@ -238,6 +238,10 @@
     --tw-animation-duration: 320ms;
     animation-duration: 320ms;
   }
+  /* A drawer holding a whole screen, such as a chat: it doesn't grow with its content, which scrolls inside. */
+  [data-drawer="tall"] {
+    height: calc(90dvh - var(--keyboard, 0px));
+  }
   [data-drawer][data-state="closed"] {
     animation-duration: 200ms;
   }

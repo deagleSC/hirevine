@@ -773,6 +773,8 @@ dependencies = [
     { name = "hirevine-events" },
     { name = "hirevine-pipeline" },
     { name = "langgraph" },
+    { name = "pymupdf" },
+    { name = "python-docx" },
 ]
 
 [package.metadata]
@@ -782,6 +784,8 @@ requires-dist = [
     { name = "hirevine-events", editable = "libs/hirevine_events" },
     { name = "hirevine-pipeline", editable = "libs/hirevine_pipeline" },
     { name = "langgraph", specifier = ">=1.0" },
+    { name = "pymupdf", specifier = ">=1.26" },
+    { name = "python-docx", specifier = ">=1.2" },
 ]
 
 [[package]]

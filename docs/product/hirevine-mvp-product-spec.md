@@ -99,13 +99,13 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 
 **Hiring manager app**
 
-- Agentic chat: paste a JD, get a draft listing (title, location, seniority, summary) and a draft pipeline with the five default nodes.
-- Conversational edits: "drop the take-home", "make the OA 45 minutes", "interview should probe system design". Each edit shows a diff of the pipeline before it is applied.
+- Agentic chat: paste a JD or attach it as a PDF or Word file, get a draft listing (title, location, seniority, summary) and a draft pipeline with the five default nodes.
+- Conversational edits: "drop the take-home", "make the OA 45 minutes", "interview should probe system design". Each edit shows a diff of the pipeline before it is applied, and can be undone after.
 - Manual edits to the same pipeline in a form view; chat and form stay in sync.
 - A listing changes only while it's a draft, by chat or by hand. Publishing opens the listing's details page, read-only, with no chat.
 - Publish, pause and close a listing. Once published, the listing and its pipeline don't change, so every candidate goes through the pipeline they applied to. To hire with a different pipeline, the manager starts a new listing.
 - Candidate board per listing: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note). Each candidate has their own page with a tab per stage report.
-- "Ask about candidates": a read-only chat, open beside the listing, the board and each candidate's page, that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
+- "Ask about candidates": a read-only chat, available beside the listing, the board and each candidate's page, that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
 - Outcome step: AI-drafted shortlist message and rejection feedback per candidate, edited and approved by the manager, released at once.
 - Analytics per listing and across the manager's listings, drawn with shadcn charts.
 - Plan page: listings used out of 2, and applicants per listing against the cap.

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Ban, ChartColumn, ChevronRight, ChevronsRight, Flag, Sparkles, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
@@ -17,6 +17,7 @@ import { errorMessage } from "@hirevine/web-core";
 import { api } from "../api";
 import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
 import { DecisionDialog, type Action } from "../components/decision-dialog";
+import { useBoard } from "../lib/board";
 import { dateTime, lpa, NOTICE, shortDate } from "../lib/format";
 import { decidable } from "../lib/decisions";
 import { unwrap } from "../lib/http";
@@ -48,16 +49,13 @@ function Score({ row }: { row: Row }) {
   return <span className="tabular-nums">{Math.round(row.resume_score)}</span>;
 }
 
-function useBoard(listingId: string) {
-  return useQuery({
-    queryKey: ["board", listingId],
-    queryFn: () => unwrap(api.GET("/v1/application/listings/{listing_id}/board", { params: { path: { listing_id: listingId } } })),
-  });
-}
-
 /** The candidate board for one listing: everyone who applied, where they are, their resume score and the
  *  AI's recommendation. Managers advance or stop people here; the AI never stops anyone on its own. */
-export function CandidatesPage({ listingId }: { listingId: string }) {
+export function CandidatesPage({ listingId, select }: {
+  listingId: string;
+  /** People to start with selected: the assistant's "Select these in the table". */
+  select?: string;
+}) {
   const navigate = useNavigate();
   const listing = useQuery({
     queryKey: ["listing", listingId],
@@ -65,7 +63,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
   });
   const board = useBoard(listingId);
   const [stage, setStage] = useState<StageType | "all">("all");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(select?.split(",")));
   const [confirm, setConfirm] = useState<{ action: Action; all: boolean } | null>(null);
   const [result, setResult] = useState<Schemas["StageDecisionResult"] | null>(null);
 
@@ -95,6 +93,13 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
       else n.delete(id);
       return n;
     });
+  useEffect(() => {
+    if (!select) return;
+    setStage("all");
+    setSelected(new Set(select.split(",")));
+    // Taken: a reload or the back button shouldn't bring the selection back.
+    void navigate({ to: "/listings/$listingId/candidates", params: { listingId }, search: {}, replace: true });
+  }, [select, listingId, navigate]);
   const allOn = selectable.length > 0 && selectable.every((r) => selected.has(r.application_id));
 
   const targets = confirm?.action === "advance" ? advanceable : picked;

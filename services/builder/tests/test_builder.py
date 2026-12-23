@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import asyncio
+import io
 import uuid
 from typing import Any
 
+import docx
+import pytest
 from httpx import AsyncClient
 
 from hirevine_ai.fake import FakeChatModel
@@ -325,3 +329,112 @@ async def test_turns_are_rate_limited_per_manager(client: AsyncClient, settings:
         r = await client.post(f"/v1/builder/threads/{thread['id']}/messages", json={"text": "hi"}, headers=headers)
         codes.append(r.status_code)
     assert codes[-1] == 429 and 429 not in codes[:-1]
+
+
+async def test_an_applied_change_can_be_undone_once(client: AsyncClient, listing: FakeListing) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    [proposal] = parts(await say(client, headers, thread["id"], "Drop the take-home"), "data-proposal")
+    base = f"/v1/builder/threads/{thread['id']}/proposals/{proposal['data']['proposal_id']}"
+    r = await client.post(f"{base}/undo", headers=headers)
+    assert r.status_code == 409 and r.json()["code"] == "proposal_closed"
+    await client.post(f"{base}/approve", headers=headers)
+    r = await client.post(f"{base}/undo", headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["proposal"]["status"] == "undone" and r.json()["listing_version"] == 3
+    [stored] = listing.listings.values()
+    assert "take_home" in [n["type"] for n in stored["definition"]["nodes"]]
+    again = await client.post(f"{base}/undo", headers=headers)
+    assert again.status_code == 200 and stored["current_version"] == 3
+
+
+async def test_undo_is_refused_after_a_later_change(client: AsyncClient, listing: FakeListing) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    [proposal] = parts(await say(client, headers, thread["id"], "Drop the take-home"), "data-proposal")
+    base = f"/v1/builder/threads/{thread['id']}/proposals/{proposal['data']['proposal_id']}"
+    await client.post(f"{base}/approve", headers=headers)
+    next(iter(listing.listings.values()))["current_version"] = 7
+    r = await client.post(f"{base}/undo", headers=headers)
+    assert r.status_code == 409 and r.json()["code"] == "version_conflict"
+
+
+async def test_trying_again_doesnt_repeat_the_message(client: AsyncClient, listing: FakeListing) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    listing.down = True
+    stream = await say(client, headers, thread["id"], JD)
+    assert parts(stream, "error")
+    listing.down = False
+    stream = await say(client, headers, thread["id"], JD)
+    assert parts(stream, "data-listing")
+    view = (await client.get(f"/v1/builder/threads/{thread['id']}", headers=headers)).json()
+    assert [m["role"] for m in view["messages"]] == ["user", "assistant"]
+
+
+async def test_a_stopped_turn_writes_nothing_and_frees_the_thread(client: AsyncClient, listing: FakeListing,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.api import routes
+
+    headers = auth()
+    thread = await new_thread(client, headers)
+    label = routes.node_label
+    stopped = asyncio.Event()
+
+    async def stop() -> None:
+        r = await client.post(f"/v1/builder/threads/{thread['id']}/stop", headers=headers)
+        assert r.status_code == 204, r.text
+        stopped.set()
+
+    async def held(self: Any) -> bool:  # the manager presses Stop while the first step runs
+        if not stopped.is_set():
+            await stop()
+        return await still_mine(self)
+
+    still_mine = routes.Turn._still_mine
+    monkeypatch.setattr(routes.Turn, "_still_mine", held)
+    stream = await say(client, headers, thread["id"], JD)
+    assert {c["data"]["label"] for c in parts(stream, "data-step")} == {label("classify_input")}
+    assert parts(stream, "error") == [] and listing.calls == []
+    view = (await client.get(f"/v1/builder/threads/{thread['id']}", headers=headers)).json()
+    assert [m["role"] for m in view["messages"]] == ["user"] and view["busy"] is False
+    monkeypatch.undo()
+    assert parts(await say(client, headers, thread["id"], JD), "data-listing")
+    other = await client.post(f"/v1/builder/threads/{thread['id']}/stop", headers=auth())
+    assert other.status_code == 404
+
+
+async def test_a_word_file_becomes_the_job_description(client: AsyncClient, listing: FakeListing) -> None:
+    headers = auth()
+    doc = docx.Document()
+    for line in JD.splitlines():
+        doc.add_paragraph(line)
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    r = await client.post("/v1/builder/documents", content=buffer.getvalue(), headers=headers)
+    assert r.status_code == 200, r.text
+    text = r.json()["text"]
+    assert text.startswith("Senior Backend Engineer") and r.json()["words"] == len(text.split())
+
+    thread = await new_thread(client, headers)
+    r = await client.post(f"/v1/builder/threads/{thread['id']}/messages", headers=headers, json={
+        "text": "We're a fintech in Pune.", "attachment": {"name": "jd.docx", "text": text}})
+    [created] = parts(chunks(r.text), "data-listing")
+    # The note helps the draft; only the file is what candidates read.
+    assert listing.listings[uuid.UUID(created["data"]["listing_id"])]["description"] == text
+    view = (await client.get(f"/v1/builder/threads/{thread['id']}", headers=headers)).json()
+    assert [p["type"] for p in view["messages"][0]["parts"]] == ["data-attachment", "text"]
+
+
+async def test_files_that_arent_a_job_description_are_refused(client: AsyncClient) -> None:
+    headers = auth()
+    for content, code in ((b"\x00\x01binary", "unreadable_file"), (b"too short", "no_text"),
+                          (b"word " * 5000, "too_long")):
+        r = await client.post("/v1/builder/documents", content=content, headers=headers)
+        assert r.status_code == 422 and r.json()["code"] == code
+    r = await client.post("/v1/builder/documents", content=b"x" * (4 * 1024 * 1024 + 1), headers=headers)
+    assert r.status_code == 413
+    r = await client.post("/v1/builder/documents", content=b"x", headers=auth(role="candidate"))
+    assert r.status_code == 403

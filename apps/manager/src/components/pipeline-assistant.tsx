@@ -1,13 +1,14 @@
 import { Chat, useChat } from "@ai-sdk/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Loader, PanelRightClose, PanelRightOpen, Sparkles } from "lucide-react";
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { PanelRightClose, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import {
   Conversation,
   ConversationContent,
   ConversationEmptyState,
+  ConversationFollow,
   ConversationScrollButton,
 } from "@hirevine/ui/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@hirevine/ui/ai-elements/message";
@@ -15,21 +16,25 @@ import {
   PromptInput,
   PromptInputBody,
   PromptInputFooter,
+  PromptInputProvider,
   PromptInputSubmit,
   PromptInputTextarea,
   PromptInputTools,
 } from "@hirevine/ui/ai-elements/prompt-input";
-import { Note } from "@hirevine/ui/blocks/note";
+import { ChatProgress, CopyMessage, FollowUps, ReadMore, ReplyAnnouncer, TryAgain } from "@hirevine/ui/blocks/chat";
 import { Button } from "@hirevine/ui/components/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@hirevine/ui/components/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@hirevine/ui/components/sheet";
 import { authFetch } from "@hirevine/web-core";
 
 import { auth } from "../api";
 import { API_URL } from "../env";
+import { answerParts } from "../lib/answers";
+import { useBoard } from "../lib/board";
+import { decidable } from "../lib/decisions";
+import { candidateFollowUps } from "../lib/follow-ups";
+import { CandidateRows } from "./candidate-rows";
 
 const fetcher = authFetch(auth);
-
-const SUGGESTIONS = ["Who is waiting on me?", "Who scored highest on the resume?", "Give me a summary", "Who withdrew?"];
 
 const text = (m: UIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
 
@@ -78,17 +83,56 @@ export function forgetChats() {
   chats.clear();
 }
 
-function AssistantChat({ listingId, owner }: { listingId: string; owner: string }) {
-  const { messages, sendMessage, status, error, clearError } = useChat({ chat: chatFor(listingId, owner) });
+function failure(message: string): { title: string; detail: string; retry: boolean } {
+  if (message.includes("ai_budget_reached")) {
+    return { title: "Hirevine's AI has reached today's limit", detail: "It's back after midnight IST.", retry: false };
+  }
+  if (message.includes("rate_limited")) {
+    return { title: "That's a lot of questions in a short time", detail: "Wait a minute, then try again.", retry: true };
+  }
+  return { title: "That question didn't go through", detail: "Check your connection and try again.", retry: true };
+}
+
+function AssistantChat(props: { listingId: string; owner: string }) {
+  return (
+    <PromptInputProvider>
+      <Questions {...props} />
+    </PromptInputProvider>
+  );
+}
+
+function Questions({ listingId, owner }: { listingId: string; owner: string }) {
+  const { messages, sendMessage, regenerate, stop, status, error, clearError } = useChat({ chat: chatFor(listingId, owner) });
+  const board = useBoard(listingId).data;
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const working = status === "submitted" || status === "streaming";
+  const last = messages.at(-1);
   const ask = (q: string) => {
-    if (!q.trim() || working) return;
-    void sendMessage({ text: q });
+    if (error) clearError();
+    void sendMessage({ text: q.trim() });
+    textarea.current?.focus();
   };
+  const retry = () => {
+    clearError();
+    void regenerate();
+    textarea.current?.focus();
+  };
+  const trouble = error ? failure(error.message) : null;
+  const unanswered = !working && !error && !!last && (last.role === "user" || !text(last));
+  const asked = messages.filter((m) => m.role === "user").map(text);
+  // The one person the last answer was about, for "why did they get that score?".
+  const named = last?.role === "assistant" ? answerParts(text(last)).flatMap((p) => ("people" in p ? p.people : [])) : [];
+  const about = named.length === 1 && board?.rows.find((r) => r.application_id === named[0]!.id)?.resume_score != null ? named[0]!.name : undefined;
+  const followUps = working || unanswered || error ? [] : candidateFollowUps(board && {
+    total: board.rows.length,
+    waiting: board.closure ? 0 : board.rows.filter((r) => decidable(r).stop).length,
+    withdrawn: board.rows.filter((r) => r.status === "withdrawn").length,
+  }, asked, about);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Conversation className="min-h-0">
-        <ConversationContent>
+      <Conversation className="min-h-0" aria-live="off" aria-label="Conversation">
+        <ConversationContent className="gap-6">
           {messages.length === 0 ? (
             <ConversationEmptyState
               icon={<Sparkles className="size-8" aria-hidden />}
@@ -96,54 +140,68 @@ function AssistantChat({ listingId, owner }: { listingId: string; owner: string 
               description="Answers come from this listing's pipeline as it is now. The assistant reads; it never moves or stops anyone."
             />
           ) : null}
-          {messages.map((m) => (
-            <Message key={m.id} from={m.role}>
-              <MessageContent>
-                {m.role === "user" ? (
-                  <p className="whitespace-pre-wrap">{text(m)}</p>
-                ) : (
-                  <MessageResponse components={{ a: AnswerLink }}>{text(m)}</MessageResponse>
-                )}
-              </MessageContent>
-            </Message>
-          ))}
-          {status === "submitted" ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-              <Loader className="size-4 animate-spin" aria-hidden /> Reading the pipeline
-            </p>
+          {messages.map((m, i) => {
+            const words = text(m);
+            if (m.role === "user") {
+              return (
+                <Message key={m.id} from="user">
+                  <MessageContent>
+                    <ReadMore>{words}</ReadMore>
+                  </MessageContent>
+                </Message>
+              );
+            }
+            const question = messages[i - 1];
+            const why = !!question && /^\s*why\b/i.test(text(question));
+            return (
+              <Message key={m.id} from="assistant">
+                <MessageContent className="w-full">
+                  {answerParts(words).map((p, n) =>
+                    "people" in p ? (
+                      <CandidateRows key={n} listingId={listingId} people={p.people} board={board} why={why} />
+                    ) : (
+                      <MessageResponse key={n} components={{ a: AnswerLink }}>{p.text}</MessageResponse>
+                    ),
+                  )}
+                  {words && !(working && m.id === last?.id) ? <CopyMessage text={words.replace(/\[([^\]]+)\]\(\/[^)]*\)/g, "$1")} /> : null}
+                </MessageContent>
+              </Message>
+            );
+          })}
+          {working && !(last?.role === "assistant" && text(last)) ? (
+            <ChatProgress steps={[{ id: "read", label: "Reading the pipeline", status: "running" }]} working />
           ) : null}
+          {trouble ? (
+            <TryAgain title={trouble.title} onRetry={trouble.retry ? retry : undefined}>{trouble.detail}</TryAgain>
+          ) : unanswered ? (
+            <TryAgain stopped title={last.role === "user" ? "This question has no answer yet" : "You stopped this answer"} onRetry={retry} />
+          ) : null}
+          <FollowUps items={followUps} onPick={ask} label="Suggested questions" />
         </ConversationContent>
+        <ConversationFollow turn={asked.length} />
         <ConversationScrollButton />
       </Conversation>
-      <div className="flex flex-col gap-3 p-4 pt-0">
-        {messages.length === 0 ? (
-          <div className="flex flex-wrap gap-2" aria-label="Suggested questions">
-            {SUGGESTIONS.map((s) => (
-              <Button key={s} type="button" size="sm" variant="outline" className="rounded-full" onClick={() => ask(s)}>
-                {s}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-        {error ? (
-          <Note tone={error.message.includes("ai_budget_reached") ? "warning" : "danger"} title="That question didn't go through">
-            {error.message.includes("ai_budget_reached")
-              ? "Hirevine's AI has reached today's limit for your workspace. It's back after midnight IST."
-              : error.message.includes("rate_limited")
-                ? "That's a lot of questions in a short time. Wait a minute, then ask again."
-                : "Check your connection and ask again."}{" "}
-            <button type="button" className="text-link" onClick={clearError}>
-              Dismiss
-            </button>
-          </Note>
-        ) : null}
-        <PromptInput onSubmit={({ text: q }) => ask(q)}>
+      <ReplyAnnouncer working={working} text={last?.role === "assistant" ? text(last).replace(/\]\([^)]*\)/g, "").replace(/\[/g, "") : ""} />
+      <div className="flex flex-col gap-2 p-4 pt-0">
+        <PromptInput
+          onSubmit={({ text: q }) => {
+            // Throwing keeps what was typed while an answer is on its way.
+            if (working || !q.trim()) throw new Error("not ready");
+            ask(q);
+          }}
+        >
           <PromptInputBody>
-            <PromptInputTextarea placeholder="Who is waiting on me? Why did someone score low?" aria-label="Ask about these candidates" />
+            <PromptInputTextarea ref={textarea} placeholder="Who is waiting on me? Why did someone score low?" aria-label="Ask about these candidates" />
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools />
-            <PromptInputSubmit status={status} disabled={working} />
+            <PromptInputSubmit
+              status={working ? status : "ready"}
+              onStop={() => {
+                void stop();
+                textarea.current?.focus();
+              }}
+            />
           </PromptInputFooter>
         </PromptInput>
         <p className="text-xs text-muted-foreground">
@@ -156,62 +214,43 @@ function AssistantChat({ listingId, owner }: { listingId: string; owner: string 
 
 const COLLAPSED = "hirevine-assistant-collapsed";
 
-function useWide() {
-  const query = "(min-width: 1280px)";
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+function useAtLeast(px: number) {
+  const query = `(min-width: ${px}px)`;
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const m = window.matchMedia(query);
-    const on = () => setWide(m.matches);
+    const on = () => setMatch(m.matches);
+    on();
     m.addEventListener("change", on);
     return () => m.removeEventListener("change", on);
-  }, []);
-  return wide;
+  }, [query]);
+  return match;
 }
 
 const TITLE = "Ask about candidates";
 const ABOUT = "Where people are, who is waiting on you, and how they scored.";
 
-/** "Ask about candidates", docked to the right of a listing's pages and open unless the manager folded it
- *  away (remembered). It answers questions about this listing's pipeline. On narrow screens, where it would
- *  crowd the page, it's a button in the corner that opens a sheet. */
+/** "Ask about candidates" answers questions about one listing's pipeline. A button in the corner opens it: beside
+ *  the page where there's room for both, over it on smaller screens. On very wide screens it starts open. What
+ *  the manager chooses is remembered. */
 export function AssistantDock({ listingId, owner, children }: { listingId: string; owner: string; children: ReactNode }) {
-  const wide = useWide();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED) === "1");
+  const beside = useAtLeast(1280);
+  const roomy = useAtLeast(1600);
+  const [choice, setChoice] = useState(() => localStorage.getItem(COLLAPSED));
+  const [sheet, setSheet] = useState(false);
+  const docked = beside && (choice === null ? roomy : choice === "0");
   const fold = (v: boolean) => {
-    setCollapsed(v);
+    setChoice(v ? "1" : "0");
     localStorage.setItem(COLLAPSED, v ? "1" : "0");
   };
-  if (!wide) {
-    return (
-      <>
-        {children}
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button size="icon" className="fixed right-4 bottom-4 z-20 size-12 rounded-full shadow-lg" aria-label={TITLE}>
-              <Sparkles aria-hidden />
-            </Button>
-          </SheetTrigger>
-          <SheetContent className="flex w-full flex-col gap-0 sm:max-w-lg">
-            <SheetHeader className="border-b">
-              <SheetTitle>{TITLE}</SheetTitle>
-              <SheetDescription>{ABOUT}</SheetDescription>
-            </SheetHeader>
-            <AssistantChat listingId={listingId} owner={owner} />
-          </SheetContent>
-        </Sheet>
-      </>
-    );
-  }
+  // Following a link in an answer: get out of the way of the page it opens.
+  const href = useRouterState({ select: (s) => s.location.href });
+  useEffect(() => setSheet(false), [href]);
+
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-      {collapsed ? (
-        <div className="flex shrink-0 flex-col items-center border-l p-2">
-          <Button size="icon" variant="ghost" aria-label={`Open ${TITLE}`} onClick={() => fold(false)}>
-            <PanelRightOpen aria-hidden />
-          </Button>
-        </div>
-      ) : (
+      {docked ? (
         <aside aria-label={TITLE} className="flex w-88 shrink-0 flex-col border-l">
           <div className="flex items-start gap-2 border-b px-4 py-3">
             <div className="flex flex-1 flex-col gap-0.5">
@@ -224,7 +263,26 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
           </div>
           <AssistantChat listingId={listingId} owner={owner} />
         </aside>
+      ) : (
+        <Button
+          variant="outline"
+          className="fixed right-4 bottom-4 z-20 h-12 rounded-full bg-background shadow-lg max-sm:w-12 max-sm:p-0 sm:px-5 dark:bg-card"
+          aria-label={`Open ${TITLE}`}
+          onClick={() => (beside ? fold(false) : setSheet(true))}
+        >
+          <Sparkles className="text-violet-foreground" aria-hidden />
+          <span className="max-sm:hidden">{TITLE}</span>
+        </Button>
       )}
+      <Sheet open={sheet && !beside} onOpenChange={setSheet}>
+        <SheetContent tall className="flex w-full flex-col gap-0 sm:max-w-lg">
+          <SheetHeader className="border-b">
+            <SheetTitle>{TITLE}</SheetTitle>
+            <SheetDescription>{ABOUT}</SheetDescription>
+          </SheetHeader>
+          <AssistantChat listingId={listingId} owner={owner} />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

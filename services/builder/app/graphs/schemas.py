@@ -78,6 +78,9 @@ class FoundFlag(BaseModel):
     reason: Annotated[str, StringConstraints(max_length=200)] = Field(description="Why it can exclude people")
     suggestion: Annotated[str, StringConstraints(max_length=300)] = Field(
         description="Neutral wording that keeps the job-related need, if there is one")
+    replacement: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = Field(
+        "", description="Neutral words to put exactly in the quote's place, so the sentence still reads well. Empty "
+                        "when the quote has no job-related need and should just go.")
 
 
 class PolicyFindings(BaseModel):
