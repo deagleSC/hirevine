@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
+import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react-router";
 import { BriefcaseBusiness, ChartColumn, Gauge } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
+import { useIsMobile } from "@hirevine/ui/hooks/use-mobile";
+import { cn } from "@hirevine/ui/lib/utils";
 import { authFetch } from "@hirevine/web-core";
 import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
@@ -52,25 +54,31 @@ function Bell() {
 }
 
 /** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar.
- *  `assistant` is a listing: its candidate chat is docked on the right. */
-export function ManagerShell({ title, actions, fill, assistant, children }: {
-  title: string; actions?: ReactNode; fill?: boolean; assistant?: string; children: ReactNode;
+ *  `assistant` is a listing: its candidate chat is docked on the right.
+ *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
+export function ManagerShell({ title, actions, pinActions, fill, assistant, children }: {
+  title: string; actions?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
 }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const pinned = useIsMobile() && !!pinActions && !!actions;
   if (state.status !== "signed-in") return null;
   const { user } = state;
+  const whole = fill || !!assistant || pinned;
+  // The shell stops padding and scrolling the page once something sits beside or below it.
+  const page = whole && !fill ? <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div> : children;
   return (
     <AppShell
       product="Hiring"
       title={title}
       actions={
         <>
-          {actions}
+          {pinned ? null : actions}
           <Bell />
         </>
       }
-      fill={fill || !!assistant}
+      fill={whole}
       Link={Link}
       nav={[
         { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || (path.startsWith("/listings") && !path.endsWith("/analytics")) },
@@ -80,16 +88,21 @@ export function ManagerShell({ title, actions, fill, assistant, children }: {
       user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}
       onSignOut={() => {
         forgetChats();
-        void auth.signOut();
+        // Leave the page first, so the next person to sign in here isn't sent back to it.
+        void navigate({ to: "/sign-in" }).then(() => auth.signOut());
       }}
     >
       {assistant ? (
         <AssistantDock listingId={assistant} owner={user.id}>
-          {fill ? children : <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div>}
+          {page}
         </AssistantDock>
       ) : (
-        children
+        page
       )}
+      {pinned ? (
+        // The candidate chat's round button floats over the bar's right end, so leave it room.
+        <div className={cn("flex min-h-20 shrink-0 flex-wrap items-center gap-2 border-t bg-background px-4 py-3 [&>a]:grow [&>button]:grow", assistant && "pr-20")}>{actions}</div>
+      ) : null}
     </AppShell>
   );
 }

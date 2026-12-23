@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BriefcaseBusiness, PencilLine, Plus, Users } from "lucide-react";
+import { BriefcaseBusiness, ExternalLink, PencilLine, Plus, Users } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
@@ -130,7 +130,7 @@ export function ListingsPage() {
                             )}
                           </RowAction>
                         ) : null}
-                        <RowAction label={l.status === "draft" ? "Edit listing" : "Listing details"} icon={PencilLine}>
+                        <RowAction label={l.status === "draft" ? "Edit listing" : "Listing details"} icon={l.status === "draft" ? PencilLine : ExternalLink}>
                           {(icon) => (
                             <Link to="/listings/$listingId" params={{ listingId: l.id }}>
                               {icon}

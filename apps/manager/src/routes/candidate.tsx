@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Ban, ChevronsRight, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
 import { StageBadge, StageStatusBadge, STAGES, type StageType } from "@hirevine/ui/blocks/stage-badge";
@@ -43,12 +43,19 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
   const current = d?.current?.node_type;
   const fallback: CandidateTab = current && tabs.some((t) => t.type === current) ? current : tabs.at(-1)?.type ?? "details";
   const active = tab && (tab === "details" || tabs.some((t) => t.type === tab)) ? tab : fallback;
+  // On a phone the tabs scroll sideways: keep the open one in view.
+  const tabStrip = useRef<HTMLDivElement>(null);
+  const loaded = !!d;
+  useEffect(() => {
+    tabStrip.current?.querySelector('[data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [active, loaded]);
   const can = d ? decidable(d) : { advance: false, stop: false };
 
   return (
     <ManagerShell
       title={d?.candidate_name ?? "Candidate"}
       assistant={listingId}
+      pinActions
       actions={
         can.stop ? (
           <>
@@ -106,17 +113,19 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
             }
             className="flex flex-col gap-6"
           >
-            <TabsList aria-label="Reports" className="flex-wrap">
-              {tabs.map(({ type }) => {
-                const S = STAGES[type];
-                return (
-                  <TabsTrigger key={type} value={type}>
-                    <S.icon aria-hidden /> {S.label}
-                  </TabsTrigger>
-                );
-              })}
-              <TabsTrigger value="details">Answers and history</TabsTrigger>
-            </TabsList>
+            <div ref={tabStrip} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
+              <TabsList aria-label="Reports">
+                {tabs.map(({ type }) => {
+                  const S = STAGES[type];
+                  return (
+                    <TabsTrigger key={type} value={type}>
+                      <S.icon aria-hidden /> {S.label}
+                    </TabsTrigger>
+                  );
+                })}
+                <TabsTrigger value="details">Answers and history</TabsTrigger>
+              </TabsList>
+            </div>
             {tabs.map(({ type, Stage }) => (
               <TabsContent key={type} value={type}>
                 <Stage d={d} listingId={listingId} />

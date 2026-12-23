@@ -42,6 +42,29 @@ test("a manager signs up, lands on the hiring app, stays signed in and sends a t
   await expect(page).toHaveURL(`${MANAGER}/sign-in`);
 });
 
+test("a manager returns to the page they asked for, and several tabs keep one session", async ({ page, context }) => {
+  const email = unique("manager");
+  await signUp(page, MANAGER, email, "Asha Rao", "Acme Hiring");
+  await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
+
+  // Tabs restored together each refresh the session with the same cookie: none may be signed out.
+  const tabs = await Promise.all(Array.from({ length: 4 }, () => context.newPage()));
+  await Promise.all(tabs.map((t) => t.goto(`${MANAGER}/plan`)));
+  for (const t of tabs) await expect(t.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
+  await Promise.all(tabs.map((t) => t.close()));
+
+  // A link opened while signed out comes back after sign-in, with its query.
+  await context.clearCookies();
+  await page.goto(`${MANAGER}/analytics?from=email`);
+  await expect(page).toHaveURL(/\/sign-in\?redirect=/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(`${MANAGER}/analytics?from=email`);
+});
+
 test("a candidate signs up and lands on the candidate app", async ({ page }) => {
   await signUp(page, CANDIDATE, unique("candidate"), "Vikram Iyer");
   await expect(page.getByRole("heading", { name: "Hi, Vikram Iyer" })).toBeVisible();
