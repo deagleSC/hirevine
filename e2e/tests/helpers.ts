@@ -2,8 +2,15 @@ import { type Browser, expect, type Locator, type Page } from "@playwright/test"
 
 // Shared steps for the journeys. A manager signs up, drafts a listing from a JD with the builder (offline
 // mode in CI) and publishes it.
-export const MANAGER = "http://localhost:5173";
-export const PASSWORD = "correct horse battery";
+//
+// The production journeys (e2e/production) use these steps too, against the deployed apps: they set the addresses,
+// an email prefix that marks every account as theirs, and a longer wait for real models.
+export const MANAGER = process.env.E2E_MANAGER_URL ?? "http://localhost:5173";
+/** How long a stage may take to be scored. */
+export const SCORED_MS = Number(process.env.E2E_SCORED_MS ?? 90_000);
+export const testEmail = (role: string) =>
+  `${process.env.E2E_EMAIL_PREFIX ?? ""}${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+export const PASSWORD = process.env.E2E_PASSWORD ?? "correct horse battery";
 export const JD = `Senior Backend Engineer, Payments
 
 We're hiring a Senior Backend Engineer in Bengaluru to build payments infrastructure for a fintech startup. You will design REST APIs in Python (FastAPI), own PostgreSQL schema design and performance, run services on AWS, and mentor two engineers.
@@ -19,7 +26,7 @@ export async function signUp(page: Page, company = "Builder Journey") {
   await page.goto(`${MANAGER}/sign-up`);
   await page.getByLabel("Your name").fill("Asha Rao");
   await page.getByLabel("Company or team").fill(company);
-  await page.getByLabel("Email").fill(`builder-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+  await page.getByLabel("Email").fill(testEmail("builder"));
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("No listings yet")).toBeVisible();
@@ -52,7 +59,7 @@ export async function publish(page: Page) {
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
 }
 
-export const CANDIDATE = "http://localhost:5174";
+export const CANDIDATE = process.env.E2E_CANDIDATE_URL ?? "http://localhost:5174";
 
 export const RESUME = [
   "Meera Iyer",
@@ -100,7 +107,7 @@ export async function applyAsNewCandidate(browser: Browser, company: string, nam
   await candidate.waitForURL(/\/sign-in\?redirect=/);
   await candidate.getByRole("link", { name: "Create an account" }).click();
   await candidate.getByLabel("Your name").fill(name);
-  await candidate.getByLabel("Email").fill(`candidate-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+  await candidate.getByLabel("Email").fill(testEmail("candidate"));
   await candidate.getByLabel("Password").fill(PASSWORD);
   await candidate.getByRole("button", { name: "Create account" }).click();
   await candidate.waitForURL(/\/jobs\/[0-9a-f-]{36}\/apply$/);
@@ -122,7 +129,7 @@ export async function applyAsNewCandidate(browser: Browser, company: string, nam
 export async function advanceWhenScored(manager: Page, listingUrl: string, name = "Meera Iyer") {
   await manager.goto(`${listingUrl}/candidates`);
   const row = manager.getByRole("row", { name: new RegExp(name) });
-  await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
+  await expect(row.getByText("Scored")).toBeVisible({ timeout: SCORED_MS });
   await row.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Advance" }).click();
   await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Meets the bar for this stage");
