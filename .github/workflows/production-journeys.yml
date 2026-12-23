@@ -1,0 +1,74 @@
+# Runs the production journeys (e2e/production) against the live apps: one hiring round with test accounts and real
+# models, then deletes everything it made. By hand only: Actions tab, production-journeys, Run workflow.
+#
+# Repository secret: MIGRATE_DATABASE_URL, the same one migrate-production.yml uses. It creates the run's temporary
+# admin (admins can't sign up) and cleans up.
+name: production-journeys
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-journeys
+  cancel-in-progress: false
+
+jobs:
+  journeys:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      E2E_RUN_ID: ci${{ github.run_id }}
+      DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.x"
+          enable-cache: true
+      - run: uv sync --all-packages --frozen
+      - run: pnpm --filter @hirevine/e2e exec playwright install --with-deps chromium
+      - name: Create this run's temporary admin
+        working-directory: services/identity
+        env:
+          IDENTITY_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+          APP_ENV: production
+          EVENT_DISPATCHER: recording # creating an admin publishes no events
+        run: |
+          email="e2e-$E2E_RUN_ID-admin@example.com"
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "E2E_ADMIN_EMAIL=$email" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=$password" >> "$GITHUB_ENV"
+          # The CLI signs a session it then discards, so a throwaway key is enough.
+          export IDENTITY_JWT_PRIVATE_KEY="$(openssl genpkey -algorithm ed25519)"
+          HIREVINE_ADMIN_PASSWORD="$password" uv run python -m app.cli create-admin --email "$email" --name "E2E Admin"
+      - run: pnpm test:e2e:production
+      - name: Erase the test candidates' files
+        if: always()
+        run: psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/erase.sql
+      - name: Delete everything else this run made
+        if: always()
+        run: |
+          # The services delete the files once the outbox sweep has sent the event, at the start of the next hour.
+          for i in $(seq 1 70); do
+            sleep 60
+            psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql && exit 0
+          done
+          echo "::error::Test data is still in production. Run erase.sql and cleanup.sql by hand with run=$E2E_RUN_ID"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: production-journeys
+          path: e2e/playwright-report
+          retention-days: 7

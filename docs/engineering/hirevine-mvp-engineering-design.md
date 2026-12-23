@@ -303,7 +303,7 @@ hirevine/
     hirevine_events/         event envelope, outbox, inbox, dispatcher interface (Inngest now, SQS later)
     hirevine_ai/             LangChain model factory, fallbacks, structured output, evidence checks,
                              injection scan, redaction, Langfuse callback, budget check, tool registry
-    hirevine_email/          email interface and templates (MVP phase; provider chosen in Phase 9)
+    hirevine_email/          email interface and templates (MVP phase, once there's a domain)
     hirevine_storage/        storage interface (Supabase now, S3 later)
     hirevine_testing/        fake model, fixtures, contract test helpers
   packages/                  shared TypeScript
@@ -568,8 +568,9 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on real devices still to check. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
-| 9. Pilot accounts and email | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces; plan service: admin invite links as an `invite_link` grant source, with the admin screen | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox; an invite link grants its listings once and refuses reuse |
+| 9. Pilot accounts | plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand | An invite link grants its listings once and refuses reuse |
 | 10. Pilot readiness | Plain-language privacy notice, AI use notice and consent texts (legal review comes later, before a wider launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
+| Email (deferred until there's a domain, decided Dec 23, 2026) | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox |
 
 ### **Demo checklist (end of Phase 8)**
 
@@ -583,7 +584,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 
 - [ ] Demo checklist still green on the pilot build
 - [ ] Privacy notice, AI use notice and consent texts written in plain language and checked against the product spec's DPDP requirements; grievance contact named. A one-off review by a freelance lawyer familiar with the DPDP Act is required before any wider launch, not before the closed pilot
-- [ ] Password reset, email verification and every notification email tested on Gmail and Outlook; bounces recorded
+- [ ] Once there's a domain: password reset, email verification and every notification email tested on Gmail and Outlook; bounces recorded. Doesn't hold up a pilot
 - [ ] Retention purge and data export run on a copy, with the 48-hour notice sent
 - [ ] Backup restored on a copy; Sentry alerts, vendor limit alerts and runbooks in place
 - [ ] Vercel plan checked against pilot use (Hobby covers non-commercial use only)

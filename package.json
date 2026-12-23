@@ -24,6 +24,7 @@
     "test": "turbo run test --filter=!@hirevine/e2e",
     "test:py": "node scripts/test-python.mjs",
     "test:e2e": "pnpm --filter @hirevine/e2e test",
+    "test:e2e:production": "pnpm --filter @hirevine/e2e test:production",
     "eval:builder": "cd services/builder && uv run --env-file ../../.env python ../../evals/builder/run.py",
     "eval:screening": "cd services/screening && uv run --env-file ../../.env python ../../evals/screening/run.py",
     "eval:assessment": "cd services/assessment && uv run --env-file ../../.env python ../../evals/assessment/run.py",

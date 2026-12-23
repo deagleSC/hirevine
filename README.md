@@ -28,7 +28,7 @@ without a person deciding.
 | Built | Phases 0 to 8, the demo phase: the full loop from job description to outcome |
 | Live | In production on Vercel, Supabase (Mumbai) and Inngest |
 | Still open | Voice interviews are live and checked on desktop; Android over 4G and mobile Safari are still to check |
-| Next | Phase 9: password reset, email verification and notification emails |
+| Next | A UX and UI audit and a demo readiness check, then Phases 9 and 10. Email waits for a domain |
 
 The [roadmap](docs/product/hirevine-roadmap.md) has the full plan.
 
@@ -82,6 +82,7 @@ delivered by Inngest. [Services and packages](docs/engineering/services.md) says
 | `pnpm test:e2e` | The browser journeys, against the running stack |
 | `pnpm typecheck` and `pnpm lint` | Static checks for the web code |
 | `pnpm gen:api` | Regenerates the API client; commit the result after changing a service's API |
+| `pnpm test:e2e:production` | The same kind of journey against the live apps, with its own test accounts |
 | `pnpm seed:demo` | A demo workspace with candidates at every stage |
 
 [Testing and evals](docs/engineering/testing.md) covers the rest, including the AI evals.

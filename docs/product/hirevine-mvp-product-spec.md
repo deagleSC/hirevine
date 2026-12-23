@@ -133,6 +133,8 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 
 **MVP phase additions**
 
+Everything here that sends email waits until Hirevine has its own domain (decided Dec 23, 2026). Until then notifications are in-app only, and support resets forgotten passwords.
+
 - **Account recovery:** password reset by an emailed link, and email verification at sign-up, for managers and candidates.
 - **Email notifications:** candidates get stage invites with deadlines, 24-hour deadline reminders and outcome releases by email; managers get new applications and results ready for review. In-app notifications stay.
 - **Admin invite links** that grant listings to one email address, used to onboard pilot customers (see Plans and usage limits).
