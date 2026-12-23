@@ -422,3 +422,15 @@ async def test_deleting_the_account_erases_written_answers(client: AsyncClient, 
                             headers=auth("manager", workspace_id=ws))).json()
     assert rep["score"] is not None
     assert all(r["text"] == "" and all(p["quote"] == "" for p in r["points"]) for r in rep["results"])
+
+
+async def test_the_page_opens_while_grading_holds_the_attempt(client: AsyncClient, db: Database,
+                                                       services: FakeServices) -> None:
+    """Grading keeps a lock for as long as the models take, and the candidate's page must not wait for it."""
+    ws = uuid.uuid4()
+    inv = await invite(db, await publish(db, services, ws), ws)
+    async with db.transaction() as tx:
+        assert await tx.fetch_one("select id from attempts where application_id = :a for update",
+                                  {"a": uuid.UUID(inv["application_id"])})
+        async with asyncio.timeout(5):
+            await mine(client, inv)
