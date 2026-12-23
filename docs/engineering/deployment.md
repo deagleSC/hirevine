@@ -25,12 +25,23 @@ refresh cookie stays on the app's own address. Leave `VITE_API_URL` unset in pro
 
 Merge to the production branch. The rest is automatic:
 
-1. Vercel deploys the projects the change touches.
+1. `deploy-production.yml` works out which Vercel projects the change affects, deploys only those, and registers the
+   deployed services' functions with Inngest.
 2. `migrate-production.yml` applies database migrations, if any changed.
-3. `inngest-sync.yml` waits for each deploy, then registers the service's functions with Inngest.
 
-Migrations and deploys start at the same time, so write migrations that the old code can run with. You can run either
-workflow by hand from the repository's Actions tab.
+Migrations and deploys start at the same time, so write migrations that the old code can run with.
+
+**What counts as changed.** A project deploys when its own folder changed, or a shared library, package or dependency it
+uses. Docs, tests, migrations and workflows deploy nothing. Each project is compared with its last successful production
+deployment, so a deploy that failed is picked up by the next merge.
+
+**Deploying by hand.** After changing a variable, run `deploy-production` from the repository's Actions tab and name the
+projects, such as `hirevine-interview`. You can also run the migration and Inngest workflows there.
+
+**Why Vercel doesn't deploy by itself.** Its Git deployments created 18 deployments on every push, and the skipped ones
+still counted towards the free plan's 100 a day. They are off in each `vercel.json`, so branches get no previews either.
+The workflow needs a `VERCEL_TOKEN` repository secret: a [Vercel access token](https://vercel.com/account/tokens) for
+the team. When it expires, deploys fail until you replace it.
 
 ## Turning on voice interviews
 
@@ -38,7 +49,7 @@ You need a LiveKit Cloud project and its three `LIVEKIT_*` values in `.env` or `
 
 1. Deploy the agent first: follow [the voice agent's README](../../services/voice-agent/README.md#deploy-to-livekit-cloud).
 2. Run `scripts/enable-voice.sh`, which sets the LiveKit values on `hirevine-interview`.
-3. Redeploy `hirevine-interview`.
+3. Redeploy `hirevine-interview`: run `deploy-production` by hand with that name.
 4. Run the [real-device checks](phase-6-ai-interview.md#real-device-voice-checks).
 
 ## Setting up production from scratch
@@ -75,7 +86,7 @@ Install the Inngest integration for Vercel on every `hirevine-<service>` project
 ## Adding a service to production
 
 1. Create the Vercel project `hirevine-<name>` with `services/<name>` as its root directory. Its `vercel.json` points
-   `outputDirectory` at an empty `public/`, so every request reaches the function.
+   `outputDirectory` at an empty `public/`, so every request reaches the function. Copy the `git` setting too.
 2. Add the service to `scripts/production-env.mjs`: the service list, who it calls (`CALLS`), who may call it
    (`TRUSTS`), and whether it uses AI, storage or plan limits. Keep `TRUSTS` in step with `scripts/setup-env.mjs`.
 3. Run the script with `--push`. The gateway and every service that trusts the new one need the update too.
