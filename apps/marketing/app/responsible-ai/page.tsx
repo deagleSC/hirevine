@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { PageHero } from "@/components/page-hero";
-import { CountUp, Reveal } from "@/components/reveal";
-import { Section } from "@/components/section";
-import { LINKS, RESULTS } from "@/lib/site";
+import { PageHeading } from "@/components/page-parts";
+import { Row } from "@/components/parts";
+import { Results } from "@/components/results";
+import { CONTAINER, LINKS } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Responsible AI",
@@ -50,57 +50,54 @@ const EVALS = [
 export default function ResponsibleAiPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Responsible AI"
+      <PageHeading
         title="Screening you can explain to every candidate"
         intro="Hiring is high-stakes, so Hirevine's AI works under rules enforced in code, and we measure whether they hold."
       />
-      <Section eyebrow="The rules" title="What the AI must do, and can't do">
-        <ol className="grid gap-x-12 gap-y-12 md:grid-cols-2">
-          {RULES.map((r, i) => (
-            <Reveal as="li" key={r.title} delay={(i % 2) * 90} className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 border-t pt-6">
-              <span className="row-span-2 text-4xl font-bold tracking-tight text-primary/25 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-              <h2 className="text-lg font-semibold">{r.title}</h2>
-              <p className="text-sm leading-relaxed text-muted-foreground">{r.body}</p>
-            </Reveal>
-          ))}
-        </ol>
-      </Section>
-      <Section muted eyebrow="Measured" title="How we test it" intro="Each evaluation runs the production code paths against a real model on synthetic data — no real applicants. Reports are versioned in the repository.">
-        <div className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
-          {RESULTS.map((r, i) => (
-            <Reveal key={r.label} delay={i * 80} className="grid content-start gap-1 bg-card p-5 sm:p-6">
-              <CountUp value={r.value} className="text-4xl font-bold tracking-tight text-primary tabular-nums" />
-              <span className="text-sm font-medium">{r.label}</span>
-            </Reveal>
-          ))}
-        </div>
-        <div className="overflow-hidden rounded-xl border bg-card">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/50">
+      <div className={CONTAINER}>
+        <Row label="What the AI must do, and can't do">
+          <ol className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+            {RULES.map((r) => (
+              <li key={r.title}>
+                <h3 className="font-heading text-lg font-semibold">{r.title}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{r.body}</p>
+              </li>
+            ))}
+          </ol>
+        </Row>
+        <Row label="Measured">
+          <Results />
+        </Row>
+        <Row label="How we test">
+          <p className="max-w-2xl text-lg leading-relaxed">
+            Each evaluation runs the production code against a real model on synthetic data, with no real applicants.
+            Reports are versioned in the repository.
+          </p>
+          <table className="mt-8 w-full text-left text-sm">
+            <thead className="border-b text-muted-foreground">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Evaluation</th>
-                <th scope="col" className="hidden px-4 py-3 font-semibold md:table-cell">Setup</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Result</th>
+                <th scope="col" className="py-3 pr-6 font-medium">Evaluation</th>
+                <th scope="col" className="hidden py-3 pr-6 font-medium md:table-cell">Setup</th>
+                <th scope="col" className="py-3 font-medium">Result</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y border-b">
               {EVALS.map((e) => (
                 <tr key={e.name} className="align-top">
-                  <th scope="row" className="px-4 py-3 font-medium">{e.name}</th>
-                  <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{e.what}</td>
-                  <td className="px-4 py-3">{e.result}</td>
+                  <th scope="row" className="py-4 pr-6 font-medium">{e.name}</th>
+                  <td className="hidden py-4 pr-6 text-muted-foreground md:table-cell">{e.what}</td>
+                  <td className="py-4">{e.result}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground">
-          What the evals changed: flagged lines never count as evidence, because hidden keyword stuffing once raised weak resumes;
-          take-homes are now reviewed three times and the middle result counts, because two reviews disagreed too often.{" "}
-          <a href={LINKS.github} className="font-medium text-primary hover:underline">Read the details on GitHub</a>.
-        </p>
-      </Section>
+          <p className="mt-6 max-w-2xl leading-relaxed text-muted-foreground">
+            The evals changed the product. Flagged lines never count as evidence, because hidden keyword stuffing once
+            raised weak resumes. Take-homes are now reviewed three times and the middle result counts, because two
+            reviews disagreed too often. <a href={LINKS.github} className="font-medium text-link hover:underline">Read the details on GitHub</a>.
+          </p>
+        </Row>
+      </div>
     </>
   );
 }

@@ -1,9 +1,9 @@
 /** Site-wide constants and URLs for the Hirevine marketing site. */
 
 export const SITE_NAME = "Hirevine";
-export const SITE_TAGLINE = "AI does the screening work; people make the decisions.";
+export const SITE_TAGLINE = "Hiring that shows its work.";
 export const SITE_DESCRIPTION =
-  "Hirevine runs the screening for a role — resume analysis, a take-home, an online assessment and a spoken AI interview — with every score backed by quoted evidence, and leaves every decision and every word of feedback to your hiring team.";
+  "AI does the screening: resumes, take-homes, assessments and spoken interviews, with evidence quoted for every score. People make every decision, and every applicant hears back with reasons.";
 
 export const KEYWORDS = [
   "AI hiring",
@@ -44,55 +44,31 @@ export const LINKS = {
   github: "https://github.com/deagleSC/hirevine",
 };
 
-/** Shared page container: wide content with modest gutters. */
-export const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
+/** Shared page container. */
+export const CONTAINER = "mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-12";
 
-export const NAV = [
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Features", href: "/#features" },
-  { label: "Responsible AI", href: "/responsible-ai" },
-  { label: "Pricing", href: "/#pricing" },
+export const HIRING = "/hiring-teams";
+export const JOBSEEKERS = "/jobseekers";
+
+export const AUDIENCES = [
+  { label: "For hiring teams", href: HIRING },
+  { label: "For jobseekers", href: JOBSEEKERS },
 ];
 
 export const FOOTER = [
-  {
-    title: "Product",
-    links: [
-      { label: "How it works", href: "/#how-it-works" },
-      { label: "Features", href: "/#features" },
-      { label: "Pricing", href: "/#pricing" },
-      { label: "FAQ", href: "/#faq" },
-    ],
-  },
-  {
-    title: "People",
-    links: [
-      { label: "For hiring teams", href: "/#features" },
-      { label: "For jobseekers", href: "/?for=jobseekers" },
-      { label: "Browse open roles", href: LINKS.browseJobs },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "About", href: "/about" },
-      { label: "Responsible AI", href: "/responsible-ai" },
-      { label: "Contact", href: "/#contact" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy", href: "/privacy" },
-      { label: "Terms", href: "/terms" },
-    ],
-  },
+  { label: "Responsible AI", href: "/responsible-ai" },
+  { label: "About", href: "/about" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
+  { label: "GitHub", href: LINKS.github },
 ];
 
 /** Measured on synthetic data with the production code paths (docs/engineering, phases 2 and 4, on openai/gpt-oss-120b). */
 export const RESULTS = [
-  { value: "0.981", label: "Rank agreement with labelled resumes", note: "Spearman, 12 resumes in 3 bands" },
-  { value: "0%", label: "Bias variants over tolerance", note: "42 name and signal swaps; mean change 2.1 pts" },
-  { value: "100%", label: "Planted prompt injections flagged", note: "12 attempts; none raised a score beyond noise" },
-  { value: "1.7", label: "Largest change when an assessment is graded again", note: "Points on a 0–100 scale; target ≤ 5" },
-];
+  { value: "0.981", label: "Rank agreement with labelled resumes", note: "12 resumes in 3 bands. 1 is perfect agreement.", chart: { kind: "meter", share: 0.981 } },
+  { value: "0%", label: "Bias variants over tolerance", note: "42 swaps of names and gendered signals. None moved a score beyond run-to-run noise.", chart: { kind: "dots", total: 42, filled: 0 } },
+  { value: "100%", label: "Planted prompt injections flagged", note: "12 of 12 caught. None raised a score beyond noise.", chart: { kind: "dots", total: 12, filled: 12 } },
+  { value: "1.7", label: "Points: the largest change when an assessment is graded again", note: "On a scale of 0 to 100. Our limit, at the end of the bar, is 5.", chart: { kind: "meter", share: 1.7 / 5 } },
+] as const;
+
+export type Result = (typeof RESULTS)[number];

@@ -47,7 +47,7 @@ proxy on port 8080. It never exposes `/internal/*`.
 | Path | What it is |
 | --- | --- |
 | `apps/manager`, `apps/candidate`, `apps/admin` | Vite, React 19 and TanStack Router, on ports 5173, 5174 and 5175 |
-| `apps/marketing` | The Next.js marketing site. Its copy still describes v1 |
+| `apps/marketing` | The Next.js marketing site: a landing page, one page for hiring teams, one for jobseekers, and the legal pages |
 | `apps/design-system` | Storybook for `packages/ui`, with accessibility checks in dark and light |
 | `packages/ui` | Components and design tokens |
 | `packages/web-core` | Auth client, fetcher and screens the apps share |
