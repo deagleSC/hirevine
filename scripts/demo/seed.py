@@ -163,7 +163,7 @@ def resume(name: str, lines: list[str]) -> list[str]:
 
 async def advance(m: api.Session, listing_id: str, app_id: str, node: str) -> None:
     await api.wait_for_stage(m, listing_id, app_id, node)
-    await api.decide(m, listing_id, [app_id], "advance")
+    await api.decide(m, listing_id, [app_id], "advance", "Meets the bar for this stage")
 
 
 async def walk(http: httpx.AsyncClient, m: api.Session, listing_id: str, pipeline: list[str], name: str,

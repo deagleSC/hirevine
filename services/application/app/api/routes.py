@@ -271,10 +271,10 @@ async def decide(listing_id: uuid.UUID, body: schemas.StageDecision, request: Re
                                                reason=f"Can't stop a {sm.label_status(run['status'])} stage"))
             elif body.action == "advance":
                 await domain.advance(tx, _bus(request), app, run, by="manager", actor_id=principal.user_id,
-                                     note=body.note or None)
+                                     note=body.note)
                 changed.append(aid)
             else:
-                await domain.stop(tx, _bus(request), app, run, actor_id=principal.user_id, note=body.note or None)
+                await domain.stop(tx, _bus(request), app, run, actor_id=principal.user_id, note=body.note)
                 changed.append(aid)
     return schemas.StageDecisionResult(changed=changed, skipped=skipped)
 

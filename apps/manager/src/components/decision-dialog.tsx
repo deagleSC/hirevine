@@ -14,17 +14,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
-import { Field, FieldLabel } from "@hirevine/ui/components/field";
+import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Textarea } from "@hirevine/ui/components/textarea";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
+import { MIN_NOTE } from "../lib/decisions";
 import { unwrap } from "../lib/http";
 
 export type Action = "advance" | "stop";
 export type Decision = { action: Action; all: boolean; ids: string[] };
 
-/** Confirm advancing or stopping candidates, with an optional note for the audit trail. Neither can be
+/** Confirm advancing or stopping candidates, with a note saying why for the audit trail. Neither can be
  *  undone. `all` advances everyone the AI recommends. */
 export function DecisionDialog({ listingId, decision, count, onClose, onDone }: {
   listingId: string;
@@ -73,15 +74,16 @@ export function DecisionDialog({ listingId, decision, count, onClose, onDone }: 
           </DialogDescription>
         </DialogHeader>
         <Field>
-          <FieldLabel htmlFor="decision-note">Note for the audit trail (optional)</FieldLabel>
-          <Textarea id="decision-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} rows={2} />
+          <FieldLabel htmlFor="decision-note">Why? (note for the audit trail)</FieldLabel>
+          <Textarea id="decision-note" value={note} required maxLength={500} onChange={(e) => setNote(e.target.value)} rows={2} />
+          <FieldDescription>Required. Your team sees it in the candidate's history; the candidate doesn't.</FieldDescription>
         </Field>
         {decide.error ? <Note tone="danger" title={errorMessage(decide.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline">Cancel</Button>
           </DialogClose>
-          <Button variant={stop ? "destructive" : "default"} disabled={decide.isPending || count === 0} onClick={() => decision && decide.mutate(decision)}>
+          <Button variant={stop ? "destructive" : "default"} disabled={decide.isPending || count === 0 || note.trim().length < MIN_NOTE} onClick={() => decision && decide.mutate(decision)}>
             {stop ? <Ban aria-hidden /> : <ChevronsRight aria-hidden />}
             {stop ? "Stop" : "Advance"}
           </Button>

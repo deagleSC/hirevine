@@ -4672,7 +4672,7 @@ export interface components {
             application_ids?: string[];
             /**
              * Note
-             * @default
+             * @description Why; kept in the audit trail with who decided
              */
             note: string;
         };

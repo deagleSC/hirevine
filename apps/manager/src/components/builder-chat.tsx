@@ -31,7 +31,7 @@ type Step = { node: string; label: string; status: "running" | "done" | "error" 
 type ListingCreated = { listing_id: string; title: string; version: number; flags: number; can_publish: boolean };
 type ProposalPart = { proposal_id: string; base_version: number; changes: string[]; diff: { node?: string }[] };
 
-export type BuilderMessage = UIMessage<never, { step: Step; listing: ListingCreated; proposal: ProposalPart }>;
+export type BuilderMessage = UIMessage<never, { step: Step; listing: ListingCreated; proposal: ProposalPart; publish: { can_publish: boolean } }>;
 export type ProposalStatus = Schemas["Proposal"]["status"];
 
 const fetcher = authFetch(auth);
@@ -46,6 +46,8 @@ export type BuilderChatProps = {
   deciding?: string | null;
   /** Called after each reply finishes, with the listing it created if any. */
   onTurnFinished?: (created: ListingCreated | null) => void;
+  /** The manager approved the draft in chat ("looks good to me"): do what the Publish button does. */
+  onPublish?: () => void;
   placeholder?: string;
   empty?: { title: string; description: string };
 };
@@ -113,6 +115,7 @@ export function BuilderChat({
   onReject,
   deciding,
   onTurnFinished,
+  onPublish,
   placeholder = "Paste a job description or ask for a change…",
   empty = { title: "Start with the job description", description: "Paste it here and Hirevine drafts the listing and a five-step pipeline." },
 }: BuilderChatProps) {
@@ -120,6 +123,8 @@ export function BuilderChat({
   threadRef.current = threadId;
   const finishedRef = useRef(onTurnFinished);
   finishedRef.current = onTurnFinished;
+  const publishRef = useRef(onPublish);
+  publishRef.current = onPublish;
 
   const transport = useMemo(
     () =>
@@ -141,6 +146,7 @@ export function BuilderChat({
     onFinish: ({ message }) => {
       const created = message.parts.find((p) => p.type === "data-listing");
       finishedRef.current?.(created ? created.data : null);
+      if (message.parts.some((p) => p.type === "data-publish")) publishRef.current?.();
     },
   });
 

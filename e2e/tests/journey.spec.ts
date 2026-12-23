@@ -68,6 +68,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await expect(raviRow.getByText("Scored")).toBeVisible({ timeout: 90_000 });
   await raviRow.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
+  await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Meets the bar for this stage");
   await manager.getByRole("dialog").getByRole("button", { name: "Stop" }).click();
   await expect(manager.getByRole("dialog")).toBeHidden();
 

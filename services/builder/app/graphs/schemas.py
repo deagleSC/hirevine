@@ -64,6 +64,8 @@ class PatchProposal(BaseModel):
         description="Operations in order. Empty when the request is a question, is unclear, can't be done with "
                     "these operations, or would screen on a protected trait.")
     on_topic: bool = Field(True, description="False when the request is not about this listing or its pipeline")
+    publish: bool = Field(False, description="True only when the manager approves the listing as it is or asks to "
+                                             "publish it, with no change left to make")
     reply: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=800)] = Field(
         description="One or two sentences to the manager: what the change does, or the question you need answered, "
                     "or why nothing can change.")

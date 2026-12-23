@@ -164,10 +164,8 @@ async def wait_for_stage(m: Session, listing_id: str, application_id: str, node_
                       and r["current"]["status"] in statuses, timeout=timeout, what=f"{node_type} {statuses}")
 
 
-async def decide(m: Session, listing_id: str, application_ids: list[str], action: str, note: str | None = None) -> Any:
-    body: dict[str, Any] = {"action": action, "application_ids": application_ids}
-    if note:
-        body["note"] = note
+async def decide(m: Session, listing_id: str, application_ids: list[str], action: str, note: str) -> Any:
+    body: dict[str, Any] = {"action": action, "application_ids": application_ids, "note": note}
     return await m.call("POST", f"/v1/application/listings/{listing_id}/decisions", f"decide {action}", json=body)
 
 

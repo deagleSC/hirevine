@@ -62,6 +62,7 @@ class TurnState(TypedDict, total=False):
     listing_id: uuid.UUID | None
     message: str
     history: list[dict[str, str]]
+    pending_change: bool
     # First turn
     kind: str
     draft: dict[str, Any]
@@ -75,6 +76,7 @@ class TurnState(TypedDict, total=False):
     diff: list[dict[str, Any]]
     error: str | None
     attempts: int
+    publish: bool
     # Output
     reply: str
 
@@ -175,10 +177,24 @@ async def propose_patch(state: TurnState) -> TurnState:
     listing = state["listing"]
     out: PatchProposal = await structured("propose_patch", PatchProposal).ainvoke(prompts.patch_messages(
         listing["definition"], state["message"], state.get("history", []), state.get("error")))
+    if out.publish and not out.operations:
+        return {"operations": [], **publish_reply(state), "attempts": state.get("attempts", 0) + 1}
     if not out.on_topic:  # never answer it, whatever the model wrote in reply
         return {"operations": [], "reply": OFF_TOPIC, "attempts": state.get("attempts", 0) + 1}
     return {"operations": [o.model_dump(mode="json", exclude_none=True) for o in out.operations],
             "reply": out.reply, "attempts": state.get("attempts", 0) + 1}
+
+
+def publish_reply(state: TurnState) -> TurnState:
+    """The manager is happy with the draft: open the publish step in the app. The chat never publishes by
+    itself; the manager confirms in the same dialog the Publish button opens."""
+    if state.get("pending_change"):
+        return {"publish": False, "reply": "There's a suggested change above that isn't applied yet. Apply or discard "
+                                           "it first, then tell me to publish."}
+    if state["listing"].get("can_publish", True):
+        return {"publish": True, "reply": "Great. Confirm in the publish window and the listing goes live."}
+    return {"publish": True, "reply": "Almost there. The publish window lists what to fix before the listing can go "
+                                      "live."}
 
 
 OFF_TOPIC = ("That isn't something I can help with here. I can only change this listing and its hiring pipeline, "
@@ -190,10 +206,37 @@ REMOVAL_WORDS = re.compile(
     r"leave off|take out|(?:do not|don't|dont|doesn't|no longer|not|never) (?:need|want|use|require)|no need)\b", re.I)
 
 
+#: "Only keep the interview" asks to remove the other steps without a removal word. A number after it is a
+#: setting ("I only want 30 questions"), not a choice of steps.
+KEEP_ONLY = re.compile(
+    r"\b(?:(?:only|just) (?:keep|want|need|use|have|do)|keep (?:only|just)|nothing (?:else )?(?:but|except))\b(?! *\d)"
+    r"|\b(?:only|just) the [\w\s-]{0,40}?\b(?:step|stage|node|round)s?\b", re.I)
+
+#: How managers name the optional steps.
+STEP_WORDS: dict[str, str] = {
+    "take_home": r"take[\s-]?home|assignment|home\s?work",
+    "online_assessment": r"\boa\b|online assessment|assessment|\btest\b|quiz",
+    "ai_interview": r"interview",
+}
+
+
+def keeps_only(request: str) -> set[str]:
+    """The optional steps a "keep only…" request names, or none when it isn't one."""
+    if not KEEP_ONLY.search(request):
+        return set()
+    return {node for node, words in STEP_WORDS.items() if re.search(words, request, re.I)}
+
+
 def unrequested_removal(ops: list[dict[str, Any]], request: str) -> bool:
     """A small model sometimes answers a settings request with remove_node. Removing a step is the one change
-    that is costly to get wrong, so it only goes through when the manager's words ask for a removal."""
-    return any(o.get("op") == "remove_node" for o in ops) and not REMOVAL_WORDS.search(request)
+    that is costly to get wrong, so it only goes through when the manager's words ask for a removal, or ask to
+    keep only other steps."""
+    removed = {o.get("node") for o in ops if o.get("op") == "remove_node"}
+    if not removed or REMOVAL_WORDS.search(request):
+        return False
+    if KEEP_ONLY.search(request):
+        return bool(removed & keeps_only(request))
+    return True
 
 
 def validate_patch(state: TurnState) -> TurnState:

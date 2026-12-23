@@ -61,9 +61,10 @@ function useListing(listingId: string) {
   });
 }
 
-function PublishButton({ listing, onPublished }: { listing: Listing; onPublished: () => void }) {
+function PublishButton({ listing, open, setOpen, onPublished }: {
+  listing: Listing; open: boolean; setOpen: (open: boolean) => void; onPublished: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
   const publish = useMutation({
     mutationFn: () =>
       unwrap(api.POST("/v1/listing/listings/{listing_id}/publish", { params: { path: { listing_id: listing.id } } })),
@@ -402,13 +403,16 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   const hasOa = !!data?.pipeline.definition.nodes.some((n) => n.type === "online_assessment");
   const desktop = useDesktop();
   const [justPublished, setJustPublished] = useState(false);
+  // The publish dialog opens from the button or from the chat ("looks good to me").
+  const [publishing, setPublishing] = useState(false);
   // Only a draft is changed in chat: once published, the page shows the listing's details on their own.
   const chat = !!data && data.status === "draft" && !data.locked;
   return (
     <ManagerShell
       title={data?.title || "Listing"}
       fill
-      actions={data ? <PublishButton listing={data} onPublished={() => setJustPublished(true)} /> : null}
+      assistant={data && !chat ? listingId : undefined}
+      actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} /> : null}
     >
       {chat && desktop ? <FoldSidebar /> : null}
       {listing.error ? (
@@ -492,6 +496,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                   deciding={deciding}
                   onApprove={(id) => decide.mutate({ id, approve: true })}
                   onReject={(id) => decide.mutate({ id, approve: false })}
+                  onPublish={() => setPublishing(true)}
                   onTurnFinished={() => {
                     void refreshThread();
                     refreshListing();
@@ -530,6 +535,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
                   deciding={deciding}
                   onApprove={(id) => decide.mutate({ id, approve: true })}
                   onReject={(id) => decide.mutate({ id, approve: false })}
+                  onPublish={() => setPublishing(true)}
                   onTurnFinished={() => {
                     void refreshThread();
                     refreshListing();

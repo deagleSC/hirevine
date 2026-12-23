@@ -1,8 +1,8 @@
-import { useChat } from "@ai-sdk/react";
+import { Chat, useChat } from "@ai-sdk/react";
 import { Link } from "@tanstack/react-router";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Loader, Sparkles } from "lucide-react";
-import { useMemo, type ComponentProps } from "react";
+import { Loader, PanelRightClose, PanelRightOpen, Sparkles } from "lucide-react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 
 import {
   Conversation,
@@ -49,10 +49,16 @@ function AnswerLink({ href = "", children, node: _node, ...rest }: ComponentProp
   );
 }
 
-function AssistantChat({ listingId }: { listingId: string }) {
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport<UIMessage>({
+/** One conversation per listing (and person), kept while the app is open, so it carries on as the manager
+ *  moves between the listing, its candidates and a candidate's page. Nothing is stored on the server. */
+const chats = new Map<string, Chat<UIMessage>>();
+
+function chatFor(listingId: string, owner: string): Chat<UIMessage> {
+  const key = `${owner}:${listingId}`;
+  let chat = chats.get(key);
+  if (!chat) {
+    chat = new Chat<UIMessage>({
+      transport: new DefaultChatTransport<UIMessage>({
         fetch: fetcher,
         prepareSendMessagesRequest: ({ messages }) => {
           const last = messages[messages.length - 1];
@@ -61,9 +67,19 @@ function AssistantChat({ listingId }: { listingId: string }) {
           return { api: `${API_URL}/v1/builder/listings/${listingId}/ask`, body: { text: last ? text(last) : "", history } };
         },
       }),
-    [listingId],
-  );
-  const { messages, sendMessage, status, error, clearError } = useChat({ transport });
+    });
+    chats.set(key, chat);
+  }
+  return chat;
+}
+
+/** Answers name candidates: drop every conversation when the manager signs out. */
+export function forgetChats() {
+  chats.clear();
+}
+
+function AssistantChat({ listingId, owner }: { listingId: string; owner: string }) {
+  const { messages, sendMessage, status, error, clearError } = useChat({ chat: chatFor(listingId, owner) });
   const working = status === "submitted" || status === "streaming";
   const ask = (q: string) => {
     if (!q.trim() || working) return;
@@ -138,22 +154,77 @@ function AssistantChat({ listingId }: { listingId: string }) {
   );
 }
 
-/** "Ask about candidates": a chat beside the board that answers questions about this listing's pipeline. */
-export function PipelineAssistant({ listingId }: { listingId: string }) {
+const COLLAPSED = "hirevine-assistant-collapsed";
+
+function useWide() {
+  const query = "(min-width: 1280px)";
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+const TITLE = "Ask about candidates";
+const ABOUT = "Where people are, who is waiting on you, and how they scored.";
+
+/** "Ask about candidates", docked to the right of a listing's pages and open unless the manager folded it
+ *  away (remembered). It answers questions about this listing's pipeline. On narrow screens, where it would
+ *  crowd the page, it's a button in the corner that opens a sheet. */
+export function AssistantDock({ listingId, owner, children }: { listingId: string; owner: string; children: ReactNode }) {
+  const wide = useWide();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED) === "1");
+  const fold = (v: boolean) => {
+    setCollapsed(v);
+    localStorage.setItem(COLLAPSED, v ? "1" : "0");
+  };
+  if (!wide) {
+    return (
+      <>
+        {children}
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button size="icon" className="fixed right-4 bottom-4 z-20 size-12 rounded-full shadow-lg" aria-label={TITLE}>
+              <Sparkles aria-hidden />
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="flex w-full flex-col gap-0 sm:max-w-lg">
+            <SheetHeader className="border-b">
+              <SheetTitle>{TITLE}</SheetTitle>
+              <SheetDescription>{ABOUT}</SheetDescription>
+            </SheetHeader>
+            <AssistantChat listingId={listingId} owner={owner} />
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button size="sm" variant="outline" data-testid="ask-assistant">
-          <Sparkles aria-hidden /> Ask about candidates
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-lg">
-        <SheetHeader className="border-b">
-          <SheetTitle>Ask about candidates</SheetTitle>
-          <SheetDescription>Where people are, who is waiting on you, and how they scored.</SheetDescription>
-        </SheetHeader>
-        <AssistantChat listingId={listingId} />
-      </SheetContent>
-    </Sheet>
+    <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      {collapsed ? (
+        <div className="flex shrink-0 flex-col items-center border-l p-2">
+          <Button size="icon" variant="ghost" aria-label={`Open ${TITLE}`} onClick={() => fold(false)}>
+            <PanelRightOpen aria-hidden />
+          </Button>
+        </div>
+      ) : (
+        <aside aria-label={TITLE} className="flex w-88 shrink-0 flex-col border-l">
+          <div className="flex items-start gap-2 border-b px-4 py-3">
+            <div className="flex flex-1 flex-col gap-0.5">
+              <h2 className="font-medium">{TITLE}</h2>
+              <p className="text-xs text-muted-foreground">{ABOUT}</p>
+            </div>
+            <Button size="icon-sm" variant="ghost" aria-label={`Close ${TITLE}`} onClick={() => fold(true)}>
+              <PanelRightClose aria-hidden />
+            </Button>
+          </div>
+          <AssistantChat listingId={listingId} owner={owner} />
+        </aside>
+      )}
+    </div>
   );
 }

@@ -6,6 +6,8 @@ import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@hirevine/ui/components/collapsible";
 import { cn } from "@hirevine/ui/lib/utils";
 
+import { Recommendation } from "./recommendation";
+
 export interface InterviewEvidence {
   /** The answer's number in the transcript ([A3] is 3). */
   answer: number;
@@ -45,6 +47,8 @@ export interface InterviewReportProps {
   reason?: string | null;
   threshold?: number | null;
   recommendation?: "advance" | "stop" | null;
+  /** What the hiring team decided at this stage, once they have. */
+  decided?: "advanced" | "stopped" | null;
   override?: { aiScore: number | null; note: string } | null;
   mode?: "voice" | "typed" | null;
   durationMinutes: number;
@@ -113,8 +117,7 @@ export function InterviewReport(props: InterviewReportProps) {
   };
   const description =
     status === "scored"
-      ? (threshold != null ? `Threshold ${threshold}. ` : "") +
-        (recommendation === "advance" ? "Recommended to advance." : recommendation === "stop" ? "Below the threshold." : "")
+      ? (threshold != null ? `Threshold ${threshold}.` : "")
       : status === "needs_review"
         ? (NEEDS_REVIEW[props.reason ?? ""] ?? "Couldn't be scored automatically: read the transcript and decide.")
         : status === "submitted"
@@ -153,6 +156,9 @@ export function InterviewReport(props: InterviewReportProps) {
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        {recommendation && score !== null ? (
+          <Recommendation recommendation={recommendation} score={score} threshold={threshold} overridden={!!override} decided={props.decided} />
+        ) : null}
         {override ? (
           <p className="text-sm text-muted-foreground">
             AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Your note: {override.note}

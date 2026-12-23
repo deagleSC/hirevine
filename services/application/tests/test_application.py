@@ -148,8 +148,13 @@ async def test_score_recommends_and_manager_advances_or_stops(client: AsyncClien
 
     dispatcher.sent.clear()
     r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                          json={"action": "advance", "all_recommended": True})
+                          json={"action": "advance", "all_recommended": True, "note": "Strong on the core skills"})
     assert r.json() == {"changed": [a_id], "skipped": []}
+    # Every decision says why.
+    for note in ({}, {"note": "   "}, {"note": "ok"}):
+        r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
+                              json={"action": "stop", "application_ids": [b_id]} | note)
+        assert r.status_code == 422
     types = sorted(e.type for e in dispatcher.sent)
     assert types == ["stage.advanced", "stage.invited"]
     invited = next(e for e in dispatcher.sent if e.type == "stage.invited")
@@ -169,10 +174,10 @@ async def test_score_recommends_and_manager_advances_or_stops(client: AsyncClien
 
     # Advancing again skips with a reason; stop needs names
     r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                          json={"action": "advance", "application_ids": [a_id]})
+                          json={"action": "advance", "application_ids": [a_id], "note": "Strong on the core skills"})
     assert r.json()["skipped"][0]["reason"].startswith("Not scored yet")
     r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                          json={"action": "stop", "all_recommended": True})
+                          json={"action": "stop", "all_recommended": True, "note": "Strong on the core skills"})
     assert r.status_code == 400
 
     detail = (await client.get(f"/v1/application/applications/{b_id}", headers=manager)).json()
@@ -303,7 +308,7 @@ async def test_online_assessment_start_submit_and_score_move_the_stage(
     await scored(db, listing, app_id, 80)
     dispatcher.sent.clear()
     await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                      json={"action": "advance", "application_ids": [app_id]})
+                      json={"action": "advance", "application_ids": [app_id], "note": "Strong on the core skills"})
     invited = next(e for e in dispatcher.sent if e.type == "stage.invited")
     assert invited.data["node_type"] == "online_assessment" and invited.data["pipeline_version"] == 1
     assert invited.data["deadline"]  # the window to start (3 days by default)
@@ -339,7 +344,7 @@ async def test_an_invite_past_its_deadline_is_marked_missed(client: AsyncClient,
     app_id = r.json()["id"]
     await scored(db, listing, app_id, 80)
     await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                      json={"action": "advance", "application_ids": [app_id]})
+                      json={"action": "advance", "application_ids": [app_id], "note": "Strong on the core skills"})
     async with db.transaction() as tx:
         await tx.execute("update stage_runs set deadline = now() - interval '1 minute' "
                          "where application_id = :a and node_type = 'online_assessment'", {"a": uuid.UUID(app_id)})
@@ -359,7 +364,7 @@ async def test_a_missed_take_home_gets_one_extension(client: AsyncClient, servic
     app_id = r.json()["id"]
     await scored(db, listing, app_id, 80)
     await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                      json={"action": "advance", "application_ids": [app_id]})
+                      json={"action": "advance", "application_ids": [app_id], "note": "Strong on the core skills"})
     async with db.transaction() as tx:
         await tx.execute("update stage_runs set deadline = now() - interval '1 minute' "
                          "where application_id = :a and node_type = 'take_home'", {"a": uuid.UUID(app_id)})
@@ -429,7 +434,7 @@ async def test_stop_now_stops_whoever_hasnt_started_and_settles(
     for app_id, s in ((a_id, 80), (b_id, 75), (c_id, 40)):
         await scored(db, listing, app_id, s)
     await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                      json={"action": "advance", "application_ids": [a_id, b_id]})
+                      json={"action": "advance", "application_ids": [a_id, b_id], "note": "Strong on the core skills"})
     invites = {e.data["application_id"]: e.data for e in dispatcher.sent if e.type == "stage.invited"}
     # b is in the assessment right now; a hasn't started it.
     oa_b = {"stage_run_id": invites[b_id]["stage_run_id"], "application_id": b_id, "listing_id": str(listing.id),
@@ -453,7 +458,7 @@ async def test_stop_now_stops_whoever_hasnt_started_and_settles(
 
     # The board's decisions are over.
     r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
-                          json={"action": "advance", "application_ids": [c_id]})
+                          json={"action": "advance", "application_ids": [c_id], "note": "Strong on the core skills"})
     assert r.status_code == 409 and r.json()["code"] == "listing_closed"
 
     # b hands in; settles only once the score is in.

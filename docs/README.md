@@ -44,6 +44,7 @@ when something fails.
 | [5. Take-home](engineering/phase-5-take-home.md) | Assignments and their review |
 | [6. AI interview](engineering/phase-6-ai-interview.md) | Typed and voice interviews |
 | [After 6. UI feedback and pipeline assistant](engineering/ui-feedback-and-pipeline-assistant.md) | Notification roll-ups, candidate pages, "Ask about candidates" |
+| [After 8. Live test feedback](engineering/live-test-feedback.md) | Fixes from the first full live test in production |
 | [7. Outcome](engineering/phase-7-outcome.md) | Closing, scoring and releasing |
 | [8. Analytics and demo readiness](engineering/phase-8-analytics-and-demo.md) | Reports, load test, demo data |
 

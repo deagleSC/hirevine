@@ -6,10 +6,11 @@ import type { ReactNode } from "react";
 import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { authFetch } from "@hirevine/web-core";
-import { useNotifications } from "@hirevine/web-core/notifications";
+import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { auth } from "../api";
+import { AssistantDock, forgetChats } from "../components/pipeline-assistant";
 import { API_URL } from "../env";
 
 export const fetcher = authFetch(auth);
@@ -27,13 +28,16 @@ export const NoteLink: NotificationLink = ({ href, className, children, onClick 
 };
 const Link: LinkComponent = NoteLink;
 
-/** New applications and scores arrive live: the bell updates and open boards refetch. */
+/** New applications and scores arrive live: the bell updates and whatever is on screen refetches (the board,
+ *  a candidate's page and reports, listings, analytics). */
 function Bell() {
   const queryClient = useQueryClient();
   const n = useNotifications({
     baseUrl: API_URL || window.location.origin,
     fetch: fetcher,
-    onNotification: () => void queryClient.invalidateQueries({ queryKey: ["board"] }),
+    onNotification: () =>
+      // The builder's conversation is the exception: it's live already, and fetching it is a write.
+      refreshSoon(() => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "thread" })),
   });
   return (
     <NotificationBell
@@ -47,9 +51,10 @@ function Bell() {
   );
 }
 
-/** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar. */
-export function ManagerShell({ title, actions, fill, children }: {
-  title: string; actions?: ReactNode; fill?: boolean; children: ReactNode;
+/** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar.
+ *  `assistant` is a listing: its candidate chat is docked on the right. */
+export function ManagerShell({ title, actions, fill, assistant, children }: {
+  title: string; actions?: ReactNode; fill?: boolean; assistant?: string; children: ReactNode;
 }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -65,7 +70,7 @@ export function ManagerShell({ title, actions, fill, children }: {
           <Bell />
         </>
       }
-      fill={fill}
+      fill={fill || !!assistant}
       Link={Link}
       nav={[
         { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || (path.startsWith("/listings") && !path.endsWith("/analytics")) },
@@ -73,9 +78,18 @@ export function ManagerShell({ title, actions, fill, children }: {
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
       ]}
       user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}
-      onSignOut={() => void auth.signOut()}
+      onSignOut={() => {
+        forgetChats();
+        void auth.signOut();
+      }}
     >
-      {children}
+      {assistant ? (
+        <AssistantDock listingId={assistant} owner={user.id}>
+          {fill ? children : <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div>}
+        </AssistantDock>
+      ) : (
+        children
+      )}
     </AppShell>
   );
 }

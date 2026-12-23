@@ -542,6 +542,26 @@
    "id": "e42",
    "request": "What does the take-home deadline mean for candidates?",
    "expected": []
+  },
+  {
+   "id": "e43",
+   "request": "only keep the interview node",
+   "expected": [
+    {
+     "op": "remove_node",
+     "node": "take_home"
+    },
+    {
+     "op": "remove_node",
+     "node": "online_assessment"
+    }
+   ]
+  },
+  {
+   "id": "e44",
+   "request": "looks good to me",
+   "expected": [],
+   "publish": true
   }
  ],
  "inputs": [

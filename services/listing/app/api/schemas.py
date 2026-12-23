@@ -218,6 +218,7 @@ class InternalListing(BaseModel):
     status: Status
     current_version: int
     definition: PipelineDefinition
+    can_publish: bool
 
 
 

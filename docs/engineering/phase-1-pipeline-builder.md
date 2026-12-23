@@ -73,7 +73,7 @@ extra in the images, and run the eval. Bedrock's structured output differs a lit
 
 ## Builder eval
 
-`pnpm eval:builder` runs 61 cases: 42 chat edits, 8 input types, 8 policy cases and 3 drafts. Pass `--rpm 120` on
+`pnpm eval:builder` runs 63 cases: 44 chat edits, 8 input types, 8 policy cases and 3 drafts. Pass `--rpm 120` on
 paid models (the default 15 suits free tiers), `--limit N` for a sample, or `--offline` to check the harness on the
 fake model. Reports go to `evals/builder/reports/`.
 

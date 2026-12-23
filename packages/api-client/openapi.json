@@ -7745,14 +7745,16 @@
             "type": "array"
           },
           "note": {
-            "default": "",
+            "description": "Why; kept in the audit trail with who decided",
             "maxLength": 500,
+            "minLength": 5,
             "title": "Note",
             "type": "string"
           }
         },
         "required": [
-          "action"
+          "action",
+          "note"
         ],
         "title": "StageDecision",
         "type": "object"

@@ -109,7 +109,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
 
         # Five interviews at the same time.
         chosen = list(candidates)[: args.interviews]
-        await api.decide(m, lid, chosen, "advance")
+        await api.decide(m, lid, chosen, "advance", "Load test: everyone moves on")
         turn_times: list[float] = []
 
         async def interview(app_id: str) -> str:
