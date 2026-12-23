@@ -1,0 +1,51 @@
+# Deploys the Vercel projects that a push to `main` changed, and nothing else, then registers the deployed
+# services' functions with Inngest. scripts/deploy_changed.py decides what changed.
+#
+# Repository secret: VERCEL_TOKEN, a Vercel access token for the team.
+# A manual run can name projects to deploy even if unchanged, for example after changing a variable.
+name: deploy-production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      projects:
+        description: Projects to deploy, such as hirevine-interview,hirevine. "all" for every one, empty for what changed.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      services: ${{ steps.deploy.outputs.services }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          PROJECTS: ${{ inputs.projects }}
+        run: python scripts/deploy_changed.py --projects "$PROJECTS"
+
+  sync:
+    needs: deploy
+    # Also after a partly failed deploy, for the services that did go live.
+    if: ${{ !cancelled() && needs.deploy.outputs.services != '' }}
+    uses: ./.github/workflows/inngest-sync.yml
+    with:
+      services: ${{ needs.deploy.outputs.services }}
