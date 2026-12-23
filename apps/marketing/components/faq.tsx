@@ -1,18 +1,18 @@
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 
 export type FaqItem = { q: string; a: string };
 
-/** Native <details> accordion: works without JavaScript and is keyboard accessible. */
+/** Native <details>: works without JavaScript and from the keyboard. */
 export function Faq({ items }: { items: FaqItem[] }) {
   return (
-    <div className="mx-auto grid max-w-3xl divide-y rounded-xl border bg-card">
+    <div className="max-w-4xl">
       {items.map((i) => (
-        <details key={i.q} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+        <details key={i.q} className="group border-b first:-mt-4.5 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4.5">
             {i.q}
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+            <Plus className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-45" aria-hidden />
           </summary>
-          <p className="pt-3 text-sm leading-relaxed text-muted-foreground">{i.a}</p>
+          <p className="max-w-2xl pb-5 leading-relaxed text-muted-foreground">{i.a}</p>
         </details>
       ))}
     </div>

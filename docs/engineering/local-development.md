@@ -39,6 +39,12 @@ a change that adds a service.
   `-- --fresh` for a new account. For a hosted stack, see [Demo readiness](demo-readiness.md#seed-production).
 - `pnpm create-admin` makes an admin account of your own.
 
+## Screens on the marketing site
+
+The product screens in `apps/marketing/public/screens` are taken from the running apps. Retake them after a change that
+shows: start the backend, the web apps and Storybook, then run `pnpm screens:marketing`. It seeds a new demo workspace
+and takes each screen in both themes. Add a group name (`seeded`, `builder`, `interview` or `share`) to retake one part.
+
 ## AI models
 
 `MODEL_PROVIDER=fake` is the default. It works offline: it drafts from the job description's text and understands simple

@@ -6,7 +6,10 @@ const nextConfig: NextConfig = {
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
   async redirects() {
-    return [{ source: "/candidates", destination: "/?for=jobseekers", permanent: true }];
+    return [
+      { source: "/", has: [{ type: "query", key: "for", value: "jobseekers" }], destination: "/jobseekers", permanent: true },
+      { source: "/candidates", destination: "/jobseekers", permanent: true },
+    ];
   },
 };
 

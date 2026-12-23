@@ -259,7 +259,7 @@ async def do_stage(c: api.Session, app_id: str, node: str, finish: bool, careful
         await api.take_interview(c, app_id, answers, end=finish)
 
 
-async def seed(gateway: str, fresh: bool) -> None:
+async def seed(gateway: str, fresh: bool, hold_outcomes: bool = False) -> None:
     started = time.monotonic()
     tag = uuid.uuid4().hex[:6]
     async with httpx.AsyncClient(base_url=gateway, timeout=60) as http:
@@ -298,8 +298,11 @@ async def seed(gateway: str, fresh: bool) -> None:
         if best and best["decision"] != "shortlist":
             await m.call("PATCH", f"/v1/outcome/listings/{design['id']}/candidates/{best['application_id']}",
                          "decide outcome", json={"decision": "shortlist"})
-        await api.release_when_ready(m, design["id"], design["title"], timeout=STAGE_TIMEOUT)
-        print(f"closed and released {design['title']}")
+        if hold_outcomes:
+            print(f"closed {design['title']}, outcomes not released")
+        else:
+            await api.release_when_ready(m, design["id"], design["title"], timeout=STAGE_TIMEOUT)
+            print(f"closed and released {design['title']}")
     secret = f"the password '{api.PASSWORD}'" if api.PASSWORD == api.DEFAULT_PASSWORD else "your DEMO_PASSWORD"
     print(f"\nDemo workspace ready in {time.monotonic() - started:.0f} s. Every account uses {secret}.")
     print(f"  Manager app    {email}")
@@ -311,10 +314,11 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--gateway", default="http://localhost:8080")
     p.add_argument("--fresh", action="store_true", help="a new manager and workspace instead of demo@northwind.example")
+    p.add_argument("--hold-outcomes", action="store_true", help="leave the second listing's outcomes unreleased")
     args = p.parse_args([a for a in sys.argv[1:] if a != "--"])  # pnpm passes the -- through
     if not is_local(args.gateway) and api.PASSWORD == api.DEFAULT_PASSWORD:
         sys.exit("Set DEMO_PASSWORD for a stack that isn't local: the default password is public.")
-    asyncio.run(seed(args.gateway.rstrip("/"), args.fresh))
+    asyncio.run(seed(args.gateway.rstrip("/"), args.fresh, args.hold_outcomes))
 
 
 if __name__ == "__main__":

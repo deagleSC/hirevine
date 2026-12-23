@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { CtaBand } from "@/components/cta-band";
-import { PageHero, Prose } from "@/components/page-hero";
+import { PageHeading, Prose } from "@/components/page-parts";
+import { Closing } from "@/components/parts";
 import { LINKS } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,10 +13,9 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <>
-      <PageHero
-        eyebrow="About"
+      <PageHeading
         title="Faster screening shouldn't mean less fair"
-        intro="Hirevine exists because most applicants never hear back, and most hiring teams don't have time to read every resume carefully. AI can do the reading — if it shows its work and people stay in charge."
+        intro="Hirevine exists because most applicants never hear back, and most hiring teams don't have time to read every resume carefully. AI can do the reading, if it shows its work and people stay in charge."
       />
       <Prose>
         <h2>What we believe</h2>
@@ -42,7 +41,7 @@ export default function AboutPage() {
           the legal terms are drafts and usage limits are conservative. We&apos;ll announce when it is.
         </p>
       </Prose>
-      <CtaBand title="Try Hirevine on your next role" body="Create a preview account and have a screening pipeline ready in minutes." />
+      <Closing title="Make your next hire on Hirevine." action={{ label: "Try the preview", href: LINKS.tryPreview }} />
     </>
   );
 }
