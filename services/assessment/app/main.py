@@ -45,10 +45,10 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         return await takehomes.review_waiting(db, DEPS["bus"], budget, github, storage, settings)
 
     bus = bus or EventBus(settings, db, CONSUMERS, crons=[
-        Cron("submit-expired-attempts", "* * * * *", submit_expired),
-        Cron("grade-waiting-attempts", "*/15 * * * *", grade_waiting),
-        Cron("resume-waiting-pools", "*/15 * * * *", resume_waiting_pools),
-        Cron("review-waiting-takehomes", "*/15 * * * *", review_waiting),
+        Cron("submit-expired-attempts", "*/30 * * * *", submit_expired),
+        Cron("grade-waiting-attempts", "*/30 * * * *", grade_waiting),
+        Cron("resume-waiting-pools", "*/30 * * * *", resume_waiting_pools),
+        Cron("review-waiting-takehomes", "*/30 * * * *", review_waiting),
     ])
     DEPS.update(bus=bus, services=services, budget=budget, db=db, github=github, storage=storage, settings=settings)
     if ai_settings().model_provider == "fake":

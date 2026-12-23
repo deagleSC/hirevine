@@ -161,7 +161,7 @@ Every app calls the gateway, which routes to one service per path prefix. Servic
 ### **Communication rules**
 
 - **Async by default:** domain events through the outbox, as described in **Event-driven design**.
-- **Sync only when needed:** internal HTTP with a short-lived service JWT (issued by the calling service), a 2-second timeout and one retry. It is used for commands the user is waiting on (publishing asks plan to reserve a listing; applying asks plan to admit an applicant) and for on-demand reads too big for an event (interview fetches screening and assessment evidence to build a plan; the voice agent fetches that plan).
+- **Sync only when needed:** internal HTTP with a short-lived service JWT (issued by the calling service), a 20-second timeout (a sleeping service takes 5 to 10 seconds to wake) and one retry, except after a timeout, when the first call may still be running. It is used for commands the user is waiting on (publishing asks plan to reserve a listing; applying asks plan to admit an applicant) and for on-demand reads too big for an event (interview fetches screening and assessment evidence to build a plan; the voice agent fetches that plan).
 - **Sagas, not distributed transactions:** for example, publishing reserves a listing in plan and then publishes; if publishing fails, it releases the reservation.
 - **No shared tables:** a service that needs another service's data calls its API or keeps a small read model fed by events. The job board and analytics work this way.
 
@@ -185,7 +185,7 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 
 ### Delivery rules
 
-- **Publish:** the service writes the event to its outbox table in the same transaction as the change. After the commit, a relay sends it to Inngest, and a cron job every minute sends anything that was left behind.
+- **Publish:** the service writes the event to its outbox table in the same transaction as the change. After the commit, a relay sends it to Inngest, and an hourly cron job sends anything that was left behind. Scheduled jobs run every 30 minutes at most, because every run counts towards Inngest's 50,000 executions a month.
 - **Consume:** each consumer is an Inngest function inside the consuming service. It writes the event ID to its inbox table in the same transaction as its own change, so a repeated delivery does nothing.
 - **Order:** not guaranteed. Consumers compare the current state, such as a stage run's status or a version number, and ignore events that would move an entity backwards.
 - **Failure:** Inngest retries with backoff. After the last retry the event is marked failed and shows up in the admin jobs view, where it can be replayed. Sentry alerts on failed events and on a growing outbox backlog.
@@ -387,7 +387,7 @@ Revisit in-process tools if an agent outside Python needs Hirevine tools, tools 
 | (none) | `invited` | application submitted (resume node) or `stage.advanced` | `stage.invited` event; candidate notified with deadline |
 | `invited` | `in_progress` | `stage.started` when the candidate starts (OA, interview) | Deadline timers start; the manager sees "In progress" |
 | `invited` or `in_progress` | `submitted` | `stage.submitted` from the node's service | Scoring job starts there |
-| `invited` | `missed` | window to start passes (application service cron, every 5 minutes) | Manager notified; may extend once |
+| `invited` | `missed` | window to start passes (application service cron, every 30 minutes) | Manager notified; may extend once |
 | `submitted` | `scored` | `stage.scored` | Recommendation computed against the node threshold |
 | `scored` | `advanced` | manager action, or auto-advance if enabled | Next node's run created as `invited` |
 | `scored` | `stopped` | manager action only | Candidate keeps waiting for release |

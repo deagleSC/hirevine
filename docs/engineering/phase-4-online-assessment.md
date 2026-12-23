@@ -4,7 +4,7 @@
 
 - **Time-out submits: met.** When the server's deadline passes, the attempt is handed in with the answers saved so
   far, `submitted_by: timeout`. Three paths do it, so nobody depends on the candidate's browser: the page asks again
-  when its clock hits zero, any read or save after the deadline settles the attempt, and a cron every minute hands in
+  when its clock hits zero, any read or save after the deadline settles the attempt, and a cron every 30 minutes hands in
   whatever is left. Saves that arrive within 15 seconds of the deadline still count (they were on their way). Covered
   by `services/assessment/tests` (time-out with grace, cron submit) and the e2e journey "when the time runs out, the
   saved answers are handed in", which moves the deadline to 5 seconds away and watches the page hand it in.
@@ -43,8 +43,8 @@ survives a dropped connection, and hands itself in when the time is up.
 | `oa_grade` graph | MCQs marked in code → injection scan → grade → verify → aggregate. Each open answer is graded on its own, **twice, independently**; a grading that skips a point or quotes words that aren't in the answer is asked once more for just those points; where the two disagree on any point, a third grading decides each point by the median. Each rubric point is worth 0, 1 or 2 and counts only with a quote found in the answer ([ADR 0003](../adr/0003-quotes-must-verify.md)); a quote from a line flagged as an instruction is ignored. Score = 100 × mean question value, with scores by skill. About 2 calls per open answer (12 for six) |
 | Draws | Each candidate gets a different draw from the pool, seeded by their stage run (the same on every reload): the configured MCQ share, the difficulty mix and a spread of skills, MCQs first then open questions easiest first |
 | Attempts | Created on `stage.invited` with the invite's window to start. Start sets `deadline_at` on the server; autosave (`PUT /answers`, seq-guarded, rate limited); submit; time-out by cron or on read; `missed` when the window closes unstarted; closed on withdrawal; answers erased on `user.deleted` |
-| Budget | Generating a pool and grading open answers check the daily AI budget. When it's spent the pool or the grading waits, and a cron every 15 minutes resumes it after midnight IST. MCQ-only or blank attempts never call a model |
-| `services/application` | Records `stage.started` and `stage.submitted` on the stage run (a time-out adds "Time ran out: the saved answers were submitted"); a cron every 5 minutes marks unstarted invites past their window as missed |
+| Budget | Generating a pool and grading open answers check the daily AI budget. When it's spent the pool or the grading waits, and a cron every 30 minutes resumes it after midnight IST. MCQ-only or blank attempts never call a model |
+| `services/application` | Records `stage.started` and `stage.submitted` on the stage run (a time-out adds "Time ran out: the saved answers were submitted"); a cron every 30 minutes marks unstarted invites past their window as missed |
 | `services/listing` | The service view gives the assessment service the description and seniority |
 | `services/notification` | The invite explains the timer ("the clock starts when you press Start"); the team hears when an attempt is graded or needs a manual score |
 | `services/plan` | The assessment service may check the budget |

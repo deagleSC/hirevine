@@ -29,7 +29,7 @@ admin did and why.
 | `services/application` | Apply admits the candidate in the plan service before creating the application, and releases the place if that fails. A hidden listing refuses applications. 20 applies an hour per candidate |
 | `services/identity` | Admin lookups for users and workspaces, and suspend or reinstate: a suspended account is signed out everywhere and can't sign in. Admin accounts can't be suspended here |
 | `services/builder` | Checks the AI budget before each turn and meters every model call; 10 turns a minute per manager and 300 a day per workspace |
-| `services/screening` | Checks the budget before analysing a resume. When it is spent the analysis waits and a cron (every 15 minutes) picks it up after midnight IST. Model answers are cached by prompt. 20 uploads an hour per candidate |
+| `services/screening` | Checks the budget before analysing a resume. When it is spent the analysis waits and a cron (every 30 minutes) picks it up after midnight IST. Model answers are cached by prompt. 20 uploads an hour per candidate |
 | `services/notification` | Tells the hiring team when a listing reaches its cap, is hidden or restored, gets more listings, or spends its AI budget for the day |
 | `libs/hirevine_core` | `ratelimit`: fixed-window counters in Postgres, one conditional upsert, 429 with `Retry-After` |
 | `libs/hirevine_events` | Failed consumer runs are recorded; every service serves `/internal/jobs` (failures and outbox backlog) and retries one by re-running its handler through the inbox, so a handler that already succeeded is skipped. `Cron` functions on the bus |

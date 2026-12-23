@@ -26,6 +26,7 @@ from hirevine_core.logging import workspace_var
 Role = Literal["manager", "candidate", "admin"]
 ACCESS_TOKEN_TTL = 15 * 60
 SERVICE_TOKEN_TTL = 60
+JWKS_TIMEOUT = httpx.Timeout(10.0, connect=5.0)  # identity may have to wake up first
 JWKS_CACHE_SECONDS = 300
 
 
@@ -62,7 +63,7 @@ class JwksCache:
             if self.inline:
                 self._load(json.loads(self.inline))
             elif self.url:
-                async with httpx.AsyncClient(timeout=2.0) as client:
+                async with httpx.AsyncClient(timeout=JWKS_TIMEOUT) as client:
                     for attempt in range(2):
                         try:
                             resp = await client.get(self.url)

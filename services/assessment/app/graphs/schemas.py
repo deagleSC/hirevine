@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from hirevine_ai.evidence import UNTRUSTED_RULE, untrusted
 
-PROMPT_VERSIONS = {"oa_generate": 1, "oa_check": 1, "oa_grade": 3, "takehome_review": 1}
+PROMPT_VERSIONS = {"oa_generate": 2, "oa_check": 1, "oa_grade": 3, "takehome_review": 1}
 
 Difficulty = Literal["easy", "medium", "hard"]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -61,6 +61,7 @@ GENERATE_SYSTEM = (
     "skill from the given list, at the requested difficulty, and is answerable in a few minutes without tools. "
     "Write for candidates in India; use plain international English. Never ask about personal circumstances, "
     "age, gender, religion, caste, health, family or nationality, and never ask trivia about a specific company. "
+    "Write each prompt as the full question the candidate reads, without naming the skill in front of it. "
     "Multiple-choice questions have exactly four options of similar length with one clearly correct answer; "
     "avoid 'all of the above', 'none of the above' and trick wording. Open questions ask the candidate to "
     "explain, design or debug in a short paragraph, and their rubric lists the points a strong answer makes. "

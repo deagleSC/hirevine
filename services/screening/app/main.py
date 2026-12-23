@@ -32,7 +32,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
             return await analysis.resume_waiting(db, DEPS["bus"], services, budget)
 
     bus = bus or EventBus(settings, db, CONSUMERS,
-                          crons=[Cron("resume-waiting-analyses", "*/15 * * * *", resume_waiting)])
+                          crons=[Cron("resume-waiting-analyses", "*/30 * * * *", resume_waiting)])
     storage = storage or make_storage(UPLOAD_PATH)
     DEPS.update(bus=bus, services=services, storage=storage, budget=budget, db=db)
     if ai_settings().model_provider == "fake":
