@@ -15,7 +15,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return {
     title: "Hirevine for jobseekers — apply once, know where you stand",
     description:
-      "Apply with your resume, take the quiz and spoken interview on your schedule, and get personal feedback with reasons from every role.",
+      "Apply with your resume, take each step on your schedule, and get personal feedback from every role.",
     alternates: { canonical: "/?for=jobseekers" },
   };
 }

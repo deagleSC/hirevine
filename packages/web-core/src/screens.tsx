@@ -61,6 +61,22 @@ export function FullScreenSpinner({ label = "Loading" }: { label?: string }) {
   );
 }
 
+/** An address the app doesn't have: says so and gives a way back, instead of a blank page. */
+export function NotFoundScreen({ homeHref = "/", homeLabel }: { homeHref?: string; homeLabel: string }) {
+  return (
+    <main className="flex h-svh flex-col items-center justify-center gap-6 p-6 text-center">
+      <HirevineLogo />
+      <div className="max-w-md space-y-2">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">We can't find that page</h1>
+        <p className="text-muted-foreground">The link may be old, or the address has a typo.</p>
+      </div>
+      <Button asChild>
+        <a href={homeHref}>{homeLabel}</a>
+      </Button>
+    </main>
+  );
+}
+
 /** Renders children only for a signed-in user with `role`. Signed out: `onSignedOut` (go to sign-in).
  *  Another role: a screen that links to that role's own app. */
 export function RoleGate({ role, urls, onSignedOut, children }: { role: Role; urls: AppUrls; onSignedOut: () => void; children: ReactNode }) {

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { PageHero, Prose } from "@/components/page-hero";
-import { CANDIDATE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -30,9 +29,6 @@ export default function TermsPage() {
           <li>You must be 18 or older and submit your own, truthful information.</li>
           <li>Attempts to manipulate the AI, such as hidden instructions in a resume, are flagged to the hiring team.</li>
         </ul>
-        <p>
-          The full terms of use for the apps are at <a href={`${CANDIDATE_URL}/terms`}>Hirevine terms</a>.
-        </p>
       </Prose>
     </>
   );

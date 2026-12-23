@@ -10,6 +10,8 @@
 | Demo workspace seeded with listings and candidates at every stage | **Met.** `pnpm seed:demo` (about 21 s) |
 | Cutover steps rehearsed on a copy | **Met.** `scripts/cutover.sh` on a scratch clone, both ways (below) |
 
+Running a demo? See [Demo readiness](demo-readiness.md).
+
 ## What shipped
 
 | Part | What it does |

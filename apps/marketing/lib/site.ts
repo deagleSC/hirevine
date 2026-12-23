@@ -3,7 +3,7 @@
 export const SITE_NAME = "Hirevine";
 export const SITE_TAGLINE = "AI does the screening work; people make the decisions.";
 export const SITE_DESCRIPTION =
-  "Hirevine runs the screening for a role — resume review, a skills quiz and a spoken AI interview — with every score backed by quoted evidence, and leaves every decision and every word of feedback to your hiring team.";
+  "Hirevine runs the screening for a role — resume analysis, a take-home, an online assessment and a spoken AI interview — with every score backed by quoted evidence, and leaves every decision and every word of feedback to your hiring team.";
 
 export const KEYWORDS = [
   "AI hiring",
@@ -38,8 +38,7 @@ export const LINKS = {
   /** Primary call to action while the product is in preview. */
   tryPreview: `${MANAGER_URL}/sign-up`,
   managerSignIn: `${MANAGER_URL}/sign-in`,
-  // The public job board arrives in Phase 2 (Next.js pages on this site); until then, the candidate app.
-  browseJobs: `${CANDIDATE_URL}/`,
+  browseJobs: `${CANDIDATE_URL}/jobs`,
   candidateSignUp: `${CANDIDATE_URL}/sign-up`,
   candidateSignIn: `${CANDIDATE_URL}/sign-in`,
   github: "https://github.com/deagleSC/hirevine",
@@ -90,10 +89,10 @@ export const FOOTER = [
   },
 ];
 
-/** Measured on synthetic data with the production code paths (see the repo README). */
+/** Measured on synthetic data with the production code paths (docs/engineering, phases 2 and 4, on openai/gpt-oss-120b). */
 export const RESULTS = [
-  { value: "0.963", label: "Rank agreement with labelled resumes", note: "Spearman, 12 resumes in 3 bands" },
-  { value: "0%", label: "Bias variants over tolerance", note: "42 name and signal swaps; mean change 0.72 pts" },
-  { value: "100%", label: "Planted prompt injections flagged", note: "0 score changes across 12 attempts" },
-  { value: "0.24", label: "Interview score std dev across re-runs", note: "Points on a 0–100 scale; target ≤ 5" },
+  { value: "0.981", label: "Rank agreement with labelled resumes", note: "Spearman, 12 resumes in 3 bands" },
+  { value: "0%", label: "Bias variants over tolerance", note: "42 name and signal swaps; mean change 2.1 pts" },
+  { value: "100%", label: "Planted prompt injections flagged", note: "12 attempts; none raised a score beyond noise" },
+  { value: "1.7", label: "Largest change when an assessment is graded again", note: "Points on a 0–100 scale; target ≤ 5" },
 ];

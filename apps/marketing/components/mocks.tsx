@@ -67,7 +67,7 @@ export function InterviewMock({ className }: { className?: string }) {
       </div>
       <div className="flex justify-center">
         <span className="flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 text-xs font-medium">
-          <Mic className="size-3.5" /> Record answer
+          <Mic className="size-3.5" /> Listening
         </span>
       </div>
     </div>
@@ -171,7 +171,7 @@ export function ReleaseMock() {
 
 /** The pipeline as connected steps. */
 export function PipelineMock() {
-  const steps = ["Resume screening", "Skills quiz", "AI interview", "Final review"];
+  const steps = ["Resume analysis", "Take-home", "Online assessment", "AI interview", "Outcome"];
   return (
     <ol aria-hidden className="grid grid-cols-2 gap-2 text-xs font-medium">
       {steps.map((s, i) => (
@@ -187,14 +187,14 @@ export function PipelineMock() {
   );
 }
 
-/** A quiz question generated for the role, with the timer. */
+/** An assessment question generated for the role, with the timer. */
 export function QuizMock() {
   const options = ["useMemo", "useEffect", "useRef", "useState"];
   return (
     <div aria-hidden className="grid gap-3 text-xs">
       <div className="flex items-center justify-between text-muted-foreground">
-        <span>Question 2 of 8</span>
-        <span className="font-mono tabular-nums text-foreground">07:42</span>
+        <span>Question 2 of 20</span>
+        <span className="font-mono tabular-nums text-foreground">21:42</span>
       </div>
       <p className="text-sm font-medium">Which hook memoises an expensive calculation between renders?</p>
       <div className="grid grid-cols-2 gap-2">
