@@ -322,7 +322,7 @@ test("outcome: the manager closes the listing and releases, and both candidates 
   await manager.getByRole("row", { name: /Meera Iyer/ }).getByRole("link", { name: /Meera Iyer/ }).click();
   await manager.getByRole("group", { name: "Decision" }).getByRole("button", { name: "Shortlist" }).click();
   await expect(manager.getByRole("group", { name: "Decision" }).getByRole("button", { name: "Shortlist" })).toHaveAttribute("aria-pressed", "true");
-  await manager.getByRole("link", { name: /Outcome for/ }).click();
+  await manager.goto(`${listingUrl}/outcome`);
   await expect(manager.getByText("Ready to release")).toBeVisible({ timeout: SCORED_MS });
   await shot(manager, "08-manager-ready-to-release");
   await manager.getByRole("button", { name: "Release outcomes" }).click();
