@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     title: TITLE,
     description: SITE_DESCRIPTION,
     url: "/",
-    images: [{ url: "/screens/analytics-campaign.png", width: 1280, height: 720, alt: "Hirevine campaign analytics" }],
+    images: [{ url: "/screens/analytics-campaign.png", width: 1440, height: 900, alt: "Hirevine listing analytics" }],
   },
   twitter: { card: "summary_large_image", title: TITLE, description: SITE_DESCRIPTION, images: ["/screens/analytics-campaign.png"] },
   alternates: { canonical: "/" },

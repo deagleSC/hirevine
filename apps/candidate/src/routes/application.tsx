@@ -124,6 +124,8 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
     },
   });
   const a = app.data;
+  // Once the decision is out there's nothing left to withdraw from.
+  const released = a?.stages.some((s) => s.node_type === "outcome" && s.state === "done") ?? false;
   return (
     <CandidateShell title={a?.listing_title ?? "Application"}>
       <div className="flex flex-col gap-6">
@@ -152,7 +154,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                     View job
                   </Link>
                 </Button>
-                {a.status === "active" ? (
+                {a.status === "active" && !released ? (
                   <Button variant="outline" size="sm" onClick={() => setConfirm(true)}>
                     <LogOut aria-hidden />
                     Withdraw
@@ -212,7 +214,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                       <p>
                         {a.current_stage.status_text === "In progress"
                           ? "Your interview is running. Go back to it before the time is up: it picks up where you left off."
-                          : "A short interview with an AI interviewer, by voice or typed. Check your microphone first; the clock starts only when you press Start."}
+                          : "A short interview with an AI interviewer, by voice. Check your microphone first; the clock starts only when you press Start."}
                       </p>
                       <Button asChild>
                         <Link to="/applications/$applicationId/interview" params={{ applicationId }}>

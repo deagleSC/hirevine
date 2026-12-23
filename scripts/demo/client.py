@@ -6,6 +6,7 @@ code: every call is a public API call a user could make."""
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -13,7 +14,10 @@ from typing import Any
 
 import httpx
 
-PASSWORD = "correct horse battery"
+# Every account the seed and the load test make. The default is public (it's in this repository), so the seed
+# asks for DEMO_PASSWORD on any stack that isn't local.
+DEFAULT_PASSWORD = "correct horse battery"
+PASSWORD = os.environ.get("DEMO_PASSWORD") or DEFAULT_PASSWORD
 
 
 def pdf(lines: list[str]) -> bytes:
@@ -118,16 +122,22 @@ async def poll(fn: Any, until: Any, *, timeout: float = 120, every: float = 1.0,
 # ---- manager ----------------------------------------------------------------------------------------------------
 
 
+def summary_of(description: str) -> str:
+    """The job card's text: the first paragraph after the title line."""
+    parts = [p for p in description.split("\n\n") if p.strip()]
+    return " ".join((parts[1] if len(parts) > 1 else parts[0]).split())[:280]
+
+
 async def create_listing(m: Session, title: str, description: str, *, drop: tuple[str, ...] = (),
                          criteria: list[dict[str, Any]] | None = None, rubric: list[dict[str, Any]] | None = None,
-                         focus: list[str] | None = None, location: str = "Bengaluru",
-                         seniority: str | None = "senior") -> dict[str, Any]:
+                         brief: str = "", focus: list[str] | None = None,
+                         location: str = "Bengaluru", seniority: str | None = "senior") -> dict[str, Any]:
     """A listing from the form with the five default steps, minus any node types in `drop`, with the resume
-    criteria, take-home rubric and interview focus areas given (the builder would normally draft these from the JD;
-    the form leaves placeholders), then published."""
+    criteria, take-home brief and rubric, and interview focus areas given (the builder would normally draft these
+    from the JD; the form leaves placeholders), then published."""
     listing = await m.call("POST", "/v1/listing/listings", "create listing",
                            json={"title": title, "description": description, "location": location,
-                                 "seniority": seniority, "summary": description.split("\n")[0][:200]})
+                                 "seniority": seniority, "summary": summary_of(description)})
     if drop or criteria or rubric or focus:
         definition = dict(listing["pipeline"]["definition"])
         definition["nodes"] = [n for n in definition["nodes"] if n["type"] not in drop]
@@ -136,6 +146,7 @@ async def create_listing(m: Session, title: str, description: str, *, drop: tupl
                 node["criteria"] = criteria
             if node["type"] == "take_home" and rubric:
                 node["rubric"] = rubric
+                node["brief"] = brief
             if node["type"] == "ai_interview" and focus:
                 node["focus_areas"] = focus
         saved = await m.call("PUT", f"/v1/listing/listings/{listing['id']}/pipeline", "save pipeline",

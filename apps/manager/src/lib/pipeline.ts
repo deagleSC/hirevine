@@ -32,7 +32,7 @@ const DESCRIPTIONS: Record<NodeType, string> = {
   resume_analysis: "Scores each resume against your criteria.",
   take_home: "A short assignment candidates submit as a repo or document.",
   online_assessment: "A timed test of multiple-choice and short questions.",
-  ai_interview: "An interview with Hirevine's AI interviewer, by voice or typed.",
+  ai_interview: "An interview with Hirevine's AI interviewer, by voice.",
   outcome: "Combines the stage scores and ranks candidates for you to release.",
 };
 

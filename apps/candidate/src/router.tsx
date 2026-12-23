@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useCallback, type ReactNode } from "react";
 
-import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
@@ -195,7 +195,10 @@ const routeTree = rootRoute.addChildren([
   }),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/jobs" homeLabel="See open roles" />,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {
