@@ -413,6 +413,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
       title={data?.title || "Listing"}
       fill
       assistant={data && !chat ? listingId : undefined}
+      pinActions
       actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} /> : null}
     >
       {chat && desktop ? <FoldSidebar /> : null}

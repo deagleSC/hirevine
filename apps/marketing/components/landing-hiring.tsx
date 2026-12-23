@@ -1,6 +1,6 @@
 import type React from "react";
 import { Button } from "@hirevine/ui/components/button";
-import { ArrowRight, ArrowUpRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import Link from "next/link";
 
 import { Faq, faqSchema, type FaqItem } from "@/components/faq";
@@ -70,16 +70,6 @@ const FAQ: FaqItem[] = [
   },
 ];
 
-const TICKER = [
-  "Every score quotes its evidence",
-  "Names removed before AI reads a resume",
-  "Spoken interviews grounded in the resume",
-  "Recordings never stored",
-  "People make every decision",
-  "Feedback for every applicant",
-  "Outcomes released to everyone at once",
-];
-
 const BENTO_CARD = "min-w-0 rounded-3xl border bg-card p-6 sm:p-8";
 
 export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
@@ -94,7 +84,7 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
           operatingSystem: "Web",
           url: siteUrl(),
           description: SITE_DESCRIPTION,
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
         }}
       />
       <StructuredData data={faqSchema(FAQ)} />
@@ -152,22 +142,6 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
               <InterviewMock className="p-3" />
             </div>
           </Reveal>
-        </div>
-
-        <div className="relative overflow-hidden border-y bg-muted/30 py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-          <div className="hv-marquee flex w-max gap-10" aria-hidden>
-            {[...TICKER, ...TICKER].map((t, i) => (
-              <span key={i} className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                {t}
-              </span>
-            ))}
-          </div>
-          <ul className="sr-only">
-            {TICKER.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -313,7 +287,7 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
             <div className="relative flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Preview access</p>
-                <p className="text-5xl font-bold tracking-tight">$0</p>
+                <p className="text-5xl font-bold tracking-tight">₹0</p>
               </div>
               <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">No card needed</span>
             </div>

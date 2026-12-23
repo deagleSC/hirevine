@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useCallback, type ReactNode } from "react";
 
+import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
 import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
@@ -14,16 +15,6 @@ import { NotificationsPage } from "./routes/notifications";
 import { TakeHomePage } from "./routes/takehome";
 
 const TAGLINE = "Apply once, see every step, and get feedback that cites your own work.";
-
-type AuthSearch = { redirect?: string };
-
-/** Only same-app paths are followed after sign-in, so a crafted link can't send people elsewhere. */
-function safeRedirect(r: string | undefined): string {
-  return r && r.startsWith("/") && !r.startsWith("//") ? r : "/";
-}
-
-const validateAuthSearch = (s: Record<string, unknown>): AuthSearch =>
-  typeof s.redirect === "string" ? { redirect: s.redirect } : {};
 
 const rootRoute = createRootRoute({ component: Outlet });
 

@@ -1,5 +1,5 @@
 import { Button } from "@hirevine/ui/components/button";
-import { ArrowRight, Bell, CircleCheck, Clock, EyeOff, LogOut, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, CircleCheck, Clock, EyeOff, LogOut } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
 
@@ -68,16 +68,6 @@ const FAQ: FaqItem[] = [
     q: "Does it cost anything?",
     a: "No. Hirevine is free for jobseekers. It's currently in preview, so you'll mostly see roles from teams trying it out.",
   },
-];
-
-const TICKER = [
-  "Hear back from every role",
-  "Feedback written for you",
-  "Told up front when it's AI",
-  "Recordings never stored",
-  "Your name hidden from the AI",
-  "Interview on your schedule",
-  "Withdraw whenever you want",
 ];
 
 const PROMISES = [
@@ -168,22 +158,6 @@ export function JobseekerLanding({ toggle }: { toggle: React.ReactNode }) {
               <InterviewMock className="p-3" />
             </div>
           </Reveal>
-        </div>
-
-        <div className="relative overflow-hidden border-y bg-muted/30 py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-          <div className="hv-marquee flex w-max gap-10" aria-hidden>
-            {[...TICKER, ...TICKER].map((t, i) => (
-              <span key={i} className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                {t}
-              </span>
-            ))}
-          </div>
-          <ul className="sr-only">
-            {TICKER.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
         </div>
       </section>
 

@@ -20,10 +20,6 @@ html {
   0% { background-position: 0% 50%; }
   100% { background-position: 200% 50%; }
 }
-@keyframes hv-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
 @keyframes hv-grow {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
@@ -48,7 +44,6 @@ html {
   color: transparent;
   animation: hv-gradient 6s linear infinite;
 }
-.hv-marquee { animation: hv-marquee 40s linear infinite; }
 .hv-ping-soft { animation: hv-ping-soft 2s ease-out infinite; }
 .hv-scan { animation: hv-scan 3.2s ease-in-out infinite; }
 
@@ -71,7 +66,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hv-float, .hv-float-slow, .hv-wave > span, .hv-gradient-text, .hv-marquee, .hv-ping-soft, .hv-scan { animation: none !important; }
+  .hv-float, .hv-float-slow, .hv-wave > span, .hv-gradient-text, .hv-ping-soft, .hv-scan { animation: none !important; }
   [data-reveal] { opacity: 1; transform: none; transition: none; }
   [data-reveal] .hv-bar { transform: none; transition: none; }
 }
