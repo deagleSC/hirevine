@@ -178,7 +178,7 @@ async def submit(tx: Tx, bus: EventBus, a: dict[str, Any], *, by: str) -> dict[s
 
 
 async def submit_expired(db: Database, bus: EventBus, grace: int) -> dict[str, int]:
-    """Cron, every minute: submit every attempt whose time ran out with the answers saved so far."""
+    """Cron, every 30 minutes: submit every attempt whose time ran out with the answers saved so far."""
     submitted = 0
     async with db.transaction() as tx:
         rows = await repo.expired_attempts(tx, grace)

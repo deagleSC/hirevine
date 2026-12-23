@@ -34,8 +34,8 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         return await sessions.score_waiting(db, DEPS["bus"], budget)
 
     bus = bus or EventBus(settings, db, CONSUMERS, crons=[
-        Cron("submit-expired-interviews", "* * * * *", submit_expired),
-        Cron("score-waiting-interviews", "*/15 * * * *", score_waiting),
+        Cron("submit-expired-interviews", "*/30 * * * *", submit_expired),
+        Cron("score-waiting-interviews", "*/30 * * * *", score_waiting),
     ])
     DEPS.update(bus=bus, services=services, budget=budget, db=db, settings=settings)
     if ai_settings().model_provider == "fake":

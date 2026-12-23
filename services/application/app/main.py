@@ -28,8 +28,8 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         return await closures.sweep(db, BUS["bus"])
 
     bus = bus or EventBus(settings, db, CONSUMERS, crons=[
-        Cron("mark-missed-stages", "*/5 * * * *", mark_missed),
-        Cron("settle-closed-listings", "*/5 * * * *", sweep_closures),
+        Cron("mark-missed-stages", "*/30 * * * *", mark_missed),
+        Cron("settle-closed-listings", "*/30 * * * *", sweep_closures),
     ])
     BUS["bus"] = bus
     app = create_service_app(settings, routers=[public, internal], db=db, mount_events=bus.mount,

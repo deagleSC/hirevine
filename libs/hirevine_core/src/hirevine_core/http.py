@@ -1,4 +1,7 @@
-"""Internal HTTP between services: a service token, a 2-second timeout and one retry."""
+"""Internal HTTP between services: a service token, enough time for a sleeping service to wake, and one retry.
+
+A Vercel function nobody has called for a while takes 5 to 10 seconds to start. A call that ran out of time isn't
+sent again: the service may still be working on it, and a second copy could do the work twice."""
 
 from __future__ import annotations
 
@@ -10,7 +13,7 @@ from hirevine_core.auth import issue_service_token
 from hirevine_core.config import ServiceSettings
 from hirevine_core.telemetry import current_traceparent
 
-TIMEOUT = httpx.Timeout(2.0)
+TIMEOUT = httpx.Timeout(20.0, connect=5.0)
 
 
 async def call_internal(
@@ -30,6 +33,8 @@ async def call_internal(
                 resp = await client.request(method, path, json=json, headers=headers)
                 if resp.status_code < 500 or attempt == 1:
                     return resp
+            except httpx.ReadTimeout:
+                raise
             except httpx.TransportError:
                 if attempt == 1:
                     raise
