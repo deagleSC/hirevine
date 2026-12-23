@@ -46,12 +46,12 @@ def _f(v: Any) -> float | None:
 
 
 async def _mine(tx: Tx, principal: Principal, *, attempt_id: uuid.UUID | None = None,
-                application_id: uuid.UUID | None = None) -> dict[str, Any]:
+                application_id: uuid.UUID | None = None, lock: bool = True) -> dict[str, Any]:
     if attempt_id is not None:
-        a = await repo.attempt(tx, attempt_id, for_update=True)
+        a = await repo.attempt(tx, attempt_id, for_update=lock)
     else:
         assert application_id is not None
-        a = await repo.attempt_for_application(tx, application_id, for_update=True)
+        a = await repo.attempt_for_application(tx, application_id, for_update=lock)
     if a is None or a["candidate_id"] != principal.user_id:
         raise Problem(404, "not_found", "No assessment for this application yet")
     return a
@@ -91,7 +91,11 @@ async def my_attempt(application_id: uuid.UUID, request: Request,
     questions, the saved answers and the server's clock. A time-out is applied here if the cron hasn't yet."""
     grace = _settings(request).grace_seconds
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        a = await domain.settle(tx, _bus(request), await _mine(tx, principal, application_id=application_id), grace)
+        # Read without a lock: grading holds one while the models answer, and this page must still open.
+        a = await _mine(tx, principal, application_id=application_id, lock=False)
+        if not domain.is_settled(a, grace):
+            a = await _mine(tx, principal, application_id=application_id)
+            a = await domain.settle(tx, _bus(request), a, grace)
         return await _view(tx, a, grace)
 
 

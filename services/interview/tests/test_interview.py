@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -602,3 +603,15 @@ async def test_withdrawal_closes_and_account_deletion_erases_the_answers(client:
     assert all(t["text"] == "" for t in rep["transcript"] if t["speaker"] == "candidate")
     assert any(t["text"] for t in rep["transcript"] if t["speaker"] == "interviewer")
     assert rep["score"] is not None and all(e["quote"] == "" for t in rep["themes"] for e in t["evidence"])
+
+
+async def test_the_page_opens_while_scoring_holds_the_session(client: AsyncClient, db: Database,
+                                                       services: FakeServices) -> None:
+    """Scoring keeps a lock for as long as the models take, and the candidate's page must not wait for it."""
+    ws = uuid.uuid4()
+    inv = await invite(db, services, ws)
+    async with db.transaction() as tx:
+        assert await tx.fetch_one("select id from sessions where application_id = :a for update",
+                                  {"a": uuid.UUID(inv["application_id"])})
+        async with asyncio.timeout(5):
+            await mine(client, inv)

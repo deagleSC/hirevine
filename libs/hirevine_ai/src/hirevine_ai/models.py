@@ -12,10 +12,12 @@ MODEL_DEFAULT is "primary,fallback" model ids for that provider; MODEL_OVERRIDES
 
 from __future__ import annotations
 
+import asyncio
 from functools import lru_cache
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.runnables import Runnable
+from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -53,6 +55,10 @@ class AISettings(BaseSettings):
     model_api_key: str = ""
     max_output_tokens: int = 4096
     request_timeout_s: int = 45
+    # The longest one attempt may take in all. request_timeout_s only limits the silence between two reads, and
+    # OpenRouter answers 200 at once and then keeps the connection alive, so a stuck host never trips it. Three
+    # attempts have to fit in an event handler's 280 seconds.
+    attempt_deadline_s: float = 75
     # How typed output is requested. Empty picks the provider's best: JSON schema for OpenAI-compatible
     # endpoints, the provider's own default (tool use or native schema) for the rest.
     structured_method: str = ""
@@ -146,6 +152,15 @@ def _typed(model: BaseChatModel, schema: type[BaseModel], s: AISettings) -> Runn
     return model.with_structured_output(schema, method=method, **kwargs)  # type: ignore[arg-type]
 
 
+def _with_deadline(run: Runnable, seconds: float) -> Runnable:
+    """`run`, failing with TimeoutError when one attempt takes longer than `seconds` from start to finish."""
+    async def attempt(messages: Any) -> Any:
+        async with asyncio.timeout(seconds):
+            return await run.ainvoke(messages)
+
+    return RunnableLambda(run.invoke, afunc=attempt)
+
+
 def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
     """Typed output into `schema`. A failed call (bad shape, cut off, timed out) is tried once more on
     the same model, then on the task's second model."""
@@ -155,8 +170,6 @@ def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | 
     if problem := check(s):
         raise RuntimeError(f"Models aren't configured: {problem}")
     primary, fallback = models_for(task, s)
-    runs = [_typed(_build(primary, s, task), schema, s)]
-    runs.append(_typed(_build(primary, s, task), schema, s))
-    if fallback:
-        runs.append(_typed(_build(fallback, s, task), schema, s))
+    models = [primary, primary] + ([fallback] if fallback else [])
+    runs = [_with_deadline(_typed(_build(m, s, task), schema, s), s.attempt_deadline_s) for m in models]
     return runs[0].with_fallbacks(runs[1:])

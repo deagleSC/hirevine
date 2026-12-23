@@ -3,6 +3,7 @@ plus pinning, documents, extensions, budget waits, withdrawal and erasure."""
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -472,3 +473,15 @@ async def test_only_the_candidate_and_their_hiring_team_can_see_it(client: Async
     r = await client.get(f"/v1/assessment/takehomes/reports/{inv['application_id']}",
                          headers=auth("manager", workspace_id=uuid.uuid4()))
     assert r.status_code == 404
+
+
+async def test_the_page_opens_while_the_review_holds_the_take_home(client: AsyncClient, db: Database,
+                                                       services: FakeServices) -> None:
+    """A review keeps a lock for as long as the models take, and the candidate's page must not wait for it."""
+    ws = uuid.uuid4()
+    inv = await invite(db, await publish(db, services, ws), ws)
+    async with db.transaction() as tx:
+        assert await tx.fetch_one("select id from takehomes where application_id = :a for update",
+                                  {"a": uuid.UUID(inv["application_id"])})
+        async with asyncio.timeout(5):
+            await mine(client, inv)
