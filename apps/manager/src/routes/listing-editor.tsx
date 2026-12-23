@@ -349,7 +349,8 @@ function ListingTabs({ listing: data, pending, hasOa }: { listing: Listing; pend
  *  Rendered inside the shell, which holds the sidebar's provider. */
 function FoldSidebar() {
   const { setOpen } = useSidebar();
-  useEffect(() => setOpen(false), [setOpen]);
+  // Once: setOpen changes whenever the sidebar does, and running again would keep it shut.
+  useEffect(() => setOpen(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 

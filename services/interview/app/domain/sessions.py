@@ -23,6 +23,7 @@ from hirevine_core.errors import Problem
 from hirevine_events import EventBus
 
 from app.config import Settings
+from app.domain import conduct
 from app.domain.clients import Services, criteria_of, interview_node
 from app.domain.voice import room_name
 from app.graphs import interview_plan, interview_score, interviewer
@@ -131,11 +132,9 @@ def elapsed(s: dict[str, Any], at: datetime | None = None) -> float:
     return max(0.0, ((at or now()) - s["started_at"]).total_seconds())
 
 
-async def _interviewer_turn(tx: Tx, bus: EventBus, services: Services, settings: Settings, s: dict[str, Any],
-                            plan: dict[str, Any], turns: list[dict[str, Any]], *, opening: bool = False
-                            ) -> tuple[dict[str, Any], dict[str, Any], bool]:
-    """Run the interviewer, store its turn and progress. Returns (session, turn, done)."""
-    at = elapsed(s)
+async def _next(tx: Tx, bus: EventBus, services: Services, settings: Settings, s: dict[str, Any],
+                plan: dict[str, Any], turns: list[dict[str, Any]], *, opening: bool = False) -> dict[str, Any]:
+    """Run the interviewer on the transcript so far. Stores nothing but its usage."""
 
     async def retrieve(queries: list[str], used: list[int]) -> list[dict[str, Any]]:
         return await services.resume_search(s["application_id"], queries, k=2, exclude=used)
@@ -145,18 +144,22 @@ async def _interviewer_turn(tx: Tx, bus: EventBus, services: Services, settings:
             "title": plan["title"], "themes": list(plan["themes"]), "context": plan["context"],
             "turns": [{"speaker": t["speaker"], "kind": t["kind"], "text": t["text"], "theme_id": t["theme_id"]}
                       for t in turns],
-            "progress": dict(s["state"] or {}), "elapsed_s": at, "duration_s": s["duration_minutes"] * 60,
+            "progress": dict(s["state"] or {}), "elapsed_s": elapsed(s), "duration_s": s["duration_minutes"] * 60,
             "wrap_up_s": settings.wrap_up_seconds, "opening": opening, "duration_minutes": s["duration_minutes"]},
             retrieve)
     if meter.calls:
         await _usage(tx, bus, s, meter.items())
-    ordinal = (turns[-1]["ordinal"] + 1) if turns else 1
-    turn = await repo.add_turn(tx, s, ordinal=ordinal, speaker="interviewer", kind=out["kind"], text=out["text"],
-                               theme_id=out.get("theme_id"), excerpts=out.get("excerpt_ids"),
-                               fallback=bool(out.get("fallback")))
-    s = await repo.update_session(tx, s["id"], {"state": {**(s["state"] or {}), **interviewer.advance(
-        s["state"] or {}, out, at)}})
-    return s, turn, bool(out.get("done"))
+    return dict(out)
+
+
+async def _ask(tx: Tx, s: dict[str, Any], out: dict[str, Any], *, ordinal: int, **state: Any) -> dict[str, Any]:
+    """Store the interviewer's turn and its progress."""
+    await repo.add_turn(tx, s, ordinal=ordinal, speaker="interviewer", kind=out["kind"], text=out["text"],
+                        theme_id=out.get("theme_id"), excerpts=out.get("excerpt_ids"),
+                        fallback=bool(out.get("fallback")))
+    progress = interviewer.advance(s["state"] or {}, {**out, "kind": out.get("asked_as", out["kind"])},  # type: ignore[typeddict-item]
+                                   elapsed(s))
+    return await repo.update_session(tx, s["id"], {"state": {**(s["state"] or {}), **progress, **state}})
 
 
 async def start(tx: Tx, bus: EventBus, services: Services, gate: BudgetGate | None, settings: Settings,
@@ -189,8 +192,8 @@ async def start(tx: Tx, bus: EventBus, services: Services, gate: BudgetGate | No
         "device_check": device_check})
     await bus.publish(tx, bus.event("stage.started", subject=s["stage_run_id"], workspace_id=s["workspace_id"],
                                     data=_event_data(s) | {"deadline_at": s["ends_at"], "mode": mode}))
-    s, _, _ = await _interviewer_turn(tx, bus, services, settings, s, plan, [], opening=True)
-    return s
+    out = await _next(tx, bus, services, settings, s, plan, [], opening=True)
+    return await _ask(tx, s, out, ordinal=1)
 
 
 async def answer(tx: Tx, bus: EventBus, services: Services, settings: Settings, s: dict[str, Any], text: str, *,
@@ -209,22 +212,100 @@ async def answer(tx: Tx, bus: EventBus, services: Services, settings: Settings, 
     last = turns[-1]
     if last["speaker"] == "interviewer" and last["kind"] == "closing":
         return s, "done"
-    if question is not None and question != last["ordinal"]:
-        if any(t["ordinal"] == question + 1 and t["speaker"] == "candidate" for t in turns):
-            return s, "replay"
-        raise Problem(409, "stale_question", "That question has moved on. Reload to see the current one.")
+    if question is not None:
+        waiting = {t["ordinal"] for t in turns if t["ordinal"] > max(
+            (c["ordinal"] for c in turns if c["speaker"] == "candidate"), default=0)}
+        if question not in waiting:  # a warning may have come after the question, so any of these will do
+            if any(t["ordinal"] == question and t["speaker"] == "interviewer" for t in turns):
+                return s, "replay"
+            raise Problem(409, "stale_question", "That question has moved on. Reload to see the current one.")
     text = " ".join(text.split())[:MAX_ANSWER_CHARS]
     if not text:
         raise Problem(422, "empty_answer", "Write an answer first, or say you'd like to skip the question.")
-    mine = await repo.add_turn(tx, s, ordinal=last["ordinal"] + 1, speaker="candidate", kind="answer", text=text,
-                               theme_id=last["theme_id"])
+    theme_id = next((t["theme_id"] for t in reversed(turns) if t["theme_id"]), None)
+    mine = {"speaker": "candidate", "kind": "answer", "text": text, "theme_id": theme_id}
     plan = await repo.plan(tx, s["stage_run_id"])
     assert plan is not None
-    s, _, done = await _interviewer_turn(tx, bus, services, settings, s, plan, [*turns, mine])
-    if done:
-        s = await submit(tx, bus, s, by="candidate", reason="completed")
-        return s, "done"
+    out = await _next(tx, bus, services, settings, s, plan, [*turns, mine])
+    intent = out.get("intent", "answer")
+    ordinal = last["ordinal"] + 1
+    await repo.add_turn(tx, s, ordinal=ordinal, speaker="candidate", kind="answer" if intent == "answer" else "aside",
+                        text=text, theme_id=theme_id)
+
+    streaks, warn = _judge(s["state"] or {}, text, intent)
+    if warn and not out.get("done"):
+        category, detail = warn
+        s, warning, ended = await _warn(tx, s, category, detail)
+        if ended:
+            await repo.add_turn(tx, s, ordinal=ordinal + 1, speaker="interviewer", kind="closing",
+                                text=warning["message"])
+            return await submit(tx, bus, s, by="interviewer", reason=category), "done"
+        # The warning comes instead of the reply, then the question to carry on with.
+        out = {**out, "text": f"{warning['message']} {out['question']}", "asked_as": out["kind"], "kind": "warning"}
+    s = await _ask(tx, s, out, ordinal=ordinal + 1, **streaks)
+    if out.get("done"):
+        return await submit(tx, bus, s, by="candidate", reason="completed"), "done"
     return s, "next"
+
+
+def _judge(state: dict[str, Any], text: str, intent: str) -> tuple[dict[str, int], tuple[conduct.Category, str] | None]:
+    """Whether the candidate's turn earns a warning, and the running counts of off-topic and small-talk turns."""
+    off = int(state.get("off_topic_streak", 0)) + 1 if intent == "off_topic" else 0
+    chat = int(state.get("small_talk_streak", 0)) + 1 if intent == "conversation" else 0
+    warn: tuple[conduct.Category, str] | None = None
+    if intent == "inappropriate" or conduct.profane(text):
+        warn = ("conduct", "Abusive or explicit language")
+    elif off and (off >= conduct.OFF_TOPIC_STREAK or len(text.split()) >= conduct.OFF_TOPIC_WORDS):
+        warn = ("off_topic", "Talked about something else instead of answering")
+        off = 0
+    elif chat >= conduct.SMALL_TALK_STREAK:
+        warn = ("off_topic", "Small talk instead of answering")
+        chat = 0
+    return {"off_topic_streak": off, "small_talk_streak": chat}, warn
+
+
+async def _warn(tx: Tx, s: dict[str, Any], category: conduct.Category, detail: str
+                ) -> tuple[dict[str, Any], dict[str, Any], bool]:
+    """Add a warning to the session. Returns it, and whether it was the last one allowed."""
+    warnings = conduct.add(list(s["warnings"] or []), category, detail, now())
+    s = await repo.update_session(tx, s["id"], {"warnings": warnings, "flags": conduct.flags(warnings)})
+    return s, warnings[-1], warnings[-1]["number"] >= conduct.WARNING_LIMIT
+
+
+async def _notice(tx: Tx, s: dict[str, Any], text: str, *, kind: str = "notice") -> dict[str, Any]:
+    """Something the interviewer says without being answered: kept in the transcript, and waiting in
+    `state.unspoken` for the voice agent to say."""
+    turns = await repo.turns(tx, s["id"])
+    await repo.add_turn(tx, s, ordinal=(turns[-1]["ordinal"] + 1) if turns else 1, speaker="interviewer", kind=kind,
+                        text=text)
+    state = dict(s["state"] or {})
+    state["unspoken"] = f"{state.get('unspoken', '')} {text}".strip()
+    return await repo.update_session(tx, s["id"], {"state": state})
+
+
+async def take_unspoken(tx: Tx, s: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """What the voice agent still has to say, once."""
+    state = dict(s["state"] or {})
+    text = str(state.pop("unspoken", ""))
+    if text:
+        s = await repo.update_session(tx, s["id"], {"state": state})
+    return s, text
+
+
+async def integrity(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, Any], kind: str) -> dict[str, Any]:
+    """The candidate left the interview's tab, window or full screen: a warning, and the end at the third. The
+    events one switch fires together count once."""
+    s = await settle(tx, bus, s, settings.grace_seconds)
+    if s["status"] != "in_progress":
+        return s
+    last = next((w for w in reversed(s["warnings"] or []) if w["category"] == "integrity"), None)
+    if last and (now() - datetime.fromisoformat(last["at"])).total_seconds() < conduct.INTEGRITY_GAP_S:
+        return s
+    s, warning, ended = await _warn(tx, s, "integrity", conduct.INTEGRITY_DETAIL[kind])
+    s = await _notice(tx, s, warning["message"], kind="closing" if ended else "notice")
+    if ended:
+        s = await submit(tx, bus, s, by="interviewer", reason="integrity")
+    return s
 
 
 async def end_early(tx: Tx, bus: EventBus, s: dict[str, Any], grace: int) -> dict[str, Any]:
@@ -241,7 +322,8 @@ async def submit(tx: Tx, bus: EventBus, s: dict[str, Any], *, by: str, reason: s
     s = await repo.update_session(tx, s["id"], {"status": "submitted", "submitted_at": now(), "submitted_by": by,
                                                 "ended_reason": reason})
     await bus.publish(tx, bus.event("stage.submitted", subject=s["stage_run_id"], workspace_id=s["workspace_id"],
-                                    data=_event_data(s) | {"by": by}))
+                                    # Other services only tell a time-out from a hand-in.
+                                    data=_event_data(s) | {"by": "timeout" if by == "timeout" else "candidate"}))
     return s
 
 
@@ -272,13 +354,16 @@ async def close(tx: Tx, application_id: uuid.UUID) -> None:
 # ---- the voice agent ------------------------------------------------------------------------------
 
 
-def welcome_back(turns: list[dict[str, Any]]) -> str:
-    last = next((t for t in reversed(turns) if t["speaker"] == "interviewer"), None)
-    if last is None:
+def welcome_back(s: dict[str, Any], turns: list[dict[str, Any]]) -> str:
+    """What the interviewer says when the candidate comes back: the opening if nothing was said yet, otherwise the
+    question that's waiting."""
+    asked = [t for t in turns if t["speaker"] == "interviewer" and t["kind"] != "notice"]
+    if not asked:
         return ""
-    if last["kind"] == "opening":
-        return last["text"]
-    return f"Welcome back. Let's pick up where we left off. {last['text']}"
+    if asked[-1]["kind"] == "opening":
+        return asked[-1]["text"]
+    question = (s["state"] or {}).get("question") or asked[-1]["text"]
+    return f"Welcome back. Let's pick up where we left off. {question}"
 
 
 async def agent_begin(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, Any]) -> tuple[dict[str, Any], str]:
@@ -287,19 +372,44 @@ async def agent_begin(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, An
     s = await settle(tx, bus, s, settings.grace_seconds)
     if s["status"] != "in_progress" or s["mode"] != "voice":
         return s, ""
+    s, _ = await take_unspoken(tx, s)  # said to an earlier connection, or shown on screen since
     turns = await repo.turns(tx, s["id"])
     begins = int((s["state"] or {}).get("voice_begins", 0))
     s = await repo.update_session(tx, s["id"], {"state": {**(s["state"] or {}), "voice_begins": begins + 1}})
     if begins == 0 and len(turns) == 1:
         return s, turns[0]["text"]
-    return s, welcome_back(turns)
+    return s, welcome_back(s, turns)
 
 
-async def agent_event(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, Any], kind: str) -> dict[str, Any]:
+async def agent_event(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, Any], kind: str
+                      ) -> tuple[dict[str, Any], str, bool]:
+    """Something happened in the room. Returns the session, what the agent says, and whether it then leaves.
+
+    `notices` asks for anything waiting to be said (the page tells the agent when it reported leaving the window).
+    `silent` and `inactive` come from the agent's own clock: 30 seconds without the candidate speaking, then 30
+    more after the interviewer said so."""
+    was = s["status"]
     s = await settle(tx, bus, s, settings.grace_seconds)
-    if kind == "candidate_left" and s["status"] == "in_progress":
+    if kind == "notices":
+        s, say = await take_unspoken(tx, s)
+        return s, say, bool(say) and s["status"] != "in_progress"
+    if s["status"] != "in_progress" or was != "in_progress":
+        return s, "", False
+    if kind == "candidate_left":
         s = await repo.update_session(tx, s["id"], {"disconnects": s["disconnects"] + 1})
-    return s
+    elif s["mode"] != "voice":
+        pass
+    elif kind == "candidate_joined":
+        return s, welcome_back(s, await repo.turns(tx, s["id"])), False
+    elif kind == "silent":
+        s = await _notice(tx, s, conduct.SILENCE)
+        s, say = await take_unspoken(tx, s)
+        return s, say, False
+    elif kind == "inactive":
+        s = await _notice(tx, s, conduct.INACTIVE, kind="closing")
+        s, say = await take_unspoken(tx, s)
+        return await submit(tx, bus, s, by="interviewer", reason="inactivity"), say, True
+    return s, "", False
 
 
 # ---- scoring --------------------------------------------------------------------------------------
@@ -310,13 +420,18 @@ async def agent_event(tx: Tx, bus: EventBus, settings: Settings, s: dict[str, An
 REVIEW_FLAGS = ("single_scoring", "low_agreement", "incomplete_scoring")
 
 
+def scored_turns(turns: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The turns that count: questions and answers, without small talk, notices or what wasn't an answer."""
+    return [t for t in turns if t["kind"] not in ("aside", "reply", "notice")]
+
+
 async def score(tx: Tx, bus: EventBus, gate: BudgetGate | None, session_id: uuid.UUID) -> None:
     """Score a submitted interview and publish stage.scored. When the day's AI budget is spent the session waits
     and the score-waiting cron scores it later. No answers, or a model that fails, sends it to a person."""
     s = await repo.session(tx, session_id, for_update=True)
     if s is None or s["status"] != "submitted":
         return
-    turns = await repo.turns(tx, s["id"])
+    turns = scored_turns(await repo.turns(tx, s["id"]))
     if not any(t["speaker"] == "candidate" and t["text"].strip() for t in turns):
         s = await repo.update_session(tx, s["id"], {"status": "needs_review", "reason": "no_answers"})
         await _scored(tx, bus, s, status="needs_review", reason="no_answers")
@@ -345,7 +460,8 @@ async def score(tx: Tx, bus: EventBus, gate: BudgetGate | None, session_id: uuid
     review = next((f for f in REVIEW_FLAGS if f in out["flags"]), None)
     outcome = "needs_review" if review else "scored"
     s = await repo.update_session(tx, s["id"], {
-        "status": outcome, "score": out["score"], "flags": out["flags"], "reason": review,
+        "status": outcome, "score": out["score"],
+        "flags": [*out["flags"], *conduct.flags(s["warnings"] or [])], "reason": review,
         "result": {"themes": out["results"], "injection_flags": out["injection_flags"],
                    "answers": [{"number": i, "ordinal": o} for i, o in enumerate(answer_ordinals, start=1)],
                    "scorings": len(out["runs"]), "model_calls": out["model_calls"]},

@@ -17,8 +17,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 
-from bridge import Dispatch, InterviewApi, Reply
+from bridge import NOTICES_TOPIC, Dispatch, InterviewApi, Reply, SilenceClock
 from livekit import rtc
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, StopResponse, cli, llm
 from livekit.plugins import silero
@@ -40,13 +41,33 @@ class Interviewer(Agent):
         self.api = api
         self.ctx = ctx
         self.finishing = False
+        self.thinking = False
 
     async def on_user_turn_completed(self, turn_ctx: llm.ChatContext, new_message: llm.ChatMessage) -> None:
         if self.finishing:
             raise StopResponse()
-        reply = await self.api.turn(new_message.text_content or "")
-        self.speak(reply)
+        await self.set_thinking(True)
+        try:
+            reply = await self.api.turn(new_message.text_content or "")
+        finally:
+            await self.set_thinking(False)
+        if not self.finishing:  # the interview may have been closed meanwhile
+            self.speak(reply)
         raise StopResponse()  # the reply was spoken above; no LLM turn
+
+    async def set_thinking(self, on: bool) -> None:
+        """Tells the page a reply is being prepared; LiveKit's own state doesn't cover the service call."""
+        self.thinking = on
+        try:
+            await self.ctx.room.local_participant.set_attributes({"hirevine.thinking": "1" if on else ""})
+        except Exception:
+            log.warning("couldn't publish the thinking state", exc_info=True)
+
+    async def report(self, kind: str) -> None:
+        """Tell the service about something in the room and say what it answers."""
+        reply = await self.api.event(kind)
+        if not self.finishing and (reply.say or reply.done or reply.stop):
+            self.speak(reply)
 
     def speak(self, reply: Reply) -> None:
         handle = None
@@ -99,17 +120,39 @@ async def entrypoint(ctx: JobContext) -> None:
         if p.kind != rtc.ParticipantKind.PARTICIPANT_KIND_AGENT:
             asyncio.create_task(api.event("candidate_left"))
 
-    async def joined() -> None:
-        reply = await api.event("candidate_joined")
-        if reply.stop or (reply.say and not agent.finishing):
-            agent.speak(reply)
-
     def on_joined(p: rtc.RemoteParticipant) -> None:
         if p.kind != rtc.ParticipantKind.PARTICIPANT_KIND_AGENT:
-            asyncio.create_task(joined())
+            asyncio.create_task(agent.report("candidate_joined"))
 
     ctx.room.on("participant_disconnected", on_left)
     ctx.room.on("participant_connected", on_joined)
+
+    def on_data(packet: rtc.DataPacket) -> None:
+        if packet.topic == NOTICES_TOPIC:
+            asyncio.create_task(agent.report("notices"))
+
+    ctx.room.on("data_received", on_data)
+    watch = asyncio.create_task(watch_silence(session, agent, ctx.room))
+
+    async def stop_watching() -> None:
+        watch.cancel()
+
+    ctx.add_shutdown_callback(stop_watching)
+
+
+async def watch_silence(session: AgentSession, agent: Interviewer, room: rtc.Room) -> None:
+    """Mention it after 30 seconds without the candidate speaking, and close the interview after 30 more."""
+    clock = SilenceClock()
+    while not agent.finishing:
+        await asyncio.sleep(0.5)
+        if session.user_state == "speaking":
+            clock.spoke()
+        elif session.agent_state != "listening" or agent.thinking or not room.remote_participants:
+            clock.hold()
+        else:
+            clock.listen(time.monotonic())
+        if kind := clock.due(time.monotonic()):
+            await agent.report(kind)
 
 
 if __name__ == "__main__":

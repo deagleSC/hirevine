@@ -13,6 +13,11 @@ theme's seed question instead, so the interview never stalls on a model failure 
 
 The opening is a fixed greeting followed by the first theme's question. The closing is fixed text.
 
+The candidate's last turn isn't always an answer. The same model call says what it was (`intent`): "am I audible?",
+"can you repeat that?" or small talk gets a reply and the current question again, without using up a question or a
+theme. So does going off topic or being abusive; `app/domain/conduct.py` decides when that earns a warning. If the
+model fails, a few plain rules tell an obvious sound check from an answer.
+
 The graph holds no database or network handles: the caller passes `retrieve` in the config and stores the turn.
 """
 
@@ -36,6 +41,7 @@ log = logging.getLogger(__name__)
 MAX_PER_THEME = 4  # questions on one theme, follow-ups included
 MIN_FOLLOW_UP_WORDS = 20  # a shorter answer ("I haven't used it") is not followed up
 MAX_WORDS = 70
+MAX_REPLY_WORDS = 45
 OPENING_S = 60  # time the greeting and first answer take, not shared out to themes
 
 Retriever = Callable[[list[str], list[int]], Awaitable[list[dict[str, Any]]]]
@@ -58,8 +64,11 @@ class State(TypedDict, total=False):
     theme: dict[str, Any]
     excerpts: list[dict[str, Any]]
     draft: str
+    intent: str  # answer | conversation | off_topic | inappropriate
+    reply: str
     # Output
-    kind: str  # opening | question | follow_up | closing
+    kind: str  # opening | question | follow_up | closing | reply (the current question is held)
+    question: str  # the question on its own, without the greeting or the reply
     text: str
     theme_id: str | None
     excerpt_ids: list[int]
@@ -93,6 +102,8 @@ def do_choose(state: State) -> State:
         return {"action": "closing"}
     idx = int(p.get("theme", 0))
     current = themes[min(idx, len(themes) - 1)]
+    if small_talk(_last_answer(state.get("turns", []))):
+        return {"action": "follow_up", "theme": current}  # not an answer: `guard` holds the question
     share = max(60.0, (state["duration_s"] - state["wrap_up_s"] - OPENING_S) / max(1, len(themes)))
     spent = state["elapsed_s"] - float(p.get("theme_started_s", 0))
     substantive = len(_last_answer(state.get("turns", [])).split()) >= MIN_FOLLOW_UP_WORDS
@@ -150,11 +161,14 @@ async def do_ask(state: State) -> State:
             HumanMessage(next_prompt(title=state["title"], theme=state["theme"], action=action, seed=_seed(state),
                                      context=state.get("context", ""), transcript=state.get("turns", []),
                                      excerpts=[e["text"] for e in state.get("excerpts", [])],
-                                     minutes_left=minutes_left))])
-        return {"draft": out.question}
+                                     minutes_left=minutes_left, current=current_question(state)))])
+        intent = "answer" if state["action"] == "opening" else out.intent
+        return {"draft": out.question, "intent": intent, "reply": out.reply}
     except Exception as e:
         log.warning("interview_next failed (%s: %.120s); using the seed question", type(e).__name__, e)
-        return {"draft": ""}
+        last = "" if state["action"] == "opening" else _last_answer(state.get("turns", []))
+        said = small_talk(last)
+        return {"draft": "", "intent": "conversation" if said else "answer", "reply": said or ""}
 
 
 ASK_VERBS = ("tell", "describe", "walk", "explain", "talk", "share", "give", "take", "think")
@@ -172,23 +186,85 @@ def acceptable(q: str) -> bool:
             and "```" not in q and not q.lstrip().startswith(("-", "*", "1.")))
 
 
+def current_question(state: State) -> str:
+    """The question waiting for an answer, or nothing at the start."""
+    if state.get("opening"):
+        return ""
+    if q := (state.get("progress") or {}).get("question"):
+        return str(q)
+    return next((t["text"] for t in reversed(state.get("turns", [])) if t["speaker"] == "interviewer"), "")
+
+
+# Obvious sound checks and requests, for when the model can't be reached. Short turns only: a longer one that
+# happens to say "can you hear" is an answer.
+SMALL_TALK: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(?:audible|hear me|mic(?:rophone)? working)\b", re.I), "Yes, I can hear you clearly."),
+    (re.compile(r"\b(?:repeat|say (?:that|it) again|come again|didn't (?:catch|hear|get) (?:that|you|the question)|"
+                r"pardon)\b", re.I), "Of course."),
+    (re.compile(r"\b(?:give me|need|take) (?:a|one|some) (?:moment|minute|second|sec|time)\b", re.I),
+     "Sure, take your time."),
+    (re.compile(r"^(?:hi|hello|hey|namaste|good (?:morning|afternoon|evening))\b[\w ,.!?']{0,30}$", re.I),
+     "Hi, good to meet you."),
+]
+
+
+def small_talk(text: str) -> str | None:
+    """A reply to an obvious sound check, greeting or request, or None when it reads like an answer."""
+    if not text or len(text.split()) > 12:
+        return None
+    return next((reply for pattern, reply in SMALL_TALK if pattern.search(text)), None)
+
+
+_VERDICT = re.compile(r"\b(?:you(?:'ve| have)? (?:passed|got the job|been selected)|you(?:'re| are) (?:hired|selected)|"
+                      r"your score|full marks|(?:great|excellent|perfect|correct|wrong|impressive) answer|"
+                      r"that(?:'s| is) (?:correct|wrong|incorrect|right))\b", re.I)
+
+
+def clean_reply(reply: str) -> str:
+    """The model's words before the question, or nothing if they judge the answer, touch a protected trait, run
+    long or aren't speakable."""
+    r = " ".join(reply.split())
+    if not r or len(r.split()) > MAX_REPLY_WORDS or _VERDICT.search(r) or PROTECTED_QUESTION.search(r) or "```" in r:
+        return ""
+    return r if r[-1] in ".!?" else f"{r}."
+
+
 def do_guard(state: State) -> State:
     q = " ".join((state.get("draft") or "").split())
+    reply = clean_reply(state.get("reply") or "")
+    if state.get("intent", "answer") != "answer":
+        return _hold(state, q, reply)
     fallback = not acceptable(q)
     if fallback:
         q = _seed(state)
     action = state["action"]
-    text = q
+    text = f"{reply} {q}" if reply else q
     if action == "opening":
         text = f"{greeting(state['title'], state['duration_minutes'], len(state['themes']))} {q}"
     kind = {"opening": "opening", "follow_up": "follow_up"}.get(action, "question")
-    return {"kind": kind, "text": text, "theme_id": state["theme"]["id"],
+    return {"kind": kind, "text": text, "question": q, "theme_id": state["theme"]["id"],
             "excerpt_ids": [int(e["idx"]) for e in state.get("excerpts", [])], "fallback": fallback, "done": False}
+
+
+def _hold(state: State, q: str, reply: str) -> State:
+    """Not an answer: respond and stay on the current question."""
+    current = current_question(state)
+    if q and not acceptable(q):
+        q = current
+    if not reply:
+        reply = small_talk(_last_answer(state.get("turns", []))) or "Let's stay with the question."
+        q = q or current
+    theme_id = next((t.get("theme_id") for t in reversed(state.get("turns", [])) if t.get("theme_id")), None)
+    return {"kind": "reply", "text": f"{reply} {q}".strip(), "question": current, "theme_id": theme_id,
+            "excerpt_ids": [], "fallback": False, "done": False}
 
 
 def advance(progress: dict[str, Any], out: State, elapsed_s: float) -> dict[str, Any]:
     """The interviewer's progress after a turn: which theme is current, questions per theme, chunks used."""
     p = dict(progress)
+    if out["kind"] == "reply":
+        return p
+    p["question"] = out.get("question", "")
     asked: dict[str, int] = dict(p.get("asked") or {})
     tid = out.get("theme_id")
     if tid:

@@ -18,7 +18,7 @@ The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP
 
 The demo phase (Phases 0 to 8) is built and merged, and production is live: 17 Vercel projects in front of the Mumbai Supabase project, with all 13 services synced to Inngest and database migrations applied by GitHub Actions (first green production run on Dec 22, 2026). Every eval suite has passed on real models. Phase 9 (pilot accounts and email) is next.
 
-One demo-phase item is still open. Voice interviews are off in production until the voice agent is deployed to LiveKit Cloud and the LiveKit keys are set, so candidates type their answers; the voice checks on desktop Chrome, Android over 4G and mobile Safari follow that. The rebuild moved to `main` on Dec 22, 2026, and v1 is kept under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
+One demo-phase item is still open. Voice interviews went live on Dec 23, 2026 and work on desktop; the checks on Android over 4G and mobile Safari are still to do. The rebuild moved to `main` on Dec 22, 2026, and v1 is kept under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |

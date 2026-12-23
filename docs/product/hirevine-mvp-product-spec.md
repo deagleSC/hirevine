@@ -158,7 +158,7 @@ A pipeline is an ordered list of nodes that every candidate passes through. The 
 - **Resume analysis** runs on apply. Contact details and names are redacted before the model sees the resume. Instructions hidden in a resume are flagged and ignored.
 - **Take-home**: the deadline is per candidate, counted from the invite. For GitHub links the commit at the deadline is pinned, so later pushes don't change what is graded. Private repos are rejected at submission with a clear message.
 - **OA**: the timer runs on the server from the moment the candidate starts; answers autosave and the test submits itself at time-out. Each candidate gets questions drawn from a larger pool. No proctoring at MVP, so the OA weight should stay moderate.
-- **AI interview**: the candidate is told it is an AI before starting and consents. It ends at the fixed duration even mid-question. Audio is transcribed and not stored. Manager context is checked for discriminatory instructions before use. Candidates who can't use voice, for example because of a disability, can ask for a typed interview instead.
+- **AI interview**: the candidate is told it is an AI before starting and consents. It ends at the fixed duration even mid-question. Audio is transcribed and not stored. Manager context is checked for discriminatory instructions before use. It runs as a full-screen call: leaving the page, abusive language or stalling gets a spoken warning, the third of a kind ends the interview, and a minute of silence closes it. Warnings are shown to the hiring team and never change the score. An alternative for candidates who can't use voice, for example because of a disability, comes later as its own feature (decided Dec 23, 2026).
 - **Outcome** happens when the manager closes the listing (see edge cases for candidates still mid-pipeline).
 
 ## Match scores
@@ -294,7 +294,7 @@ Each case lists the expected behaviour; these become acceptance tests.
 | Browser has no microphone permission | Interview cannot start; troubleshooting shown; deadline unchanged |
 | Candidate asks the AI interviewer for the answers or tries to steer it | Interviewer declines and moves on; attempt noted in the transcript |
 | Requests account deletion during an open listing | Application withdrawn and personal data deleted; manager sees "withdrawn" with no details |
-| Connection too weak for a voice interview (device check fails) | Interview not started, so no time is used; tips shown; candidate can try again until the deadline or ask for the typed interview |
+| Connection too weak for a voice interview (device check fails) | Interview not started, so no time is used; tips shown; candidate can try again until the deadline |
 | Candidate leaves CTC or notice period blank | Allowed unless the manager made that field required; never used by the AI in scoring |
 
 **Limits and system**
@@ -331,7 +331,7 @@ India's Digital Personal Data Protection Act is the law the MVP must meet first;
 - **Disclosure.** The interviewer says it is an AI.
 - **Explanation.** Every score shows its cited evidence; stopped candidates get plain-language feedback and a way to ask for human review.
 - **Minimisation.** Names, photos, contact details, age, gender, caste, religion and similar signals are redacted before any model call. CTC and notice period are shown to the manager but never sent to scoring models. Interview audio is not stored.
-- **Accessibility.** A typed interview is available on request for candidates who can't use voice, in line with India's Rights of Persons with Disabilities Act.
+- **Accessibility.** The alternative to a voice interview for candidates who can't use voice is still to be designed (moved out of the MVP on Dec 23, 2026). It has to exist before the full launch, in line with India's Rights of Persons with Disabilities Act.
 - **Bias testing.** Each scoring node has name-swap and gender-signal evals (including Indian names across regions and communities) that must stay within re-run noise, rerun on every prompt or model change.
 - **Manager inputs.** JDs and interviewer context are checked for discriminatory requirements, such as age limits, gender or "native speaker".
 - **Data rights.** Candidates can access, correct, export and delete their data, and withdraw consent, from the app. A named grievance contact answers complaints.
@@ -360,7 +360,7 @@ Each question has a default this spec already assumes; change the default and th
 | How do candidates learn of a new stage or deadline? | In-app in the demo phase; email added in the MVP phase; bring WhatsApp forward if completion stays low |
 | How many pilot customers at first? | 3 to 5 startups, onboarded by invite link |
 | Is take-home review done by AI, by the manager, or both? | AI drafts a score with quotes; manager can override |
-| Is the AI interview real-time conversation or turn-based? | Real-time voice on LiveKit, with a typed fallback |
+| Is the AI interview real-time conversation or turn-based? | Real-time voice on LiveKit |
 | Interview length options | 15, 20 or 30 minutes |
 | Can candidates see their absolute score? | No; they see decision, feedback and cited strengths and gaps |
 | Can a listing be reopened after close? | No; duplicate it (which uses a listing) |

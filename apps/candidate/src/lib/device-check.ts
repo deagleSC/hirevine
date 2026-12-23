@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type DeviceReport = {
   mic: "ok" | "quiet" | "blocked" | "missing" | "skipped";
   speaker: "ok" | "not_heard" | "skipped";
+  camera: "ok" | "blocked" | "missing" | "skipped";
+  fullscreen: boolean;
   network_ms: number | null;
   browser: string;
   voice_ok: boolean;

@@ -2,6 +2,10 @@
 
 Status: accepted (December 2026). Supersedes [ADR 0009](0009-voice-interview.md).
 
+**Amended Dec 23, 2026:** after the first live interviews, candidates no longer choose typing or switch to it. Typing
+stays in the service for servers without LiveKit keys. An alternative for people who can't use voice will be designed
+as its own feature. The rest of this decision stands.
+
 ## Decision
 
 The AI interview is a live conversation on LiveKit Cloud, with typing as a first-class alternative rather than a

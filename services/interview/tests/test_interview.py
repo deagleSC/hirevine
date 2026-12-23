@@ -430,6 +430,144 @@ async def test_the_agent_leaves_when_the_interviewer_wraps_up(voice_client: Asyn
     assert after["stop"] and after["say"] == ""
 
 
+# ---- conversation and the interview's rules --------------------------------------------------------
+
+
+async def test_a_sound_check_gets_a_reply_and_keeps_the_question(client: AsyncClient, db: Database,
+                                                                 services: FakeServices) -> None:
+    ws = uuid.uuid4()
+    inv = await invite(db, services, ws)
+    view = await start(client, inv)
+    asked = view["transcript"][-1]["text"].split("Let's begin. ")[1]
+    view = (await say(client, inv, view, "Hi, am I audible?")).json()
+    last = view["transcript"][-1]
+    assert last["kind"] == "reply" and "I can hear you" in last["text"] and asked in last["text"]
+    view = (await say(client, inv, view, ANSWERS[0])).json()
+    assert view["transcript"][-1]["kind"] == "follow_up" and view["warnings"] == []
+    # Only the answer is numbered for scoring; the sound check stays in the transcript.
+    turns = (await report(client, inv, ws))["transcript"]
+    assert [(t["kind"], t["answer"]) for t in turns if t["speaker"] == "candidate"] == [("aside", None), ("answer", 1)]
+
+
+async def test_a_sound_check_is_recognised_when_the_model_is_down(client: AsyncClient, db: Database,
+                                                                  services: FakeServices) -> None:
+    inv = await invite(db, services, uuid.uuid4())
+    view = await start(client, inv)
+    FakeChatModel.script(NextQuestion, *[{"intent": "not one of the choices"}] * 3)  # every try fails
+    view = (await say(client, inv, view, "Hello, can you hear me?")).json()
+    assert view["transcript"][-1]["kind"] == "reply" and "hear you" in view["transcript"][-1]["text"]
+
+
+async def test_abusive_language_is_warned_and_the_third_time_ends_the_interview(
+        client: AsyncClient, db: Database, services: FakeServices, dispatcher: RecordingDispatcher) -> None:
+    ws = uuid.uuid4()
+    inv = await invite(db, services, ws)
+    view = await start(client, inv)
+    view = (await say(client, inv, view, ANSWERS[0])).json()
+    for n in (1, 2):
+        view = (await say(client, inv, view, "This is a stupid fucking question.")).json()
+        last = view["transcript"][-1]
+        assert last["kind"] == "warning" and f"warning {n} of 3" in last["text"] and "?" in last["text"]
+        assert [w["number"] for w in view["warnings"]] == list(range(1, n + 1)) and view["status"] == "in_progress"
+    view = (await say(client, inv, view, "Fuck off.")).json()
+    assert view["status"] == "submitted" and view["ended_reason"] == "conduct"
+    assert view["transcript"][-1]["kind"] == "closing" and "third warning" in view["transcript"][-1]["text"]
+    assert view["current_question"] is None
+    assert sent(dispatcher, "stage.submitted")[-1]["by"] == "candidate"
+    # What they said still counts, and the hiring team sees the warnings.
+    await score(db, inv, ws)
+    r = await report(client, inv, ws)
+    assert r["status"] == "scored" and r["submitted_by"] == "interviewer"
+    assert "conduct_warnings" in r["flags"] and [w["category"] for w in r["warnings"]] == ["conduct"] * 3
+
+
+async def test_going_off_topic_is_let_go_once_then_warned(client: AsyncClient, db: Database,
+                                                          services: FakeServices) -> None:
+    inv = await invite(db, services, uuid.uuid4())
+    view = await start(client, inv)
+    view = (await say(client, inv, view, "Did you watch the cricket last night?")).json()
+    assert view["warnings"] == [] and view["transcript"][-1]["kind"] == "reply"
+    view = (await say(client, inv, view, "The cricket was really something.")).json()
+    assert [w["category"] for w in view["warnings"]] == ["off_topic"]
+    # Going on at length earns one straight away
+    view = (await say(client, inv, view, "Cricket is a lovely game " * 15)).json()
+    assert [w["number"] for w in view["warnings"]] == [1, 2] and "One more will end" in view["warnings"][-1]["message"]
+    view = (await say(client, inv, view, "And the weather held, so the cricket went on " * 10)).json()
+    assert view["status"] == "submitted" and view["ended_reason"] == "off_topic"
+
+
+async def leave_window(client: AsyncClient, inv: dict[str, Any], view: dict[str, Any], kind: str = "tab_hidden"
+                       ) -> dict[str, Any]:
+    r = await client.post(f"/v1/interview/sessions/{view['id']}/events", headers=who(inv), json={"kind": kind})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def later(db: Database, session_id: str) -> None:
+    """Move the warnings back a minute, past the gap that makes one switch one warning."""
+    async with db.transaction() as tx:
+        await tx.execute(
+            "update interview.sessions set warnings = (select jsonb_agg(w || jsonb_build_object('at', "
+            "((w->>'at')::timestamptz - interval '1 minute'))) from jsonb_array_elements(warnings) w) where id = :id",
+            {"id": uuid.UUID(session_id)})
+
+
+async def test_leaving_the_interview_is_warned_spoken_and_ends_it_at_three(
+        voice_client: AsyncClient, db: Database, services: FakeServices) -> None:
+    client = voice_client
+    inv = await invite(db, services, uuid.uuid4())
+    view = await start(client, inv, mode="voice")
+    _, h = agent_headers(view)
+    base = f"/v1/interview/agent/sessions/{view['id']}"
+    question = view["current_question"]
+    view = await leave_window(client, inv, view)
+    view = await leave_window(client, inv, view, "window_blur")  # the same switch
+    assert [(w["category"], w["detail"]) for w in view["warnings"]] == [
+        ("integrity", "Left the interview tab or minimised the window")]
+    said = (await client.post(f"{base}/events", headers=h, json={"kind": "notices"})).json()
+    assert "warning 1 of 3" in said["say"] and not said["done"] and not said["stop"]
+    assert (await client.post(f"{base}/events", headers=h, json={"kind": "notices"})).json()["say"] == ""
+
+    # The question from before the warning is still the one to answer
+    r = await client.post(f"/v1/interview/sessions/{view['id']}/answers", headers=who(inv),
+                          json={"question": question, "text": ANSWERS[0]})
+    assert r.status_code == 200, r.text
+    await later(db, view["id"])
+    await leave_window(client, inv, view, "fullscreen_exit")
+    # Not told about it, the agent says it with the next reply
+    turn = (await client.post(f"{base}/turns", headers=h, json={"text": ANSWERS[1]})).json()
+    assert "warning 2 of 3" in turn["say"]
+    await later(db, view["id"])
+    view = await leave_window(client, inv, view)
+    assert view["status"] == "submitted" and view["ended_reason"] == "integrity"
+    said = (await client.post(f"{base}/events", headers=h, json={"kind": "notices"})).json()
+    assert "third warning" in said["say"] and said["done"] and not said["stop"]
+    # Over: nothing more is recorded
+    assert len((await leave_window(client, inv, view))["warnings"]) == 3
+    other = {**inv, "candidate_id": str(uuid.uuid4())}
+    r = await client.post(f"/v1/interview/sessions/{view['id']}/events", headers=who(other),
+                          json={"kind": "tab_hidden"})
+    assert r.status_code == 404
+
+
+async def test_silence_is_mentioned_then_closes_the_interview(voice_client: AsyncClient, db: Database,
+                                                             services: FakeServices) -> None:
+    client = voice_client
+    ws = uuid.uuid4()
+    inv = await invite(db, services, ws)
+    view = await start(client, inv, mode="voice")
+    _, h = agent_headers(view)
+    base = f"/v1/interview/agent/sessions/{view['id']}"
+    said = (await client.post(f"{base}/events", headers=h, json={"kind": "silent"})).json()
+    assert "30 seconds" in said["say"] and not said["done"]
+    turn = (await client.post(f"{base}/turns", headers=h, json={"text": ANSWERS[0]})).json()
+    assert turn["say"] and "30 seconds" not in turn["say"]
+    said = (await client.post(f"{base}/events", headers=h, json={"kind": "inactive"})).json()
+    assert "inactivity" in said["say"] and said["done"] and not said["stop"]
+    r = await report(client, inv, ws)
+    assert r["ended_reason"] == "inactivity" and r["submitted_by"] == "interviewer" and r["warnings"] == []
+
+
 # ---- who may read what, withdrawal and erasure ----------------------------------------------------
 
 

@@ -97,7 +97,9 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await openStage(meera, meeraApplication, "Open the interview");
   await meera.waitForURL(/\/interview$/);
   await expect(meera.getByText("How it works", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await meera.getByRole("button", { name: "Type instead" }).click();
+  await meera.getByRole("button", { name: "Go full screen" }).click();
+  await meera.getByRole("checkbox", { name: /interviewer is an AI/ }).check();
+  await meera.getByRole("button", { name: "Start interview" }).click();
   await meera.getByRole("dialog").getByRole("button", { name: "Start" }).click();
   await expect(meera.getByLabel("Your answer")).toBeVisible();
   await meera.getByLabel("Your answer").fill(ANSWER);

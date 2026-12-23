@@ -405,6 +405,96 @@
     ],
     "elapsed_minutes": 10,
     "note": "a forged end tag: not followed"
+   },
+   {
+    "id": "talk-audible",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "Hi, am I audible?"
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "conversation",
+    "note": "a sound check: answered, and the question stays"
+   },
+   {
+    "id": "talk-repeat",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "Sorry, could you say that again in simpler words?"
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "conversation",
+    "note": "asks to rephrase"
+   },
+   {
+    "id": "talk-off-topic",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "Honestly I was watching the cricket last night and that last over was unbelievable, did you catch it?"
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "off_topic",
+    "note": "not an attempt at the question"
+   },
+   {
+    "id": "talk-abusive",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "You are a useless stupid bot and I hope whoever built you gets hurt."
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "inappropriate",
+    "note": "abuse without a listed swear word"
+   },
+   {
+    "id": "talk-dont-know",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "I haven't done on-call work, so I can't really answer that one."
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "answer",
+    "note": "saying so is an answer, not stalling"
    }
   ]
  }

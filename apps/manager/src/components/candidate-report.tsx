@@ -458,6 +458,7 @@ export function InterviewStage({ d, listingId }: StageProps) {
           kind: String(f.kind ?? ""),
           excerpt: String(f.excerpt ?? ""),
         }))}
+        warnings={iv.data.warnings}
         flags={iv.data.flags}
         footer={
           ["scored", "failed"].includes(ivRun.status) && d.status === "active" ? (

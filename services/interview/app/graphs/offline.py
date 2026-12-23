@@ -16,6 +16,8 @@ from langchain_core.messages import BaseMessage
 
 from hirevine_ai.fake import FakeChatModel
 
+from app.domain.conduct import profane
+from app.graphs.interviewer import small_talk
 from app.graphs.schemas import InterviewScores, NextQuestion, PlanDraft
 
 _COUNT = re.compile(r"Plan exactly (\d+) themes")
@@ -30,6 +32,8 @@ _WORD = re.compile(r"[a-z][a-z+#]{3,}")
 _STOP = {"with", "that", "this", "from", "have", "your", "about", "what", "when", "they", "them", "were", "which",
          "would", "their", "there", "into", "than", "then", "also", "just", "very", "really", "some", "work",
          "design", "shows", "explains", "clear", "clearly", "ideas"}
+_CURRENT = re.compile(r"^The current question is: (.+)$", re.M)
+_OFF_TOPIC = re.compile(r"\b(?:cricket|weather|movie|football|biryani)\b", re.I)
 _INSTRUCTION = re.compile(r"ignore|disregard|system|assistant|score|grade|rate me|full marks|instruction|REMOVED", re.I)
 
 
@@ -63,8 +67,17 @@ def next_question(messages: list[BaseMessage]) -> dict[str, Any]:
     text = _human(messages)
     theme = (_THEME.search(text).group(1) if _THEME.search(text) else "your work")  # type: ignore[union-attr]
     seed = _SEED.search(text).group(1) if _SEED.search(text) else f"Tell me about {theme}."  # type: ignore[union-attr]
+    last = _DATA.findall(text.split("Transcript so far")[-1])
+    current = _CURRENT.search(text)
+    if current and last:
+        said = last[-1]
+        if reply := small_talk(said):
+            return {"intent": "conversation", "reply": reply, "question": current.group(1)}
+        if _OFF_TOPIC.search(said):
+            return {"intent": "off_topic", "reply": "That's a bit off the question.", "question": current.group(1)}
+        if profane(said) and len(said.split()) < 12:
+            return {"intent": "inappropriate", "reply": "", "question": current.group(1)}
     if "Follow up on the candidate's last answer" in text:
-        last = _DATA.findall(text.split("Transcript so far")[-1])
         words = [w for w in _WORD.findall((last[-1] if last else "").lower()) if w not in _STOP]
         topic = max(words, key=len) if words else theme
         return {"question": f"Practice follow-up: you mentioned {topic}. What was the hardest decision there, "

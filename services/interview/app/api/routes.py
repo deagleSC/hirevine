@@ -19,8 +19,8 @@ from hirevine_events import EventBus
 
 from app.api import schemas
 from app.config import Settings
+from app.domain import conduct, voice
 from app.domain import sessions as domain
-from app.domain import voice
 from app.domain.clients import Services
 from app.repo import interview as repo
 
@@ -79,13 +79,16 @@ async def _view(tx: Tx, s: dict[str, Any], settings: Settings,
         window_closes_at=s["window_closes_at"], started_at=s["started_at"], ends_at=s["ends_at"],
         submitted_at=s["submitted_at"], ended_reason=s["ended_reason"], grace_seconds=settings.grace_seconds,
         server_now=datetime.now(UTC), voice_available=settings.voice_enabled, rejoins=s["rejoins"],
+        warnings=[schemas.InterviewWarning(**w) for w in s["warnings"] or []], warning_limit=conduct.WARNING_LIMIT,
         voice=schemas.InterviewVoiceJoin(**join) if join else None)
-    if s["status"] == "in_progress":
+    # Just handed in: the page still shows the interviewer's closing words while they're spoken.
+    closing = s["submitted_at"] is not None and datetime.now(UTC) - s["submitted_at"] < timedelta(minutes=2)
+    if s["status"] == "in_progress" or closing:
         turns = await repo.turns(tx, s["id"])
         fields = schemas.InterviewTurn.model_fields
         view.transcript = [schemas.InterviewTurn(**{k: t[k] for k in fields}) for t in turns]
         last = turns[-1] if turns else None
-        if last and last["speaker"] == "interviewer" and last["kind"] != "closing":
+        if s["status"] == "in_progress" and last and last["speaker"] == "interviewer" and last["kind"] != "closing":
             view.current_question = last["ordinal"]
     return view
 
@@ -157,6 +160,21 @@ async def end(session_id: uuid.UUID, request: Request, principal: Principal = Ca
         return await _view(tx, row, s)
 
 
+@public.post("/sessions/{session_id}/events", response_model=schemas.InterviewSession,
+             operation_id="interview_report_event")
+async def report_event(session_id: uuid.UUID, body: schemas.InterviewEventIn, request: Request,
+                       principal: Principal = Candidate) -> schemas.InterviewSession:
+    """The candidate left the interview's tab, window or full screen. Each time is a warning, said by the
+    interviewer and shown to the hiring team; the third ends the interview. Ignored when it isn't running."""
+    s = _settings(request)
+    await ratelimit.hit(_db(request), f"interview-event:{principal.user_id}", ratelimit.Limit(
+        60, timedelta(minutes=1), "Too many events. Wait a moment."))
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        row = await _mine(tx, principal, session_id=session_id)
+        row = await domain.integrity(tx, _bus(request), s, row, body.kind)
+        return await _view(tx, row, s)
+
+
 # ---- the voice agent ------------------------------------------------------------------------------
 
 
@@ -198,20 +216,19 @@ async def agent_turn(session_id: uuid.UUID, body: schemas.InterviewAgentTurnIn, 
         if what in ("closed", "replay"):
             return _reply(s, "")
         last = (await repo.turns(tx, s["id"]))[-1]
-        return _reply(s, last["text"], done=what == "done")
+        s, waiting = await domain.take_unspoken(tx, s)
+        return _reply(s, f"{waiting} {last['text']}".strip(), done=what == "done")
 
 
 @public.post("/agent/sessions/{session_id}/events", response_model=schemas.InterviewAgentReply, include_in_schema=False)
 async def agent_event(session_id: uuid.UUID, body: schemas.InterviewAgentEventIn, request: Request,
                       authorization: str = Header("")) -> schemas.InterviewAgentReply:
-    """The candidate joined or left the room. The reply says whether the agent should stay."""
+    """The candidate joined or left the room, went quiet, or left the interview's window. The reply says what the
+    agent says about it and whether it should stay."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         s = await _agent_session(tx, request, session_id, authorization)
-        s = await domain.agent_event(tx, _bus(request), _settings(request), s, body.kind)
-        say = ""
-        if body.kind == "candidate_joined" and s["status"] == "in_progress" and s["mode"] == "voice":
-            say = domain.welcome_back(await repo.turns(tx, s["id"]))
-        return _reply(s, say)
+        s, say, done = await domain.agent_event(tx, _bus(request), _settings(request), s, body.kind)
+        return _reply(s, say, done=done)
 
 
 # ---- the hiring team ------------------------------------------------------------------------------
@@ -232,7 +249,7 @@ async def report(application_id: uuid.UUID, request: Request,
     numbers = {a["ordinal"]: a["number"] for a in result.get("answers", [])}
     if not numbers:
         n = 0
-        for t in turns:
+        for t in domain.scored_turns(turns):
             if t["speaker"] == "candidate" and t["text"].strip():
                 n += 1
                 numbers[t["ordinal"]] = n
@@ -255,5 +272,7 @@ async def report(application_id: uuid.UUID, request: Request,
             theme_id=t["theme_id"], answer=numbers.get(t["ordinal"]), fallback=t["fallback"],
             grounded=bool(t["excerpts"]), at=t["at"])
             for t in turns],
-        injection_flags=list(result.get("injection_flags", [])), flags=list(s["flags"]), model_id=s["model_id"],
+        injection_flags=list(result.get("injection_flags", [])),
+        warnings=[schemas.InterviewWarning(**w) for w in s["warnings"] or []],
+        flags=list(s["flags"]), model_id=s["model_id"],
         prompt_version=s["prompt_version"], scored_at=s["scored_at"])

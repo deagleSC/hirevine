@@ -43,6 +43,22 @@
             "title": "Browser",
             "type": "string"
           },
+          "camera": {
+            "default": "skipped",
+            "enum": [
+              "ok",
+              "blocked",
+              "missing",
+              "skipped"
+            ],
+            "title": "Camera",
+            "type": "string"
+          },
+          "fullscreen": {
+            "default": false,
+            "title": "Fullscreen",
+            "type": "boolean"
+          },
           "mic": {
             "default": "skipped",
             "enum": [
@@ -85,6 +101,25 @@
           }
         },
         "title": "InterviewDeviceCheck",
+        "type": "object"
+      },
+      "InterviewEventIn": {
+        "description": "The page noticed the candidate leaving the interview.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "tab_hidden",
+              "window_blur",
+              "fullscreen_exit"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "InterviewEventIn",
         "type": "object"
       },
       "InterviewEvidence": {
@@ -404,6 +439,13 @@
             },
             "title": "Transcript",
             "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
           }
         },
         "required": [
@@ -429,6 +471,7 @@
           "themes",
           "transcript",
           "injection_flags",
+          "warnings",
           "flags",
           "model_id",
           "prompt_version",
@@ -670,6 +713,18 @@
             "title": "Voice Available",
             "type": "boolean"
           },
+          "warning_limit": {
+            "title": "Warning Limit",
+            "type": "integer"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/InterviewWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
           "window_closes_at": {
             "anyOf": [
               {
@@ -699,7 +754,8 @@
           "grace_seconds",
           "server_now",
           "voice_available",
-          "rejoins"
+          "rejoins",
+          "warning_limit"
         ],
         "title": "InterviewSession",
         "type": "object"
@@ -855,6 +911,45 @@
           "expires_at"
         ],
         "title": "InterviewVoiceJoin",
+        "type": "object"
+      },
+      "InterviewWarning": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "conduct",
+              "off_topic",
+              "integrity"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "number",
+          "detail",
+          "message",
+          "at"
+        ],
+        "title": "InterviewWarning",
         "type": "object"
       },
       "ValidationError": {
@@ -1087,6 +1182,60 @@
           }
         },
         "summary": "End",
+        "tags": [
+          "interview"
+        ]
+      }
+    },
+    "/v1/interview/sessions/{session_id}/events": {
+      "post": {
+        "description": "The candidate left the interview's tab, window or full screen. Each time is a warning, said by the\ninterviewer and shown to the hiring team; the third ends the interview. Ignored when it isn't running.",
+        "operationId": "interview_report_event",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewEventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewSession"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Event",
         "tags": [
           "interview"
         ]

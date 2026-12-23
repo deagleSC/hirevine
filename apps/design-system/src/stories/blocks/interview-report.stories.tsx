@@ -70,3 +70,15 @@ export const NeedsReview: Story = {
 
 /** Finished; scoring waits for the workspace's AI budget. */
 export const Waiting: Story = { args: { status: "submitted", reason: "waiting_budget", score: null, themes: [] } };
+
+/** The interviewer warned the candidate three times and ended it. What was said is still scored. */
+export const Warned: Story = {
+  args: {
+    mode: "voice", endedReason: "integrity", flags: ["integrity_warnings"], minutesUsed: 9, score: 48, recommendation: "stop",
+    warnings: [
+      { category: "integrity", number: 1, detail: "Left the interview tab or minimised the window", at: "2026-12-23T08:02:00Z" },
+      { category: "integrity", number: 2, detail: "Left full screen", at: "2026-12-23T08:05:00Z" },
+      { category: "integrity", number: 3, detail: "Switched to another window or app", at: "2026-12-23T08:09:00Z" },
+    ],
+  },
+};

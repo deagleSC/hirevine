@@ -165,7 +165,7 @@ def test_ai_interview_notes() -> None:
     invite = compose("stage.invited", base | {"candidate_id": str(cand), "deadline": "2026-12-25T06:30:00+00:00"},
                      ws, "BE")
     assert invite[0].title == "You're invited to the AI interview for BE"
-    assert "by voice or typed" in invite[0].body and "25 Dec, 12:00 PM IST" in invite[0].body
+    assert "voice call" in invite[0].body and "25 Dec, 12:00 PM IST" in invite[0].body
     done = compose("stage.submitted", base | {"by": "timeout"}, ws, "BE")
     assert done[0].audience == "workspace" and done[0].kind == "interview_submitted"
     assert compose("stage.scored", base | {"status": "scored", "score": 62.5}, ws, "BE")[0].title == \

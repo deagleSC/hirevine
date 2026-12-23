@@ -17,6 +17,8 @@ class InterviewDeviceCheck(BaseModel):
     mic: Literal["ok", "quiet", "blocked", "missing", "skipped"] = "skipped"
     speaker: Literal["ok", "not_heard", "skipped"] = "skipped"
     network_ms: int | None = Field(None, ge=0, le=60000)
+    camera: Literal["ok", "blocked", "missing", "skipped"] = "skipped"
+    fullscreen: bool = False
     browser: Annotated[str, StringConstraints(max_length=120)] = ""
     voice_ok: bool = False
 
@@ -47,6 +49,21 @@ class InterviewVoiceJoin(BaseModel):
     expires_at: datetime
 
 
+class InterviewWarning(BaseModel):
+    category: Literal["conduct", "off_topic", "integrity"]
+    #: Which one it is within its category; the interview ends at the limit.
+    number: int
+    detail: str
+    message: str
+    at: datetime
+
+
+class InterviewEventIn(BaseModel):
+    """The page noticed the candidate leaving the interview."""
+
+    kind: Literal["tab_hidden", "window_blur", "fullscreen_exit"]
+
+
 class InterviewSession(BaseModel):
     """The candidate's interview: before the start, what to expect; while it runs, the transcript, the current
     question and the server's clock; after, that it was handed in."""
@@ -68,6 +85,8 @@ class InterviewSession(BaseModel):
     voice_available: bool
     rejoins: int
     transcript: list[InterviewTurn] = []
+    warnings: list[InterviewWarning] = []
+    warning_limit: int
     #: The ordinal of the question waiting for an answer (typed mode sends it back with the answer).
     current_question: int | None = None
     voice: InterviewVoiceJoin | None = None
@@ -81,7 +100,7 @@ class InterviewAgentTurnIn(BaseModel):
 
 
 class InterviewAgentEventIn(BaseModel):
-    kind: Literal["candidate_joined", "candidate_left", "agent_error"]
+    kind: Literal["candidate_joined", "candidate_left", "agent_error", "notices", "silent", "inactive"]
     detail: Annotated[str, StringConstraints(max_length=300)] = ""
 
 
@@ -163,6 +182,7 @@ class InterviewReport(BaseModel):
     themes: list[InterviewThemeResult]
     transcript: list[InterviewReportTurn]
     injection_flags: list[dict[str, Any]]
+    warnings: list[InterviewWarning]
     flags: list[str]
     model_id: str | None
     prompt_version: str | None
