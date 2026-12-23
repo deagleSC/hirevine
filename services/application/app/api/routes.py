@@ -195,6 +195,13 @@ async def board(listing_id: uuid.UUID, request: Request, principal: Principal = 
                          if closure else None)
 
 
+@public.get("/overview", response_model=list[schemas.ListingOverview], operation_id="application_overview")
+async def overview(request: Request, principal: Principal = Manager) -> list[schemas.ListingOverview]:
+    """The workspace's listings with who is waiting on the team, longest wait first."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        return [schemas.ListingOverview(**row) for row in await repo.overview(tx)]
+
+
 @internal.get("/listings/{listing_id}/snapshot", response_model=schemas.PipelineSnapshot)
 async def snapshot(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: Request,
                    caller: str = require_service("builder", "outcome")) -> schemas.PipelineSnapshot:

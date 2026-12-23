@@ -68,8 +68,9 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await expect(raviRow.getByText("Scored")).toBeVisible({ timeout: 90_000 });
   await raviRow.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
-  await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Meets the bar for this stage");
-  await manager.getByRole("dialog").getByRole("button", { name: "Stop" }).click();
+  // A reason from the evidence, in one tap.
+  await manager.getByRole("group", { name: "Suggested reasons" }).getByRole("button", { name: /^Scored/ }).click();
+  await manager.getByRole("dialog").getByRole("button", { name: "Stop", exact: true }).click();
   await expect(manager.getByRole("dialog")).toBeHidden();
 
   // 3. Take-home: a Markdown document, reviewed.
@@ -108,8 +109,13 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await meera.getByRole("button", { name: "End interview" }).click();
   await meera.getByRole("dialog").getByRole("button", { name: "End and hand in" }).click();
   await expect(meera.getByText("Interview handed in")).toBeVisible();
-  await manager.goto(`${listingUrl}/candidates`);
-  await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
+  // The home page says who is waiting, and leads to them.
+  await expect(async () => {
+    await manager.goto(MANAGER);
+    await expect(manager.getByText("1 candidate to decide on")).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 90_000 });
+  await manager.getByRole("link", { name: "Review" }).click();
+  await expect(row.getByText("Waiting on you")).toBeVisible();
   const sheet = await openCandidate(manager, row, /Meera Iyer/);
   await expect(sheet.locator("[data-slot=card]", { hasText: "AI interview" }).getByText("AI scored")).toBeVisible();
 

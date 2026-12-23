@@ -32,7 +32,7 @@ the evidence and the AI's suggestion, and advances or stops people. Nobody is st
 | `packages/ui` | `StageBadge` and `StageStatusBadge`, `ScoreCard`, `NotificationBell`, plus shadcn `Progress` and `Popover`. Stories axe-clean in dark and light |
 | `packages/web-core` | `useNotifications`: the SSE stream over `fetch` (so the access token goes in a header), falling back to polling every 30 seconds |
 | Candidate app | Job board (`/jobs`), job page (`/jobs/$id`) with the hiring steps, apply (`/jobs/$id/apply`), My applications (`/`) and the application tracker (`/applications/$id`) with withdraw. Sign-in and sign-up return to the page that sent you there |
-| Manager app | Candidate board (`/listings/$id/candidates`): stage filter, score, AI suggestion, CTC and notice period, select and advance or stop, "Advance N recommended". A sheet per candidate with the score card, the resume as the AI saw it, their answers, the history and a score override. Notification bell in the top bar; links open the right candidate |
+| Manager app | Candidate board (`/listings/$id/candidates`): search, filters and sorting, score, AI suggestion, CTC and notice period, select and advance or stop, "Advance N recommended". The home page lists who is waiting per listing (`GET /v1/application/overview`). A sheet per candidate with the score card, the resume as the AI saw it, their answers, the history and a score override. Notification bell in the top bar; links open the right candidate |
 | `evals/screening` | The v1 resume, bias and injection evals, on the Phase 2 graph |
 
 ### The `resume_analysis` graph
@@ -132,7 +132,7 @@ dropping stuffed quotes) are checked on every run.
 | Apply | Already applied | The existing application opens, with a note saying so |
 | Apply | Listing closed, or 200 applicants reached | "This job is no longer taking applications" / "This job has reached its applicant limit" |
 | Apply | Consent notice changed while the page was open | Asked to read the new notice |
-| Analysis | Both models fail, or the output can't be used | The stage becomes "Needs you"; the manager gets a notification and scores it by hand. The candidate sees "Under review" |
+| Analysis | Both models fail, or the output can't be used | The stage becomes "Couldn't score"; the manager gets a notification and scores it by hand. The candidate sees "Under review" |
 | Analysis | Instructions aimed at the AI in the resume | Scored as resume text, never followed; a "Possible prompt injection" flag and the flagged lines on the score card |
 | Board | Advancing someone not yet scored, withdrawn, or at the final stage | They are skipped and listed with the reason; the others move |
 | Another service down | Listing or identity unreachable | 503 "We couldn't finish that just now. Try again in a minute." Events retry through Inngest |

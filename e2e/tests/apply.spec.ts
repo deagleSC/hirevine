@@ -74,11 +74,21 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   const lines = sheet.locator('[id^="resume-line-"]');
   await expect(lines.filter({ hasText: "Ledgerly" })).toHaveCount(1);
   await expect(lines.filter({ hasText: /Meera|Iyer|meera\.iyer|98450/ })).toHaveCount(0);
+  await expect(manager.getByText("1 of 1 waiting on you")).toBeVisible();
   await manager.goBack();
+
+  // Search narrows the table and stays in the address; the decision names who it's for and offers reasons.
+  await manager.getByLabel("Search candidates").fill("nobody here");
+  await expect(manager.getByText(/^Nobody matches/)).toBeVisible();
+  await manager.getByLabel("Search candidates").fill("meera");
+  await expect(manager).toHaveURL(/q=meera/);
   await row.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Advance" }).click();
-  await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Meets the bar for this stage");
-  await manager.getByRole("dialog").getByRole("button", { name: "Advance" }).click();
+  const decide = manager.getByRole("dialog", { name: "Advance Meera Iyer?" });
+  await decide.getByRole("group", { name: "Suggested reasons" }).getByRole("button", { name: /^Scored/ }).click();
+  await expect(decide.getByLabel(/^Why\?/)).toHaveValue(/^Scored \d/);
+  await decide.getByRole("button", { name: "Advance", exact: true }).click();
+  await expect(manager.getByText("Meera Iyer moved to Take-home")).toBeVisible();
   await expect(row.getByText("Invited")).toBeVisible();
 
   // Nothing to decide while the next step is the candidate's: no Advance or Stop on their page.

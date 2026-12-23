@@ -77,6 +77,32 @@ async def withdraw_consents(tx: Tx, application_id: uuid.UUID) -> None:
                      {"a": application_id})
 
 
+async def overview(tx: Tx) -> list[dict[str, Any]]:
+    """One row per listing the caller can see that has applicants, with who waits on the team. Someone waits when
+    the furthest stage they reached is scored, failed or missed, and the listing is still open: the same rule as
+    `decide`."""
+    return await tx.fetch_all(
+        "with here as ("
+        " select a.id, a.job_id, a.status, a.outcome_released_at, r.node_type, r.status as run_status,"
+        "  r.recommendation, coalesce(r.scored_at, r.updated_at) as since"
+        " from applications a left join lateral ("
+        "  select node_type, status, recommendation, scored_at, updated_at from stage_runs"
+        "  where application_id = a.id order by position desc limit 1) r on true"
+        "), marked as ("
+        " select h.*, c.mode, c.cutoff_at, c.closed_at, c.settled_at, (c.job_id is null and h.status = 'active'"
+        "  and h.node_type <> 'outcome' and h.run_status in ('scored', 'failed', 'missed')) is true as waiting"
+        " from here h left join closures c on c.job_id = h.job_id"
+        ") select job_id as listing_id, count(*) as applicants, count(*) filter (where waiting) as waiting,"
+        " count(*) filter (where waiting and run_status = 'scored' and recommendation = 'advance') as recommended,"
+        " min(since) filter (where waiting) as waiting_since,"
+        " count(*) filter (where status = 'active' and node_type <> 'outcome'"
+        "  and run_status in ('invited', 'in_progress', 'submitted')) as in_progress,"
+        " count(*) filter (where status = 'active' and settled_at is not null and outcome_released_at is null)"
+        "  as to_release,"
+        " max(cutoff_at) filter (where mode = 'wait') as cutoff_at, max(closed_at) as closed_at"
+        " from marked group by job_id order by min(since) filter (where waiting) nulls last, job_id", {})
+
+
 async def consents(tx: Tx, application_id: uuid.UUID) -> list[dict[str, Any]]:
     return await tx.fetch_all("select kind, version, given_at, withdrawn_at from consents where application_id = :a",
                               {"a": application_id})

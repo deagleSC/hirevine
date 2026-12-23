@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleCheck, Flag, History, Lock, Plus, Send, Users, Workflow } from "lucide-react";
+import { ChevronDown, History, Plus, Send, Workflow } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -36,11 +36,13 @@ import { BuilderChat } from "../components/builder-chat";
 import { CloseListingButton } from "../components/close-listing";
 import { PublishError, publishChecks, usePublish, type FixTarget } from "../components/listing-checks";
 import { ListingDetails } from "../components/listing-details";
+import { ListingShell } from "../components/listing-shell";
 import { QuestionPool } from "../components/question-pool";
 import { StageFields, tidy } from "../components/stage-fields";
 import { dateTime, shortDate } from "../lib/format";
 import { isProblem, unwrap } from "../lib/http";
 import { justDrafted } from "../lib/just-drafted";
+import { useListing } from "../lib/listing";
 import {
   addStage,
   changedTypes,
@@ -54,14 +56,6 @@ import {
   type NodeType,
   type PipelineNode,
 } from "../lib/pipeline";
-import { ManagerShell } from "./shell";
-
-function useListing(listingId: string) {
-  return useQuery({
-    queryKey: ["listing", listingId],
-    queryFn: () => unwrap(api.GET("/v1/listing/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
-  });
-}
 
 function PublishButton({ listing, open, setOpen, onPublished, onFix }: {
   listing: Listing; open: boolean; setOpen: (open: boolean) => void; onPublished: () => void; onFix: (target: FixTarget) => void;
@@ -70,40 +64,8 @@ function PublishButton({ listing, open, setOpen, onPublished, onFix }: {
     setOpen(false);
     onPublished();
   });
-  if (listing.status === "closed") {
-    return (
-      <>
-        <Badge variant="secondary">
-          <Lock aria-hidden /> Closed
-        </Badge>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/listings/$listingId/candidates" params={{ listingId: listing.id }}>
-            <Users aria-hidden /> Candidates
-          </Link>
-        </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/listings/$listingId/outcome" params={{ listingId: listing.id }}>
-            <Flag aria-hidden /> Outcome
-          </Link>
-        </Button>
-      </>
-    );
-  }
-  if (listing.status === "published" && !open) {
-    return (
-      <>
-        <Badge variant="success">
-          <CircleCheck aria-hidden /> Published v{listing.published_version}
-        </Badge>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/listings/$listingId/candidates" params={{ listingId: listing.id }}>
-            <Users aria-hidden /> Candidates
-          </Link>
-        </Button>
-        <CloseListingButton listingId={listing.id} title={listing.title} />
-      </>
-    );
-  }
+  if (listing.status === "closed") return null;
+  if (listing.status === "published" && !open) return <CloseListingButton listingId={listing.id} title={listing.title} />;
   const err = publish.error;
   const blocked = !listing.can_publish;
   return (
@@ -482,11 +444,11 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   ) : null;
 
   return (
-    <ManagerShell
-      title={data?.title || "Listing"}
-      crumbs={[{ title: "Listings", href: "/" }]}
+    <ListingShell
+      listingId={listingId}
+      tab="listing"
       fill
-      assistant={data && !chat ? listingId : undefined}
+      assistant={!!data && !chat}
       pinActions={!chat}
       actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} onFix={fix} /> : null}
     >
@@ -562,6 +524,6 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
           )}
         </div>
       ) : null}
-    </ManagerShell>
+    </ListingShell>
   );
 }

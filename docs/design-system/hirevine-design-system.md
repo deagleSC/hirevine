@@ -275,15 +275,16 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Surface | Start from |
 | --- | --- |
 | App shell | `sidebar-07` |
-| Recruiter home | `dashboard-01` |
+| Recruiter home | "Needs you" (see *Reviewing people*) above the listings table: applicants against the cap, and how many wait on a decision |
+| A listing's pages | `PageTabs` under the top bar: Listing, Candidates, Analytics, Outcome, in that order on every page, with the status badge at the end |
 | Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only at MVP: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset is out of scope until auth moves to Cognito |
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
 | Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
 | New listing | A centred composer under "Who are you hiring?", with file attachment and three examples. Sending moves the composer to the bottom left, and the pipeline takes shape on the right while it's drafted |
 | Listing editor | Chat on the left (2fr), `Tabs` for Pipeline, Details, Question pool and History on the right (3fr), Publish in the top bar. Below `lg` the chat fills the screen and "Pipeline and details" opens the tabs over it (a drawer on phones). The app sidebar folds to icons while the chat is open. Once published, the chat goes away and the page shows the listing's tabs alone, read-only: no Add stage, no Remove or Apply, details as text, and a stage's settings open beside the canvas instead of below |
-| Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
-| Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
+| Pagination | `TablePager`: "1 to 25 of 48" on the left, page number and two arrow buttons on the right; hidden when everything fits |
+| Candidate list | `table` with filter buttons above, then search and a sort select (see *Candidate board*) |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
 | Candidate home (My applications) | One application `Card` per row at full width, never a multi-column grid |
 | Cards that open something (jobs, applications) | The whole `Card` is the link: wrap it in one `Link` with a focus ring and a hover lift (background tint, larger shadow and a 2px rise, off under reduced motion). No separate "View" button or linked title inside it. Table rows that open a page work the same way |
@@ -419,7 +420,7 @@ Rubric score for one stage: resume analysis now, then take-home, assessment and 
 The stage a candidate is at and where it stands, wherever stages appear (job page, tracker, board, history). `packages/ui/src/blocks/stage-badge.tsx`.
 
 - **Stages have no colour:** the stage's Lucide icon (`FileText`, `NotebookPen`, `Clock`, `MessagesSquare`, `Flag`) and its name. `short` gives "Resume", "Take-home", "Assessment", "Interview".
-- **Status:** Invited and In progress (`info`), Scoring and Scored (`outline`), Needs you and Missed (`warning`), Advanced (`success`), Stopped and Withdrawn (`secondary`), each with an icon.
+- **Status:** Invited and In progress (`info`), Scoring and Scored (`outline`), Couldn't score and Missed (`warning`), Advanced (`success`), Stopped and Withdrawn (`secondary`), each with an icon.
 - Candidates never see "Stopped": their tracker uses its own wording ("Your turn", "Under review", "Completed", "Not started"), because a stop stays private until outcomes are released.
 
 ### EvidenceLine
@@ -474,13 +475,24 @@ The in-app notification centre in the top bar of the manager and candidate apps.
 
 The manager's table of everyone who applied to a listing (`apps/manager/src/routes/candidates.tsx`).
 
-- Stage filter as ghost buttons with counts; the primary action in the top bar is "Advance N recommended".
-- The whole row is clickable and opens the candidate's page; the checkbox cell doesn't. Rows have a trailing chevron. No hover underlines in tables anywhere: a row with several actions gets an Actions column of icon buttons with tooltips (`RowActions`, `RowAction`).
-- Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. CTC, notice and date hide on smaller screens.
-- Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and requires a note for the audit trail. Only candidates waiting on a decision can be selected: Advance shows for scored stages, Stop for scored, failed or missed ones, and neither at the outcome. Candidates who can't be moved are listed in a `warning` note with the reason.
-- The candidate page (`/listings/$listingId/candidates/$applicationId?tab=`): a tab per stage the candidate reached plus "Answers and history", Advance and Stop in the header. The resume tab puts the score card beside the line-numbered resume as the AI saw it, with "N emails hidden" badges.
+- Filters as ghost buttons with counts: All, Waiting on you, then each stage. Below them, search (name, email, city) and a sort select. The default order is "Waiting on you first": furthest stage first, then the highest score at that stage. 25 rows a page. Search, filter and sort live in the address, so going back keeps them.
+- The primary action in the top bar is "Advance N recommended"; it goes away while rows are selected, so there is one orange button.
+- The whole row is clickable and opens the candidate's page; the checkbox cell doesn't. Rows have a trailing chevron. No hover underlines in tables anywhere, and no Actions column: a row does one thing, open.
+- Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. A row that waits says "Waiting on you" and since when, under its status. CTC, notice and date hide on smaller screens; on phones the stage moves under the name.
+- Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that names everyone (see *Reviewing people*), says it can't be undone and requires a note for the audit trail. A toast then says who moved, where to and what they were told. Only candidates waiting on a decision can be selected: Advance shows for scored stages, Stop for scored, failed or missed ones, and neither at the outcome. Candidates who can't be moved are listed in a `warning` note with the reason.
+- The candidate page (`/listings/$listingId/candidates/$applicationId?tab=`): a tab per stage the candidate reached plus "Answers and history", Advance and Stop in the header, and "2 of 5 waiting on you" with Previous and Next under it. A decision opens the next person who waits. The resume tab puts the score card beside the line-numbered resume as the AI saw it, with "N emails hidden" badges.
 - "Ask about candidates" opens from a labelled button in the bottom right corner (an icon on phones) of a published listing, its candidates and each candidate's page. From 1280px it docks as a 352px panel beside the page, and the choice is remembered; it starts open only from 1600px, where the page keeps its width. Below 1280px it opens over the page, and closes when a link in it is followed. It is one conversation across those pages.
 - People in an answer are rows, not bullets: name (a link), current score and threshold, stage, status, "Waiting on you", and "Why this resume score", which opens the strongest and the two weakest reasons with their evidence lines. Five rows show first. "Select these N in the table" picks everyone who is waiting on a decision; advancing or stopping them stays in the table.
+
+### Reviewing people
+
+The parts that take a manager from "someone is waiting" to a decision and on to the next person, in `packages/ui/src/blocks`. Stories: *Blocks/Reviewing people*.
+
+- **`NeedsYou`** (home): what only the manager can move on, longest wait first: candidates to decide on, then finished listings to release. Only the first row's button is orange. Empty, it says nothing is waiting.
+- **`PageTabs`** (`AppShell`'s `subheader`): links between the pages of one thing. They have addresses, so they are links with `aria-current`, not ARIA tabs. A count is always people waiting.
+- **`QueueNav`** (`subheader`): where you are in a list of people, and who is before and after, by name.
+- **`PeopleList`**: everyone an action touches, by name, with their stage and score. In a bulk decision each has a checkbox to leave them out; when closing or releasing a listing it is read-only. Never confirm an irreversible action with a number alone.
+- **`ReasonPicker`**: the note for the audit trail, with reasons to tap above it. Reasons are facts from the evidence ("Scored 82, at or above the threshold of 60", "Strong on PostgreSQL"), true of everyone in the decision, and none is chosen in advance. The text stays editable.
 
 ### StatCard and UsageMeter
 

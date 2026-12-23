@@ -87,7 +87,7 @@ export function QuestionPool({ listingId, published }: { listingId: string; publ
         ) : null}
         {p?.status === "failed" ? (
           <Note tone="warning" title="Not enough good questions">
-            Too few generated questions passed the answer-key checks. Invited candidates go to you as Needs you: score them
+            Too few generated questions passed the answer-key checks. Invited candidates go to you as Couldn't score: score them
             by hand, or change the assessment's settings and publish again.
           </Note>
         ) : null}

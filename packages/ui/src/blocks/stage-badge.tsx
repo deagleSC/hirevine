@@ -45,7 +45,7 @@ const STATUSES: Record<StageStatus, { label: string; variant: Variant; icon: Luc
   in_progress: { label: "In progress", variant: "info", icon: Hourglass },
   submitted: { label: "Scoring", variant: "outline", icon: CircleDashed },
   scored: { label: "Scored", variant: "outline", icon: CircleCheck },
-  failed: { label: "Needs you", variant: "warning", icon: TriangleAlert },
+  failed: { label: "Couldn't score", variant: "warning", icon: TriangleAlert },
   missed: { label: "Missed", variant: "warning", icon: TriangleAlert },
   advanced: { label: "Advanced", variant: "success", icon: CircleCheck },
   stopped: { label: "Stopped", variant: "secondary", icon: Ban },
