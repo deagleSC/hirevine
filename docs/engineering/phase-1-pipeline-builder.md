@@ -51,7 +51,8 @@ code is provider-specific. Restart the backend after a change.
 | `MODEL_BASE_URL`, `MODEL_API_KEY` | Endpoint and key for `openai` | |
 | `STRUCTURED_METHOD` | How typed output is asked for. Empty: JSON schema for OpenAI-compatible endpoints, the provider's own default elsewhere | empty |
 | `STRUCTURED_STRICT` | Set `false` for providers that reject strict JSON schemas | `true` |
-| `MAX_OUTPUT_TOKENS`, `REQUEST_TIMEOUT_S` | Output cap and per-call timeout | 4096, 45 |
+| `MAX_OUTPUT_TOKENS`, `REQUEST_TIMEOUT_S` | Output cap, and the longest silence while an answer arrives | 4096, 45 |
+| `ATTEMPT_DEADLINE_S` | The longest one attempt may take from start to finish; then it is tried again | 75 |
 
 | Provider | `.env` | Install once |
 | --- | --- | --- |

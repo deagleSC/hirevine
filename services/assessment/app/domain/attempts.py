@@ -107,6 +107,11 @@ def window_closed(a: dict[str, Any], at: datetime | None = None) -> bool:
     return a["window_closes_at"] is not None and (at or now()) > a["window_closes_at"]
 
 
+def is_settled(a: dict[str, Any], grace: int) -> bool:
+    """Whether `settle` would leave the attempt as it is, so showing it needs no lock."""
+    return not time_up(a, grace) and not (a["status"] == "invited" and window_closed(a))
+
+
 async def settle(tx: Tx, bus: EventBus, a: dict[str, Any], grace: int) -> dict[str, Any]:
     """Bring an attempt up to date before it is shown or changed: submit it if its time ran out, and mark it
     missed if its window to start closed."""

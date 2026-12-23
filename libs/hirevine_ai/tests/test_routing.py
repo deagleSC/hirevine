@@ -1,5 +1,12 @@
 """OpenRouter routing: hosts that honour the schema by default, and only the pinned hosts when asked."""
 
+import asyncio
+
+import pytest
+from langchain_core.runnables import RunnableLambda
+from pydantic import BaseModel
+
+from hirevine_ai import models
 from hirevine_ai.models import AISettings, _build, _provider
 
 
@@ -20,3 +27,34 @@ def test_the_seed_and_routing_reach_the_model() -> None:
     m = _build("openai/gpt-oss-120b", settings(openrouter_providers="deepinfra", model_seed=7), "interview_score")
     assert m.seed == 7  # type: ignore[attr-defined]
     assert m.extra_body["provider"]["order"] == ["deepinfra"]  # type: ignore[attr-defined,index]
+
+
+class Answer(BaseModel):
+    text: str
+
+
+def test_an_attempt_that_hangs_is_cut_off_and_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A host that keeps the connection alive without answering never trips the read timeout."""
+    asked: list[str] = []
+
+    async def answer(model: str) -> Answer:
+        asked.append(model)
+        if len(asked) == 1:
+            await asyncio.sleep(60)
+        return Answer(text=model)
+
+    monkeypatch.setattr(models, "_build", lambda model, s, task="": model)
+    monkeypatch.setattr(models, "_typed", lambda model, schema, s: RunnableLambda(
+        lambda _: None, afunc=lambda _: answer(model)))
+    run = models.structured("t", Answer, settings(model_default="a,b", attempt_deadline_s=0.05))
+    assert asyncio.run(run.ainvoke("hi")) == Answer(text="a")
+    assert asked == ["a", "a"]
+
+
+def test_when_every_attempt_hangs_the_call_fails_instead_of_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(models, "_build", lambda model, s, task="": model)
+    monkeypatch.setattr(models, "_typed", lambda model, schema, s: RunnableLambda(
+        lambda _: None, afunc=lambda _: asyncio.sleep(60)))
+    run = models.structured("t", Answer, settings(attempt_deadline_s=0.05))
+    with pytest.raises(TimeoutError):
+        asyncio.run(run.ainvoke("hi"))

@@ -16,6 +16,7 @@
     "create-admin": "node scripts/create-admin.mjs",
     "seed": "node scripts/seed.mjs",
     "seed:demo": "uv run --env-file .env python scripts/demo/seed.py",
+    "screens:marketing": "node e2e/marketing-screens.mjs",
     "load-test": "uv run --env-file .env python scripts/demo/load_test.py",
     "build": "turbo run build",
     "lint": "turbo run lint",

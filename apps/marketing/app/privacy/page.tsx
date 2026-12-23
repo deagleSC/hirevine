@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { PageHero, Prose } from "@/components/page-hero";
+import { PageHeading, Prose } from "@/components/page-parts";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <>
-      <PageHero eyebrow="Legal" title="Privacy" intro="Last updated 23 December 2026. Draft for the preview, pending legal review." />
+      <PageHeading title="Privacy" intro="Last updated 23 December 2026. Draft for the preview, pending legal review." />
       <Prose>
         <h2>This website</h2>
         <p>
