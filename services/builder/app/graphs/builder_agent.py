@@ -13,6 +13,7 @@ turn needs no LangGraph checkpointer.
 
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 from typing import Any, TypedDict
@@ -34,8 +35,10 @@ from hirevine_pipeline.definition import (
 from hirevine_pipeline.patches import Operation
 
 from app.graphs import policy_check, prompts
-from app.graphs.schemas import InputKind, ListingDraft, PatchProposal
+from app.graphs.schemas import CriterionDraft, InputKind, ListingDraft, PatchProposal
 from app.tools import BUILDER_TOOLS
+
+log = logging.getLogger("hirevine.builder")
 
 MIN_JD_CHARS = 120
 MAX_ATTEMPTS = 2
@@ -96,10 +99,33 @@ async def classify_input(state: TurnState) -> TurnState:
     return {"kind": out.kind, "reply": reply if out.kind != "job_description" else ""}
 
 
+_WORD = re.compile(r"[a-z]{3,}")
+_RULE = re.compile(r"^\W*(?:no|never|avoid|don.t|do not|use only|only use)\s", re.I)
+_PROMPT_WORDS = set(_WORD.findall(prompts.DRAFT.casefold()))
+
+
+def is_our_rule(name: str, jd: str) -> bool:
+    """True when a drafted criterion is one of the drafting instructions ("Use only JD info", "Hiring pipeline")
+    and not a skill. A model sometimes copies them, and applicants would then be scored on them. Anything the
+    JD says, or that shares a word of its own with the JD, is a real criterion."""
+    words = set(_WORD.findall(name.casefold()))
+    if name.casefold() in jd.casefold() or (words - _PROMPT_WORDS) & set(_WORD.findall(jd.casefold())):
+        return False
+    return bool(_RULE.match(name)) or bool(words) and words <= _PROMPT_WORDS
+
+
 async def draft_listing(state: TurnState) -> TurnState:
-    out: ListingDraft = await structured("draft_listing", ListingDraft).ainvoke(
-        prompts.draft_messages(state["message"]))
-    return {"draft": out.model_dump(mode="json")}
+    jd = state["message"]
+    model = structured("draft_listing", ListingDraft)
+    out: ListingDraft = await model.ainvoke(prompts.draft_messages(jd))
+    if copied := [c.name for c in out.criteria if is_our_rule(c.name, jd)]:
+        log.warning("draft_listing copied %d of its instructions into the criteria; drafting again", len(copied))
+        out = await model.ainvoke(prompts.draft_messages(jd, copied))
+    focus = [f for f in out.interview_focus_areas if not is_our_rule(f, jd)] or [out.title]
+    criteria = ([c for c in out.criteria if not is_our_rule(c.name, jd)]
+                or [CriterionDraft(name=f, must_have=False) for f in focus])
+    return {"draft": out.model_copy(update={"criteria": criteria, "interview_focus_areas": focus})
+            .model_dump(mode="json")}
 
 
 def assemble(draft: ListingDraft) -> PipelineDefinition:

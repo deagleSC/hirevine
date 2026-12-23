@@ -109,6 +109,14 @@ export function useAttempt(applicationId: string) {
     });
   }, [load, accept]);
 
+  // The invitation can arrive a moment before the assessment does: look again until it's there.
+  const missing = error instanceof ApiError && error.status === 404;
+  useEffect(() => {
+    if (!missing) return;
+    const again = setInterval(() => void load(), PREPARING_POLL_MS);
+    return () => clearInterval(again);
+  }, [missing, load]);
+
   const flush = useCallback(async (): Promise<boolean> => {
     const a = attemptRef.current;
     if (!a || a.status !== "in_progress" || flushing.current) return false;

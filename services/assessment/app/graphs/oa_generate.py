@@ -41,6 +41,8 @@ MIXED = {"easy": 0.3, "medium": 0.5, "hard": 0.2}
 BATCH = {"mcq": 8, "open": 4}
 CHECK_CHUNK = 20
 _WORD = re.compile(r"[a-z0-9]+")
+_SKILL_LABEL = re.compile(r"^\W*skill\s*:.*?(?:\*\*|\s[-–—]\s|\.\s|\n|$)\s*", re.I)
+MIN_PROMPT_CHARS = 10
 
 
 class State(TypedDict, total=False):
@@ -134,7 +136,14 @@ def _norm(text: str) -> str:
     return " ".join(_WORD.findall(text.lower()))
 
 
+def without_label(prompt: str) -> str:
+    """The question without a "Skill: PostgreSQL –" in front, which models sometimes copy from the skill list."""
+    return _SKILL_LABEL.sub("", prompt, count=1).strip()
+
+
 def shape_problem(q: dict[str, Any], skills: list[str]) -> str | None:
+    if len(q["prompt"]) < MIN_PROMPT_CHARS:
+        return "names a skill but asks nothing"
     if q["kind"] == "mcq":
         opts = [_norm(o) for o in q["options"]]
         if len(opts) != 4 or len(set(opts)) != 4 or not all(opts):
@@ -173,9 +182,10 @@ async def do_check(state: State) -> State:
     kept: list[dict[str, Any]] = []
     dropped = list(state.get("dropped") or [])
     mcqs: list[dict[str, Any]] = []
-    for q in state["drafts"]:
+    for draft in state["drafts"]:
+        q = {**draft, "prompt": without_label(draft["prompt"])}
         if problem := shape_problem(q, skills):
-            dropped.append({"prompt": q["prompt"][:200], "reason": problem})
+            dropped.append({"prompt": draft["prompt"][:200], "reason": problem})
             continue
         q = {**q, "skill": _skill_of(q, skills)}
         (mcqs if q["kind"] == "mcq" else kept).append(q)

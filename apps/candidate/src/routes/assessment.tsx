@@ -245,7 +245,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
       return (
         <Pane applicationId={applicationId}>
           <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment isn't ready yet" : "Couldn't load your assessment"}>
-            {isProblem(s.error, "not_found") ? "It appears here a moment after you're invited. Try again shortly." : errorMessage(s.error)}
+            {isProblem(s.error, "not_found") ? "It appears here a moment after you're invited. This page updates by itself." : errorMessage(s.error)}
           </Note>
         </Pane>
       );
