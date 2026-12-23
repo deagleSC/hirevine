@@ -1,8 +1,8 @@
 -- Production journeys, cleanup step 1 of 2: ask every service to erase the test candidates.
 --
 -- This writes the same `user.deleted` event that deleting an account means everywhere else, so the services
--- remove the uploaded resumes and take-homes from storage themselves. The outbox sweep sends it within two
--- minutes. Then run cleanup.sql.
+-- remove the uploaded resumes and take-homes from storage themselves. The outbox sweep sends it at the start
+-- of the next hour. Then run cleanup.sql.
 --
 --   psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/erase.sql
 \set ON_ERROR_STOP on

@@ -47,7 +47,7 @@ deletes everything it made, even when a step fails.
 export E2E_RUN_ID=<run>   # 6 to 20 lowercase letters and digits
 E2E_ADMIN_EMAIL=e2e-<run>-admin@example.com E2E_ADMIN_PASSWORD=... pnpm test:e2e:production
 psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/erase.sql     # the services delete the uploaded files
-psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql   # two minutes later: everything else
+psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql   # after the next hour starts: everything else
 ```
 
 - **Test data:** every account is `e2e-<run>-...@example.com`, and cleanup only touches those accounts and their

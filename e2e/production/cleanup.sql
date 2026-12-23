@@ -41,7 +41,7 @@ begin
     execute 'select count(*) from storage.objects o where exists (select 1 from unnest($1) u where o.name like ''%/'' || u || ''/%'')'
       into strays using user_ids;
     if strays > 0 then
-      raise exception '% test file(s) still in storage: run erase.sql and wait two minutes', strays;
+      raise exception '% test file(s) still in storage: run erase.sql and wait for the hourly outbox sweep', strays;
     end if;
   end if;
 
