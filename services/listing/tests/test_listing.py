@@ -179,6 +179,25 @@ async def test_chat_patch_applies_once_and_checks_the_base_version(client: Async
     assert other.status_code == 404
 
 
+async def test_a_chat_patch_arriving_twice_at_once_is_not_a_conflict(client: AsyncClient, settings: Settings,
+                                                                     db: Database) -> None:
+    """The builder's direct call and the approval event can overlap: both wait for the listing, and the second
+    gets the version the first one made."""
+    ws = uuid.uuid4()
+    listing = (await internal_create(client, settings, ws, uuid.uuid4())).json()
+    url = f"/internal/listings/{listing['id']}/patches"
+    patch = {"workspace_id": str(ws), "actor_id": str(uuid.uuid4()), "patch_id": str(uuid.uuid4()),
+             "base_version": 1, "operations": [{"op": "remove_node", "node": "take_home"}], "changes": ["x"]}
+    async with db.transaction() as tx:
+        await tx.execute("select id from listing.jobs where id = :id for update", {"id": uuid.UUID(listing["id"])})
+        both = [asyncio.create_task(client.post(url, json=patch, headers=builder_token(settings))) for _ in range(2)]
+        await asyncio.sleep(0.5)
+    results = await asyncio.gather(*both)
+    assert [r.status_code for r in results] == [200, 200], [r.text for r in results]
+    assert sorted(r.json()["applied"] for r in results) == [False, True]
+    assert {r.json()["version"] for r in results} == {2}
+
+
 async def test_publish_saga(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
     ws = uuid.uuid4()
     headers = auth("manager", ws)

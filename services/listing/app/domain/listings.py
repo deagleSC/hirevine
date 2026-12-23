@@ -168,11 +168,12 @@ async def apply_chat_patch(tx: Tx, bus: EventBus, job_id: uuid.UUID, *, patch_id
                            operations: list[Any], changes: list[str], actor_id: uuid.UUID) -> schemas.PatchResult:
     """Apply an approved chat patch once. A second delivery (the builder's call and the event) returns
     the version the first one made."""
+    # Lock first: when both arrive together, the second must see the version the first one made, not a conflict.
+    job, ver = await load(tx, job_id, for_update=True)
     done = await listings.version_for_patch(tx, patch_id)
     if done is not None:
         return schemas.PatchResult(listing_id=done["job_id"], version=done["version"], applied=False,
                                    changes=changes, diff=[])
-    job, ver = await load(tx, job_id, for_update=True)
     ensure_editable(job)
     if base_version != job["current_version"]:
         raise Problem(409, "version_conflict", "The pipeline changed since this change was proposed",
