@@ -4,6 +4,18 @@ const meta = { title: "Foundations/Typography" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The five roles for app screens. Pick a role, not a size. */
+export const Roles: Story = {
+  render: () => (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <p className="type-page">Page title (type-page)</p>
+      <p className="type-section">Section title (type-section)</p>
+      <p className="type-body">Body (type-body): every AI score cites the line of the resume it came from.</p>
+      <p className="type-label">Label (type-label)</p>
+      <p className="type-figure">82</p>
+    </div>
+  ),
+};
 export const Scale: Story = {
   render: () => (
     <div className="flex max-w-3xl flex-col gap-4">

@@ -22,6 +22,7 @@ export const Variants: Story = {
     <div className="flex flex-wrap items-center gap-3">
       <Button>Publish listing</Button>
       <Button variant="secondary">Save draft</Button>
+      <Button variant="selected">Selected filter</Button>
       <Button variant="outline">Preview</Button>
       <Button variant="ghost">Cancel</Button>
       <Button variant="destructive">

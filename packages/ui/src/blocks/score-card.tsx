@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Quote, Sparkles, TriangleAlert } from "lucide-react";
+import { CircleAlert, CircleCheck, Sparkles, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
@@ -6,6 +6,7 @@ import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
 import { Progress } from "@hirevine/ui/components/progress";
 import { cn } from "@hirevine/ui/lib/utils";
 
+import { EvidenceLine } from "./evidence-line";
 import { Recommendation } from "./recommendation";
 
 export interface ScoreCriterion {
@@ -102,13 +103,7 @@ export function ScoreCard({ title, score, threshold, recommendation, decided, cr
                 </div>
                 <Progress value={pct} aria-label={`${c.name}: ${c.score} of ${c.max}`} className="h-1.5" />
                 {c.quote ? (
-                  <blockquote className="flex gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-                    <Quote className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                    <span>
-                      {c.quote}
-                      {c.where ? <span className="ml-2 text-xs text-muted-foreground">{c.where}</span> : null}
-                    </span>
-                  </blockquote>
+                  <EvidenceLine source={c.where}>{c.quote}</EvidenceLine>
                 ) : (
                   <p className="text-sm text-muted-foreground">No evidence found{c.mustHave ? " for a must-have" : ""}.</p>
                 )}

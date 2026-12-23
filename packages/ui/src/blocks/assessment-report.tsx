@@ -252,7 +252,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
                     <span className="flex-1">
                       {q.prompt}
                       <span className="mt-1 flex flex-wrap gap-1.5">
-                        <Badge variant="teal">{q.skill || "General"}</Badge>
+                        <Badge variant="outline">{q.skill || "General"}</Badge>
                         <Badge variant="outline">{q.difficulty}</Badge>
                         <Badge variant="outline">{q.kind === "mcq" ? "Multiple choice" : "Open answer"}</Badge>
                         {q.flagged ? (

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CircleCheck, Clock, ListChecks, Play, Send } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { AssessmentTimer, QuestionGrid, SaveStatus } from "@hirevine/ui/blocks/assessment";
 import { Note } from "@hirevine/ui/blocks/note";
@@ -236,16 +236,13 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<unknown>(null);
   const a = s.attempt;
-  const title = app.data ? `Assessment · ${app.data.listing_title}` : "Online assessment";
-  useEffect(() => {
-    document.title = `${title} · Hirevine`;
-  }, [title]);
+  const shell = { title: "Online assessment", tabTitle: app.data ? `Assessment: ${app.data.listing_title}` : undefined };
   const body = useMemo(() => {
     if (s.error) {
       return (
         <Pane applicationId={applicationId}>
           <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment isn't ready yet" : "Couldn't load your assessment"}>
-            {isProblem(s.error, "not_found") ? "It appears here a moment after you're invited. Try again shortly." : errorMessage(s.error)}
+            {isProblem(s.error, "not_found") ? "It appears here a moment after you're invited. This page updates by itself." : errorMessage(s.error)}
           </Note>
         </Pane>
       );
@@ -260,17 +257,17 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
     return null;
   }, [a, applicationId, s.error]);
 
-  if (body) return <CandidateShell title={title} fill>{body}</CandidateShell>;
+  if (body) return <CandidateShell {...shell} fill>{body}</CandidateShell>;
   const attempt = a!;
   if (attempt.status === "in_progress") {
     return (
-      <CandidateShell title={title} fill>
+      <CandidateShell {...shell} fill>
         <Running applicationId={applicationId} s={s} />
       </CandidateShell>
     );
   }
   return (
-    <CandidateShell title={title} fill>
+    <CandidateShell {...shell} fill>
       {attempt.status === "ready" || attempt.status === "preparing" ? (
         <Pane
           applicationId={applicationId}
@@ -301,7 +298,6 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
         >
           <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
-              <h2 className="font-heading text-3xl font-semibold tracking-tight">Online assessment</h2>
               <p className="text-muted-foreground">{app.data ? `${app.data.listing_title}${app.data.company ? ` · ${app.data.company}` : ""}` : null}</p>
             </div>
             {attempt.window_closes_at ? (

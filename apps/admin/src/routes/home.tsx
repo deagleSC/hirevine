@@ -9,7 +9,7 @@ import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
 import { api } from "../api";
 import { AuditTable } from "../components/audit-table";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr } from "../lib/format";
 import { unwrap } from "../lib/http";
@@ -18,9 +18,9 @@ export function HomePage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => unwrap(api.GET("/v1/admin/overview")), refetchInterval: 30_000 });
   const o = overview.data;
   return (
-    <AdminShell title="Overview">
+    <AdminShell title="Admin overview">
       <div className="flex flex-col gap-8">
-        <PageHeading title="Admin overview" description="Today's AI spend, failed jobs and the latest admin actions." />
+        <PageIntro>Today's AI spend, failed jobs and the latest admin actions.</PageIntro>
         <QueryState isPending={overview.isPending} error={overview.error} label="overview" />
         {o ? (
           <>

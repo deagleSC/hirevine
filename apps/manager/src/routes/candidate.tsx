@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, ChevronsRight, UserRound } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Ban, ChevronsRight, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -54,6 +54,11 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
   return (
     <ManagerShell
       title={d?.candidate_name ?? "Candidate"}
+      crumbs={[
+        { title: "Listings", href: "/" },
+        { title: d?.listing_title || "Listing", href: `/listings/${listingId}` },
+        { title: "Candidates", href: `/listings/${listingId}/candidates` },
+      ]}
       assistant={listingId}
       pinActions
       actions={
@@ -73,10 +78,6 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Link to="/listings/$listingId/candidates" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-            <ArrowLeft className="size-4" aria-hidden />
-            {d?.listing_title ? `Candidates for ${d.listing_title}` : "Candidates"}
-          </Link>
           {detail.isPending ? <Skeleton className="h-16 w-80" /> : null}
           {detail.error ? <Note tone="danger" title={errorMessage(detail.error)} /> : null}
           {d ? (
@@ -85,7 +86,6 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
                 <UserRound className="size-6" />
               </span>
               <div className="flex min-w-0 flex-col">
-                <h2 className="font-heading text-3xl font-semibold tracking-tight">{d.candidate_name}</h2>
                 <p className="text-muted-foreground">
                   {d.candidate_email} · applied {dateTime(d.applied_at)}
                 </p>

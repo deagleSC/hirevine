@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, Flag, Lock, RefreshCw, Save, Send, Sparkles, ThumbsUp, UserRound } from "lucide-react";
+import { ChevronRight, Flag, Lock, RefreshCw, Save, Send, Sparkles, ThumbsUp, UserRound } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -182,7 +182,13 @@ export function OutcomePage({ listingId }: { listingId: string }) {
 
   return (
     <ManagerShell
-      title={l?.title ? `Outcome: ${l.title}` : "Outcome"}
+      title="Outcome"
+      tabTitle={l?.title ? `Outcome: ${l.title}` : undefined}
+      crumbs={[
+        { title: "Listings", href: "/" },
+        { title: l?.title || "Listing", href: `/listings/${listingId}` },
+        { title: "Candidates", href: `/listings/${listingId}/candidates` },
+      ]}
       pinActions
       actions={
         <>
@@ -194,11 +200,6 @@ export function OutcomePage({ listingId }: { listingId: string }) {
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Link to="/listings/$listingId/candidates" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-            <ArrowLeft className="size-4" aria-hidden />
-            Candidates
-          </Link>
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">Outcome</h2>
           {r ? (
             <p className="text-muted-foreground">
               The score is a weighted mean of the steps each candidate completed (
@@ -331,13 +332,17 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
   const cited = new Set(m?.citations.map((x) => x.ref));
 
   return (
-    <ManagerShell title={c?.candidate_name ?? "Outcome"}>
+    <ManagerShell
+      title={c?.candidate_name ?? "Outcome"}
+      tabTitle={c ? `${c.candidate_name}: Outcome` : undefined}
+      crumbs={[
+        { title: "Listings", href: "/" },
+        { title: d?.listing_title || "Listing", href: `/listings/${listingId}` },
+        { title: "Outcome", href: `/listings/${listingId}/outcome` },
+      ]}
+    >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Link to="/listings/$listingId/outcome" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-            <ArrowLeft className="size-4" aria-hidden />
-            {d ? `Outcome for ${d.listing_title}` : "Outcome"}
-          </Link>
           {q.isPending ? <Skeleton className="h-16 w-80" /> : null}
           {q.error ? <Note tone="danger" title={errorMessage(q.error)} /> : null}
           {c ? (
@@ -346,7 +351,6 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                 <UserRound className="size-6" />
               </span>
               <div className="flex min-w-0 flex-col">
-                <h2 className="font-heading text-3xl font-semibold tracking-tight">{c.candidate_name}</h2>
                 <p className="text-muted-foreground">
                   <Link to="/listings/$listingId/candidates/$applicationId" params={{ listingId, applicationId }} className="text-link">
                     Stage reports
@@ -419,7 +423,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                             <StageBadge type={e.node_type as StageType} short />
                             <span className="font-medium">{e.name}</span>
                             <Badge variant={STRENGTH[e.strength] ?? "outline"}>{e.level}</Badge>
-                            {cited.has(e.ref) ? <Badge variant="violet">Cited</Badge> : null}
+                            {cited.has(e.ref) ? <Badge variant="outline">Cited</Badge> : null}
                           </div>
                           {e.note ? <p className="text-muted-foreground">{e.note}</p> : null}
                           {e.quotes.slice(0, 1).map((qt) => (
@@ -477,7 +481,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         <span className="text-sm font-medium">Decision</span>
                         <Button
                           size="sm"
-                          variant={m.decision === "shortlist" ? "secondary" : "ghost"}
+                          variant={m.decision === "shortlist" ? "selected" : "ghost"}
                           aria-pressed={m.decision === "shortlist"}
                           disabled={edit.isPending}
                           onClick={() => m.decision !== "shortlist" && edit.mutate({ decision: "shortlist" })}
@@ -486,7 +490,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         </Button>
                         <Button
                           size="sm"
-                          variant={m.decision === "not_selected" ? "secondary" : "ghost"}
+                          variant={m.decision === "not_selected" ? "selected" : "ghost"}
                           aria-pressed={m.decision === "not_selected"}
                           disabled={edit.isPending}
                           onClick={() => m.decision !== "not_selected" && edit.mutate({ decision: "not_selected" })}

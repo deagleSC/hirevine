@@ -29,7 +29,7 @@ export type PipelineStage = {
   id: string;
   title: string;
   description?: string;
-  /** Short facts shown on the node, such as "Pass mark 60". */
+  /** Short facts shown on the node, such as "Threshold 60". */
   details?: string[];
   icon?: LucideIcon;
   /** The AI changed this stage and the change is not applied or discarded yet. */

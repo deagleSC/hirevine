@@ -28,16 +28,16 @@ export type StageStatus =
   | "stopped"
   | "withdrawn";
 
-type Variant = "violet" | "teal" | "rose" | "secondary" | "info" | "success" | "warning" | "outline" | "destructive";
+type Variant = "secondary" | "info" | "success" | "warning" | "outline";
 
-/** One colour per stage, used everywhere the stage appears: violet AI screen, teal take-home and
- *  assessment, rose interview. */
-export const STAGES: Record<StageType, { label: string; short: string; variant: Variant; icon: LucideIcon }> = {
-  resume_analysis: { label: "Resume analysis", short: "Resume", variant: "violet", icon: FileText },
-  take_home: { label: "Take-home assignment", short: "Take-home", variant: "teal", icon: NotebookPen },
-  online_assessment: { label: "Online assessment", short: "Assessment", variant: "teal", icon: Clock },
-  ai_interview: { label: "AI interview", short: "Interview", variant: "rose", icon: MessagesSquare },
-  outcome: { label: "Outcome", short: "Outcome", variant: "secondary", icon: Flag },
+/** Each stage's name and icon. Stages have no colour: colour is for live status, so people who need
+ *  attention stand out. */
+export const STAGES: Record<StageType, { label: string; short: string; icon: LucideIcon }> = {
+  resume_analysis: { label: "Resume analysis", short: "Resume", icon: FileText },
+  take_home: { label: "Take-home assignment", short: "Take-home", icon: NotebookPen },
+  online_assessment: { label: "Online assessment", short: "Assessment", icon: Clock },
+  ai_interview: { label: "AI interview", short: "Interview", icon: MessagesSquare },
+  outcome: { label: "Outcome", short: "Outcome", icon: Flag },
 };
 
 const STATUSES: Record<StageStatus, { label: string; variant: Variant; icon: LucideIcon }> = {
@@ -52,12 +52,12 @@ const STATUSES: Record<StageStatus, { label: string; variant: Variant; icon: Luc
   withdrawn: { label: "Withdrawn", variant: "secondary", icon: LogOut },
 };
 
-/** The stage a candidate is at, in its stage colour, with an icon so colour is never the only signal. */
+/** The stage a candidate is at. */
 export function StageBadge({ type, short = false }: { type: StageType; short?: boolean }) {
   const s = STAGES[type];
   return (
-    <Badge variant={s.variant}>
-      <s.icon aria-hidden />
+    <Badge variant="ghost" className="px-0">
+      <s.icon className="text-muted-foreground" aria-hidden />
       {short ? s.short : s.label}
     </Badge>
   );

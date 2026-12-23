@@ -8,13 +8,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { UiProvider } from "@hirevine/ui/blocks/theme-provider";
-import { initErrorTracking } from "@hirevine/web-core";
+import { initErrorTracking, reloadOnNewVersion } from "@hirevine/web-core";
 import { AuthProvider } from "@hirevine/web-core/react";
 
 import { auth } from "./api";
 import { router } from "./router";
 
 void initErrorTracking({ dsn: import.meta.env.VITE_SENTRY_DSN, environment: import.meta.env.MODE, app: "admin" });
+reloadOnNewVersion();
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 

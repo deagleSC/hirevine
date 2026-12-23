@@ -44,7 +44,7 @@ function ScoringFields<N extends { threshold: number; weight: number; auto_advan
     <FieldSet>
       <FieldLegend variant="label">Scoring</FieldLegend>
       <div className="grid gap-4 sm:grid-cols-2">
-        <NumberField label="Pass mark" value={node.threshold} min={0} max={100}
+        <NumberField label="Threshold" value={node.threshold} min={0} max={100}
           hint="The AI recommends candidates at or above this score." onChange={(threshold) => onChange({ ...node, threshold })} />
         <NumberField label="Weight in the final score" value={node.weight} min={0} max={100} suffix="%"
           onChange={(weight) => onChange({ ...node, weight })} />

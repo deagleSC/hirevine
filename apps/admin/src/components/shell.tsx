@@ -2,7 +2,7 @@ import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
 import { BriefcaseBusiness, Building2, Gauge, ScrollText, Sparkles, Users, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
+import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { auth } from "../api";
@@ -28,7 +28,7 @@ const NAV = [
 ] as const;
 
 /** The admin app's shell: one sidebar entry per area, the user menu and a top bar. */
-export function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
+export function AdminShell({ title, crumbs, actions, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; children: ReactNode }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   if (state.status !== "signed-in") return null;
@@ -37,6 +37,7 @@ export function AdminShell({ title, actions, children }: { title: string; action
     <AppShell
       product="Admin"
       title={title}
+      crumbs={crumbs}
       actions={actions}
       Link={Link}
       nav={NAV.map((n) => ({ ...n, active: n.href === "/" ? path === "/" : path.startsWith(n.href) }))}
@@ -48,15 +49,12 @@ export function AdminShell({ title, actions, children }: { title: string; action
   );
 }
 
-/** A page heading with a line of context under it. */
-export function PageHeading({ title, description, children }: { title: string; description?: ReactNode; children?: ReactNode }) {
+/** A line of context under the page's title, with the page's filters beside it. */
+export function PageIntro({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h2 className="font-heading text-3xl font-semibold tracking-tight">{title}</h2>
-        {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
-      </div>
-      {children}
+      <p className="text-muted-foreground">{children}</p>
+      {aside}
     </div>
   );
 }

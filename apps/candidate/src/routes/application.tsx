@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, MessagesSquare, Play, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, MessagesSquare, Play, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -127,12 +127,8 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
   // Once the decision is out there's nothing left to withdraw from.
   const released = a?.stages.some((s) => s.node_type === "outcome" && s.state === "done") ?? false;
   return (
-    <CandidateShell title={a?.listing_title ?? "Application"}>
+    <CandidateShell title="Application" tabTitle={a?.listing_title} crumbs={[{ title: "My applications", href: "/" }]}>
       <div className="flex flex-col gap-6">
-        <Link to="/" className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-          <ArrowLeft className="size-4" aria-hidden />
-          My applications
-        </Link>
         {app.isPending ? (
           <Skeleton className="h-72" />
         ) : app.isError ? (

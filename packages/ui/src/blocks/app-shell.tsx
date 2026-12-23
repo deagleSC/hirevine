@@ -1,6 +1,6 @@
-import { ChevronsUpDown, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronsUpDown, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import type { ComponentType, ReactNode } from "react";
+import { Fragment, type ComponentType, type ReactNode } from "react";
 
 import { Avatar, AvatarFallback } from "@hirevine/ui/components/avatar";
 import {
@@ -31,6 +31,8 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@hirevine/ui/components/sidebar";
+import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
+import { cn } from "@hirevine/ui/lib/utils";
 
 import { HirevineMark } from "./hirevine-mark";
 
@@ -123,7 +125,12 @@ export interface AppShellProps {
   nav: NavItem[];
   user: ShellUser;
   onSignOut: () => void;
+  /** The page's name: its only main heading, and the browser tab's title. */
   title: string;
+  /** The tab's title when the heading alone is too general, such as "Meera Pillai: Outcome". */
+  tabTitle?: string;
+  /** The pages above this one, nearest last. On phones only the nearest shows, as a back link. */
+  crumbs?: Crumb[];
   actions?: ReactNode;
   children: ReactNode;
   Link?: LinkComponent;
@@ -134,9 +141,39 @@ export interface AppShellProps {
   fill?: boolean;
 }
 
+export interface Crumb {
+  title: string;
+  href: string;
+}
+
+function Crumbs({ crumbs, Link }: { crumbs: Crumb[]; Link: LinkComponent }) {
+  const parent = crumbs.at(-1);
+  if (!parent) return null;
+  const link = "text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm";
+  return (
+    <nav aria-label="Breadcrumb" className="flex min-w-0 shrink items-center">
+      <Link href={parent.href} className={cn(link, "-ml-1 flex size-9 shrink-0 items-center justify-center lg:hidden")}>
+        <ChevronLeft className="size-5" aria-hidden />
+        <span className="sr-only">Back to {parent.title}</span>
+      </Link>
+      <ol className="hidden min-w-0 items-center gap-2 lg:flex">
+        {crumbs.map((c) => (
+          <Fragment key={c.href}>
+            <li className="min-w-0">
+              <Link href={c.href} className={cn(link, "block max-w-56 truncate")}>{c.title}</Link>
+            </li>
+            <li aria-hidden className="text-muted-foreground/60">/</li>
+          </Fragment>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
  *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, title, actions, children, Link = PlainLink, defaultOpen = true, fill = false }: AppShellProps) {
+export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumbs = [], actions, children, Link = PlainLink, defaultOpen = true, fill = false }: AppShellProps) {
+  useTabTitle(tabTitle ?? title);
   return (
     <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
       <Sidebar collapsible="icon">
@@ -184,8 +221,9 @@ export function AppShell({ product, nav, user, onSignOut, title, actions, childr
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-          <h1 className="truncate font-heading text-base font-semibold">{title}</h1>
-          <div className="ml-auto flex items-center gap-2">{actions}</div>
+          <Crumbs crumbs={crumbs} Link={Link} />
+          <h1 className="min-w-0 truncate type-page">{title}</h1>
+          <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">{actions}</div>
         </header>
         {fill ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>

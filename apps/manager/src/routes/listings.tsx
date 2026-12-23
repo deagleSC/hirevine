@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, ExternalLink, PencilLine, Plus, Users } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
+import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
@@ -23,8 +24,6 @@ const STATUS: Record<Schemas["ListingSummary"]["status"], { label: string; varia
   closed: { label: "Closed", variant: "secondary" },
 };
 
-const when = (iso: string) =>
-  new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
 export function NewListingButton() {
   return (
@@ -118,7 +117,7 @@ export function ListingsPage() {
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{l.location || "Not set"}</TableCell>
                     <TableCell className="hidden md:table-cell">v{l.current_version}</TableCell>
-                    <TableCell className="hidden text-muted-foreground sm:table-cell">{when(l.updated_at)}</TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell"><TimeAgo at={l.updated_at} /></TableCell>
                     <TableCell>
                       <RowActions>
                         {l.status !== "draft" ? (

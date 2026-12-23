@@ -111,7 +111,7 @@ export function QuestionGrid({ questions, current, onSelect, className }: Questi
               aria-label={`Question ${q.number}, ${q.answered ? "answered" : "not answered"}`}
               className={cn(
                 "flex size-10 items-center justify-center rounded-md border text-sm font-medium tabular-nums transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                q.answered ? "border-transparent bg-secondary text-secondary-foreground" : "bg-background hover:bg-accent",
+                q.answered ? "border-transparent bg-selected text-selected-foreground" : "bg-background hover:bg-accent",
                 q.id === current && "ring-2 ring-primary ring-offset-2 ring-offset-background",
               )}
             >

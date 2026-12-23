@@ -30,7 +30,7 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         return await reports.draft_waiting(db, DEPS["bus"], services, budget, batch=settings.draft_batch,
                                            concurrency=settings.draft_concurrency)
 
-    bus = bus or EventBus(settings, db, CONSUMERS, crons=[Cron("draft-waiting-outcomes", "*/10 * * * *",
+    bus = bus or EventBus(settings, db, CONSUMERS, crons=[Cron("draft-waiting-outcomes", "*/30 * * * *",
                                                                draft_waiting)])
     DEPS.update(bus=bus, services=services, budget=budget, db=db, settings=settings)
     if ai_settings().model_provider == "fake":

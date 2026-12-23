@@ -25,6 +25,9 @@ log = logging.getLogger("hirevine.events")
 
 SERVE_PATH = "/api/inngest"
 CONSUMER_CONCURRENCY = 5
+# Every run of every schedule counts towards Inngest's monthly executions (50,000 on the free plan), and this one
+# runs in each service. Events normally go out right after the commit; the sweep only picks up a failed send.
+SWEEP_SCHEDULE = "0 * * * *"
 
 
 @dataclass(frozen=True)
@@ -107,7 +110,7 @@ class EventBus:
 
         @self.client.create_function(
             fn_id="outbox-sweep", name=f"{service}: outbox sweep",
-            trigger=inngest.TriggerCron(cron="* * * * *"), retries=0,
+            trigger=inngest.TriggerCron(cron=SWEEP_SCHEDULE), retries=0,
             singleton=inngest.Singleton(mode="skip"),
         )
         async def sweep_fn(ctx: inngest.Context) -> dict[str, int]:

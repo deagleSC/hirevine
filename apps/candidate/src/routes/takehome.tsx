@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, CalendarClock, FileText, FolderGit2, GitCommitHorizontal, ListChecks, Send, Upload, XCircle } from "lucide-react";
+import { CalendarClock, FileText, FolderGit2, GitCommitHorizontal, ListChecks, Send, Upload, XCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { Markdown } from "@hirevine/ui/blocks/markdown";
@@ -296,12 +295,8 @@ export function TakeHomePage({ applicationId }: { applicationId: string }) {
   });
   const t = q.data;
   return (
-    <CandidateShell title="Take-home assignment">
+    <CandidateShell title="Take-home assignment" crumbs={[{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }]}>
       <div className="flex flex-col gap-6">
-        <Link to="/applications/$applicationId" params={{ applicationId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-          <ArrowLeft className="size-4" aria-hidden /> Back to the application
-        </Link>
-        <h2 className="font-heading text-3xl font-semibold tracking-tight">Take-home assignment</h2>
         {q.isPending ? (
           <Skeleton className="h-72" />
         ) : q.error instanceof ApiError && q.error.status === 404 ? (
