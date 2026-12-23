@@ -6,7 +6,7 @@
 
 Four groups of cases from dataset.json, run through the same graph code the service runs:
 
-- edits (42): a chat request against a fixed pipeline. Passes when the proposed operations match the
+- edits (44): a chat request against a fixed pipeline. Passes when the proposed operations match the
   expected ones (order-insensitive, IDs of new items ignored, free text checked by keywords), or produce
   the same pipeline. Requests that must change nothing pass only with no operations.
 - inputs (8): is the first message a job description?
@@ -157,7 +157,7 @@ async def run_edit(case: dict[str, Any], base: PipelineDefinition) -> dict[str, 
     exact = normalize(got) == normalize(case["expected"])
     ok = (exact or same_result(got, case["expected"], base)) and keywords_ok(got, case.get("keywords", {}))
     if not case["expected"]:
-        ok = not got
+        ok = not got and bool(state.get("publish")) == case.get("publish", False)
     return {"ok": ok, "exact": exact, "got": got, "reply": state.get("reply")}
 
 

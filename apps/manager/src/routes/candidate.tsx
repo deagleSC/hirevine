@@ -14,6 +14,7 @@ import { api } from "../api";
 import { AssessmentStage, DetailsStage, InterviewStage, ResumeStage, TakeHomeStage, type Detail } from "../components/candidate-report";
 import { DecisionDialog, type Decision } from "../components/decision-dialog";
 import { dateTime } from "../lib/format";
+import { decidable } from "../lib/decisions";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
@@ -28,7 +29,7 @@ const REPORTS: { type: StageType; Stage: (p: { d: Detail; listingId: string }) =
 export type CandidateTab = StageType | "details";
 
 /** One candidate's page: a tab per stage report (resume, take-home, assessment, interview) and their answers
- *  and history, opening on the stage they're at. Advance or stop them from the header. */
+ *  and history, opening on the stage they're at. Advance or stop them from the header once that stage is scored. */
 export function CandidatePage({ listingId, applicationId, tab }: { listingId: string; applicationId: string; tab?: CandidateTab }) {
   const navigate = useNavigate();
   const [decision, setDecision] = useState<Decision | null>(null);
@@ -42,20 +43,23 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
   const current = d?.current?.node_type;
   const fallback: CandidateTab = current && tabs.some((t) => t.type === current) ? current : tabs.at(-1)?.type ?? "details";
   const active = tab && (tab === "details" || tabs.some((t) => t.type === tab)) ? tab : fallback;
-  const open = d?.status === "active" && d.current && !["advanced", "stopped", "withdrawn"].includes(d.current.status) && d.current.node_type !== "outcome";
+  const can = d ? decidable(d) : { advance: false, stop: false };
 
   return (
     <ManagerShell
       title={d?.candidate_name ?? "Candidate"}
+      assistant={listingId}
       actions={
-        open ? (
+        can.stop ? (
           <>
             <Button size="sm" variant="outline" onClick={() => setDecision({ action: "stop", all: false, ids: [applicationId] })}>
               <Ban aria-hidden /> Stop
             </Button>
-            <Button size="sm" onClick={() => setDecision({ action: "advance", all: false, ids: [applicationId] })}>
-              <ChevronsRight aria-hidden /> Advance
-            </Button>
+            {can.advance ? (
+              <Button size="sm" onClick={() => setDecision({ action: "advance", all: false, ids: [applicationId] })}>
+                <ChevronsRight aria-hidden /> Advance
+              </Button>
+            ) : null}
           </>
         ) : null
       }

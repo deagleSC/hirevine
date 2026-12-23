@@ -119,10 +119,11 @@ async def send_message(thread_id: uuid.UUID, body: schemas.SendMessage, request:
         if not await threads.claim_turn(tx, thread_id, settings.turn_timeout_seconds):
             raise Problem(409, "turn_in_progress", "Wait for the current reply to finish")
         earlier = await threads.messages(tx, thread_id)
+        pending = any(p["status"] == "pending" for p in await threads.proposals(tx, thread_id))
         await threads.add_message(tx, thread_id, workspace_id, "user", [{"type": "text", "text": body.text}])
     history = [{"role": m["role"], "text": " ".join(p.get("text", "") for p in m["parts"] if p.get("type") == "text")}
                for m in earlier]
-    turn = Turn(db, _bus(request), principal, workspace_id, thread, body.text, history)
+    turn = Turn(db, _bus(request), principal, workspace_id, thread, body.text, history, pending)
     return StreamingResponse(turn.run(), media_type="text/event-stream", headers=stream.HEADERS)
 
 
@@ -130,9 +131,9 @@ class Turn:
     """Runs builder_agent for one message and streams its progress, then its reply."""
 
     def __init__(self, db: Database, bus: EventBus, principal: Principal, workspace_id: uuid.UUID,
-                 thread: dict[str, Any], text: str, history: list[dict[str, str]]) -> None:
+                 thread: dict[str, Any], text: str, history: list[dict[str, str]], pending: bool = False) -> None:
         self.db, self.bus, self.principal, self.workspace_id = db, bus, principal, workspace_id
-        self.thread, self.text, self.history = thread, text, history
+        self.thread, self.text, self.history, self.pending = thread, text, history, pending
 
     async def run(self) -> AsyncIterator[str]:
         message_id = uuid.uuid4()
@@ -144,7 +145,7 @@ class Turn:
             state: dict[str, Any] = {}
             inputs = {"thread_id": self.thread["id"], "workspace_id": self.workspace_id,
                       "actor_id": self.principal.user_id, "listing_id": listing_id, "message": self.text,
-                      "history": self.history}
+                      "history": self.history, "pending_change": self.pending}
             async for mode, chunk in self._metered(inputs, meter):
                 if mode == "values":
                     state = dict(chunk)
@@ -212,6 +213,9 @@ class Turn:
                 parts.append({"type": "data-proposal", "id": f"proposal-{row['id']}",
                               "data": {"proposal_id": str(row["id"]), "base_version": row["base_version"],
                                        "changes": row["changes"], "diff": row["diff"]}})
+            if state.get("publish"):
+                parts.append({"type": "data-publish", "id": "publish",
+                              "data": {"can_publish": bool(state["listing"].get("can_publish", True))}})
             await threads.add_message(tx, self.thread["id"], self.workspace_id, "assistant", parts, message_id)
             if meter.calls:
                 await self.bus.publish(tx, self.bus.event(

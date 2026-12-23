@@ -153,7 +153,8 @@ class StageDecision(BaseModel):
     action: Literal["advance", "stop"]
     application_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
     all_recommended: bool = Field(False, description="Advance every candidate the AI recommends at their stage")
-    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)] = Field(
+        description="Why; kept in the audit trail with who decided")
 
 
 class Skipped(BaseModel):

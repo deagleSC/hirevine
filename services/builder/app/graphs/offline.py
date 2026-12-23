@@ -16,6 +16,7 @@ from langchain_core.messages import BaseMessage
 
 from hirevine_ai.fake import FakeChatModel
 
+from app.graphs.builder_agent import KEEP_ONLY, STEP_WORDS, keeps_only
 from app.graphs.schemas import InputKind, ListingDraft, PatchProposal, PolicyFindings
 
 SKILLS = ["Python", "Java", "Go", "Golang", "Rust", "C++", "TypeScript", "JavaScript", "React", "Next.js", "Node.js",
@@ -27,11 +28,10 @@ CITIES = ["Bengaluru", "Bangalore", "Mumbai", "Delhi", "New Delhi", "Gurugram", 
           "Chennai", "Pune", "Kolkata", "Ahmedabad", "Jaipur", "Kochi", "Remote"]
 JD_WORDS = re.compile(r"responsibilit|requirement|qualification|experience|you will|we are (?:hiring|looking)|"
                       r"skills|role|must have|nice to have|about the job", re.I)
-NODE_WORDS = {
-    "take_home": r"take[\s-]?home|assignment|home\s?work",
-    "online_assessment": r"\boa\b|online assessment|assessment|\btest\b|quiz",
-    "ai_interview": r"interview",
-}
+APPROVAL = re.compile(r"^(?:(?:ok|okay|great|perfect|nice|yes|yep|thanks)[,.! ]+)*"
+                      r"(?:(?:it |this |that |all |everything )*looks (?:good|great|fine|perfect)(?: to me)?|"
+                      r"lgtm|(?:please )?(?:publish|ship)(?: it| this)?"
+                      r"(?: now)?|go live)[.! ]*$", re.I)
 PROTECTED = re.compile(r"\b(age|under \d\d|over \d\d|young|male|female|women|men|gender|married|religion|caste|"
                        r"nationalit|native speaker)\b", re.I)
 
@@ -101,7 +101,7 @@ def _definition(text: str) -> dict[str, Any]:
 
 
 def _node_in(text: str) -> str | None:
-    for node, pattern in NODE_WORDS.items():
+    for node, pattern in STEP_WORDS.items():
         if re.search(pattern, text, re.I):
             return node
     return None
@@ -118,6 +118,12 @@ def patch(messages: list[BaseMessage]) -> dict[str, Any]:
     if PROTECTED.search(low):
         return {"operations": [], "reply": "I can't make that change: it would screen candidates on a protected "
                                            "trait rather than on the job."}
+    if APPROVAL.match(request.strip()):
+        return {"operations": [], "publish": True, "reply": "Ready to publish."}
+    if KEEP_ONLY.search(low) and (keep := keeps_only(low)):
+        ops = [{"op": "remove_node", "node": n} for n in STEP_WORDS if n in have and n not in keep]
+        if ops:
+            return {"operations": ops, "reply": "Here's the change. Resume analysis and the outcome always stay."}
     if re.search(r"\b(drop|remove|skip|delete|no more|get rid of|don't need)\b", low):
         if re.search(r"resume|outcome", low) and not node:
             return {"operations": [], "reply": "Resume analysis and the outcome are required, so they stay."}

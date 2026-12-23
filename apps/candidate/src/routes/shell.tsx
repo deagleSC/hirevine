@@ -8,7 +8,7 @@ import { HirevineMark } from "@hirevine/ui/blocks/hirevine-mark";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { Button } from "@hirevine/ui/components/button";
 import { authFetch } from "@hirevine/web-core";
-import { useNotifications } from "@hirevine/web-core/notifications";
+import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { API_URL } from "../env";
@@ -34,7 +34,8 @@ function Bell() {
   const n = useNotifications({
     baseUrl: API_URL || window.location.origin,
     fetch: fetcher,
-    onNotification: () => void queryClient.invalidateQueries({ queryKey: ["applications"] }),
+    // Whatever is on screen: the tracker, a stage's page or the outcome.
+    onNotification: () => refreshSoon(() => void queryClient.invalidateQueries()),
   });
   return (
     <NotificationBell

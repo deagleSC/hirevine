@@ -6,6 +6,8 @@ import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
 import { Progress } from "@hirevine/ui/components/progress";
 import { cn } from "@hirevine/ui/lib/utils";
 
+import { Recommendation } from "./recommendation";
+
 export interface ScoreCriterion {
   id: string;
   name: string;
@@ -25,6 +27,8 @@ export interface ScoreCardProps {
   score: number | null;
   threshold?: number | null;
   recommendation?: "advance" | "stop" | null;
+  /** What the hiring team decided at this stage, once they have. */
+  decided?: "advanced" | "stopped" | null;
   criteria: ScoreCriterion[];
   /** Shown as warning badges, such as "Possible injection". */
   flags?: string[];
@@ -38,7 +42,7 @@ export interface ScoreCardProps {
 /** Rubric score for one stage: the overall score against the stage's threshold, then one row per
  *  criterion with a bar, the score and its quoted evidence. AI scores carry a violet "AI scored" badge
  *  until a person changes them. */
-export function ScoreCard({ title, score, threshold, recommendation, criteria, flags = [], override, description, footer, onSelectCriterion }: ScoreCardProps) {
+export function ScoreCard({ title, score, threshold, recommendation, decided, criteria, flags = [], override, description, footer, onSelectCriterion }: ScoreCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -49,8 +53,7 @@ export function ScoreCard({ title, score, threshold, recommendation, criteria, f
         </CardTitle>
         <CardDescription>
           {description ??
-            (threshold != null ? `Threshold ${threshold}. ` : "") +
-              (recommendation === "advance" ? "Recommended to advance." : recommendation === "stop" ? "Below the threshold." : "")}
+            (threshold != null ? `Threshold ${threshold}.` : "")}
         </CardDescription>
         <CardAction className="flex flex-col items-end gap-1">
           {override ? (
@@ -63,6 +66,9 @@ export function ScoreCard({ title, score, threshold, recommendation, criteria, f
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {recommendation && score !== null ? (
+          <Recommendation recommendation={recommendation} score={score} threshold={threshold} overridden={!!override} decided={decided} />
+        ) : null}
         {override ? (
           <p className="text-sm text-muted-foreground">
             AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Your note: {override.note}

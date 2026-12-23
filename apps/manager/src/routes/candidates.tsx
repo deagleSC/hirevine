@@ -17,8 +17,8 @@ import { errorMessage } from "@hirevine/web-core";
 import { api } from "../api";
 import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
 import { DecisionDialog, type Action } from "../components/decision-dialog";
-import { PipelineAssistant } from "../components/pipeline-assistant";
 import { dateTime, lpa, NOTICE, shortDate } from "../lib/format";
+import { decidable } from "../lib/decisions";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
@@ -29,14 +29,17 @@ const ORDER: StageType[] = ["resume_analysis", "take_home", "online_assessment",
 function Recommendation({ row }: { row: Row }) {
   const r = row.current;
   if (!r || r.status !== "scored" || !r.recommendation) return <span className="text-muted-foreground">–</span>;
-  return r.recommendation === "advance" ? (
-    <Badge variant="violet">
-      <Sparkles aria-hidden /> Advance
-    </Badge>
-  ) : (
-    <Badge variant="outline">
-      <Sparkles aria-hidden /> Below threshold
-    </Badge>
+  return (
+    <span className="flex flex-col items-start gap-0.5">
+      <Badge variant={r.recommendation === "advance" ? "success" : "warning"}>
+        <Sparkles aria-hidden /> {r.recommendation === "advance" ? "Advance" : "Don't advance"}
+      </Badge>
+      {r.score != null && r.threshold != null ? (
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {Math.round(r.score)} against {r.threshold}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -77,7 +80,10 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
     : (board.data?.rows ?? []).filter(
         (r) => r.status === "active" && r.current?.status === "scored" && r.current.recommendation === "advance",
       );
-  const picked = rows.filter((r) => selected.has(r.application_id));
+  // Only people waiting on a decision can be picked: nobody mid-stage, at the outcome or withdrawn.
+  const selectable = closure ? [] : rows.filter((r) => decidable(r).stop);
+  const picked = selectable.filter((r) => selected.has(r.application_id));
+  const advanceable = picked.filter((r) => decidable(r).advance);
 
   const open = (id: string) =>
     void navigate({ to: "/listings/$listingId/candidates/$applicationId", params: { listingId, applicationId: id } });
@@ -89,18 +95,20 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
       else n.delete(id);
       return n;
     });
-  const allOn = rows.length > 0 && rows.every((r) => selected.has(r.application_id));
+  const allOn = selectable.length > 0 && selectable.every((r) => selected.has(r.application_id));
+
+  const targets = confirm?.action === "advance" ? advanceable : picked;
 
   const counts = board.data?.counts ?? {};
   const title = listing.data?.title || "Candidates";
-  const n = confirm?.all ? recommended.length : picked.length;
+  const n = confirm?.all ? recommended.length : targets.length;
 
   return (
     <ManagerShell
       title={title}
+      assistant={listingId}
       actions={
         <>
-          {board.data?.rows.length ? <PipelineAssistant listingId={listingId} /> : null}
           {board.data?.rows.length ? (
             <Button asChild size="sm" variant="outline">
               <Link to="/listings/$listingId/analytics" params={{ listingId }}>
@@ -126,7 +134,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
         </>
       }
     >
-      <div className="flex flex-col gap-6">
+      <div className="@container flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <Link to="/listings/$listingId" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
             <ArrowLeft className="size-4" aria-hidden />
@@ -194,9 +202,11 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
               <Button size="sm" variant="outline" onClick={() => setConfirm({ action: "stop", all: false })}>
                 <Ban aria-hidden /> Stop
               </Button>
-              <Button size="sm" onClick={() => setConfirm({ action: "advance", all: false })}>
-                <ChevronsRight aria-hidden /> Advance
-              </Button>
+              {advanceable.length ? (
+                <Button size="sm" onClick={() => setConfirm({ action: "advance", all: false })}>
+                  <ChevronsRight aria-hidden /> Advance{advanceable.length < picked.length ? ` ${advanceable.length} scored` : ""}
+                </Button>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -227,17 +237,18 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
                   <Checkbox
                     aria-label="Select all"
                     checked={allOn}
-                    onCheckedChange={(v) => setSelected(v ? new Set(rows.map((r) => r.application_id)) : new Set())}
+                    disabled={!selectable.length}
+                    onCheckedChange={(v) => setSelected(v ? new Set(selectable.map((r) => r.application_id)) : new Set())}
                   />
                 </TableHead>
                 <TableHead>Candidate</TableHead>
                 <TableHead>Stage</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Resume</TableHead>
-                <TableHead>AI suggests</TableHead>
-                <TableHead className="hidden lg:table-cell">CTC (LPA)</TableHead>
-                <TableHead className="hidden lg:table-cell">Notice</TableHead>
-                <TableHead className="hidden md:table-cell">Applied</TableHead>
+                <TableHead>AI recommends</TableHead>
+                <TableHead className="hidden @4xl:table-cell">CTC (LPA)</TableHead>
+                <TableHead className="hidden @4xl:table-cell">Notice</TableHead>
+                <TableHead className="hidden @2xl:table-cell">Applied</TableHead>
                 <TableHead className="w-10">
                   <span className="sr-only">Open</span>
                 </TableHead>
@@ -256,7 +267,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
                       aria-label={`Select ${r.candidate_name}`}
                       checked={selected.has(r.application_id)}
                       onCheckedChange={(v) => toggle(r.application_id, v === true)}
-                      disabled={r.status !== "active" || !!closure}
+                      disabled={!decidable(r).stop || !!closure}
                     />
                   </TableCell>
                   <TableCell>
@@ -286,11 +297,11 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
                   <TableCell>
                     <Recommendation row={r} />
                   </TableCell>
-                  <TableCell className="hidden tabular-nums lg:table-cell">
+                  <TableCell className="hidden tabular-nums @4xl:table-cell">
                     {lpa(r.fields.current_ctc_lpa)} → {lpa(r.fields.expected_ctc_lpa)}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">{NOTICE(r.fields.notice_period_days)}</TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">{shortDate(r.applied_at)}</TableCell>
+                  <TableCell className="hidden @4xl:table-cell">{NOTICE(r.fields.notice_period_days)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground @2xl:table-cell">{shortDate(r.applied_at)}</TableCell>
                   <TableCell className="text-muted-foreground">
                     <ChevronRight className="size-4" aria-hidden />
                   </TableCell>
@@ -305,7 +316,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
 
       <DecisionDialog
         listingId={listingId}
-        decision={confirm ? { ...confirm, ids: picked.map((r) => r.application_id) } : null}
+        decision={confirm ? { ...confirm, ids: targets.map((r) => r.application_id) } : null}
         count={n}
         onClose={() => setConfirm(null)}
         onDone={(res) => {

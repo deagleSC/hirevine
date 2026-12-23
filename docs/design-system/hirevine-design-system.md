@@ -388,7 +388,8 @@ The role pipeline as a kanban board. Built only from shadcn parts (`Card`, `Badg
 
 Rubric score for one stage: resume analysis now, then take-home, assessment and AI interview. Built from shadcn `Card`, `Progress` and `Badge` (`packages/ui/src/blocks/score-card.tsx`).
 
-- Overall score out of 100 at the top, the stage's threshold and the recommendation ("Recommended to advance" or "Below the threshold") under it.
+- Overall score out of 100 at the top, the stage's threshold under it.
+- The `Recommendation` banner comes first (`packages/ui/src/blocks/recommendation.tsx`, in all four stage reports): "Advance this candidate" on `success` or "Don't advance this candidate" on `warning`, how far the score is from the threshold, and "The decision is yours" (or what was decided).
 - One row per criterion: a check or open circle, the name, a "Must-have" badge where it applies, `score / max`, a thin `Progress` bar, then the verified quote in a muted block with its location ("Line 12"). No verified quote reads "No evidence found". The model's one-line rationale sits below in small muted text.
 - AI scores carry a `violet` "AI scored" badge. When a person changes the score the badge becomes "Changed by you" and the AI's score and the reason stay visible on the card.
 - Flags (possible prompt injection, a missing must-have, a non-English resume) are `warning` badges with an icon above the criteria.
@@ -419,9 +420,9 @@ The manager's table of everyone who applied to a listing (`apps/manager/src/rout
 - Stage filter as ghost buttons with counts; the primary action in the top bar is "Advance N recommended".
 - The whole row is clickable and opens the candidate's page; the checkbox cell doesn't. Rows have a trailing chevron. No hover underlines in tables anywhere: a row with several actions gets an Actions column of icon buttons with tooltips (`RowActions`, `RowAction`).
 - Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. CTC, notice and date hide on smaller screens.
-- Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and takes an optional note for the audit trail. Candidates who can't be moved are listed in a `warning` note with the reason.
+- Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and requires a note for the audit trail. Only candidates waiting on a decision can be selected: Advance shows for scored stages, Stop for scored, failed or missed ones, and neither at the outcome. Candidates who can't be moved are listed in a `warning` note with the reason.
 - The candidate page (`/listings/$listingId/candidates/$applicationId?tab=`): a tab per stage the candidate reached plus "Answers and history", Advance and Stop in the header. The resume tab puts the score card beside the line-numbered resume as the AI saw it, with "N emails hidden" badges.
-- "Ask about candidates" (outline, `Sparkles`) opens a right `Sheet` with an AI Elements chat, suggested questions and a privacy note. Names in answers are router links to candidate pages.
+- "Ask about candidates" is a 352px panel docked on the right of a published listing, its candidates and each candidate's page, open by default, collapsible (remembered), and one conversation across them. Below 1280px it is a round `Sparkles` button that opens a right `Sheet`. It is an AI Elements chat, suggested questions and a privacy note. Names in answers are router links to candidate pages.
 
 ### StatCard and UsageMeter
 

@@ -34,6 +34,9 @@ const FLAG_LABELS: Record<string, string> = {
   lower_confidence_language: "Not in English: check by hand",
 };
 
+/** What the team already decided at a stage, for the recommendation banner. */
+const decided = (run: Schemas["StageRun"]) => (run.status === "advanced" || run.status === "stopped" ? run.status : null);
+
 function flagLabel(f: string) {
   return FLAG_LABELS[f] ?? f.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
@@ -198,7 +201,7 @@ export function ResumeStage({ d, listingId }: StageProps) {
           </ul>
         </Note>
       ) : null}
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="@container"><div className="grid items-start gap-6 @4xl:grid-cols-2">
         <div className="flex flex-col gap-4">
           {r && resumeRun && r.status !== "running" ? (
             <ScoreCard
@@ -206,6 +209,7 @@ export function ResumeStage({ d, listingId }: StageProps) {
               score={resumeRun.score}
               threshold={resumeRun.threshold}
               recommendation={resumeRun.recommendation}
+        decided={decided(resumeRun)}
               flags={r.flags.map(flagLabel)}
               override={resumeRun.overridden_at ? { aiScore: resumeRun.ai_score, note: resumeRun.override_note ?? "" } : null}
               criteria={r.criteria.map((c) => ({
@@ -239,7 +243,7 @@ export function ResumeStage({ d, listingId }: StageProps) {
           ) : null}
         </div>
         {r && r.redacted_lines.length ? (
-          <section className="flex flex-col gap-2 xl:sticky xl:top-0" aria-labelledby="resume-heading">
+          <section className="flex flex-col gap-2 @4xl:sticky @4xl:top-0" aria-labelledby="resume-heading">
             <div className="flex flex-wrap items-center gap-2">
               <h3 id="resume-heading" className="font-medium">
                 Resume as the AI saw it
@@ -259,6 +263,7 @@ export function ResumeStage({ d, listingId }: StageProps) {
             </p>
           </section>
         ) : null}
+      </div>
       </div>
     </div>
   );
@@ -294,6 +299,7 @@ export function TakeHomeStage({ d, listingId }: StageProps) {
         reason={th.data.reason}
         threshold={thRun.threshold}
         recommendation={thRun.recommendation}
+        decided={decided(thRun)}
         override={thRun.overridden_at ? { aiScore: thRun.ai_score, note: thRun.override_note ?? "" } : null}
         deadline={th.data.deadline_at}
         extensions={th.data.extensions}
@@ -363,6 +369,7 @@ export function AssessmentStage({ d, listingId }: StageProps) {
         status={oa.data.status}
         threshold={oaRun.threshold}
         recommendation={oaRun.recommendation}
+        decided={decided(oaRun)}
         override={oaRun.overridden_at ? { aiScore: oaRun.ai_score, note: oaRun.override_note ?? "" } : null}
         timeLimitMinutes={oa.data.time_limit_minutes}
         timeUsedSeconds={oa.data.time_used_seconds}
@@ -435,6 +442,7 @@ export function InterviewStage({ d, listingId }: StageProps) {
         reason={iv.data.reason}
         threshold={ivRun.threshold}
         recommendation={ivRun.recommendation}
+        decided={decided(ivRun)}
         override={ivRun.overridden_at ? { aiScore: ivRun.ai_score, note: ivRun.override_note ?? "" } : null}
         mode={iv.data.mode}
         durationMinutes={iv.data.duration_minutes}
@@ -486,7 +494,8 @@ function StageError({ error }: { error: unknown }) {
 /** What the candidate told us on the form, and everything that happened to the application. */
 export function DetailsStage({ d }: { d: Detail }) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
+    <div className="@container">
+    <div className="grid items-start gap-6 @3xl:grid-cols-2">
       <section className="flex flex-col gap-3 rounded-xl border p-5" aria-labelledby="answers-heading">
         <h3 id="answers-heading" className="font-medium">
           Their answers
@@ -521,6 +530,7 @@ export function DetailsStage({ d }: { d: Detail }) {
           ))}
         </ol>
       </section>
+    </div>
     </div>
   );
 }

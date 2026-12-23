@@ -52,3 +52,46 @@ test("the free plan publishes 2 listings and keeps the third as a draft", async 
   await expect(page.getByText("Draft")).toHaveCount(1);
   await expect(page.getByText("Published")).toHaveCount(2);
 });
+
+test("chat keeps only one step, and approving the draft in chat opens the publish dialog", async ({ page }) => {
+  test.setTimeout(4 * 60_000);
+  await signUp(page, `Chat Publish ${Date.now()}`);
+  await draftFromJd(page);
+  const say = async (text: string) => {
+    await page.getByLabel("Message the assistant").fill(text);
+    await page.getByLabel("Message the assistant").press("Enter");
+  };
+
+  await say("only keep the interview node");
+  const proposal = page.getByTestId("proposal").last();
+  await expect(proposal).toContainText(/take-home/i);
+  await expect(proposal).toContainText(/online assessment/i);
+
+  // A change is waiting: approving the draft doesn't skip it.
+  await say("looks good to me");
+  await expect(page.getByText(/isn't applied yet/)).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await proposal.getByRole("button", { name: "Apply" }).click();
+  await expect(proposal.getByText("Applied")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take-home assignment", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "AI interview", exact: true })).toBeVisible();
+
+  // The same dialog as the Publish button, with what's left to fix.
+  await say("looks good to me");
+  await expect(page.getByRole("dialog").getByText("Not ready to publish")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await resolveFlags(page);
+  await say("publish it");
+  await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByText("Listing published")).toBeVisible();
+
+  // The published listing opens with the candidate chat beside it; folding it away is remembered.
+  const chat = page.getByRole("complementary", { name: "Ask about candidates" });
+  await expect(chat.getByLabel("Ask about these candidates")).toBeVisible();
+  await page.getByRole("button", { name: "Close Ask about candidates" }).click();
+  await page.getByRole("link", { name: "Candidates", exact: true }).click();
+  await expect(page.getByText("No applications yet")).toBeVisible();
+  await expect(chat).toBeHidden();
+  await page.getByRole("button", { name: "Open Ask about candidates" }).click();
+  await expect(chat).toBeVisible();
+});

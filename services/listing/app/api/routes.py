@@ -344,7 +344,8 @@ async def internal_get(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: 
         job, ver = await domain.load(tx, listing_id)
     return schemas.InternalListing(id=job["id"], workspace_id=job["workspace_id"], title=job["title"],
                                    description=job["description"], status=job["status"],
-                                   current_version=job["current_version"], definition=ver["definition"])
+                                   current_version=job["current_version"], definition=ver["definition"],
+                                   can_publish=domain.view(job, ver).can_publish)
 
 
 @internal.post("/listings/{listing_id}/patches", response_model=schemas.PatchResult)

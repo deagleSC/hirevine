@@ -24,6 +24,18 @@ export interface AppNotification {
   count?: number;
 }
 
+/** Refresh a screen after a notification: at once, and again shortly after, because the service that owns
+ *  the data hears about the same event on its own and can be a moment behind the notification. */
+export function refreshSoon(refresh: () => void, laterMs = 4_000) {
+  refresh();
+  setTimeout(refresh, laterMs);
+}
+
+/** Whether a page of notifications has one that isn't in `seen` (or has counted another event since). */
+export function hasNew(seen: Map<string, string>, items: AppNotification[]): AppNotification | undefined {
+  return items.find((n) => seen.get(n.id) !== (n.updated_at ?? n.created_at) && !n.read);
+}
+
 const POLL_MS = 30_000;
 const RETRY_MS = 3_000;
 
@@ -47,7 +59,7 @@ export function parseSse(buffer: string): { events: { event: string; data: strin
 export function useNotifications({ baseUrl, fetch: fetcher, onNotification, enabled = true }: {
   baseUrl: string;
   fetch: typeof fetch;
-  /** Called for each notification that arrives live, so a screen can refresh what it shows. */
+  /** Called when notifications arrive, live or by polling, so a screen can refresh what it shows. */
   onNotification?: (n: AppNotification) => void;
   enabled?: boolean;
 }) {
@@ -56,6 +68,7 @@ export function useNotifications({ baseUrl, fetch: fetcher, onNotification, enab
   const [live, setLive] = useState(true);
   const onNote = useRef(onNotification);
   onNote.current = onNotification;
+  const seen = useRef<Map<string, string> | null>(null);
   const base = baseUrl.replace(/\/$/, "");
 
   const load = useCallback(async () => {
@@ -64,12 +77,17 @@ export function useNotifications({ baseUrl, fetch: fetcher, onNotification, enab
     const page = (await res.json()) as { items: AppNotification[]; unread: number };
     setItems(page.items);
     setUnread(page.unread);
+    // What came in while the stream was down (between reconnects, or while polling).
+    const fresh = seen.current ? hasNew(seen.current, page.items) : undefined;
+    seen.current = new Map(page.items.map((n) => [n.id, n.updated_at ?? n.created_at]));
+    if (fresh) onNote.current?.(fresh);
   }, [base, fetcher]);
 
   useEffect(() => {
     if (!enabled) return;
     let stopped = false;
     let failures = 0;
+    let connected = false;
     let poll: ReturnType<typeof setInterval> | undefined;
     const controller = new AbortController();
 
@@ -80,6 +98,8 @@ export function useNotifications({ baseUrl, fetch: fetcher, onNotification, enab
           if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
           failures = 0;
           setLive(true);
+          if (connected) void load();
+          connected = true;
           if (poll) {
             clearInterval(poll);
             poll = undefined;
@@ -96,6 +116,7 @@ export function useNotifications({ baseUrl, fetch: fetcher, onNotification, enab
               if (e.event === "notification") {
                 const n = JSON.parse(e.data) as AppNotification;
                 setItems((prev) => [n, ...prev.filter((p) => p.id !== n.id)].slice(0, 30));
+                seen.current?.set(n.id, n.updated_at ?? n.created_at);
                 onNote.current?.(n);
               }
             }

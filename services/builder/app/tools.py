@@ -87,6 +87,7 @@ class ListingState(BaseModel):
     status: str
     current_version: int
     definition: PipelineDefinition
+    can_publish: bool = True
 
 
 @registry.tool(name="get_listing", title="Get a listing",

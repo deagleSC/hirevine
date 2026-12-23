@@ -134,6 +134,33 @@ async def test_chat_edit_is_proposed_then_applied_on_approval(client: AsyncClien
     assert again.json()["proposal"]["status"] == "applied" and len(listing.patches) == 1
 
 
+async def test_keep_only_removes_the_other_optional_steps(client: AsyncClient) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    [proposal] = parts(await say(client, headers, thread["id"], "only keep the interview node"), "data-proposal")
+    assert [d["node"] for d in proposal["data"]["diff"]] == ["take_home", "online_assessment"]
+
+
+async def test_approval_with_a_change_is_a_change(client: AsyncClient) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    stream = await say(client, headers, thread["id"], "Looks good, but make the OA 45 minutes")
+    assert parts(stream, "data-publish") == [] and len(parts(stream, "data-proposal")) == 1
+
+
+async def test_approval_opens_publishing_once_no_change_is_pending(client: AsyncClient) -> None:
+    headers = auth()
+    thread = await new_thread(client, headers)
+    await say(client, headers, thread["id"], JD)
+    [part] = parts(await say(client, headers, thread["id"], "looks good to me"), "data-publish")
+    assert "can_publish" in part["data"]
+    await say(client, headers, thread["id"], "Drop the take-home")
+    stream = await say(client, headers, thread["id"], "Looks good to me!")
+    assert parts(stream, "data-publish") == [] and "isn't applied yet" in reply_text(stream)
+
+
 async def test_ambiguous_and_biased_requests_change_nothing(client: AsyncClient) -> None:
     headers = auth()
     thread = await new_thread(client, headers)
