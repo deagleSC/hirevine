@@ -196,7 +196,7 @@ test("online assessment: the candidate answers, reconnects, submits, and it is g
   const total = await questions.count();
   for (let i = 0; i < total; i++) {
     await questions.nth(i).click();
-    const open = meera.getByLabel("Your answer");
+    const open = meera.getByRole("textbox", { name: "Your answer" });
     await expect(open.or(meera.getByRole("radio").first())).toBeVisible();
     if (await open.isVisible()) await open.fill(OPEN_ANSWER);
     else await meera.getByRole("radio").first().check();
@@ -236,7 +236,7 @@ test("AI interview: voice is offered; a typed interview is held, ended and score
   await meera.getByRole("checkbox", { name: /interviewer is an AI/ }).check();
   await meera.getByRole("button", { name: "Start interview" }).click();
   await meera.getByRole("dialog").getByRole("button", { name: "Start" }).click();
-  const answer = meera.getByLabel("Your answer");
+  const answer = meera.getByRole("textbox", { name: "Your answer" });
   await expect(answer).toBeVisible({ timeout: 60_000 });
   const turns = meera.getByRole("list", { name: "Interview so far" }).getByRole("listitem");
   for (const text of INTERVIEW_ANSWERS) {

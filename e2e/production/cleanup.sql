@@ -32,7 +32,8 @@ begin
     raise notice 'nothing to clean up for run %', run;
     return;
   end if;
-  if cardinality(user_ids) > 20 then
+  -- An attempt makes three accounts, and a run may be attempted several times before its cleanup.
+  if cardinality(user_ids) > 40 then
     raise exception 'run % has % accounts, more than any run makes: not deleting', run, cardinality(user_ids);
   end if;
 
