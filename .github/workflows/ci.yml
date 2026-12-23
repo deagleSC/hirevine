@@ -120,6 +120,10 @@ jobs:
           enable-cache: true
       - run: uv sync --all-packages --frozen
       - run: pnpm setup:env
+      - name: Give the take-home checks a GitHub token (runners share the 60 anonymous requests an hour)
+        run: echo "ASSESSMENT_GITHUB_TOKEN=${GITHUB_TOKEN}" >> .env
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm backend:up
       - name: Wait for the gateway (the Inngest dev server finds the services itself)
         run: |
