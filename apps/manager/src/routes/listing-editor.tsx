@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, CircleCheck, Flag, History, Lock, Plus, Send, Users } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, CircleCheck, Flag, History, Lock, Plus, Send, Users, Workflow } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
+import { Checklist } from "@hirevine/ui/blocks/chat";
 import { PipelineCanvas, PipelineStageConfig } from "@hirevine/ui/blocks/pipeline-canvas";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@hirevine/ui/components/sheet";
 import { useSidebar } from "@hirevine/ui/components/sidebar";
 import {
   Dialog,
@@ -30,14 +32,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/component
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { BuilderChat, type ProposalStatus } from "../components/builder-chat";
+import { BuilderChat } from "../components/builder-chat";
 import { CloseListingButton } from "../components/close-listing";
+import { PublishError, publishChecks, usePublish, type FixTarget } from "../components/listing-checks";
 import { ListingDetails } from "../components/listing-details";
 import { QuestionPool } from "../components/question-pool";
 import { StageFields, tidy } from "../components/stage-fields";
-import { APP_URLS } from "../env";
 import { dateTime, shortDate } from "../lib/format";
 import { isProblem, unwrap } from "../lib/http";
+import { justDrafted } from "../lib/just-drafted";
 import {
   addStage,
   changedTypes,
@@ -53,8 +56,6 @@ import {
 } from "../lib/pipeline";
 import { ManagerShell } from "./shell";
 
-type Pane = "assistant" | "editor";
-
 function useListing(listingId: string) {
   return useQuery({
     queryKey: ["listing", listingId],
@@ -62,20 +63,12 @@ function useListing(listingId: string) {
   });
 }
 
-function PublishButton({ listing, open, setOpen, onPublished }: {
-  listing: Listing; open: boolean; setOpen: (open: boolean) => void; onPublished: () => void;
+function PublishButton({ listing, open, setOpen, onPublished, onFix }: {
+  listing: Listing; open: boolean; setOpen: (open: boolean) => void; onPublished: () => void; onFix: (target: FixTarget) => void;
 }) {
-  const queryClient = useQueryClient();
-  const publish = useMutation({
-    mutationFn: () =>
-      unwrap(api.POST("/v1/listing/listings/{listing_id}/publish", { params: { path: { listing_id: listing.id } } })),
-    onSuccess: (data) => {
-      // The page turns into the listing's details as soon as it's live: close the dialog to show them.
-      queryClient.setQueryData(["listing", listing.id], data);
-      void queryClient.invalidateQueries({ queryKey: ["listings"] });
-      setOpen(false);
-      onPublished();
-    },
+  const publish = usePublish(listing, () => {
+    setOpen(false);
+    onPublished();
   });
   if (listing.status === "closed") {
     return (
@@ -112,8 +105,7 @@ function PublishButton({ listing, open, setOpen, onPublished }: {
     );
   }
   const err = publish.error;
-  // Once published, the listing's own checks report "already published": the dialog shows the success instead.
-  const blocked = !listing.can_publish && !publish.isSuccess;
+  const blocked = !listing.can_publish;
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) publish.reset(); }}>
       <Button size="sm" onClick={() => setOpen(true)}>
@@ -129,36 +121,14 @@ function PublishButton({ listing, open, setOpen, onPublished }: {
           </DialogDescription>
         </DialogHeader>
         {blocked ? (
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {listing.blockers.map((b) => (
-              <li key={b.code}>{b.message}</li>
-            ))}
-          </ul>
+          <Checklist items={publishChecks(listing, (target) => { setOpen(false); onFix(target); })} />
         ) : null}
-        {isProblem(err, "plan_limit") ? (
-          <Note tone="danger" title={err.message}>
-            <p>{err.detail}</p>
-            <p>
-              <Link to="/plan" className="font-medium text-link hover:opacity-80">
-                See your plan
-              </Link>{" "}
-              or{" "}
-              <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
-                contact us
-              </a>
-            </p>
-          </Note>
-        ) : err ? (
-          <Note tone="danger" title={errorMessage(err)}>{isProblem(err, "publish_blocked") ? "Your draft is saved." : null}</Note>
-        ) : null}
-        {publish.isSuccess ? (
-          <Note tone="success" title="Listing published">Candidates can apply now.</Note>
-        ) : null}
+        <PublishError error={err} />
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="ghost">{publish.isSuccess ? "Close" : "Cancel"}</Button>
+            <Button variant="ghost">{blocked ? "Close" : "Cancel"}</Button>
           </DialogClose>
-          {listing.can_publish && !publish.isSuccess && !isProblem(err, "plan_limit") ? (
+          {listing.can_publish && !isProblem(err, "plan_limit") ? (
             <Button onClick={() => publish.mutate()} disabled={publish.isPending}>
               Publish
             </Button>
@@ -182,10 +152,19 @@ function useDesktop() {
   return desktop;
 }
 
-function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<NodeType> }) {
+type PipelineView = {
+  pending: Set<NodeType>;
+  selected: NodeType | null;
+  onSelect: (stage: NodeType | null) => void;
+  /** The stage the chat is pointing at. */
+  pointed: NodeType | null;
+  drawIn: boolean;
+};
+
+function PipelinePane({ listing, view }: { listing: Listing; view: PipelineView }) {
   const queryClient = useQueryClient();
   const def = listing.pipeline.definition;
-  const [selected, setSelected] = useState<NodeType | null>(null);
+  const { pending, selected, onSelect: setSelected, pointed, drawIn } = view;
   const [draft, setDraft] = useState<PipelineNode | null>(null);
   const node = def.nodes.find((n) => n.type === selected) ?? null;
   // Only a draft changes: once published (or locked by an application) every stage is read-only.
@@ -215,7 +194,7 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
     },
   });
 
-  const stages = useMemo(() => toStages(def, pending), [def, pending]);
+  const stages = useMemo(() => toStages(def, pending).map((s) => ({ ...s, highlighted: s.id === pointed })), [def, pending, pointed]);
   const missing = MIDDLE_TYPES.filter((t) => !def.nodes.some((n) => n.type === t));
   const dirty = !!draft && !!saved && JSON.stringify(draft) !== saved;
   const removable = !!selected && (MIDDLE_TYPES as readonly string[]).includes(selected);
@@ -224,7 +203,7 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b px-4 py-2 text-sm">
         <span className="text-muted-foreground">
-          Version {listing.current_version} · {def.nodes.length} steps
+          Version {listing.current_version}, {def.nodes.length} steps
         </span>
         {readOnly ? null : <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -245,6 +224,7 @@ function PipelinePane({ listing, pending }: { listing: Listing; pending: Set<Nod
         className="min-h-0 flex-1"
         layout={readOnly ? "horizontal" : "vertical"}
         stages={stages}
+        drawIn={drawIn}
         selectedId={selected}
         onSelect={(id) => {
           setSelected(id as NodeType | null);
@@ -313,10 +293,14 @@ function VersionsPane({ listingId }: { listingId: string }) {
   );
 }
 
+type Tab = "pipeline" | "details" | "questions" | "history";
+type TabsView = PipelineView & { tab: Tab; onTab: (tab: Tab) => void; focus: { target: FixTarget } | null };
+
 /** The listing's own tabs: the pipeline canvas, the details, the question pool and the version history. */
-function ListingTabs({ listing: data, pending, hasOa }: { listing: Listing; pending: Set<NodeType>; hasOa: boolean }) {
+function ListingTabs({ listing: data, view }: { listing: Listing; view: TabsView }) {
+  const hasOa = data.pipeline.definition.nodes.some((n) => n.type === "online_assessment");
   return (
-    <Tabs defaultValue="pipeline" className="flex min-h-0 flex-1 flex-col gap-0">
+    <Tabs value={!hasOa && view.tab === "questions" ? "pipeline" : view.tab} onValueChange={(t) => view.onTab(t as Tab)} className="flex min-h-0 flex-1 flex-col gap-0">
       <div className="border-b px-4 py-2">
         <TabsList>
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
@@ -329,10 +313,10 @@ function ListingTabs({ listing: data, pending, hasOa }: { listing: Listing; pend
         </TabsList>
       </div>
       <TabsContent value="pipeline" className="flex min-h-0 flex-1 flex-col">
-        <PipelinePane listing={data} pending={pending} />
+        <PipelinePane listing={data} view={view} />
       </TabsContent>
       <TabsContent value="details" className="flex min-h-0 flex-1 flex-col">
-        <ListingDetails listing={data} />
+        <ListingDetails listing={data} focus={view.focus} />
       </TabsContent>
       {hasOa ? (
         <TabsContent value="questions" className="flex min-h-0 flex-1 flex-col">
@@ -355,68 +339,156 @@ function FoldSidebar() {
   return null;
 }
 
-export function ListingEditorPage({ listingId }: { listingId: string }) {
+/** The conversation about a listing, with the changes it suggests. */
+function Assistant({ listing, onPoint, onShow, onFix, onPublished, onProposals }: {
+  listing: Listing;
+  onPoint: (stage: NodeType | null) => void;
+  onShow: (stage: NodeType) => void;
+  onFix: (target: FixTarget) => void;
+  onPublished: () => void;
+  /** The stages that changes not decided yet would touch. */
+  onProposals: (stages: Set<NodeType>) => void;
+}) {
   const queryClient = useQueryClient();
-  const listing = useListing(listingId);
-  const [pane, setPane] = useState<Pane>("assistant");
+  const listingId = listing.id;
   const thread = useQuery({
     queryKey: ["thread", listingId],
     queryFn: () => unwrap(api.POST("/v1/builder/threads", { body: { listing_id: listingId } })),
     staleTime: Infinity,
+    // A reply was being written when the page opened (in another tab, or before a reload): wait for it.
+    refetchInterval: (q) => (q.state.data?.busy ? 3000 : false),
   });
-  const threadData = thread.data;
-  const threadId = useCallback(async () => {
-    const t = threadData ?? (await queryClient.fetchQuery<Schemas["Thread"]>({ queryKey: ["thread", listingId],
-      queryFn: () => unwrap(api.POST("/v1/builder/threads", { body: { listing_id: listingId } })) }));
-    return t.id;
-  }, [threadData, queryClient, listingId]);
+  const data = thread.data;
+  const proposals = data?.proposals;
+  const showProposals = useRef(onProposals);
+  showProposals.current = onProposals;
+  useEffect(() => {
+    showProposals.current(changedTypes((proposals ?? []).filter((p) => p.status === "pending").flatMap((p) => p.diff)));
+  }, [proposals]);
 
-  const proposals = useMemo(
-    () => Object.fromEntries((threadData?.proposals ?? []).map((p) => [p.id, p.status])) as Record<string, ProposalStatus>,
-    [threadData],
-  );
-  const pending = useMemo(
-    () => changedTypes((threadData?.proposals ?? []).filter((p) => p.status === "pending").flatMap((p) => p.diff)),
-    [threadData],
-  );
-
-  const refreshThread = () => queryClient.invalidateQueries({ queryKey: ["thread", listingId] });
-  const refreshListing = () => {
+  const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["listing", listingId] });
     void queryClient.invalidateQueries({ queryKey: ["versions", listingId] });
+    return queryClient.invalidateQueries({ queryKey: ["thread", listingId] });
   };
-  const [deciding, setDeciding] = useState<string | null>(null);
   const decide = useMutation({
-    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => {
-      const params = { path: { thread_id: threadData!.id, proposal_id: id } };
-      return approve
-        ? unwrap(api.POST("/v1/builder/threads/{thread_id}/proposals/{proposal_id}/approve", { params }))
-        : unwrap(api.POST("/v1/builder/threads/{thread_id}/proposals/{proposal_id}/reject", { params }));
+    mutationFn: ({ id, action }: { id: string; action: "approve" | "reject" | "undo" }) => {
+      const params = { path: { thread_id: data!.id, proposal_id: id } };
+      if (action === "approve") return unwrap(api.POST("/v1/builder/threads/{thread_id}/proposals/{proposal_id}/approve", { params }));
+      if (action === "undo") return unwrap(api.POST("/v1/builder/threads/{thread_id}/proposals/{proposal_id}/undo", { params }));
+      return unwrap(api.POST("/v1/builder/threads/{thread_id}/proposals/{proposal_id}/reject", { params }));
     },
-    onMutate: ({ id }) => setDeciding(id),
-    onSettled: () => {
-      setDeciding(null);
-      void refreshThread();
-      refreshListing();
-    },
+    onSettled: refresh,
   });
 
-  const data = listing.data;
-  const hasOa = !!data?.pipeline.definition.nodes.some((n) => n.type === "online_assessment");
+  if (thread.error) return <div className="p-4"><Note tone="danger" title={errorMessage(thread.error)} /></div>;
+  if (!data) {
+    return (
+      <div className="flex flex-col gap-4 p-4" role="status" aria-label="Loading the conversation">
+        <Skeleton className="ml-auto h-16 w-3/5" />
+        <Skeleton className="h-24 w-4/5" />
+      </div>
+    );
+  }
+  return (
+    <BuilderChat
+      threadId={() => Promise.resolve(data.id)}
+      listing={listing}
+      initialMessages={data.messages}
+      proposals={data.proposals}
+      deciding={decide.isPending ? decide.variables.id : null}
+      onApprove={(id) => decide.mutate({ id, action: "approve" })}
+      onReject={(id) => decide.mutate({ id, action: "reject" })}
+      onUndo={(id) => decide.mutate({ id, action: "undo" })}
+      onTurnFinished={() => void refresh()}
+      onStopped={() => void refresh()}
+      onPoint={onPoint}
+      onShow={onShow}
+      onFix={onFix}
+      onPublished={onPublished}
+      notice={
+        decide.error ? (
+          <Note tone="warning" title={errorMessage(decide.error)}>
+            {isProblem(decide.error, "version_conflict") ? "Ask again and I'll suggest it against the latest version." : null}
+          </Note>
+        ) : null
+      }
+    />
+  );
+}
+
+/** Why a listing's details and pipeline can't change, once it's out of draft. */
+function LockedNote({ listing }: { listing: Listing }) {
+  if (listing.status === "closed") {
+    return (
+      <Note tone="info" title={`Closed${listing.closed_at ? ` ${shortDate(listing.closed_at)}` : ""}`}>
+        It's off the job board and takes no more applications. The outcome page has the frozen scores and the messages to
+        release.
+      </Note>
+    );
+  }
+  if (listing.locked) {
+    return (
+      <Note tone="info" title="Candidates have applied, so this listing is locked">
+        Everyone goes through the pipeline they applied to, so the details and stages can't change now. To hire with a
+        different pipeline, start a new listing.
+      </Note>
+    );
+  }
+  return (
+    <Note tone="info" title="Published listings can't change">
+      Candidates apply to the pipeline as it was published. To hire with a different pipeline, start a new listing.
+    </Note>
+  );
+}
+
+export function ListingEditorPage({ listingId }: { listingId: string }) {
+  const listing = useListing(listingId);
   const desktop = useDesktop();
   const [justPublished, setJustPublished] = useState(false);
-  // The publish dialog opens from the button or from the chat ("looks good to me").
   const [publishing, setPublishing] = useState(false);
+  // On phones and tablets the chat fills the screen and the listing opens over it.
+  const [preview, setPreview] = useState(false);
+  const [tab, setTab] = useState<Tab>("pipeline");
+  const [focus, setFocus] = useState<TabsView["focus"]>(null);
+  const [selected, setSelected] = useState<NodeType | null>(null);
+  const [pointed, setPointed] = useState<NodeType | null>(null);
+  const [pending, setPending] = useState<Set<NodeType>>(new Set());
+  const [drawIn] = useState(() => justDrafted.has(listingId));
+  useEffect(() => void justDrafted.delete(listingId), [listingId]);
+
+  const data = listing.data;
   // Only a draft is changed in chat: once published, the page shows the listing's details on their own.
   const chat = !!data && data.status === "draft" && !data.locked;
+  const view: TabsView = {
+    tab,
+    onTab: (t) => { setTab(t); setFocus(null); },
+    focus, pending, selected, onSelect: setSelected, pointed, drawIn,
+  };
+  const fix = (target: FixTarget) => {
+    setTab("details");
+    setFocus({ target });
+    setPreview(true);
+  };
+  const assistant = data && chat ? (
+    <Assistant
+      listing={data}
+      onPoint={setPointed}
+      onShow={(stage) => { setTab("pipeline"); setSelected(stage); setPreview(true); }}
+      onFix={fix}
+      onPublished={() => setJustPublished(true)}
+      onProposals={setPending}
+    />
+  ) : null;
+
   return (
     <ManagerShell
       title={data?.title || "Listing"}
       crumbs={[{ title: "Listings", href: "/" }]}
       fill
       assistant={data && !chat ? listingId : undefined}
-      pinActions
-      actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} /> : null}
+      pinActions={!chat}
+      actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} onFix={fix} /> : null}
     >
       {chat && desktop ? <FoldSidebar /> : null}
       {listing.error ? (
@@ -428,8 +500,8 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
       ) : null}
       {listing.isPending ? (
         <div className="flex flex-1 gap-4 p-4" role="status" aria-label="Loading the listing">
-          <Skeleton className="h-full flex-1" />
           <Skeleton className="h-full flex-[2]" />
+          <Skeleton className="h-full flex-[3] max-lg:hidden" />
         </div>
       ) : null}
       {data ? (
@@ -446,116 +518,47 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
               </Note>
             </div>
           ) : null}
-          <div className={`flex gap-1 border-b p-2 lg:hidden ${chat ? "" : "hidden"}`} role="group" aria-label="Show">
-            {(["assistant", "editor"] as const).map((p) => (
-              <Button key={p} size="sm" variant={pane === p ? "selected" : "ghost"} aria-pressed={pane === p} onClick={() => setPane(p)}>
-                {p === "assistant" ? "Assistant" : "Pipeline and details"}
-              </Button>
-            ))}
-          </div>
           {!chat ? (
             <>
-              {data.status === "closed" ? (
               <div className="border-b p-2 md:px-4">
-                <Note tone="info" title={`Closed${data.closed_at ? ` ${shortDate(data.closed_at)}` : ""}`}>
-                  It's off the job board and takes no more applications. The outcome page has the frozen scores and the
-                  messages to release.
-                </Note>
+                <LockedNote listing={data} />
               </div>
-              ) : data.locked ? (
-              <div className="border-b p-2 md:px-4">
-                <Note tone="info" title="Candidates have applied, so this listing is locked">
-                  Everyone goes through the pipeline they applied to, so the details and stages can't change now. To hire
-                  with a different pipeline, start a new listing.
-                </Note>
-              </div>
-              ) : (
-              <div className="border-b p-2 md:px-4">
-                <Note tone="info" title="Published listings can't change">
-                  Candidates apply to the pipeline as it was published. To hire with a different pipeline, start a new
-                  listing.
-                </Note>
-              </div>
-              )}
               <section aria-label="Listing" className="flex min-h-0 flex-1 flex-col">
-                <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
+                <ListingTabs listing={data} view={view} />
               </section>
             </>
           ) : desktop ? (
             <ResizablePanelGroup direction="horizontal" autoSaveId="hirevine-listing-editor" className="min-h-0 flex-1">
               <ResizablePanel id="assistant" order={1} defaultSize={40} minSize={25}>
-            <section aria-label="Assistant" className={`flex h-full min-h-0 flex-col ${pane === "assistant" ? "" : "max-lg:hidden"}`}>
-              {decide.error ? (
-                <div className="px-4 pt-4">
-                  <Note tone="warning" title={errorMessage(decide.error)}>
-                    {isProblem(decide.error, "version_conflict") ? "Ask again and I'll suggest it against the latest version." : null}
-                  </Note>
-                </div>
-              ) : null}
-              {thread.isSuccess ? (
-                <BuilderChat
-                  threadId={threadId}
-                  initialMessages={threadData!.messages}
-                  proposals={proposals}
-                  deciding={deciding}
-                  onApprove={(id) => decide.mutate({ id, approve: true })}
-                  onReject={(id) => decide.mutate({ id, approve: false })}
-                  onPublish={() => setPublishing(true)}
-                  onTurnFinished={() => {
-                    void refreshThread();
-                    refreshListing();
-                  }}
-                  empty={{ title: "Ask for a change", description: "Try “Make the assessment 45 minutes” or “Drop the take-home”." }}
-                />
-              ) : thread.error ? (
-                <div className="p-4"><Note tone="danger" title={errorMessage(thread.error)} /></div>
-              ) : (
-                <div className="p-4" role="status" aria-label="Loading the conversation"><Skeleton className="h-24" /></div>
-              )}
-            </section>
+                <section aria-label="Assistant" className="flex h-full min-h-0 flex-col">{assistant}</section>
               </ResizablePanel>
               <ResizableHandle withHandle aria-label="Resize the assistant" />
               <ResizablePanel id="listing" order={2} defaultSize={60} minSize={35}>
-            <section aria-label="Listing" className={`flex h-full min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
-              <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
-            </section>
+                <section aria-label="Listing" className="flex h-full min-h-0 flex-col">
+                  <ListingTabs listing={data} view={view} />
+                </section>
               </ResizablePanel>
             </ResizablePanelGroup>
           ) : (
-            <div className="grid min-h-0 flex-1">
-            <section aria-label="Assistant" className={`flex h-full min-h-0 flex-col lg:border-r ${pane === "assistant" ? "" : "max-lg:hidden"}`}>
-              {decide.error ? (
-                <div className="px-4 pt-4">
-                  <Note tone="warning" title={errorMessage(decide.error)}>
-                    {isProblem(decide.error, "version_conflict") ? "Ask again and I'll suggest it against the latest version." : null}
-                  </Note>
-                </div>
-              ) : null}
-              {thread.isSuccess ? (
-                <BuilderChat
-                  threadId={threadId}
-                  initialMessages={threadData!.messages}
-                  proposals={proposals}
-                  deciding={deciding}
-                  onApprove={(id) => decide.mutate({ id, approve: true })}
-                  onReject={(id) => decide.mutate({ id, approve: false })}
-                  onPublish={() => setPublishing(true)}
-                  onTurnFinished={() => {
-                    void refreshThread();
-                    refreshListing();
-                  }}
-                  empty={{ title: "Ask for a change", description: "Try “Make the assessment 45 minutes” or “Drop the take-home”." }}
-                />
-              ) : thread.error ? (
-                <div className="p-4"><Note tone="danger" title={errorMessage(thread.error)} /></div>
-              ) : (
-                <div className="p-4" role="status" aria-label="Loading the conversation"><Skeleton className="h-24" /></div>
-              )}
-            </section>
-            <section aria-label="Listing" className={`flex h-full min-h-0 flex-col ${pane === "editor" ? "" : "max-lg:hidden"}`}>
-              <ListingTabs listing={data} pending={pending} hasOa={hasOa} />
-            </section>
-            </div>
+            <>
+              <div className="flex items-center gap-3 border-b px-4 py-2">
+                <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                  Version {data.current_version}, {data.pipeline.definition.nodes.length} steps
+                </p>
+                <Button size="sm" variant="outline" onClick={() => setPreview(true)}>
+                  <Workflow aria-hidden /> Pipeline and details
+                </Button>
+              </div>
+              <section aria-label="Assistant" className="flex min-h-0 flex-1 flex-col">{assistant}</section>
+              <Sheet open={preview} onOpenChange={setPreview}>
+                <SheetContent tall className="flex w-full flex-col gap-0 sm:max-w-2xl" aria-describedby={undefined}>
+                  <SheetHeader className="border-b py-3">
+                    <SheetTitle>{data.title || "Untitled listing"}</SheetTitle>
+                  </SheetHeader>
+                  <ListingTabs listing={data} view={view} />
+                </SheetContent>
+              </Sheet>
+            </>
           )}
         </div>
       ) : null}

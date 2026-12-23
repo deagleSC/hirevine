@@ -94,7 +94,7 @@ async function settle(page) {
   await page.waitForTimeout(1_000);
 }
 
-/** The assistant panel starts open; the board and reports read better at full width. */
+/** The assistant panel may be open; the board and reports read better at full width. */
 async function closeAssistant(page) {
   const button = page.getByRole("button", { name: "Close Ask about candidates" });
   if (await button.isVisible().catch(() => false)) await button.click();

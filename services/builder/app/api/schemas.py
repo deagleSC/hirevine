@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class NewThread(BaseModel):
@@ -28,7 +28,7 @@ class Proposal(BaseModel):
     operations: list[dict[str, Any]]
     changes: list[str]
     diff: list[dict[str, Any]]
-    status: Literal["pending", "approved", "applied", "rejected", "superseded", "failed"]
+    status: Literal["pending", "approved", "applied", "rejected", "superseded", "failed", "undone"]
     applied_version: int | None
     error: str | None
     created_at: datetime
@@ -44,11 +44,33 @@ class Thread(BaseModel):
     proposals: list[Proposal]
 
 
+class Document(BaseModel):
+    """A job description read from a PDF or Word file, as text."""
+
+    text: str
+    words: int
+
+
+class Attachment(BaseModel):
+    """The job description sent with a message, read from a file with `/documents`."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20000)]
+
+
 class SendMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20000)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20000)] = ""
+    attachment: Attachment | None = None
     message_id: Annotated[str, StringConstraints(max_length=100)] | None = None
+
+
+    @model_validator(mode="after")
+    def _something_to_read(self) -> SendMessage:
+        if not self.text and self.attachment is None:
+            raise ValueError("write a message or attach a job description")
+        return self
 
 
 class Decision(BaseModel):

@@ -240,6 +240,7 @@ export function InterviewCall(props: InterviewCallProps) {
   );
 }
 
+/** The same look as the manager's chats: your words in a neutral bubble, the AI's as plain text. */
 function Bubble({ speaker, warning, children }: { speaker: "interviewer" | "candidate"; warning: boolean; children: ReactNode }) {
   const ai = speaker === "interviewer";
   return (
@@ -250,7 +251,7 @@ function Bubble({ speaker, warning, children }: { speaker: "interviewer" | "cand
       <p
         className={cn(
           "max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
-          !ai ? "bg-primary text-primary-foreground" : warning ? "bg-warning text-warning-foreground" : "bg-card ring-1 ring-border",
+          !ai ? "bg-secondary text-secondary-foreground" : warning ? "bg-warning text-warning-foreground" : "px-0",
         )}
       >
         {children}

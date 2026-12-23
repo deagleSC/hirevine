@@ -15,7 +15,7 @@ from hirevine_events import EventBus
 from hirevine_pipeline import PatchError, PipelineDefinition, PolicyFlag, apply_patch, diff
 from hirevine_pipeline.definition import NODE_LABELS, text_fields
 from hirevine_pipeline.patches import DiffEntry, Operation, summarize
-from hirevine_pipeline.policy import CATEGORY_LABELS, merge, quote_in, scan
+from hirevine_pipeline.policy import CATEGORY_LABELS, Fix, fix, merge, quote_in, scan
 
 from app.api import schemas
 from app.repo import listings
@@ -40,12 +40,26 @@ def policy_flags(job: dict[str, Any], definition: PipelineDefinition) -> list[Po
     return merge(model, rules)
 
 
+def suggested_fix(job: dict[str, Any], flag: PolicyFlag) -> tuple[Fix, str] | None:
+    """The edit that clears a flag in the listing's own text. Pipeline text is edited on the canvas, and a title
+    can't lose all its words."""
+    if flag.field not in ("title", "description"):
+        return None
+    found = fix(job[flag.field], flag)
+    return None if found and flag.field == "title" and not found[1].strip() else found
+
+
 def policy_state(job: dict[str, Any], definition: PipelineDefinition) -> schemas.PolicyState:
     confirmations = job["policy_confirmations"] or []
     confirmed = {c["key"] for c in confirmations}
+
+    def edit(f: PolicyFlag) -> Fix | None:
+        found = suggested_fix(job, f)
+        return found[0] if found else None
+
     open_ = [schemas.FlagOut(key=f.key, field=f.field, quote=f.quote, category=f.category,
                              category_label=CATEGORY_LABELS.get(f.category, f.category), reason=f.reason,
-                             suggestion=f.suggestion, source=f.source)
+                             suggestion=f.suggestion, source=f.source, fix=edit(f))
              for f in policy_flags(job, definition) if f.key not in confirmed]
     return schemas.PolicyState(open=open_, confirmed=[schemas.Confirmation(**c) for c in confirmations])
 
@@ -189,6 +203,26 @@ async def apply_chat_patch(tx: Tx, bus: EventBus, job_id: uuid.UUID, *, patch_id
                                  changes=changes or summarize(result.diff), patch_id=patch_id)
     return schemas.PatchResult(listing_id=job_id, version=version, applied=True,
                                changes=changes or summarize(result.diff), diff=result.diff)
+
+
+async def undo_version(tx: Tx, bus: EventBus, job_id: uuid.UUID, version: int,
+                       actor_id: uuid.UUID) -> schemas.PatchResult:
+    """Undo the latest version by saving the one before it again. History keeps both. Refused once anything was
+    changed after it, since that would undo the later change too."""
+    job, ver = await load(tx, job_id, for_update=True)
+    ensure_editable(job)
+    if version != job["current_version"]:
+        raise Problem(409, "version_conflict", "The pipeline has changed since",
+                      detail="Undo only works on the latest change. Ask for the change you want instead.",
+                      current_version=job["current_version"])
+    before = await listings.version(tx, job_id, ver["parent_version"]) if ver["parent_version"] else None
+    if before is None:
+        raise Problem(409, "nothing_to_undo", "This is the first version, so there's nothing to go back to")
+    target = PipelineDefinition.model_validate(before["definition"])
+    entries = diff(PipelineDefinition.model_validate(ver["definition"]), target)
+    changes = [f"Undo version {version}"]
+    new = await save_version(tx, bus, job, ver, target, source="chat", actor_id=actor_id, changes=changes)
+    return schemas.PatchResult(listing_id=job_id, version=new, applied=True, changes=changes, diff=entries)
 
 
 def confirmation(flag: schemas.FlagOut, reason: str, actor_id: uuid.UUID) -> dict[str, Any]:

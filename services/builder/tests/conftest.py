@@ -57,6 +57,7 @@ class FakeListing:
         self.listings: dict[uuid.UUID, dict[str, Any]] = {}
         self.by_thread: dict[str, uuid.UUID] = {}
         self.patches: dict[str, int] = {}
+        self.before: dict[uuid.UUID, Any] = {}
         self.down = False
         self.calls: list[str] = []
 
@@ -98,11 +99,22 @@ class FakeListing:
                               _ops.validate_python(body["operations"]))
         except PatchError as exc:
             raise ToolError(422, "patch_invalid", "This change can't be applied", str(exc)) from exc
+        self.before[listing_id] = listing["definition"]
         listing["definition"] = res.definition.model_dump(mode="json")
         listing["current_version"] += 1
         self.patches[body["patch_id"]] = listing["current_version"]
         return {"listing_id": str(listing_id), "version": listing["current_version"], "applied": True,
                 "changes": body["changes"], "diff": [d.model_dump(mode="json") for d in res.diff]}
+
+    async def undo(self, listing_id: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]:
+        self._check()
+        listing = await self.get(listing_id, uuid.UUID(body["workspace_id"]))
+        if body["version"] != listing["current_version"]:
+            raise ToolError(409, "version_conflict", "The pipeline has changed since")
+        listing["definition"] = self.before[listing_id]
+        listing["current_version"] += 1
+        return {"listing_id": str(listing_id), "version": listing["current_version"], "applied": True,
+                "changes": [f"Undo version {body['version']}"], "diff": []}
 
 
 @pytest.fixture(scope="session")

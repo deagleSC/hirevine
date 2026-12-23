@@ -4,7 +4,7 @@ import { Button } from "@hirevine/ui/components/button";
 import { cn } from "@hirevine/ui/lib/utils";
 import { ArrowDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;
@@ -18,6 +18,15 @@ export const Conversation = ({ className, ...props }: ConversationProps) => (
     {...props}
   />
 );
+
+/** Goes to the latest message each time `turn` changes: sending a message shows it, wherever you had scrolled. */
+export const ConversationFollow = ({ turn }: { turn: number }) => {
+  const { scrollToBottom } = useStickToBottomContext();
+  useEffect(() => {
+    if (turn) void scrollToBottom();
+  }, [turn, scrollToBottom]);
+  return null;
+};
 
 export type ConversationContentProps = ComponentProps<
   typeof StickToBottom.Content
@@ -88,6 +97,7 @@ export const ConversationScrollButton = ({
           className
         )}
         onClick={handleScrollToBottom}
+        aria-label="Go to the latest message"
         size="icon"
         type="button"
         variant="outline"

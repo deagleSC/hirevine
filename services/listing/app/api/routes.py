@@ -15,7 +15,7 @@ from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
 from hirevine_core.http import call_internal
 from hirevine_events import EventBus
-from hirevine_pipeline import default_pipeline
+from hirevine_pipeline import PipelineDefinition, default_pipeline
 
 from app.api import schemas
 from app.domain import listings as domain
@@ -153,6 +153,26 @@ async def confirm_flag(listing_id: uuid.UUID, body: schemas.ConfirmFlag, request
             raise Problem(404, "flag_not_found", "That line is no longer flagged")
         await listings.set_confirmations(tx, listing_id, [*(job["policy_confirmations"] or []),
                                                           domain.confirmation(flag, body.reason, principal.user_id)])
+        job, ver = await domain.load(tx, listing_id)
+    return domain.view(job, ver)
+
+
+@public.post("/listings/{listing_id}/policy/fix", response_model=schemas.Listing, operation_id="listing_fix_flag")
+async def fix_flag(listing_id: uuid.UUID, body: schemas.FixFlag, request: Request,
+                   principal: Principal = Manager) -> schemas.Listing:
+    """Make the suggested edit for a flagged line in the title or description."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        job, ver = await domain.load(tx, listing_id, for_update=True)
+        domain.ensure_editable(job)
+        definition = PipelineDefinition.model_validate(ver["definition"])
+        flag = next((f for f in domain.policy_flags(job, definition) if f.key == body.key), None)
+        if flag is None:
+            raise Problem(404, "flag_not_found", "That line is no longer flagged")
+        edit = domain.suggested_fix(job, flag)
+        if edit is None:
+            raise Problem(409, "no_suggestion", "There's no ready-made wording for this line",
+                          detail="Edit it in the details, or keep it with a reason.")
+        await listings.update_fields(tx, listing_id, {flag.field: edit[1].strip()})
         job, ver = await domain.load(tx, listing_id)
     return domain.view(job, ver)
 
@@ -355,6 +375,13 @@ async def internal_patch(listing_id: uuid.UUID, body: schemas.InternalPatch, req
         return await domain.apply_chat_patch(tx, _bus(request), listing_id, patch_id=body.patch_id,
                                              base_version=body.base_version, operations=body.operations,
                                              changes=body.changes, actor_id=body.actor_id)
+
+
+@internal.post("/listings/{listing_id}/undo", response_model=schemas.PatchResult)
+async def internal_undo(listing_id: uuid.UUID, body: schemas.InternalUndo, request: Request,
+                        caller: str = require_service("builder")) -> schemas.PatchResult:
+    async with _db(request).transaction(_system_in(body.workspace_id)) as tx:
+        return await domain.undo_version(tx, _bus(request), listing_id, body.version, body.actor_id)
 
 
 # ---- internal: the admin service ---------------------------------------------------------------

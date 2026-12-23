@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { draftFromJd, MANAGER, publish, resolveFlags, signUp } from "./helpers";
+import { draftFromJd, JD, MANAGER, pdf, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 1 exit check: paste a JD and publish a five-step pipeline in under 5 minutes, with a chat edit,
 // a form edit and the policy check on the way. Runs against MODEL_PROVIDER=fake (the builder's offline
@@ -53,7 +53,7 @@ test("the free plan publishes 2 listings and keeps the third as a draft", async 
   await expect(page.getByText("Published")).toHaveCount(2);
 });
 
-test("chat keeps only one step, and approving the draft in chat opens the publish dialog", async ({ page }) => {
+test("chat keeps only one step, and approving the draft in chat shows the publish checklist", async ({ page }) => {
   test.setTimeout(4 * 60_000);
   await signUp(page, `Chat Publish ${Date.now()}`);
   await draftFromJd(page);
@@ -69,29 +69,59 @@ test("chat keeps only one step, and approving the draft in chat opens the publis
 
   // A change is waiting: approving the draft doesn't skip it.
   await say("looks good to me");
-  await expect(page.getByText(/isn't applied yet/)).toBeVisible();
+  await expect(page.getByRole("log").getByText(/isn't applied yet/)).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
   await proposal.getByRole("button", { name: "Apply" }).click();
   await expect(proposal.getByText("Applied")).toBeVisible();
   await expect(page.getByRole("button", { name: "Take-home assignment", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "AI interview", exact: true })).toBeVisible();
 
-  // The same dialog as the Publish button, with what's left to fix.
+  // What's left to fix, in the chat. The suggested wording fixes it in one step, and can be taken back.
   await say("looks good to me");
-  await expect(page.getByRole("dialog").getByText("Not ready to publish")).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
-  await resolveFlags(page);
-  await say("publish it");
-  await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  const card = page.getByTestId("publish-card");
+  await expect(card).toContainText("Before you publish");
+  await page.getByTestId("chat-flag").getByRole("button", { name: "Use suggestion" }).click();
+  await expect(card).toContainText("Ready to publish");
+  await page.getByRole("region", { name: /Notifications/ }).getByRole("button", { name: "Undo" }).click();
+  await expect(card).toContainText("Before you publish");
+  await page.getByTestId("chat-flag").getByRole("button", { name: "Use suggestion" }).click();
+  await card.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Listing published")).toBeVisible();
 
-  // The published listing opens with the candidate chat beside it; folding it away is remembered.
+  // The published listing has the candidate chat in the corner; opening it is remembered.
   const chat = page.getByRole("complementary", { name: "Ask about candidates" });
+  await page.getByRole("button", { name: "Open Ask about candidates" }).click();
   await expect(chat.getByLabel("Ask about these candidates")).toBeVisible();
-  await page.getByRole("button", { name: "Close Ask about candidates" }).click();
   await page.getByRole("link", { name: "Candidates", exact: true }).click();
   await expect(page.getByText("No applications yet")).toBeVisible();
-  await expect(chat).toBeHidden();
-  await page.getByRole("button", { name: "Open Ask about candidates" }).click();
   await expect(chat).toBeVisible();
+  await page.getByRole("button", { name: "Close Ask about candidates" }).click();
+  await expect(chat).toBeHidden();
+});
+
+test("a job description can come from a file, and an applied change can be undone", async ({ page }) => {
+  test.setTimeout(4 * 60_000);
+  await signUp(page, `Chat Files ${Date.now()}`);
+  await page.goto(`${MANAGER}/listings/new`);
+  const files = page.getByLabel("Upload files");
+  const composer = page.getByLabel("Message the assistant");
+
+  await files.setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: pdf(["Page 1"]) });
+  await expect(page.getByRole("alert")).toContainText("hardly any text");
+  await files.setInputFiles({ name: "backend.pdf", mimeType: "application/pdf", buffer: pdf(JD.split("\n").flatMap((l) => l.match(/.{1,90}(\s|$)/g) ?? [""])) });
+  await expect(page.getByText(/\d+ words/)).toBeVisible();
+  await composer.press("Enter");
+  await page.waitForURL(/\/listings\/[0-9a-f-]{36}$/, { timeout: 120_000 });
+  await expect(page.getByText("backend.pdf")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Read more" })).toBeVisible();
+
+  const takeHome = page.getByRole("button", { name: "Take-home assignment", exact: true });
+  await page.getByRole("button", { name: "Drop the take-home" }).click();
+  const proposal = page.getByTestId("proposal").last();
+  await proposal.getByRole("button", { name: "Apply" }).click();
+  await expect(proposal.getByText("Applied")).toBeVisible();
+  await expect(takeHome).toBeHidden();
+  await proposal.getByRole("button", { name: "Undo" }).click();
+  await expect(proposal.getByText("Undone")).toBeVisible();
+  await expect(takeHome).toBeVisible();
 });

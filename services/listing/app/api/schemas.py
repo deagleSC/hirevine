@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from hirevine_pipeline import DiffEntry, Operation, PipelineDefinition, PolicyFlag
+from hirevine_pipeline.policy import Fix
 
 Seniority = Literal["intern", "junior", "mid", "senior", "lead", "principal"]
 Status = Literal["draft", "published", "closed"]
@@ -50,6 +51,7 @@ class FlagOut(BaseModel):
     reason: str
     suggestion: str
     source: str
+    fix: Fix | None = Field(None, description="An edit that clears the flag, when there is a safe one")
 
 
 class Confirmation(BaseModel):
@@ -175,6 +177,12 @@ class ConfirmFlag(BaseModel):
         description="Why this is a genuine requirement of the job")
 
 
+class FixFlag(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str
+
+
 # ---- internal (builder) ------------------------------------------------------------------------
 
 
@@ -198,6 +206,14 @@ class InternalPatch(BaseModel):
     base_version: int
     operations: list[Operation]
     changes: list[str] = []
+
+
+class InternalUndo(BaseModel):
+    """Go back to the pipeline before `version`, as a new version."""
+
+    workspace_id: uuid.UUID
+    actor_id: uuid.UUID
+    version: int
 
 
 class PatchResult(BaseModel):

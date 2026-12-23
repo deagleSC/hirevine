@@ -4,7 +4,7 @@ from pydantic import TypeAdapter, ValidationError
 from hirevine_pipeline import PatchError, PipelineDefinition, apply_patch, default_pipeline, describe
 from hirevine_pipeline.definition import Criterion, text_fields
 from hirevine_pipeline.patches import Operation
-from hirevine_pipeline.policy import merge, quote_in, scan
+from hirevine_pipeline.policy import PolicyFlag, fix, merge, quote_in, scan
 
 ops = TypeAdapter(list[Operation])
 
@@ -138,3 +138,30 @@ def test_text_fields_and_merge():
     flags = [f for loc, t in text_fields(b) for f in scan(loc, t)]
     assert [f.field for f in flags] == ["ai_interview.context"]
     assert len(merge(flags, flags)) == 1
+
+
+@pytest.mark.parametrize(("text", "before", "after", "result"), [
+    ("Build APIs. Male candidates preferred. Ship weekly.", "Male candidates preferred.", "",
+     "Build APIs. Ship weekly."),
+    ("Male engineers who can lead a small platform team.", None, "Engineers who can lead a small platform team.",
+     "Engineers who can lead a small platform team."),
+    ("Needs Python, SQL, age below 30, and Kafka.", None, "Needs Python, SQL, and Kafka.",
+     "Needs Python, SQL, and Kafka."),
+    ("He will own payments.", None, "You will own payments.", "You will own payments."),
+    ("Team:\n- Python\n- No kids\n- SQL", "No kids", "", "Team:\n- Python\n- SQL"),
+    ("Indian nationals only", None, "Must be eligible to work in the job's location",
+     "Must be eligible to work in the job's location"),
+])
+def test_a_flag_has_a_suggested_edit(text: str, before: str | None, after: str, result: str) -> None:
+    [flag] = scan("description", text)
+    found = fix(text, flag)
+    assert found is not None
+    assert (found[0].before, found[0].after, found[1]) == (before or text, after, result)
+    assert scan("description", found[1]) == []
+
+
+def test_a_suggested_edit_is_never_flagged_itself() -> None:
+    flag = PolicyFlag(field="description", quote="digital native", category="age", reason="r", suggestion="s",
+                      source="model", replacement="recent graduates only")
+    assert fix("We want a digital native.", flag) is None
+    assert fix("Nothing like that here.", flag) is None

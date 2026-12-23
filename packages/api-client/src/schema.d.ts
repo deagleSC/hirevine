@@ -797,6 +797,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/builder/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Document
+         * @description The text of a job description in a PDF, Word or text file, to send with a message. The file isn't kept.
+         */
+        post: operations["builder_read_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/builder/listings/{listing_id}/ask": {
         parameters: {
             query?: never;
@@ -907,6 +927,46 @@ export interface paths {
         put?: never;
         /** Reject */
         post: operations["builder_reject_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/builder/threads/{thread_id}/proposals/{proposal_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo
+         * @description Undo an applied change: the pipeline before it is saved again as a new version.
+         */
+        post: operations["builder_undo_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/builder/threads/{thread_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Turn
+         * @description Stop the reply in progress. It writes nothing more, and the next message can be sent at once.
+         */
+        post: operations["builder_stop_turn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1244,6 +1304,26 @@ export interface paths {
          * @description Confirm a flagged line is a genuine requirement of the job (with a reason), which unblocks publishing.
          */
         post: operations["listing_confirm_flag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listing/listings/{listing_id}/policy/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fix Flag
+         * @description Make the suggested edit for a flagged line in the title or description.
+         */
+        post: operations["listing_fix_flag"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2288,6 +2368,16 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * Attachment
+         * @description The job description sent with a message, read from a file with `/documents`.
+         */
+        Attachment: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
         /** Blocker */
         Blocker: {
             /**
@@ -2696,6 +2786,16 @@ export interface components {
             /** Path */
             path: string;
         };
+        /**
+         * Document
+         * @description A job description read from a PDF or Word file, as text.
+         */
+        Document: {
+            /** Text */
+            text: string;
+            /** Words */
+            words: number;
+        };
         /** DocumentIn */
         DocumentIn: {
             /** Filename */
@@ -2741,6 +2841,22 @@ export interface components {
              */
             note: string;
         };
+        /**
+         * Fix
+         * @description One edit that clears a flag: the sentence as it is and as it would read. `after` is empty when the whole
+         *     sentence goes.
+         */
+        Fix: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+        };
+        /** FixFlag */
+        FixFlag: {
+            /** Key */
+            key: string;
+        };
         /** FlagOut */
         FlagOut: {
             /** Category */
@@ -2749,6 +2865,8 @@ export interface components {
             category_label: string;
             /** Field */
             field: string;
+            /** @description An edit that clears the flag, when there is a safe one */
+            fix?: components["schemas"]["Fix"] | null;
             /** Key */
             key: string;
             /** Quote */
@@ -4359,7 +4477,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "approved" | "applied" | "rejected" | "superseded" | "failed";
+            status: "pending" | "approved" | "applied" | "rejected" | "superseded" | "failed" | "undone";
         };
         /** PublicListing */
         PublicListing: {
@@ -4679,9 +4797,13 @@ export interface components {
         };
         /** SendMessage */
         SendMessage: {
+            attachment?: components["schemas"]["Attachment"] | null;
             /** Message Id */
             message_id?: string | null;
-            /** Text */
+            /**
+             * Text
+             * @default
+             */
             text: string;
         };
         /** SignIn */
@@ -6480,6 +6602,30 @@ export interface operations {
             };
         };
     };
+    builder_read_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+        };
+    };
     builder_ask_pipeline: {
         parameters: {
             query?: never;
@@ -6677,6 +6823,67 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Decision"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_undo_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    builder_stop_turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7257,6 +7464,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConfirmFlag"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_fix_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixFlag"];
             };
         };
         responses: {

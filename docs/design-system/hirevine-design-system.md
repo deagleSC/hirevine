@@ -280,7 +280,8 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
 | Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
-| New listing and listing editor | AI Elements chat alone until the listing exists, then the listing editor: chat on the left (2fr), `Tabs` for Pipeline, Details and History on the right (3fr), Publish in the top bar. Below `lg` an Assistant / Pipeline and details toggle shows one pane at a time (see *ListingEditor*). The app sidebar folds to icons while the chat is open. Once published, the chat goes away and the page shows the listing's tabs alone, read-only: no Add stage, no Remove or Apply, details as text, and a stage's settings open beside the canvas instead of below |
+| New listing | A centred composer under "Who are you hiring?", with file attachment and three examples. Sending moves the composer to the bottom left, and the pipeline takes shape on the right while it's drafted |
+| Listing editor | Chat on the left (2fr), `Tabs` for Pipeline, Details, Question pool and History on the right (3fr), Publish in the top bar. Below `lg` the chat fills the screen and "Pipeline and details" opens the tabs over it (a drawer on phones). The app sidebar folds to icons while the chat is open. Once published, the chat goes away and the page shows the listing's tabs alone, read-only: no Add stage, no Remove or Apply, details as text, and a stage's settings open beside the canvas instead of below |
 | Pagination | shadcn `Pagination` with arrow buttons only (first, previous, next, last), no "Previous"/"Next" words |
 | Candidate list | Data Table recipe (`table` + TanStack); search on the left, full-width stage tabs above |
 | Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
@@ -299,7 +300,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 
 | Hirevine surface | Components |
 | --- | --- |
-| JD-to-pipeline assistant, "Ask about this candidate" | `conversation`, `message`, `prompt-input` (no suggestion chips under the input) |
+| JD-to-pipeline assistant, "Ask about candidates" | `conversation`, `message`, `prompt-input`, with Hirevine's chat parts (see *Chat*) |
 | Why a score was given | `reasoning`, `inline-citation`, `sources` |
 | Generating stages, rubrics, questions | `tool`, `task`, `plan` |
 | Approving AI actions before anything goes to a candidate | `confirmation` |
@@ -426,7 +427,7 @@ The stage a candidate is at and where it stands, wherever stages appear (job pag
 The one memorable element: a quoted line from someone's real work, tied to the claim it supports (`packages/ui/src/blocks/evidence-line.tsx`).
 
 - Orange rule on the left, muted surface, the quote, then its source ("Line 5"). With `href` or `onOpen` the source is a link to that line.
-- It looks the same wherever a claim is made. Score cards use it now; chat answers, the outcome letter and the marketing site follow as they are rebuilt.
+- It looks the same wherever a claim is made. Score cards and chat answers use it now; the outcome letter and the marketing site follow as they are rebuilt.
 
 ### Overlays on phones
 
@@ -478,7 +479,8 @@ The manager's table of everyone who applied to a listing (`apps/manager/src/rout
 - Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. CTC, notice and date hide on smaller screens.
 - Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that says it can't be undone and requires a note for the audit trail. Only candidates waiting on a decision can be selected: Advance shows for scored stages, Stop for scored, failed or missed ones, and neither at the outcome. Candidates who can't be moved are listed in a `warning` note with the reason.
 - The candidate page (`/listings/$listingId/candidates/$applicationId?tab=`): a tab per stage the candidate reached plus "Answers and history", Advance and Stop in the header. The resume tab puts the score card beside the line-numbered resume as the AI saw it, with "N emails hidden" badges.
-- "Ask about candidates" is a 352px panel docked on the right of a published listing, its candidates and each candidate's page, open by default, collapsible (remembered), and one conversation across them. Below 1280px it is a round `Sparkles` button that opens a right `Sheet`. It is an AI Elements chat, suggested questions and a privacy note. Names in answers are router links to candidate pages.
+- "Ask about candidates" opens from a labelled button in the bottom right corner (an icon on phones) of a published listing, its candidates and each candidate's page. From 1280px it docks as a 352px panel beside the page, and the choice is remembered; it starts open only from 1600px, where the page keeps its width. Below 1280px it opens over the page, and closes when a link in it is followed. It is one conversation across those pages.
+- People in an answer are rows, not bullets: name (a link), current score and threshold, stage, status, "Waiting on you", and "Why this resume score", which opens the strongest and the two weakest reasons with their evidence lines. Five rows show first. "Select these N in the table" picks everyone who is waiting on a decision; advancing or stopping them stays in the table.
 
 ### StatCard and UsageMeter
 
@@ -548,52 +550,66 @@ The pipeline editor and the canvas panel in New listing. React Flow (`@xyflow/re
 - Nodes the AI changed carry a `violet` "Changed" badge until the recruiter applies or discards them.
 - Consumer provides: stages, selected stage, change set, apply and discard handlers.
 
+### Chat
+
+Every Hirevine chat is AI Elements' `Conversation`, `Message` and `PromptInput` plus the parts in `packages/ui/src/blocks/chat.tsx`. Use these instead of building your own.
+
+- **Long messages** (`ReadMore`): what someone sent is cut to four lines, with "Read more". The assistant's own replies are never cut.
+- **Files** (`FileChip`): a PDF, Word or text file (4 MB) attached, dropped or pasted on the new listing screen is read straight away, and shows its name and word count before it is sent.
+- **Stop:** Send becomes Stop while a reply is on its way. Typing stays possible, and Enter keeps the text until the reply has finished.
+- **Copy** (`CopyMessage`) under every finished reply.
+- **Follow-ups** (`FollowUps`): up to three, worked out from the listing or its candidates as they are now, never one already asked, and none while a change waits for a decision.
+- **Streaming is silent for screen readers**; `ReplyAnnouncer` reads the reply once, when it's finished. The conversation has `aria-live="off"`.
+- Sending a message always scrolls to it. Reading further up is never interrupted; a button goes to the latest message.
+
 ### SuggestedChange
 
-The card an AI edit arrives in, inside the assistant's message. Nothing changes until the recruiter presses Apply. Built from a bordered `div`, `Badge` and `Button`; no new component.
+The card an AI edit arrives in, inside the assistant's message (`ChangeCard`). Nothing changes until the recruiter presses Apply.
 
-- Heading: `Sparkles` (16px, `violet` foreground) and "Suggested change". Body: one bullet per change in readable diff form ("Online assessment: time limit (minutes) 30 → 45").
-- While pending: `Apply` (default, small) and `Discard` (ghost, small). Apply shows a spinner while it runs.
-- Once decided, the buttons go and a badge sits on the right of the heading: "Applied" (`success`), "Discarded" or "Replaced by a newer suggestion" (`outline`), "Couldn't apply" (`warning`).
+- Heading: `Sparkles` (16px, `violet` foreground) and "Suggested change". Body: one group per stage, each line with the old value struck through beside the new one ("Time limit ~~30 min~~ 45 min").
+- Pointing at a stage in the card rings it in `violet` on the canvas; pressing its name selects it there.
+- While pending: `Apply`, or `Apply 3 changes`, and `Discard` (ghost). Apply shows a spinner while it runs.
+- Once decided, a badge sits on the right of the heading: "Applied" (`success`), "Undone", "Discarded" or "Replaced by a newer suggestion" (`outline`), "Couldn't apply" (`warning`).
+- `Undo` stays on an applied change until something else changes the pipeline. It saves the earlier pipeline as a new version, so History keeps both.
 - The nodes it touches carry the `violet` "Changed" badge on the canvas (see *PipelineCanvas*).
-- Consumer provides: changes, status, approve and reject handlers, busy state.
 
 ### AssistantSteps
 
-What the assistant is doing during a turn, above its reply: a small list in `xs` muted text, one line per step ("Reading your message", "Building the five-step pipeline", "Checking the JD for biased requirements").
-
-- Icons at 14px: spinning `Loader` while running, `Check` in `success` foreground when done, `CircleAlert` in `destructive` on error. Each line has a screen-reader status ("in progress", "done", "failed").
-- Before the first step arrives, a "Thinking" line with a spinner and `role="status"`.
+What the assistant is doing during a turn (`ChatProgress`): one live line with a spinner ("Building the five-step pipeline"), folded to "5 checks done" above the finished reply. Opening it lists the steps with `Check`, or `CircleAlert` in `destructive` for one that failed.
 
 ### ListingEditor
 
 The two-pane screen for one listing (`/listings/$id`), inside `SidebarShell` with `fill`.
 
-- Left: the assistant (`Conversation` + `PromptInput`), with a right border. Its empty state names two example edits ("Make the assessment 45 minutes", "Drop the take-home").
+- Left: the assistant (`Conversation` + `PromptInput`), with a right border. Follow-ups suggest the next edit.
 - Right: `Tabs` for Pipeline (*PipelineCanvas*), Details (the listing fields and policy flags) and History (one row per version with what changed). The Details tab shows a `warning` count badge while flags are open.
 - Top bar action: Publish (`Send` icon), or a `success` "Published v3" badge once live.
+- A listing that was just drafted draws its stages one after another, once.
 - Loading: two `Skeleton` blocks in the same 2:3 split. Errors: a `danger` *Note* at the top of the pane they belong to.
 
 ### PolicyFlag
 
-A JD line that can screen people out on a protected trait (age, gender, nationality, language, religion, caste, marital status, disability, appearance), listed in the Details tab.
+A JD line that can screen people out on a protected trait (age, gender, nationality, language, religion, caste, marital status, disability, appearance), shown in the chat under the draft and in the Details tab (`FlaggedLine`).
 
-- Each flag is a bordered row: a `warning` badge with the category, the quoted line, why it matters and a neutral suggestion, then an outline "Keep with a reason" button.
+- Each flag is a bordered row: a `warning` badge with the category, the line struck through beside the suggested wording, why it matters, then "Use suggestion" and "Keep with a reason".
+- Use suggestion changes the text in one step. A toast offers Undo.
 - Keep with a reason opens a `Dialog`: the quote, a `Textarea` (10 to 500 characters) and "Keep it". The reason is stored with the listing and shown under "Kept with a reason".
-- Editing the description and saving clears a flag instead. Publish is blocked while any flag is open.
+- Editing the description and saving clears a flag too. Publish is blocked while any flag is open.
 
 ### Publish dialog
 
-A `Dialog`, not an `alert-dialog`, because it can explain what blocks publishing.
+Publishing works from the top bar (a `Dialog`) and from the chat (a card, when the recruiter says "looks good"). Both show the same `Checklist`: title, description, flagged lines and pipeline, with a button on each open item that goes to its fix.
 
-- Title "Publish this listing?" or "Not ready to publish", with the blockers in the description.
-- At the plan limit: a `danger` *Note* "The free plan allows 2 listings" with a Contact us link, and "Your draft is saved." Success: a `success` *Note* "Listing published" and "Candidates can apply now."
+- Title "Publish this listing?" or "Not ready to publish"; in the chat, "Ready to publish" or "Before you publish".
+- At the plan limit: a `danger` *Note* "Your plan allows 2 listings" with links to the plan and to contact us. The draft is saved. Success: a `success` *Note* "Listing published" and "Candidates can apply now."
 
 ### Chat errors
 
-Failures in the assistant never change the pipeline and always say what to do next.
+Failures in the assistant never change the pipeline, never lose what was typed, and always say what to do next (`TryAgain`, under the message they belong to).
 
-- A send that fails in the browser: a `danger` *Note* "That message didn't go through" above the composer, with "Check your connection and send it again." (or "Wait for the current reply to finish…") and a Dismiss link.
+- A send that fails: "That message didn't go through" with Try again, which sends the same words. The server doesn't store the message twice.
+- A reply that was stopped, or a message left without a reply: "You stopped this reply" or "This message has no reply yet", with Try again. This survives a reload.
+- At the daily AI limit there is no Try again: the text says when the assistant is back.
 - A failed turn comes back as assistant text: "Something went wrong while working on that. Try again." or "We couldn't reach the listing service. Try again in a moment."
 - A change the model can't make valid: "I couldn't turn that into a change the pipeline allows. Try naming the step and the value…", with no SuggestedChange card.
 - Apply after the pipeline moved on: a `warning` *Note* "The pipeline changed since this was suggested" with "Ask again and I'll suggest it against the latest version."
@@ -608,7 +624,7 @@ AI Elements `Conversation`, `Message`, `MessageResponse`, `MessageActions` and `
 
 **Install:** `npx ai-elements@latest add conversation message inline-citation`
 
-- Used for the JD-to-pipeline assistant and "Ask about this candidate".
+- Used for the JD-to-pipeline assistant and "Ask about candidates".
 - Keep the defaults: user messages in a `secondary` bubble on the right, assistant messages as plain text.
 - Every claim about a candidate cites its source (take-home question, transcript timestamp, résumé section).
 - The assistant must never infer age, gender, caste, religion or college tier.

@@ -33,6 +33,7 @@ class ListingClient(Protocol):
     async def create(self, body: dict[str, Any]) -> dict[str, Any]: ...
     async def get(self, listing_id: uuid.UUID, workspace_id: uuid.UUID) -> dict[str, Any]: ...
     async def apply(self, listing_id: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]: ...
+    async def undo(self, listing_id: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]: ...
 
 
 class HttpListingClient:
@@ -59,6 +60,10 @@ class HttpListingClient:
     async def apply(self, listing_id: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]:
         return await self._call("POST", f"/internal/listings/{listing_id}/patches", json=body,
                                 idempotency_key=f"patch-{body['patch_id']}")
+
+    async def undo(self, listing_id: uuid.UUID, body: dict[str, Any]) -> dict[str, Any]:
+        return await self._call("POST", f"/internal/listings/{listing_id}/undo", json=body,
+                                idempotency_key=f"undo-{listing_id}-{body['version']}")
 
 
 _client: dict[str, ListingClient] = {}
@@ -153,5 +158,22 @@ async def apply_pipeline_patch(args: ApplyPatchIn) -> AppliedPatch:
     return AppliedPatch.model_validate(await listing_client().apply(args.listing_id, body))
 
 
+class UndoIn(BaseModel):
+    workspace_id: uuid.UUID
+    actor_id: uuid.UUID
+    listing_id: uuid.UUID
+    version: int
+
+
+@registry.tool(name="undo_pipeline_version", title="Undo the latest pipeline change",
+               description="Saves the pipeline as it was before the latest version, as a new version. Refused if "
+                           "anything changed since.",
+               input=UndoIn, output=AppliedPatch, read_only=False)
+async def undo_pipeline_version(args: UndoIn) -> AppliedPatch:
+    body = args.model_dump(mode="json", exclude={"listing_id"})
+    return AppliedPatch.model_validate(await listing_client().undo(args.listing_id, body))
+
+
 #: The tools each graph may call.
-BUILDER_TOOLS = registry.allow(["get_listing", "create_listing_draft", "apply_pipeline_patch"])
+BUILDER_TOOLS = registry.allow(["get_listing", "create_listing_draft", "apply_pipeline_patch",
+                                "undo_pipeline_version"])

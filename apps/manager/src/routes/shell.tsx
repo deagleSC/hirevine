@@ -54,7 +54,7 @@ function Bell() {
 }
 
 /** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar.
- *  `assistant` is a listing: its candidate chat is docked on the right.
+ *  `assistant` is a listing: its candidate chat opens from the corner, beside the page.
  *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
 export function ManagerShell({ title, tabTitle, crumbs, actions, pinActions, fill, assistant, children }: {
   title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
@@ -67,7 +67,7 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, pinActions, fil
   const { user } = state;
   const whole = fill || !!assistant || pinned;
   // The shell stops padding and scrolling the page once something sits beside or below it.
-  const page = whole && !fill ? <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div> : children;
+  const page = whole && !fill ? <div className={cn("min-h-0 flex-1 overflow-y-auto p-4 md:p-8", assistant && "pb-20 md:pb-20")}>{children}</div> : children;
   return (
     <AppShell
       product="Hiring"

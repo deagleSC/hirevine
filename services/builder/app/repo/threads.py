@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import datetime
 from typing import Any
 
 from hirevine_core.db import Tx
@@ -31,16 +32,30 @@ async def get(tx: Tx, thread_id: uuid.UUID) -> dict[str, Any] | None:
     return await tx.fetch_one(f"select {_THREAD} from threads where id = :id", {"id": thread_id})
 
 
-async def claim_turn(tx: Tx, thread_id: uuid.UUID, seconds: int) -> bool:
+async def claim_turn(tx: Tx, thread_id: uuid.UUID, seconds: int) -> datetime | None:
+    """Hold the thread for one turn. The time it is held until names the turn: see `owns_turn`."""
     row = await tx.fetch_one(
         "update threads set busy_until = now() + make_interval(secs => :s), updated_at = now() "
-        "where id = :id and (busy_until is null or busy_until < now()) returning id", {"id": thread_id, "s": seconds})
-    return row is not None
+        "where id = :id and (busy_until is null or busy_until < now()) returning busy_until",
+        {"id": thread_id, "s": seconds})
+    return row["busy_until"] if row else None
 
 
-async def end_turn(tx: Tx, thread_id: uuid.UUID, listing_id: uuid.UUID | None) -> None:
-    await tx.execute("update threads set busy_until = null, listing_id = coalesce(listing_id, :l), updated_at = now() "
-                     "where id = :id", {"id": thread_id, "l": listing_id})
+async def owns_turn(tx: Tx, thread_id: uuid.UUID, turn: datetime, *, for_update: bool = False) -> bool:
+    """False once the manager stopped this turn (or a later one started): it must not write anything more."""
+    row = await tx.fetch_one(f"select busy_until from threads where id = :id{' for update' if for_update else ''}",
+                             {"id": thread_id})
+    return row is not None and row["busy_until"] == turn
+
+
+async def end_turn(tx: Tx, thread_id: uuid.UUID, turn: datetime, listing_id: uuid.UUID | None) -> None:
+    await tx.execute("update threads set busy_until = case when busy_until = :t then null else busy_until end, "
+                     "listing_id = coalesce(listing_id, :l), updated_at = now() where id = :id",
+                     {"id": thread_id, "t": turn, "l": listing_id})
+
+
+async def stop_turn(tx: Tx, thread_id: uuid.UUID) -> None:
+    await tx.execute("update threads set busy_until = null, updated_at = now() where id = :id", {"id": thread_id})
 
 
 async def set_listing_status(tx: Tx, listing_id: uuid.UUID, status: str) -> None:

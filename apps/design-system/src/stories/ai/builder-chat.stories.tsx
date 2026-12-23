@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Check, Sparkles } from "lucide-react";
+import { Send, Sparkles } from "lucide-react";
+import { useState } from "react";
 
 import {
   Conversation,
@@ -16,11 +17,42 @@ import {
   PromptInputTextarea,
   PromptInputTools,
 } from "@hirevine/ui/ai-elements/prompt-input";
+import {
+  ChangeCard,
+  ChatCard,
+  ChatProgress,
+  Checklist,
+  CopyMessage,
+  FileChip,
+  FlaggedLine,
+  FollowUps,
+  ReadMore,
+  TryAgain,
+  type ChangeStatus,
+} from "@hirevine/ui/blocks/chat";
 import { Button } from "@hirevine/ui/components/button";
 
 const REPLY = `Here's a draft for **Senior Backend Engineer** (senior, Bengaluru). The pipeline has five steps: resume analysis against 6 criteria, a take-home, a 30-minute online assessment, a 20-minute AI interview, then the outcome.
 
 Tell me what to change, such as “drop the take-home”.`;
+
+const JD = `Senior Backend Engineer, Payments
+
+You will design REST APIs in Python, own PostgreSQL schema design and performance, run services on AWS, and mentor two engineers.
+
+Requirements:
+- 5+ years building backend services in Python
+- Strong PostgreSQL and data modelling
+- Experience running services on AWS`;
+
+const STEPS = ["Reading your message", "Drafting the listing", "Building the five-step pipeline"].map((label, i) => ({
+  id: String(i), label, status: "done" as const,
+}));
+
+const CHANGES = [
+  { id: "online_assessment", label: "Online assessment", lines: [{ label: "Time limit", before: "30 min", after: "45 min" }] },
+  { id: "resume_analysis", label: "Resume analysis", lines: [{ label: "Criterion", after: "Kafka" }, { label: "Python: weight", before: "3", after: "5" }] },
+];
 
 function Composer() {
   return (
@@ -36,6 +68,19 @@ function Composer() {
   );
 }
 
+function Suggestion() {
+  const [status, setStatus] = useState<ChangeStatus>("pending");
+  return (
+    <ChangeCard
+      groups={CHANGES}
+      status={status}
+      onApply={() => setStatus("applied")}
+      onDiscard={() => setStatus("rejected")}
+      onUndo={() => setStatus("undone")}
+    />
+  );
+}
+
 function Chat({ empty = false }: { empty?: boolean }) {
   return (
     <div className="flex h-[560px] flex-col rounded-lg border">
@@ -48,37 +93,36 @@ function Chat({ empty = false }: { empty?: boolean }) {
             <>
               <Message from="user">
                 <MessageContent>
-                  <p>Senior Backend Engineer, Payments. 5+ years of Python, PostgreSQL and AWS…</p>
+                  <FileChip name="Senior Backend Engineer.pdf" detail="412 words" />
+                  <ReadMore>{JD}</ReadMore>
                 </MessageContent>
               </Message>
               <Message from="assistant">
-                <MessageContent>
-                  <ul className="flex flex-col gap-1 text-xs text-muted-foreground" aria-label="What the assistant did">
-                    {["Reading your message", "Drafting the listing", "Building the five-step pipeline"].map((s) => (
-                      <li key={s} className="flex items-center gap-1.5"><Check className="size-3.5 text-success-foreground" aria-hidden />{s}</li>
-                    ))}
-                  </ul>
+                <MessageContent className="w-full">
+                  <ChatProgress steps={STEPS} working={false} />
                   <MessageResponse>{REPLY}</MessageResponse>
+                  <FlaggedLine
+                    category="Native speaker"
+                    where="In the description"
+                    line="Native English speaker"
+                    fix={{ before: "Native English speaker", after: "Fluent English speaker" }}
+                    reason="“Native speaker” screens on origin, not ability."
+                    onUse={() => {}}
+                    onKeep={() => {}}
+                  />
+                  <CopyMessage text={REPLY} />
                 </MessageContent>
               </Message>
               <Message from="user">
-                <MessageContent><p>Make the online assessment 45 minutes</p></MessageContent>
+                <MessageContent><ReadMore>Make the online assessment 45 minutes</ReadMore></MessageContent>
               </Message>
               <Message from="assistant">
-                <MessageContent>
+                <MessageContent className="w-full">
                   <MessageResponse>Here's the change. Review it and apply it when it looks right.</MessageResponse>
-                  <div className="flex flex-col gap-3 rounded-lg border p-3">
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <Sparkles className="size-4 text-violet-foreground" aria-hidden /> Suggested change
-                    </div>
-                    <ul className="list-disc pl-5 text-sm"><li>Set the online assessment time limit (minutes) to 45</li></ul>
-                    <div className="flex gap-2">
-                      <Button size="sm">Apply</Button>
-                      <Button size="sm" variant="ghost">Discard</Button>
-                    </div>
-                  </div>
+                  <Suggestion />
                 </MessageContent>
               </Message>
+              <FollowUps items={["Drop the take-home", "Make the AI interview 30 minutes"]} onPick={() => {}} />
             </>
           )}
         </ConversationContent>
@@ -92,10 +136,30 @@ function Chat({ empty = false }: { empty?: boolean }) {
 const meta = {
   title: "AI/Builder chat",
   component: Chat,
-  parameters: { docs: { description: { component: "AI Elements Conversation, Message and PromptInput as the JD-to-pipeline assistant uses them." } } },
+  parameters: { docs: { description: { component: "AI Elements Conversation, Message and PromptInput with Hirevine's chat parts (blocks/chat), as the JD-to-pipeline assistant uses them. Messages over four lines are cut with Read more." } } },
 } satisfies Meta<typeof Chat>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithSuggestion: Story = {};
 export const Empty: Story = { args: { empty: true } };
+
+/** What a chat shows while it works, when a reply was stopped or lost, and before a listing goes live. */
+export const States: Story = {
+  render: () => (
+    <div className="flex max-w-xl flex-col gap-6">
+      <ChatProgress steps={[{ id: "a", label: "Drafting the listing", status: "running" }]} working />
+      <TryAgain stopped title="You stopped this reply" onRetry={() => {}} />
+      <TryAgain title="That message didn't go through" onRetry={() => {}}>Check your connection and try again.</TryAgain>
+      <ChatCard icon={<Send className="size-4 text-muted-foreground" aria-hidden />} title="Before you publish">
+        <Checklist
+          items={[
+            { id: "a", label: "Job title", done: true },
+            { id: "b", label: "1 line may screen people out", done: false, action: { label: "See the line", onClick: () => {} } },
+          ]}
+        />
+      </ChatCard>
+      <ChatCard title="Ready to publish" footer={<Button size="sm">Publish</Button>} />
+    </div>
+  ),
+};

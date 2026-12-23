@@ -50,6 +50,29 @@
         "title": "AskTurn",
         "type": "object"
       },
+      "Attachment": {
+        "description": "The job description sent with a message, read from a file with `/documents`.",
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "Attachment",
+        "type": "object"
+      },
       "Decision": {
         "properties": {
           "listing_version": {
@@ -72,6 +95,25 @@
           "proposal"
         ],
         "title": "Decision",
+        "type": "object"
+      },
+      "Document": {
+        "description": "A job description read from a PDF or Word file, as text.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "words"
+        ],
+        "title": "Document",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -192,7 +234,8 @@
               "applied",
               "rejected",
               "superseded",
-              "failed"
+              "failed",
+              "undone"
             ],
             "title": "Status",
             "type": "string"
@@ -216,6 +259,16 @@
       },
       "SendMessage": {
         "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Attachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "message_id": {
             "anyOf": [
               {
@@ -229,15 +282,12 @@
             "title": "Message Id"
           },
           "text": {
+            "default": "",
             "maxLength": 20000,
-            "minLength": 1,
             "title": "Text",
             "type": "string"
           }
         },
-        "required": [
-          "text"
-        ],
         "title": "SendMessage",
         "type": "object"
       },
@@ -382,6 +432,39 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/builder/documents": {
+      "post": {
+        "description": "The text of a job description in a PDF, Word or text file, to send with a message. The file isn't kept.",
+        "operationId": "builder_read_document",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Document",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
     "/v1/builder/listings/{listing_id}/ask": {
       "post": {
         "description": "Ask about a listing's candidates: who is waiting on you, where someone is, who scored highest. Read\nonly, from the pipeline as it is now. Names never reach the model; the reply links each candidate.",
@@ -685,6 +768,97 @@
           }
         },
         "summary": "Reject",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/v1/builder/threads/{thread_id}/proposals/{proposal_id}/undo": {
+      "post": {
+        "description": "Undo an applied change: the pipeline before it is saved again as a new version.",
+        "operationId": "builder_undo_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Thread Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/v1/builder/threads/{thread_id}/stop": {
+      "post": {
+        "description": "Stop the reply in progress. It writes nothing more, and the next message can be sent at once.",
+        "operationId": "builder_stop_turn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Thread Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Turn",
         "tags": [
           "builder"
         ]

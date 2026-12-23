@@ -1,21 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ShieldAlert } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import type { Schemas } from "@hirevine/api-client";
-import { Note } from "@hirevine/ui/blocks/note";
-import { Badge } from "@hirevine/ui/components/badge";
 import { Markdown } from "@hirevine/ui/blocks/markdown";
 import { Button } from "@hirevine/ui/components/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@hirevine/ui/components/dialog";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
@@ -25,62 +12,14 @@ import { errorMessage } from "@hirevine/web-core";
 import { api } from "../api";
 import { unwrap } from "../lib/http";
 import { SENIORITY, type Listing } from "../lib/pipeline";
+import { FlaggedLines, FlagsHeading, type FixTarget } from "./listing-checks";
 
 type Fields = Pick<Listing, "title" | "location" | "seniority" | "summary" | "description">;
-type Flag = Schemas["FlagOut"];
-
-const FIELD_LABEL: Record<string, string> = { title: "Title", description: "Description", summary: "Summary", location: "Location" };
 
 function pick(l: Listing): Fields {
   return { title: l.title, location: l.location, seniority: l.seniority, summary: l.summary, description: l.description };
 }
 
-function ConfirmFlag({ listing, flag, onClose }: { listing: Listing; flag: Flag | null; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const id = useId();
-  const [reason, setReason] = useState("");
-  const confirm = useMutation({
-    mutationFn: () =>
-      unwrap(api.POST("/v1/listing/listings/{listing_id}/policy/confirm", {
-        params: { path: { listing_id: listing.id } },
-        body: { key: flag!.key, reason },
-      })),
-    onSuccess: (data) => {
-      queryClient.setQueryData(["listing", listing.id], data);
-      setReason("");
-      onClose();
-    },
-  });
-  return (
-    <Dialog open={!!flag} onOpenChange={(o) => { if (!o) { confirm.reset(); onClose(); } }}>
-      <DialogContent>
-        <form onSubmit={(e) => { e.preventDefault(); confirm.mutate(); }} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>Keep this requirement?</DialogTitle>
-            <DialogDescription>
-              “{flag?.quote}” can screen people out for {flag?.category_label.toLowerCase()}. Say why the job needs it. Your
-              reason is kept with the listing.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor={id}>Why the role needs it</FieldLabel>
-            <Textarea id={id} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={500} required />
-            <FieldDescription>At least 10 characters.</FieldDescription>
-          </Field>
-          {confirm.error ? <Note tone="danger" title={errorMessage(confirm.error)} /> : null}
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button type="submit" disabled={reason.trim().length < 10 || confirm.isPending}>Keep it</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** The listing's own fields, and the JD lines the policy check flagged. */
 /** The details as candidates see them, once candidates have applied and they can't change. */
 function LockedDetails({ listing }: { listing: Listing }) {
   return (
@@ -115,11 +54,12 @@ function LockedDetails({ listing }: { listing: Listing }) {
   );
 }
 
-export function ListingDetails({ listing }: { listing: Listing }) {
+/** The listing's own fields, and the JD lines the policy check flagged. `focus` takes the manager to one of them;
+ *  each new object does it again. */
+export function ListingDetails({ listing, focus }: { listing: Listing; focus?: { target: FixTarget } | null }) {
   const queryClient = useQueryClient();
-  const ids = { title: useId(), location: useId(), seniority: useId(), summary: useId(), description: useId() };
+  const ids = { title: useId(), location: useId(), seniority: useId(), summary: useId(), description: useId(), flags: useId() };
   const [form, setForm] = useState<Fields>(() => pick(listing));
-  const [confirming, setConfirming] = useState<Flag | null>(null);
   const saved = JSON.stringify(pick(listing));
   useEffect(() => setForm(JSON.parse(saved) as Fields), [saved]);
   const dirty = JSON.stringify(form) !== saved;
@@ -134,10 +74,22 @@ export function ListingDetails({ listing }: { listing: Listing }) {
   });
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => setForm((f) => ({ ...f, [k]: v }));
   const open = listing.policy.open;
+  const goTo = (target: FixTarget) => {
+    const el = document.getElementById(ids[target]);
+    el?.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  };
+  const goRef = useRef(goTo);
+  goRef.current = goTo;
+  useEffect(() => {
+    // After the tab or drawer it's in has opened and taken focus itself.
+    if (!focus) return;
+    const t = window.setTimeout(() => goRef.current(focus.target), 60);
+    return () => window.clearTimeout(t);
+  }, [focus]);
 
   if (listing.locked || listing.status !== "draft") return <LockedDetails listing={listing} />;
   return (
-    <>
     <form
       className="flex min-h-0 flex-1 flex-col"
       aria-label="Listing details"
@@ -149,31 +101,18 @@ export function ListingDetails({ listing }: { listing: Listing }) {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-6">
           {open.length ? (
-            <section aria-labelledby="flags-heading" className="flex flex-col gap-3">
-              <h3 id="flags-heading" className="flex items-center gap-2 font-heading text-base font-semibold">
-                <ShieldAlert className="size-4 text-warning-foreground" aria-hidden /> {open.length === 1 ? "1 line to check" : `${open.length} lines to check`}
-              </h3>
+            <section aria-labelledby={ids.flags} className="flex flex-col gap-3">
+              <FlagsHeading id={ids.flags} count={open.length} />
               <p className="text-sm text-muted-foreground">
-                These can screen people out for who they are rather than what they can do. Edit the text, or keep the line
-                with a reason. You can publish once each is resolved.
+                These can screen people out for who they are rather than what they can do. Use the
+                suggested wording, edit the text, or keep the line with a reason. You can publish once each is resolved.
               </p>
-              <ul className="flex flex-col gap-2">
-                {open.map((f) => (
-                  <li key={f.key} className="flex flex-col gap-2 rounded-lg border p-3" data-testid="policy-flag">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <Badge variant="warning">{f.category_label}</Badge>
-                      <span className="text-muted-foreground">In the {FIELD_LABEL[f.field]?.toLowerCase() ?? f.field}</span>
-                    </div>
-                    <blockquote className="border-l-2 pl-3 text-sm">“{f.quote}”</blockquote>
-                    <p className="text-sm text-muted-foreground">{f.reason}{f.suggestion ? ` ${f.suggestion}` : ""}</p>
-                    <div>
-                      <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(f)}>
-                        Keep with a reason
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <FlaggedLines
+                listing={listing}
+                testId="policy-flag"
+                disabled={dirty ? "Save or discard your edits before you use a suggestion." : undefined}
+                onEdit={(f) => goTo(f.field === "title" ? "title" : "description")}
+              />
             </section>
           ) : null}
           <FieldGroup>
@@ -227,8 +166,5 @@ export function ListingDetails({ listing }: { listing: Listing }) {
         <Button type="submit" disabled={!dirty || save.isPending}>Save details</Button>
       </div>
     </form>
-    {/* Outside the form: React bubbles the dialog's submit through the portal to its parents. */}
-    <ConfirmFlag listing={listing} flag={confirming} onClose={() => setConfirming(null)} />
-    </>
   );
 }

@@ -50,10 +50,13 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  tall = false,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  /** On phones, open at full height whatever the content: a chat, or a screen with its own scrolling. */
+  tall?: boolean
 }) {
   const guard = useDiscardGuard(props)
   return (
@@ -61,7 +64,7 @@ function SheetContent({
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
-        data-drawer
+        data-drawer={tall ? "tall" : ""}
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-background shadow-lg data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-320",
           side === "right" &&

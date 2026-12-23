@@ -13,7 +13,7 @@ import httpx
 from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from hirevine_ai import budget
+from hirevine_ai import budget, documents
 from hirevine_ai.usage import Meter, metering
 from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
@@ -26,7 +26,7 @@ from app.api import schemas
 from app.assistant import answer as assistant
 from app.assistant.snapshot import ApplicationClient, Snapshot
 from app.config import Settings
-from app.graphs.builder_agent import GRAPH, node_label
+from app.graphs.builder_agent import GRAPH, MIN_JD_CHARS, node_label
 from app.repo import threads
 from app.tools import BUILDER_TOOLS, ToolError
 
@@ -37,7 +37,7 @@ internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fa
 
 Manager = require_role("manager")
 #: Streaming routes skip the Idempotency-Key store (their responses can't be replayed).
-STREAMING_PATHS = ("/v1/builder/threads/*/messages", "/v1/builder/listings/*/ask")
+STREAMING_PATHS = ("/v1/builder/threads/*/messages", "/v1/builder/listings/*/ask", "/v1/builder/documents")
 
 
 def _db(request: Request) -> Database:
@@ -94,6 +94,43 @@ async def get_thread(thread_id: uuid.UUID, request: Request, principal: Principa
     return await _thread_view(_db(request), principal.claims(), thread_id)
 
 
+@public.post("/documents", response_model=schemas.Document, operation_id="builder_read_document",
+             openapi_extra={"requestBody": {"required": True, "content": {
+                 "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}})
+async def read_document(request: Request, principal: Principal = Manager) -> schemas.Document:
+    """The text of a job description in a PDF, Word or text file, to send with a message. The file isn't kept."""
+    settings: Settings = request.app.state.settings
+    await ratelimit.hit(_db(request), f"builder-documents:{principal.user_id}", ratelimit.Limit(
+        settings.documents_per_hour, timedelta(hours=1), "That's a lot of files. Try again in a while."))
+    limit = settings.document_max_bytes
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > limit:
+            raise Problem(413, "file_too_large", f"The file is larger than {limit // (1024 * 1024)} MB")
+    try:
+        parsed = await asyncio.to_thread(documents.parse, bytes(data), limit, True)
+    except documents.UnsupportedFile as exc:
+        raise Problem(422, "unreadable_file", str(exc), detail="Attach a PDF, Word or text file.") from exc
+    text = "\n".join(parsed.lines)
+    if len(text) < MIN_JD_CHARS:
+        raise Problem(422, "no_text", "There's hardly any text in that file",
+                      detail="It may be a scan. Paste the job description instead.")
+    if len(text) > 20_000:
+        raise Problem(422, "too_long", "That file is too long for a job description",
+                      detail="Paste the part that describes the role.")
+    return schemas.Document(text=text, words=len(text.split()))
+
+
+@public.post("/threads/{thread_id}/stop", status_code=status.HTTP_204_NO_CONTENT, operation_id="builder_stop_turn")
+async def stop_turn(thread_id: uuid.UUID, request: Request, principal: Principal = Manager) -> None:
+    """Stop the reply in progress. It writes nothing more, and the next message can be sent at once."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        if await threads.get(tx, thread_id) is None:
+            raise Problem(404, "not_found", "No such conversation")
+        await threads.stop_turn(tx, thread_id)
+
+
 @public.post("/threads/{thread_id}/messages", operation_id="builder_send_message",
              responses={200: {"description": "AI SDK UI message stream (server-sent events)",
                               "content": {"text/event-stream": {}}}})
@@ -116,35 +153,51 @@ async def send_message(thread_id: uuid.UUID, body: schemas.SendMessage, request:
         thread = await threads.get(tx, thread_id)
         if thread is None:
             raise Problem(404, "not_found", "No such conversation")
-        if not await threads.claim_turn(tx, thread_id, settings.turn_timeout_seconds):
+        held = await threads.claim_turn(tx, thread_id, settings.turn_timeout_seconds)
+        if held is None:
             raise Problem(409, "turn_in_progress", "Wait for the current reply to finish")
         earlier = await threads.messages(tx, thread_id)
         pending = any(p["status"] == "pending" for p in await threads.proposals(tx, thread_id))
-        await threads.add_message(tx, thread_id, workspace_id, "user", [{"type": "text", "text": body.text}])
+        said: list[dict[str, Any]] = [{"type": "text", "text": body.text}] if body.text else []
+        if body.attachment:
+            file = body.attachment
+            said.insert(0, {"type": "data-attachment", "id": "attachment", "data": {
+                "name": file.name, "text": file.text, "words": len(file.text.split())}})
+        if earlier and earlier[-1]["role"] == "user" and earlier[-1]["parts"] == said:
+            earlier.pop()  # trying again after a failed or stopped reply: the message is already there
+        else:
+            await threads.add_message(tx, thread_id, workspace_id, "user", said)
     history = [{"role": m["role"], "text": " ".join(p.get("text", "") for p in m["parts"] if p.get("type") == "text")}
                for m in earlier]
-    turn = Turn(db, _bus(request), principal, workspace_id, thread, body.text, history, pending)
+    turn = Turn(db, _bus(request), principal, workspace_id, thread, held, body, history, pending)
     return StreamingResponse(turn.run(), media_type="text/event-stream", headers=stream.HEADERS)
+
+
+class Stopped(Exception):
+    """The manager stopped this turn."""
 
 
 class Turn:
     """Runs builder_agent for one message and streams its progress, then its reply."""
 
     def __init__(self, db: Database, bus: EventBus, principal: Principal, workspace_id: uuid.UUID,
-                 thread: dict[str, Any], text: str, history: list[dict[str, str]], pending: bool = False) -> None:
+                 thread: dict[str, Any], held: datetime, body: schemas.SendMessage, history: list[dict[str, str]],
+                 pending: bool = False) -> None:
         self.db, self.bus, self.principal, self.workspace_id = db, bus, principal, workspace_id
-        self.thread, self.text, self.history, self.pending = thread, text, history, pending
+        self.thread, self.held, self.history, self.pending = thread, held, history, pending
+        self.text, self.document = body.text, body.attachment.text if body.attachment else ""
 
     async def run(self) -> AsyncIterator[str]:
         message_id = uuid.uuid4()
         steps: dict[str, dict[str, Any]] = {}
         listing_id = self.thread["listing_id"]
         meter = Meter()
+        state: dict[str, Any] = {}
         try:
             yield stream.start(str(message_id))
-            state: dict[str, Any] = {}
             inputs = {"thread_id": self.thread["id"], "workspace_id": self.workspace_id,
                       "actor_id": self.principal.user_id, "listing_id": listing_id, "message": self.text,
+                      "document": self.document,
                       "history": self.history, "pending_change": self.pending}
             async for mode, chunk in self._metered(inputs, meter):
                 if mode == "values":
@@ -156,13 +209,17 @@ class Turn:
                     steps[name] = {"node": name, "label": node_label(name),
                                    "status": ("error" if chunk.get("error") else "done") if done else "running"}
                     yield stream.data("step", f"step-{name}", steps[name])
+                    # A stop doesn't always arrive as a dropped connection, so look before each step.
+                    if done and name != "create_listing" and not await self._still_mine():
+                        raise Stopped
             parts, proposal_id = await self._finish(message_id, state, steps, meter)
-            listing_id = listing_id or (state.get("created") or {}).get("id")
             for p in parts:
                 if p["type"] == "text":
                     yield stream.text("reply", p["text"])
                 elif p["type"] != "data-step":
                     yield stream.data(p["type"].removeprefix("data-"), p["id"], p["data"])
+            yield stream.finish()
+        except Stopped:
             yield stream.finish()
         except ToolError as exc:
             log.warning("builder tool refused: %s", exc.code)
@@ -177,7 +234,7 @@ class Turn:
             yield stream.error("Something went wrong while working on that. Try again.")
             yield stream.finish()
         finally:
-            await asyncio.shield(self._release(listing_id))
+            await asyncio.shield(self._release(listing_id or (state.get("created") or {}).get("id")))
 
     async def _metered(self, inputs: dict[str, Any], meter: Meter) -> AsyncIterator[tuple[str, Any]]:
         """The graph's stream, with every model call it makes counted in `meter`."""
@@ -186,9 +243,13 @@ class Turn:
                 yield item
         meter.totals.update(m.totals)
 
+    async def _still_mine(self) -> bool:
+        async with self.db.transaction(self.principal.claims()) as tx:
+            return await threads.owns_turn(tx, self.thread["id"], self.held)
+
     async def _release(self, listing_id: Any) -> None:
         async with self.db.transaction(self.principal.claims()) as tx:
-            await threads.end_turn(tx, self.thread["id"], uuid.UUID(str(listing_id)) if listing_id else None)
+            await threads.end_turn(tx, self.thread["id"], self.held, uuid.UUID(str(listing_id)) if listing_id else None)
 
     async def _finish(self, message_id: uuid.UUID, state: dict[str, Any], steps: dict[str, dict[str, Any]],
                       meter: Meter) -> tuple[list[dict[str, Any]], uuid.UUID | None]:
@@ -198,6 +259,8 @@ class Turn:
         parts.append({"type": "text", "text": state.get("reply") or "Done."})
         proposal_id = None
         async with self.db.transaction(self.principal.claims()) as tx:
+            if not await threads.owns_turn(tx, self.thread["id"], self.held, for_update=True):
+                raise Stopped
             if created := state.get("created"):
                 parts.append({"type": "data-listing", "id": "listing",
                               "data": {"listing_id": created["id"], "title": created["title"],
@@ -346,6 +409,31 @@ async def reject(thread_id: uuid.UUID, proposal_id: uuid.UUID, request: Request,
         if row["status"] == "pending":
             row = await threads.decide(tx, proposal_id, "rejected", by=principal.user_id)
     return schemas.Decision(proposal=_proposal(row))
+
+
+@public.post("/threads/{thread_id}/proposals/{proposal_id}/undo", response_model=schemas.Decision,
+             operation_id="builder_undo_proposal")
+async def undo(thread_id: uuid.UUID, proposal_id: uuid.UUID, request: Request,
+               principal: Principal = Manager) -> schemas.Decision:
+    """Undo an applied change: the pipeline before it is saved again as a new version."""
+    workspace_id = _workspace(principal)
+    db = _db(request)
+    async with db.transaction(principal.claims()) as tx:
+        row = await _own_proposal(tx, thread_id, proposal_id)
+    if row["status"] == "undone":
+        return schemas.Decision(proposal=_proposal(row))
+    if row["status"] != "applied" or row["applied_version"] is None:
+        raise Problem(409, "proposal_closed", "There's nothing to undo: this change isn't applied",
+                      status_now=row["status"])
+    try:
+        result = await BUILDER_TOOLS.call("undo_pipeline_version", {
+            "workspace_id": workspace_id, "actor_id": principal.user_id, "listing_id": row["listing_id"],
+            "version": row["applied_version"]}, workspace_id=workspace_id, actor_id=principal.user_id)
+    except ToolError as exc:
+        raise Problem(409 if exc.status < 500 else 502, exc.code, exc.title, detail=exc.detail) from exc
+    async with db.transaction(principal.claims()) as tx:
+        row = await threads.decide(tx, proposal_id, "undone")
+    return schemas.Decision(proposal=_proposal(row), listing_version=result.version)  # type: ignore[attr-defined]
 
 
 # ---- internal ---------------------------------------------------------------------------------

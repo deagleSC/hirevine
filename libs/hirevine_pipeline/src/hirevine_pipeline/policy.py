@@ -32,6 +32,8 @@ class PolicyFlag(BaseModel):
     reason: str
     suggestion: str
     source: Literal["rules", "model"] = "rules"
+    #: Neutral words to put in the quote's place, when the model wrote some. Rule flags work theirs out.
+    replacement: str = ""
 
     @property
     def key(self) -> str:
@@ -124,3 +126,84 @@ def merge(*groups: list[PolicyFlag]) -> list[PolicyFlag]:
         for f in group:
             out.setdefault(f.key, f)
     return list(out.values())
+
+
+# ---- the suggested fix --------------------------------------------------------------------------
+
+
+class Fix(BaseModel):
+    """One edit that clears a flag: the sentence as it is and as it would read. `after` is empty when the whole
+    sentence goes."""
+
+    before: str
+    after: str
+
+
+_BULLET = re.compile(r"^\s*(?:[-*•–]|\d+[.)])?\s*")
+_SENTENCE_END = re.compile(r"[.!?](?=\s)")
+#: Words that single people out in front of a neutral noun: the noun can stay.
+_QUALIFIER = re.compile(
+    r"^(?:male|female|men|women|young(?:er)?(?:\s+and\s+\w+)?|youthful|hindu|muslim|christian|sikh|jain|buddhist|parsi|"
+    r"jewish|unmarried|single|married)\s+(?=(?:candidates?|applicants?|people|team|professionals?|graduates?|talent|"
+    r"engineers?|developers?)$)", re.I)
+
+
+def _replacement(flag: PolicyFlag, sentence: str) -> str:
+    """Neutral words for the quote, or "" to drop the sentence (or its item in a list)."""
+    if flag.replacement.strip():
+        return flag.replacement.strip()
+    quote = " ".join(flag.quote.split())
+    if flag.category == "language":
+        quote = re.sub(r"\bmother[\s-]tongue\b", "fluency", quote, flags=re.I)
+        return re.sub(r"\bnative\b", "fluent", quote, flags=re.I)
+    if flag.category == "nationality" and re.search(r"national|citizen", quote, re.I):
+        return "must be eligible to work in the job's location"
+    if pronoun := re.match(r"(?:he|she)\s+(will|should|must|is expected to)$", quote, re.I):
+        verb = pronoun.group(1).lower()
+        return "you are expected to" if verb.startswith("is") else f"you {verb}"
+    # "Male engineers who can run a team" keeps its job-related part; "Male candidates preferred" has none.
+    if _QUALIFIER.match(quote) and len(sentence.split()) - len(quote.split()) >= 4:
+        return _QUALIFIER.sub("", quote)
+    return ""
+
+
+def fix(text: str, flag: PolicyFlag) -> tuple[Fix, str] | None:
+    """The suggested edit for a flag, and the text with it made. None when the flag has no safe edit: its quote is
+    gone, or the new wording would be flagged too."""
+    words = flag.quote.split()
+    found = re.search(r"\s+".join(re.escape(w) for w in words), text, re.I) if words else None
+    if found is None:
+        return None
+    line_start = text.rfind("\n", 0, found.start()) + 1
+    line_end = text.find("\n", found.end())
+    line_end = len(text) if line_end < 0 else line_end
+    bullet = _BULLET.match(text[line_start:line_end])
+    body = line_start + (bullet.end() if bullet else 0)
+    start = min(max([body, *(m.end() for m in _SENTENCE_END.finditer(text, body, found.start()))]), found.start())
+    while start < found.start() and text[start].isspace():
+        start += 1
+    after_quote = _SENTENCE_END.search(text, found.end(), line_end)
+    end = after_quote.end() if after_quote else line_end
+    before = text[start:end].rstrip()
+    end = start + len(before)
+
+    new = _replacement(flag, before)
+    if new:
+        if found.group(0)[:1].isupper():
+            new = new[:1].upper() + new[1:]
+        after = text[start:found.start()] + new + text[found.end():end]
+    else:
+        items = before.rstrip(".").split(",")
+        keep = [i for i in items if not quote_in(i, flag.quote)]
+        # One item of a list goes on its own; anything shorter goes whole.
+        after = ",".join(keep).strip() + ("." if before.endswith(".") else "") if len(items) > 2 and keep else ""
+        after = after[:1].upper() + after[1:]
+    if scan(flag.field, after):
+        return None
+    if after:
+        return Fix(before=before, after=after), text[:start] + after + text[end:]
+    rest = (text[body:start] + text[end:line_end]).strip()
+    if rest:
+        joined = (text[body:start].rstrip() + " " + text[end:line_end].lstrip()).strip()
+        return Fix(before=before, after=""), text[:body] + joined + text[line_end:]
+    return Fix(before=before, after=""), text[:line_start] + text[min(line_end + 1, len(text)):]

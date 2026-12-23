@@ -58,8 +58,17 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   await expect(sheet.getByText("AI scored")).toBeVisible();
   await expect(sheet.getByRole("note", { name: "AI recommendation" })).toContainText(/(Advance|Don't advance) this candidate/);
   await expect(manager.getByRole("button", { name: "Advance" })).toBeVisible();
-  // The candidate chat stays beside every page of the listing.
-  await expect(manager.getByRole("complementary", { name: "Ask about candidates" })).toBeVisible();
+  // The candidate chat opens beside any page of the listing. It names the candidate, says where they stand and
+  // shows the evidence behind the score.
+  await manager.getByRole("button", { name: "Open Ask about candidates" }).click();
+  const chat = manager.getByRole("complementary", { name: "Ask about candidates" });
+  await chat.getByRole("button", { name: "Who is waiting on me?" }).click();
+  const person = chat.getByTestId("candidate-row");
+  await expect(person).toContainText("Meera Iyer");
+  await expect(person).toContainText("Waiting on you");
+  await person.getByRole("button", { name: "Why this resume score" }).click();
+  await expect(person.locator("blockquote").first()).toBeVisible();
+  await manager.getByRole("button", { name: "Close Ask about candidates" }).click();
   await expect(sheet.locator("blockquote").first()).toBeVisible();
   await expect(sheet.getByText("Resume as the AI saw it")).toBeVisible();
   const lines = sheet.locator('[id^="resume-line-"]');

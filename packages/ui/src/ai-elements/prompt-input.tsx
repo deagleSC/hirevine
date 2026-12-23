@@ -1020,6 +1020,8 @@ export const PromptInputActionMenuItem = ({
 
 export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
   status?: ChatStatus;
+  /** While a reply is on its way the button stops it instead of sending. */
+  onStop?: () => void;
 };
 
 export const PromptInputSubmit = ({
@@ -1027,9 +1029,25 @@ export const PromptInputSubmit = ({
   variant = "default",
   size = "icon-sm",
   status,
+  onStop,
   children,
   ...props
 }: PromptInputSubmitProps) => {
+  if (onStop && (status === "submitted" || status === "streaming")) {
+    return (
+      <InputGroupButton
+        aria-label="Stop"
+        className={cn(className)}
+        onClick={onStop}
+        size={size}
+        type="button"
+        variant="secondary"
+      >
+        <SquareIcon className="size-3.5 fill-current" />
+      </InputGroupButton>
+    );
+  }
+
   let Icon = <CornerDownLeftIcon className="size-4" />;
 
   if (status === "submitted") {
@@ -1042,7 +1060,7 @@ export const PromptInputSubmit = ({
 
   return (
     <InputGroupButton
-      aria-label="Submit"
+      aria-label="Send"
       className={cn(className)}
       size={size}
       type="submit"

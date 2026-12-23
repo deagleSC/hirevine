@@ -248,6 +248,39 @@
         "title": "DiffEntry",
         "type": "object"
       },
+      "Fix": {
+        "description": "One edit that clears a flag: the sentence as it is and as it would read. `after` is empty when the whole\nsentence goes.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "Fix",
+        "type": "object"
+      },
+      "FixFlag": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "FixFlag",
+        "type": "object"
+      },
       "FlagOut": {
         "properties": {
           "category": {
@@ -261,6 +294,17 @@
           "field": {
             "title": "Field",
             "type": "string"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fix"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An edit that clears the flag, when there is a safe one"
           },
           "key": {
             "title": "Key",
@@ -1862,6 +1906,60 @@
           }
         },
         "summary": "Confirm Flag",
+        "tags": [
+          "listing"
+        ]
+      }
+    },
+    "/v1/listing/listings/{listing_id}/policy/fix": {
+      "post": {
+        "description": "Make the suggested edit for a flagged line in the title or description.",
+        "operationId": "listing_fix_flag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixFlag"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fix Flag",
         "tags": [
           "listing"
         ]

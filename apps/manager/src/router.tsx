@@ -1,14 +1,17 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
+import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
 import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
+import { ListingEditorPage, NewListingPage } from "./lib/pages";
 import { ListingsPage } from "./routes/listings";
 import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
 import { PlatformPage } from "./routes/platform";
+import { ManagerShell } from "./routes/shell";
 
 const TAGLINE = "Hiring that shows its work.";
 
@@ -56,9 +59,17 @@ function SignUp() {
   );
 }
 
-// The builder screens carry AI Elements (Markdown rendering) and React Flow: load them when opened.
-const ListingEditorPage = lazy(() => import("./routes/listing-editor").then((m) => ({ default: m.ListingEditorPage })));
-const NewListingPage = lazy(() => import("./routes/new-listing").then((m) => ({ default: m.NewListingPage })));
+/** While a page's code downloads: the shell stays, so nothing flashes to an empty screen. */
+function Loading() {
+  return (
+    <ManagerShell title="Loading">
+      <div className="flex flex-col gap-3" role="status" aria-label="Loading the page">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40" />
+      </div>
+    </ManagerShell>
+  );
+}
 
 function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -68,7 +79,7 @@ function Protected({ children }: { children: ReactNode }) {
   }, [navigate]);
   return (
     <RoleGate role="manager" urls={APP_URLS} onSignedOut={toSignIn}>
-      <Suspense fallback={null}>{children}</Suspense>
+      <Suspense fallback={<Loading />}>{children}</Suspense>
     </RoleGate>
   );
 }
@@ -88,8 +99,10 @@ const CandidatesPage = lazy(() => import("./routes/candidates").then((m) => ({ d
 const candidatesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/listings/$listingId/candidates",
-  validateSearch: (s: Record<string, unknown>): { application?: string } =>
-    typeof s.application === "string" ? { application: s.application } : {},
+  validateSearch: (s: Record<string, unknown>): { application?: string; select?: string } => ({
+    ...(typeof s.application === "string" ? { application: s.application } : {}),
+    ...(typeof s.select === "string" && s.select ? { select: s.select } : {}),
+  }),
   // Older notifications open a candidate with ?application=…: they have their own page now.
   beforeLoad: ({ params, search }) => {
     if (search.application) {
@@ -102,7 +115,8 @@ const candidatesRoute = createRoute({
   },
   component: function CandidatesRoute() {
     const { listingId } = candidatesRoute.useParams();
-    return <Protected><CandidatesPage listingId={listingId} /></Protected>;
+    const { select } = candidatesRoute.useSearch();
+    return <Protected><CandidatesPage listingId={listingId} select={select} /></Protected>;
   },
 });
 
