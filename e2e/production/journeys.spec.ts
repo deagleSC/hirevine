@@ -16,7 +16,8 @@ import {
 const ADMIN = process.env.E2E_ADMIN_URL!;
 const MARKETING = process.env.E2E_MARKETING_URL!;
 const RUN = process.env.E2E_RUN_ID!;
-const COMPANY = `E2E test ${RUN}, please ignore`;
+// Unique per attempt, so a run can be tried again before its cleanup.
+const COMPANY = `E2E test ${RUN} ${Date.now().toString(36)}, please ignore`;
 const GRANT = `Production journey test ${RUN}`;
 
 const APPROACH = `# Approach
@@ -35,9 +36,13 @@ One database, no queue, synchronous refunds; the README explains when each would
 const OPEN_ANSWER =
   "I would reproduce the problem with a failing test, read the error and the query plan, fix the cause, and keep the " +
   "test so it can't come back. For payments I would also check idempotency keys and reconcile the ledger.";
-const INTERVIEW_ANSWER =
+const INTERVIEW_ANSWERS = [
   "At Ledgerly I designed the payouts API in FastAPI on PostgreSQL. Every request carries an idempotency key stored " +
-  "with a unique index, so a retried payout replays the first response instead of paying twice.";
+  "with a unique index, so a retried payout replays the first response instead of paying twice.",
+  "To reach 3,000 requests a second I used async FastAPI workers behind an AWS load balancer, PgBouncer for " +
+  "connections and a Redis cache for reads. I chose a read replica over sharding, because sharding would have broken " +
+  "ledger transactions; the trade-off was up to a second of replica lag, so balance checks still read the primary.",
+];
 
 test.describe.configure({ mode: "serial" });
 
@@ -80,6 +85,26 @@ async function openStage(link: string) {
     await expect(meera.getByRole("link", { name: link })).toBeVisible({ timeout: 15_000 });
   }).toPass({ timeout: 120_000, intervals: [3_000] });
   await meera.getByRole("link", { name: link }).click();
+}
+
+/** Wait until a stage has a score. Real models sometimes disagree with each other, and then Hirevine asks the
+ *  manager to score the stage ("Needs you"): that is the product working, so do what a manager would. */
+async function settleScore(name: string) {
+  await manager.goto(`${listingUrl}/candidates`);
+  const row = manager.getByRole("row", { name: new RegExp(name) });
+  await expect(row.getByText(/^(Scored|Needs you)$/)).toBeVisible({ timeout: SCORED_MS });
+  if (await row.getByText("Needs you").isVisible()) {
+    test.info().annotations.push({ type: "scored by hand", description: name });
+    const page = await openCandidate(manager, row, new RegExp(name));
+    await page.getByRole("button", { name: "Change score" }).click();
+    await page.getByLabel("Your score (0 to 100)").fill("60");
+    await page.getByLabel("Why", { exact: true }).fill("Read the evidence and scored it by hand");
+    await page.getByRole("button", { name: "Save score" }).click();
+    await expect(page.getByRole("button", { name: "Save score" })).toBeHidden();
+    await manager.goto(`${listingUrl}/candidates`);
+  }
+  await expect(row.getByText("Scored")).toBeVisible();
+  return row;
 }
 
 test.beforeAll(async ({ browser: b }) => {
@@ -127,11 +152,9 @@ test("candidates: two people find the job on the board and apply", async () => {
 });
 
 test("manager: reads the scored resume with its evidence, asks about candidates, advances one and stops one", async () => {
-  await manager.goto(`${listingUrl}/candidates`);
-  const row = manager.getByRole("row", { name: /Meera Iyer/ });
-  await expect(row.getByText("Scored")).toBeVisible({ timeout: SCORED_MS });
+  const row = await settleScore("Meera Iyer");
   const report = await openCandidate(manager, row, /Meera Iyer/);
-  await expect(report.getByText("AI scored")).toBeVisible();
+  await expect(report.getByText("Resume as the AI saw it")).toBeVisible();
   await expect(report.getByRole("note", { name: "AI recommendation" })).toBeVisible();
   await expect(report.locator("blockquote").first()).toBeVisible();
   // What the AI saw has no name or contact details.
@@ -145,8 +168,7 @@ test("manager: reads the scored resume with its evidence, asks about candidates,
   await expect(assistant.getByText("That question didn't go through")).toHaveCount(0);
 
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
-  const other = manager.getByRole("row", { name: /Ravi Kumar/ });
-  await expect(other.getByText("Scored")).toBeVisible({ timeout: SCORED_MS });
+  const other = await settleScore("Ravi Kumar");
   await other.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
   await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Not enough backend experience for this role");
@@ -161,6 +183,7 @@ test("take-home: the candidate hands in a document and it is reviewed", async ()
   await meera.getByLabel("Document to hand in").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
   await meera.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
   await expect(meera.getByText("Take-home handed in")).toBeVisible({ timeout: 60_000 });
+  await settleScore("Meera Iyer");
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
 });
 
@@ -186,6 +209,7 @@ test("online assessment: the candidate answers, reconnects, submits, and it is g
   await meera.getByRole("button", { name: "Submit assessment" }).click();
   await meera.getByRole("dialog").getByRole("button", { name: "Submit", exact: true }).click();
   await expect(meera.getByText("Assessment submitted")).toBeVisible();
+  await settleScore("Meera Iyer");
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
 });
 
@@ -215,7 +239,7 @@ test("AI interview: voice is offered; a typed interview is held, ended and score
   const answer = meera.getByLabel("Your answer");
   await expect(answer).toBeVisible({ timeout: 60_000 });
   const turns = meera.getByRole("list", { name: "Interview so far" }).getByRole("listitem");
-  for (const text of [INTERVIEW_ANSWER, OPEN_ANSWER]) {
+  for (const text of INTERVIEW_ANSWERS) {
     const before = await turns.count();
     await answer.fill(text);
     await meera.getByRole("button", { name: "Send answer" }).click();
@@ -227,11 +251,9 @@ test("AI interview: voice is offered; a typed interview is held, ended and score
   await meera.getByRole("dialog").getByRole("button", { name: "End and hand in" }).click();
   await expect(meera.getByText("Interview handed in")).toBeVisible();
 
-  await manager.goto(`${listingUrl}/candidates`);
-  const row = manager.getByRole("row", { name: /Meera Iyer/ });
-  await expect(row.getByText("Scored")).toBeVisible({ timeout: SCORED_MS });
+  const row = await settleScore("Meera Iyer");
   const report = await openCandidate(manager, row, /Meera Iyer/);
-  await expect(report.locator("[data-slot=card]", { hasText: "AI interview" }).getByText("AI scored")).toBeVisible();
+  await expect(report.locator("[data-slot=card]", { hasText: "AI interview" }).getByRole("list", { name: "Themes" })).toBeVisible();
   await shot(manager, "06-manager-interview-report");
 });
 
@@ -242,7 +264,15 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   await admin.getByLabel("Password").fill(process.env.E2E_ADMIN_PASSWORD!);
   await admin.getByRole("button", { name: "Sign in" }).click();
   await expect(admin.getByRole("heading", { name: "Admin overview" })).toBeVisible();
-  await expect(admin.getByText("Every service answered")).toBeVisible();
+  // A service reported down fails the run in the last test. One reload lets the other journeys still be tried.
+  const up = admin.getByText("Every service answered");
+  const down = admin.getByText(/^Not reachable: /);
+  await expect(up.or(down).first()).toBeVisible();
+  if (await down.isVisible()) {
+    problems.push(`admin: ${await down.innerText()}`);
+    await admin.reload();
+  }
+  await expect(up).toBeVisible();
 
   await admin.getByRole("link", { name: "Workspaces" }).click();
   await admin.getByLabel("Search workspaces").fill(COMPANY);
