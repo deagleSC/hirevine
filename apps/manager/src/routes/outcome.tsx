@@ -183,6 +183,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
   return (
     <ManagerShell
       title={l?.title ? `Outcome: ${l.title}` : "Outcome"}
+      pinActions
       actions={
         <>
           {l?.status === "published" ? <CloseListingButton listingId={listingId} title={l.title} /> : null}

@@ -1,6 +1,7 @@
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
+import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
 import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
@@ -14,7 +15,8 @@ const TAGLINE = "Hiring that shows its work.";
 const rootRoute = createRootRoute({ component: Outlet });
 
 function SignIn() {
-  const navigate = useNavigate();
+  const { history } = useRouter();
+  const search = signInRoute.useSearch();
   return (
     <AuthPage
       mode="sign-in"
@@ -23,10 +25,10 @@ function SignIn() {
       title="Sign in to Hirevine"
       description="For hiring managers and their teams."
       marketingUrl={APP_URLS.marketing}
-      onDone={() => void navigate({ to: "/" })}
+      onDone={() => history.push(safeRedirect(search.redirect))}
       switchLink={
         <>
-          New to Hirevine? <Link to="/sign-up" className="text-link hover:opacity-80">Create an account</Link>
+          New to Hirevine? <Link to="/sign-up" search={search} className="text-link hover:opacity-80">Create an account</Link>
         </>
       }
     />
@@ -34,7 +36,8 @@ function SignIn() {
 }
 
 function SignUp() {
-  const navigate = useNavigate();
+  const { history } = useRouter();
+  const search = signUpRoute.useSearch();
   return (
     <AuthPage
       mode="sign-up"
@@ -43,10 +46,10 @@ function SignUp() {
       title="Create your hiring account"
       description="Free for 2 listings. No card needed."
       marketingUrl={APP_URLS.marketing}
-      onDone={() => void navigate({ to: "/" })}
+      onDone={() => history.push(safeRedirect(search.redirect))}
       switchLink={
         <>
-          Already have an account? <Link to="/sign-in" className="text-link hover:opacity-80">Sign in</Link>
+          Already have an account? <Link to="/sign-in" search={search} className="text-link hover:opacity-80">Sign in</Link>
         </>
       }
     />
@@ -59,7 +62,10 @@ const NewListingPage = lazy(() => import("./routes/new-listing").then((m) => ({ 
 
 function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const toSignIn = useCallback(() => void navigate({ to: "/sign-in" }), [navigate]);
+  const toSignIn = useCallback(() => {
+    const { pathname, search } = window.location;
+    void navigate({ to: "/sign-in", search: pathname === "/" ? {} : { redirect: pathname + search } });
+  }, [navigate]);
   return (
     <RoleGate role="manager" urls={APP_URLS} onSignedOut={toSignIn}>
       <Suspense fallback={null}>{children}</Suspense>
@@ -148,6 +154,9 @@ const listingAnalyticsRoute = createRoute({
   },
 });
 
+const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
+const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp, validateSearch: validateAuthSearch });
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
@@ -161,8 +170,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/notifications", component: () => <Protected><NotificationsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp }),
+  signInRoute,
+  signUpRoute,
 ]);
 
 export const router = createRouter({

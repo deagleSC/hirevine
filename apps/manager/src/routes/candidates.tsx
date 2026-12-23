@@ -107,6 +107,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
     <ManagerShell
       title={title}
       assistant={listingId}
+      pinActions
       actions={
         <>
           {board.data?.rows.length ? (
