@@ -184,7 +184,7 @@ export function InterviewCall(props: InterviewCallProps) {
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
             {props.controls}
             {props.onEnd ? (
-              <Button variant="destructive" size="lg" className="h-11 rounded-full px-5 bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700" onClick={props.onEnd}>
+              <Button variant="destructive" size="lg" className="h-11 rounded-full px-5" onClick={props.onEnd}>
                 <PhoneOff aria-hidden /> End interview
               </Button>
             ) : null}

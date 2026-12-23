@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@hirevine/ui/components/collapsible";
+import { dateTime } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
 
 import { Recommendation } from "./recommendation";
@@ -118,7 +119,7 @@ const shortSha = (sha?: string | null) => (sha ? sha.slice(0, 7) : "");
  *  show it, linked to the line on GitHub. */
 export function TakeHomeReport(props: TakeHomeReportProps) {
   const { score, status, threshold, recommendation, override, flags = [], items = [], rejections = [], submission } = props;
-  const fmt = props.formatDate ?? ((iso: string) => new Date(iso).toLocaleString());
+  const fmt = props.formatDate ?? dateTime;
   const description =
     status === "reviewed"
       ? (threshold != null ? `Threshold ${threshold}.` : "")
@@ -265,7 +266,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
             </ul>
             {props.injectionFlags.length > 3 ? (
               <Collapsible>
-                <CollapsibleTrigger className="mt-1 underline underline-offset-2">
+                <CollapsibleTrigger className="mt-1 hover:opacity-80">
                   {props.injectionFlags.length - 3} more
                 </CollapsibleTrigger>
                 <CollapsibleContent>

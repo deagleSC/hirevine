@@ -8,6 +8,7 @@ import { Spinner } from "@hirevine/ui/components/spinner";
 import { AuthForm, type AuthMode, type AuthValues } from "@hirevine/ui/blocks/auth-form";
 import { AuthLayout } from "@hirevine/ui/blocks/auth-layout";
 import { HirevineLogo } from "@hirevine/ui/blocks/hirevine-mark";
+import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
 
 import { appFor, ROLE_LABEL, type AppUrls } from "./apps";
 import type { Role } from "./auth";
@@ -27,6 +28,7 @@ export interface AuthPageProps {
 }
 
 export function AuthPage({ mode, role, tagline, title, description, switchLink, onDone, marketingUrl = "/" }: AuthPageProps) {
+  useTabTitle(title);
   const auth = useAuthClient();
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +65,7 @@ export function FullScreenSpinner({ label = "Loading" }: { label?: string }) {
 
 /** An address the app doesn't have: says so and gives a way back, instead of a blank page. */
 export function NotFoundScreen({ homeHref = "/", homeLabel }: { homeHref?: string; homeLabel: string }) {
+  useTabTitle("Page not found");
   return (
     <main className="flex h-svh flex-col items-center justify-center gap-6 p-6 text-center">
       <HirevineLogo />

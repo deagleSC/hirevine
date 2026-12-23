@@ -36,6 +36,7 @@ import { ListingDetails } from "../components/listing-details";
 import { QuestionPool } from "../components/question-pool";
 import { StageFields, tidy } from "../components/stage-fields";
 import { APP_URLS } from "../env";
+import { dateTime, shortDate } from "../lib/format";
 import { isProblem, unwrap } from "../lib/http";
 import {
   addStage,
@@ -138,11 +139,11 @@ function PublishButton({ listing, open, setOpen, onPublished }: {
           <Note tone="danger" title={err.message}>
             <p>{err.detail}</p>
             <p>
-              <Link to="/plan" className="font-medium underline underline-offset-2">
+              <Link to="/plan" className="font-medium text-link hover:opacity-80">
                 See your plan
               </Link>{" "}
               or{" "}
-              <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+              <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
                 contact us
               </a>
             </p>
@@ -295,7 +296,7 @@ function VersionsPane({ listingId }: { listingId: string }) {
             <div className="flex items-center gap-2 text-sm font-medium">
               <History className="size-4 text-muted-foreground" aria-hidden /> Version {v.version}
               <span className="font-normal text-muted-foreground">
-                {SOURCE[v.source]} · {new Date(v.created_at).toLocaleString()}
+                {SOURCE[v.source]} · {dateTime(v.created_at)}
               </span>
             </div>
             {v.changes.length ? (
@@ -411,6 +412,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
   return (
     <ManagerShell
       title={data?.title || "Listing"}
+      crumbs={[{ title: "Listings", href: "/" }]}
       fill
       assistant={data && !chat ? listingId : undefined}
       pinActions
@@ -446,7 +448,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
           ) : null}
           <div className={`flex gap-1 border-b p-2 lg:hidden ${chat ? "" : "hidden"}`} role="group" aria-label="Show">
             {(["assistant", "editor"] as const).map((p) => (
-              <Button key={p} size="sm" variant={pane === p ? "secondary" : "ghost"} aria-pressed={pane === p} onClick={() => setPane(p)}>
+              <Button key={p} size="sm" variant={pane === p ? "selected" : "ghost"} aria-pressed={pane === p} onClick={() => setPane(p)}>
                 {p === "assistant" ? "Assistant" : "Pipeline and details"}
               </Button>
             ))}
@@ -455,7 +457,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
             <>
               {data.status === "closed" ? (
               <div className="border-b p-2 md:px-4">
-                <Note tone="info" title={`Closed${data.closed_at ? ` ${new Date(data.closed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}`}>
+                <Note tone="info" title={`Closed${data.closed_at ? ` ${shortDate(data.closed_at)}` : ""}`}>
                   It's off the job board and takes no more applications. The outcome page has the frozen scores and the
                   messages to release.
                 </Note>

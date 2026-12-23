@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@hirevine/ui/components/collapsible";
+import { clockTime } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
 
 import { Recommendation } from "./recommendation";
@@ -223,7 +224,7 @@ export function InterviewReport(props: InterviewReportProps) {
             <ul className="mt-1 list-disc pl-4" aria-label="Warnings">
               {props.warnings.map((w, i) => (
                 <li key={i}>
-                  {w.detail}, <time dateTime={w.at}>{new Date(w.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</time>
+                  {w.detail}, <time dateTime={w.at}>{clockTime(w.at)}</time>
                 </li>
               ))}
             </ul>

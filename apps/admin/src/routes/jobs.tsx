@@ -10,7 +10,7 @@ import { Note } from "@hirevine/ui/blocks/note";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { dateTime } from "../lib/format";
 import { unwrap } from "../lib/http";
@@ -118,12 +118,9 @@ export function JobsPage() {
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => unwrap(api.GET("/v1/admin/jobs")), refetchInterval: 30_000 });
   const failed = jobs.data?.reduce((n, s) => n + s.failures.length, 0) ?? 0;
   return (
-    <AdminShell title="Jobs">
+    <AdminShell title="Jobs and events">
       <div className="flex flex-col gap-6">
-        <PageHeading
-          title="Jobs and events"
-          description="Events a service couldn't handle after its retries, and events still waiting in an outbox. A retry runs the handler again; one that already succeeded is skipped."
-        />
+        <PageIntro>Events a service couldn't handle after its retries, and events still waiting in an outbox. A retry runs the handler again; one that already succeeded is skipped.</PageIntro>
         <QueryState isPending={jobs.isPending} error={jobs.error} label="jobs" />
         {jobs.data && failed === 0 ? (
           <Nothing icon={CircleCheck} title="No failed jobs" description="Every event was handled. Outbox backlogs show on each service below." />

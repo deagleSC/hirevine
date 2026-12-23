@@ -13,7 +13,7 @@ import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
 import { api } from "../api";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { dateTime, inr, tokens } from "../lib/format";
 import { done, unwrap } from "../lib/http";
@@ -138,9 +138,13 @@ export function AiUsagePage() {
   return (
     <AdminShell title="AI usage">
       <div className="flex flex-col gap-8">
-        <PageHeading title="AI usage" description="Tokens and cost by task and model, priced in rupees. Days run midnight to midnight IST.">
-          {u ? <PlatformBudget key={u.today.platform_limit_inr} current={u.today.platform_limit_inr} /> : null}
-        </PageHeading>
+        <PageIntro
+          aside={
+            u ? <PlatformBudget key={u.today.platform_limit_inr} current={u.today.platform_limit_inr} /> : null
+          }
+        >
+          Tokens and cost by task and model, priced in rupees. Days run midnight to midnight IST.
+        </PageIntro>
         <QueryState isPending={usage.isPending} error={usage.error} label="AI usage" />
         {u ? (
           <>

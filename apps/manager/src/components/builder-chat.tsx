@@ -216,7 +216,7 @@ export function BuilderChat({
                 : error.message.includes("turn_in_progress")
                   ? "Wait for the current reply to finish, then send it again."
                   : "Check your connection and send it again."}{" "}
-            <button type="button" className="text-link underline-offset-2 hover:underline" onClick={clearError}>
+            <button type="button" className="text-link hover:opacity-80" onClick={clearError}>
               Dismiss
             </button>
           </Note>

@@ -26,16 +26,15 @@ export const Status: Story = {
     </div>
   ),
 };
-export const Categories: Story = {
+/** Violet marks AI. Grey is for finished states. Nothing else has a colour of its own. */
+export const Quiet: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
       <Badge variant="violet">
-        <Sparkles aria-hidden /> AI screened
+        <Sparkles aria-hidden /> AI scored
       </Badge>
-      <Badge variant="teal">Take-home</Badge>
-      <Badge variant="rose">Interview</Badge>
-      <Badge variant="secondary">Secondary</Badge>
-      <Badge variant="outline">Outline</Badge>
+      <Badge variant="secondary">Stopped</Badge>
+      <Badge variant="outline">Must-have</Badge>
     </div>
   ),
 };

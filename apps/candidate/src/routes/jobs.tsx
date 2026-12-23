@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, BriefcaseBusiness, MapPin, Search } from "lucide-react";
+import { BriefcaseBusiness, MapPin, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Markdown } from "@hirevine/ui/blocks/markdown";
@@ -145,11 +145,8 @@ export function JobPage({ listingId }: { listingId: string }) {
   };
   const j = job.data;
   return (
-    <PublicShell title={j?.title ?? "Job"}>
+    <PublicShell title="Job" tabTitle={j?.title} crumbs={[{ title: "Find jobs", href: "/jobs" }]}>
       <div className="flex flex-col gap-6">
-        <Link to="/jobs" className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-          <ArrowLeft className="size-4" aria-hidden /> All jobs
-        </Link>
         {job.error ? <Note tone="danger" title={errorMessage(job.error)} /> : null}
         {job.isPending ? <Skeleton className="h-60" /> : null}
         {j ? (

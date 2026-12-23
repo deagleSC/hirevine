@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
@@ -32,7 +32,7 @@ export function ListingsPage() {
   return (
     <AdminShell title="Listings">
       <div className="flex flex-col gap-6">
-        <PageHeading title="Listings" description="Hide a listing that breaks the rules. The hiring team is told why, and it can be restored." />
+        <PageIntro>Hide a listing that breaks the rules. The hiring team is told why, and it can be restored.</PageIntro>
         <div className="flex flex-wrap items-center gap-4">
           <InputGroup className="max-w-md">
             <InputGroupInput aria-label="Search listings" placeholder="Role or company" value={q} onChange={(e) => setQ(e.target.value)} />

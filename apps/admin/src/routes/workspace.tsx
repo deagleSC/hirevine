@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { BriefcaseBusiness, ChevronLeft, Sparkles, Users } from "lucide-react";
+import { BriefcaseBusiness, Sparkles, Users } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
@@ -15,7 +14,7 @@ import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { QueryState } from "../components/states";
 import { dateTime, inr } from "../lib/format";
 import { done, unwrap } from "../lib/http";
@@ -106,32 +105,24 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
   const d = detail.data;
   const titles = Object.fromEntries((d?.listings ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
   return (
-    <AdminShell title="Workspace">
+    <AdminShell title={d?.workspace.name ?? "Workspace"} crumbs={[{ title: "Workspaces", href: "/workspaces" }]}>
       <div className="flex flex-col gap-8">
-        <Button asChild variant="ghost" size="sm" className="w-fit">
-          <Link to="/workspaces">
-            <ChevronLeft aria-hidden /> Workspaces
-          </Link>
-        </Button>
         <QueryState isPending={detail.isPending} error={detail.error} label="workspace" />
         {d ? (
           <>
-            <PageHeading
-              title={d.workspace.name}
-              description={
-                <>
-                  {d.workspace.owner_name} · {d.workspace.owner_email}
-                  {d.workspace.owner_status === "disabled" ? <Badge variant="warning" className="ml-2">Owner suspended</Badge> : null}
-                </>
+            <PageIntro
+              aside={
+                <Actions
+                  key={`${d.plan.applicant_cap}-${d.plan.budget.workspace_limit_inr}`}
+                  workspaceId={workspaceId}
+                  cap={d.plan.applicant_cap}
+                  budget={d.plan.budget.workspace_limit_inr}
+                />
               }
             >
-              <Actions
-                key={`${d.plan.applicant_cap}-${d.plan.budget.workspace_limit_inr}`}
-                workspaceId={workspaceId}
-                cap={d.plan.applicant_cap}
-                budget={d.plan.budget.workspace_limit_inr}
-              />
-            </PageHeading>
+              {d.workspace.owner_name} · {d.workspace.owner_email}
+              {d.workspace.owner_status === "disabled" ? <Badge variant="warning" className="ml-2">Owner suspended</Badge> : null}
+            </PageIntro>
             <div className="grid gap-6 md:grid-cols-3">
               <StatCard
                 label="Listings"

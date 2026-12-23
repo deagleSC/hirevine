@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowLeft,
-  Camera,
+    Camera,
   CameraOff,
   CircleCheck,
   CircleX,
@@ -670,13 +669,9 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
     );
   }
   return (
-    <CandidateShell title="AI interview">
+    <CandidateShell title="AI interview" crumbs={[{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }]}>
       <div className="flex flex-col gap-6">
-        <Link to="/applications/$applicationId" params={{ applicationId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-          <ArrowLeft className="size-4" aria-hidden /> Back to the application
-        </Link>
         <div className="flex flex-col gap-1">
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">AI interview</h2>
           {s?.title ? <p className="text-muted-foreground">{s.title}</p> : null}
         </div>
         {q.isPending ? (

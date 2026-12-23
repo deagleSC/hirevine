@@ -77,9 +77,9 @@ export const Applications: Story = {
   },
 };
 
-/** A score distribution with the pass mark: bars from the pass mark's bin up in orange. */
+/** A score distribution with the threshold: bars from the threshold's bin up in orange. */
 export const ScoreDistribution: Story = {
-  args: { title: "Resume analysis", description: "46 scored, median 68; 31 at or above the pass mark",
+  args: { title: "Resume analysis", description: "46 scored, median 68; 31 at or above the threshold",
     children: <ScoreHistogram bins={BINS} threshold={60} label="Resume score" /> },
 };
 

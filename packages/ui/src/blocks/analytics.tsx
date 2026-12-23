@@ -23,6 +23,7 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Button } from "@hirevine/ui/components/button";
 import { ButtonGroup } from "@hirevine/ui/components/button-group";
+import { shortDate } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
 
 // Analytics charts (Phase 8): shadcn charts with the chart-1 to chart-5 colours. One idea per chart, the series in
@@ -82,7 +83,7 @@ export function Toggle<T extends string>({ label, value, options, onChange, clas
   return (
     <ButtonGroup aria-label={label} className={className}>
       {options.map((o) => (
-        <Button key={o.value} type="button" size="sm" variant={o.value === value ? "secondary" : "outline"}
+        <Button key={o.value} type="button" size="sm" variant={o.value === value ? "selected" : "outline"}
           aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}
         </Button>
@@ -180,7 +181,7 @@ function weekly(days: DayCount[]): DayCount[] {
 }
 
 const shortDay = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  shortDate(`${iso}T00:00:00+05:30`);
 
 /** Applications over time as an area, with a Daily/Weekly toggle. */
 export function VolumeChart({ days, className }: { days: DayCount[]; className?: string }) {
@@ -213,11 +214,11 @@ export function VolumeChart({ days, className }: { days: DayCount[]; className?:
 }
 
 const histogramConfig = {
-  above: { label: "At or above the pass mark", color: "var(--chart-2)" },
-  below: { label: "Below the pass mark", color: "var(--chart-1)" },
+  above: { label: "At or above the threshold", color: "var(--chart-2)" },
+  below: { label: "Below the threshold", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
-/** A score distribution in 10-point bins with the pass mark as a reference line; bars at or above it in orange. */
+/** A score distribution in 10-point bins with the threshold as a reference line; bars at or above it in orange. */
 export function ScoreHistogram({ bins, threshold, label = "Score", className }: {
   bins: Bin[];
   threshold?: number | null;
@@ -241,11 +242,11 @@ export function ScoreHistogram({ bins, threshold, label = "Score", className }: 
           </Bar>
           {passBin ? (
             <ReferenceLine x={passBin} stroke="var(--foreground)" strokeDasharray="4 4"
-              label={{ value: `Pass mark ${threshold}`, position: "top", fontSize: 11, fill: "var(--muted-foreground)" }} />
+              label={{ value: `Threshold ${threshold}`, position: "top", fontSize: 11, fill: "var(--muted-foreground)" }} />
           ) : null}
         </BarChart>
       </ChartContainer>
-      <DataTable caption={`${label} distribution${threshold != null ? `, pass mark ${threshold}` : ""}`} head={["Range", "Candidates"]}
+      <DataTable caption={`${label} distribution${threshold != null ? `, threshold ${threshold}` : ""}`} head={["Range", "Candidates"]}
         rows={data.map((d) => [d.range, d.count])} />
     </div>
   );

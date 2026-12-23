@@ -3,7 +3,7 @@ import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react
 import { BriefcaseBusiness, ChartColumn, Gauge } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
+import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { useIsMobile } from "@hirevine/ui/hooks/use-mobile";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -56,8 +56,8 @@ function Bell() {
 /** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar.
  *  `assistant` is a listing: its candidate chat is docked on the right.
  *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
-export function ManagerShell({ title, actions, pinActions, fill, assistant, children }: {
-  title: string; actions?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
+export function ManagerShell({ title, tabTitle, crumbs, actions, pinActions, fill, assistant, children }: {
+  title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
 }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -72,6 +72,8 @@ export function ManagerShell({ title, actions, pinActions, fill, assistant, chil
     <AppShell
       product="Hiring"
       title={title}
+      tabTitle={tabTitle}
+      crumbs={crumbs}
       actions={
         <>
           {pinned ? null : actions}

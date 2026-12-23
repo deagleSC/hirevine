@@ -12,7 +12,7 @@ import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
@@ -65,7 +65,7 @@ export function UsersPage() {
   return (
     <AdminShell title="Users">
       <div className="flex flex-col gap-6">
-        <PageHeading title="Users" description="Find an account by name or email. Suspending one ends its sessions." />
+        <PageIntro>Find an account by name or email. Suspending one ends its sessions.</PageIntro>
         <InputGroup className="max-w-md">
           <InputGroupInput aria-label="Search users" placeholder="Name or email" value={q} onChange={(e) => setQ(e.target.value)} />
           <InputGroupAddon>

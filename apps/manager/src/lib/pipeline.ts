@@ -40,7 +40,7 @@ const DESCRIPTIONS: Record<NodeType, string> = {
 export const MIDDLE_TYPES = ["take_home", "online_assessment", "ai_interview"] as const;
 
 function scored(n: { threshold: number; weight: number; auto_advance: boolean }): string[] {
-  return [`Pass mark ${n.threshold}`, `Weight ${n.weight}%`, n.auto_advance ? "Auto-advance" : "You review"];
+  return [`Threshold ${n.threshold}`, `Weight ${n.weight}%`, n.auto_advance ? "Auto-advance" : "You review"];
 }
 
 export function nodeDetails(node: PipelineNode): string[] {

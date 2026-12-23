@@ -53,7 +53,7 @@ test("closing a listing freezes outcomes and one release reaches every candidate
   await expect(manager.getByLabel(/Message to Meera/)).toHaveValue(/shortlisted/, { timeout: 60_000 });
 
   // Ravi: edit his message.
-  await manager.getByRole("link", { name: /Outcome for/ }).click();
+  await manager.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Outcome" }).click();
   await manager.getByRole("row", { name: /Ravi Kumar/ }).getByRole("link", { name: /Ravi Kumar/ }).click();
   const body = manager.getByLabel(/Message to Ravi/);
   await expect(body).toHaveValue(/won't be moving forward/, { timeout: 60_000 });
@@ -62,7 +62,7 @@ test("closing a listing freezes outcomes and one release reaches every candidate
   await expect(manager.getByText("Edited").first()).toBeVisible();
 
   // Release, typing the title to confirm.
-  await manager.getByRole("link", { name: /Outcome for/ }).click();
+  await manager.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Outcome" }).click();
   await expect(manager.getByText("Ready to release")).toBeVisible({ timeout: 60_000 });
   await manager.getByRole("button", { name: "Release outcomes" }).click();
   const release = manager.getByRole("dialog");

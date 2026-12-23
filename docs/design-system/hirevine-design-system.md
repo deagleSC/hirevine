@@ -10,9 +10,9 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 
 ## 1. What differs from shadcn
 
-1. **Astro Vista colours.** `primary` is orange #C94C1F (`oklch(0.5794 0.1687 38.5023)`) with white text in both themes, a darkened Astro Vista orange so white text passes WCAG AA (4.6:1); the original Astro Vista orange #DF6035 stays as `brand` for the logo and charts; `secondary` is navy #2F4B79; `ring` is #E05D38. Light mode is a cool grey page (#E8EBED) with white cards; dark mode is near-black (#1A1A1A) with slightly lifted cards. Full values for both themes are in `tokens.css`.
+1. **Astro Vista colours.** `primary` is orange #C94C1F (`oklch(0.5794 0.1687 38.5023)`) with white text in both themes, a darkened Astro Vista orange so white text passes WCAG AA (4.6:1); the original Astro Vista orange #DF6035 stays as `brand` for the logo and charts; `selected` is navy #2F4B79 and `secondary` is a neutral grey; `ring` is #E05D38. Light mode is a cool grey page (#E8EBED) with white cards; dark mode is near-black (#1A1A1A) with slightly lifted cards. Full values for both themes are in `tokens.css`.
 2. **Dark is the default theme.** People switch between Light, Dark and System from the theme options in the user menu (the sidebar footer in the app).
-3. **Secondary palette.** Soft colour pairs for status and categories: `success` (emerald), `warning` (amber), `info` (sky), `violet`, `teal`, `rose`. Each is a background token plus a `-foreground` token for text on it.
+3. **Secondary palette.** Soft colour pairs: `success` (emerald), `warning` (amber), `info` (sky) for live status, and `violet` for AI. `teal` and `rose` remain for charts and marketing only. Each is a background token plus a `-foreground` token for text on it.
 4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, Astro Vista's soft shadow.
 5. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
 6. **Radius is 0.5rem** (Astro Vista), so buttons and inputs are 6px, cards and panes 12px.
@@ -21,12 +21,13 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 
 ## 2. Colour
 
-- Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours.
+- Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours: ESLint rejects raw colours (`text-red-600`, `bg-[#fff]`) and one-off text sizes (`text-[10px]`) in the apps and shared blocks. The marketing site joins when it is rebuilt.
+- **Navy (`selected`) means selected, and nothing else:** the chosen filter, period or decision. Quiet buttons, finished states and your own chat messages are neutral (`secondary`).
 - Orange means "act here": the main button, links, the selected checkbox, focus rings, progress. Keep one `default` (orange) button per screen. Links are orange text with no underline.
 - Sidebar nav items stay in `sidebar-foreground`; the active item gets the `sidebar-accent` background, never orange text.
 - **Status** uses the secondary palette on badges: `success` for good outcomes, `warning` for things that need attention soon, `info` for scheduled or in-progress, `destructive` for errors and final rejections. Always add a Lucide icon and a word, so colour is never the only signal.
 - **Notes follow the same colours.** A note that warns is amber, good news is green, an explanation is blue, an AI notice is violet, a blocker is red. The icon sits in the note's heading.
-- **Categories** use `violet` (anything AI-generated), `teal` (take-home and assessment stages) and `rose` (interview stages). `rose` is never used for errors.
+- **Violet means AI** and nothing else. **Stages have no colour:** an icon and a word. **Finished states** (Stopped, Withdrawn, Closed, Not selected) are grey `secondary`, so the people who need attention stand out.
 - Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons.
 - **Charts** use `chart-1` to `chart-5`: slate blue, orange, red-orange, amber, navy. The series in focus is orange (`chart-2`); comparison series are slate blue.
 - Contrast: white on `primary` (#C94C1F) is 4.6:1, which passes WCAG AA for normal-size text, so buttons, badges and filled chips can carry white labels. Never put text on `brand` (#DF6035): white on it is only 3.6:1. Use `brand` for the logo tile and illustration, `ring` (#E05D38) for focus, and `chart-2` for the orange chart series.
@@ -45,8 +46,10 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 | `--primary` | `oklch(0.5794 0.1687 38.5023)` | `oklch(0.5794 0.1687 38.5023)` | Hirevine orange #C94C1F. Default buttons, badges and fills with white text, links, active states, progress. White on it is 4.6:1, which passes WCAG AA for normal text. Darker than the Astro Vista #DF6035, which stays for the logo, focus ring and charts. |
 | `--brand` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | Brand orange #DF6035 (Astro Vista). Logo tile and illustration only. Never behind text: white on it is only 3.6:1. |
 | `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary (4.6:1, WCAG AA). |
-| `--secondary` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. Secondary buttons, user chat bubbles. |
-| `--secondary-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on secondary. |
+| `--secondary` | `oklch(0.9 0.004 247.8389)` | `oklch(0.32 0 0)` | Neutral. Quiet buttons, finished states, user chat bubbles. |
+| `--secondary-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on secondary. |
+| `--selected` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. The selected filter or option only. |
+| `--selected-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on selected. |
 | `--muted` | `oklch(0.9846 0.0017 247.8389)` | `oklch(0.285 0 0)` | Muted backgrounds: tabs list, skeletons, code, empty progress. |
 | `--muted-foreground` | `oklch(0.49 0.0234 264.3637)` | `oklch(0.66 0 0)` | Secondary text. |
 | `--accent` | `oklch(0.9119 0.0222 243.8174)` | `oklch(0.338 0.0589 267.5867)` | Hover state of ghost buttons, menu items, rows (blue-grey). |
@@ -66,11 +69,11 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 | `--warning-foreground` | `#b45309` | `#fcd34d` | Text and icons on warning (amber-700 light, amber-300 dark; 4.5:1 or better). |
 | `--info` | `#e0f2fe` | `#082f49` | Neutral information: Scheduled, In progress, Invited. Background of the badge, chip or avatar (sky-100 light, sky-950 dark). |
 | `--info-foreground` | `#0369a1` | `#7dd3fc` | Text and icons on info (sky-700 light, sky-300 dark; 4.5:1 or better). |
-| `--violet` | `#ede9fe` | `#2e1065` | Category colour: AI-generated items (AI screened, AI summary), assessment tags. Background of the badge, chip or avatar (violet-100 light, violet-950 dark). |
+| `--violet` | `#ede9fe` | `#2e1065` | AI-generated items (AI scored, AI summary) only. Background of the badge, chip or avatar (violet-100 light, violet-950 dark). |
 | `--violet-foreground` | `#6d28d9` | `#c4b5fd` | Text and icons on violet (violet-700 light, violet-300 dark; 4.5:1 or better). |
-| `--teal` | `#ccfbf1` | `#042f2e` | Category colour: take-home and assessment stages, skill tags. Background of the badge, chip or avatar (teal-100 light, teal-950 dark). |
+| `--teal` | `#ccfbf1` | `#042f2e` | Charts and marketing. Background of the badge, chip or avatar (teal-100 light, teal-950 dark). |
 | `--teal-foreground` | `#0f766e` | `#5eead4` | Text and icons on teal (teal-700 light, teal-300 dark; 4.5:1 or better). |
-| `--rose` | `#ffe4e6` | `#4c0519` | Category colour: interview stages, referral source tags. Not for errors (use destructive). Background of the badge, chip or avatar (rose-100 light, rose-950 dark). |
+| `--rose` | `#ffe4e6` | `#4c0519` | Charts and marketing. Not for errors (use destructive). Background of the badge, chip or avatar (rose-100 light, rose-950 dark). |
 | `--rose-foreground` | `#be123c` | `#fda4af` | Text and icons on rose (rose-700 light, rose-300 dark; 4.5:1 or better). |
 | `--sidebar` | `oklch(0.903 0.0046 258.3257)` | `oklch(0.2393 0 0)` | Sidebar background. |
 | `--sidebar-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Sidebar text, including nav items. Active item uses sidebar-accent, never orange text. |
@@ -84,7 +87,18 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 ## 3. Typography
 
 - Outfit (`--font-heading` and `--font-sans`) for everything: headings, body, buttons, tabs, labels, nav and big numbers. Fira Code (`--font-mono`) for code, IDs and assessment answers. Use `tabular-nums` for columns of numbers.
-- shadcn's typography recipes: `h1` text-4xl bold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`. Marketing headlines go up to 80px bold with tight tracking.
+- **App screens use five roles**, defined in `globals.css`. Pick a role, not a size:
+
+| Role | Size | Use |
+| --- | --- | --- |
+| `type-page` | 18px, 20px from `md`; semibold | The page's title, in the top bar. One per page |
+| `type-section` | 16px semibold | Section and drawer titles |
+| `type-body` | 14px, relaxed | Text |
+| `type-label` | 12px medium, muted | Labels and captions |
+| `type-figure` | 30px bold, tabular | A number that is the point of its card |
+
+  Quoted evidence has its own style (see *EvidenceLine*). New and changed screens use these; older screens move over as they are rebuilt.
+- Marketing and long-form pages use shadcn's typography recipes: `h1` text-4xl bold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`. Marketing headlines go up to 80px bold with tight tracking.
 - Sentence case for titles, buttons, tabs and menu items.
 
 | Style | Font | Size / line | Weight | Tracking | Use |
@@ -108,7 +122,7 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - **No max-width on recruiter pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile.
 - **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action stay pinned.
 - **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body and pinned footer with the main action. Content uses the full width with 32px gutters (24px on tablet, 16px on mobile), with no centred column. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
-- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Mobile (640px and below): the sidebar becomes a sheet, candidate pages get a bottom tab bar, panes go edge to edge, and toolbar buttons with an icon drop their label.
+- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Phone (below 768px): the sidebar and every other overlay open as a drawer from the bottom (see *Overlays on phones*), candidate pages get a bottom tab bar, panes go edge to edge, and toolbar buttons with an icon drop their label.
 - **Lists:** search sits on the left of the toolbar, filters and export on the right; stage tabs above a list stretch to full width.
 - The candidate job board has no filter side panel in the MVP (it is out of scope for now): search, location and sort only.
 - Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-02` for sign-in. See section 6, Setup.
@@ -150,7 +164,8 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - Minimal and clean, without losing function. Remove panels and decoration before removing information.
 - **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams page leads, right after the hero screenshot, with a "Grounded in known data" section: what Hirevine knows (job description, rubric, resume, submitted work, interview) flowing into what each AI stage uses, each marked Cited, plus a violet note listing what is never used. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, floating chips and phone mockups.
 - **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
-- Motion is quiet: content fades up as it enters, product frames tilt in, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
+- **App motion has three durations and one easing:** 120 ms (hover, press), 200 ms (open, close), 320 ms (drawers), all `cubic-bezier(0.2, 0, 0, 1)`. It only shows what changed. Reduced motion stops all of it.
+- Marketing motion is quiet: content fades up as it enters, product frames tilt in, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
 - Cards have no borders; use space and the card shadow to group things.
 
 ## 6. Setup
@@ -314,7 +329,7 @@ shadcn `Badge` with its four variants plus six Hirevine colour variants from the
 **Install:** `npx shadcn@latest add badge`, then add `success`, `warning`, `info`, `violet`, `teal`, `rose` to `badgeVariants` as `bg-{name} text-{name}-foreground`.
 
 - **Status:** `success` (Advanced, Offer accepted), `warning` (Due soon, SLA at risk), `info` (Scheduled, Invited), `destructive` (errors, final rejection). Always with an icon and a word, so colour is never the only signal.
-- **Categories:** `violet` marks AI-generated items, `teal` take-home and assessment stages, `rose` interview stages. Use the same colour for a stage everywhere (badge, column dot, chart).
+- `violet` marks AI. `secondary` (grey) is for finished states. Stages and skills carry no colour.
 - `default` (orange) only for "New" and counts that need attention; `outline` and `secondary` for plain labels.
 - Candidate-facing copy says "Not moving forward", never "Rejected".
 - Consumer provides: `variant`, optional icon, 1–3 words.
@@ -370,7 +385,8 @@ The app shell for every platform microfrontend: the shadcn `sidebar-07` block, u
 **Install:** `npx shadcn@latest add sidebar-07`
 
 - Header: workspace switcher with the Hirevine mark, then the New listing button. Groups: Hiring (Home, Listings, Candidates, Analytics) and Workspace (Notifications, Plan and usage, Settings). Footer: plan meter and the user menu with the theme options.
-- Nav items use `sidebar-foreground`; the active one gets the `sidebar-accent` background. On tablet the sidebar is an icon rail; on mobile it is a sheet.
+- Nav items use `sidebar-foreground`; the active one gets the `sidebar-accent` background. On tablet the sidebar is an icon rail; on a phone it is a drawer from the bottom.
+- **One page header.** The top bar holds the breadcrumb (`crumbs`), the title (the page's only `h1`) and its actions. The page doesn't print its title again; it opens with a line of context if it needs one. On phones the breadcrumb is a back arrow to the page above, and long action rows move to a bar at the foot. The browser tab is named after the page (`title`, or `tabTitle` when the title alone is too general).
 - Each MFE renders inside `SidebarInset`. For the recruiter home page, start from `dashboard-01`.
 - Screens whose panels scroll on their own (New listing, the listing editor) pass `fill`: the inset becomes a full-height flex column with no page padding or page scroll.
 - Consumer provides: nav items with Lucide icons and routes, active route, user, workspace, `fill`.
@@ -390,7 +406,7 @@ Rubric score for one stage: resume analysis now, then take-home, assessment and 
 
 - Overall score out of 100 at the top, the stage's threshold under it.
 - The `Recommendation` banner comes first (`packages/ui/src/blocks/recommendation.tsx`, in all four stage reports): "Advance this candidate" on `success` or "Don't advance this candidate" on `warning`, how far the score is from the threshold, and "The decision is yours" (or what was decided).
-- One row per criterion: a check or open circle, the name, a "Must-have" badge where it applies, `score / max`, a thin `Progress` bar, then the verified quote in a muted block with its location ("Line 12"). No verified quote reads "No evidence found". The model's one-line rationale sits below in small muted text.
+- One row per criterion: a check or open circle, the name, a "Must-have" badge where it applies, `score / max`, a thin `Progress` bar, then the verified quote as an `EvidenceLine` with its location ("Line 12"). No verified quote reads "No evidence found". The model's one-line rationale sits below in small muted text.
 - AI scores carry a `violet` "AI scored" badge. When a person changes the score the badge becomes "Changed by you" and the AI's score and the reason stay visible on the card.
 - Flags (possible prompt injection, a missing must-have, a non-English resume) are `warning` badges with an icon above the criteria.
 - Choosing a criterion calls `onSelectCriterion`, which the manager's candidate page uses to scroll the redacted resume to the quoted line and highlight it in violet.
@@ -400,13 +416,52 @@ Rubric score for one stage: resume analysis now, then take-home, assessment and 
 
 The stage a candidate is at and where it stands, wherever stages appear (job page, tracker, board, history). `packages/ui/src/blocks/stage-badge.tsx`.
 
-- **One colour per stage:** `violet` resume analysis (the AI screen), `teal` take-home and online assessment, `rose` AI interview, `secondary` outcome. Every badge has the stage's Lucide icon (`FileText`, `NotebookPen`, `Clock`, `MessagesSquare`, `Flag`), so colour is never the only signal. `short` gives "Resume", "Take-home", "Assessment", "Interview".
+- **Stages have no colour:** the stage's Lucide icon (`FileText`, `NotebookPen`, `Clock`, `MessagesSquare`, `Flag`) and its name. `short` gives "Resume", "Take-home", "Assessment", "Interview".
 - **Status:** Invited and In progress (`info`), Scoring and Scored (`outline`), Needs you and Missed (`warning`), Advanced (`success`), Stopped and Withdrawn (`secondary`), each with an icon.
 - Candidates never see "Stopped": their tracker uses its own wording ("Your turn", "Under review", "Completed", "Not started"), because a stop stays private until outcomes are released.
 
+### EvidenceLine
+
+The one memorable element: a quoted line from someone's real work, tied to the claim it supports (`packages/ui/src/blocks/evidence-line.tsx`).
+
+- Orange rule on the left, muted surface, the quote, then its source ("Line 5"). With `href` or `onOpen` the source is a link to that line.
+- It looks the same wherever a claim is made. Score cards use it now; chat answers, the outcome letter and the marketing site follow as they are rebuilt.
+
+### Overlays on phones
+
+Below 768px everything that opens over the page is a drawer from the bottom: dialogs, sheets, the sidebar, menus, pickers and popovers. `Dialog`, `Sheet`, `DropdownMenu`, `Popover` and `Select` do this themselves, so screens need nothing extra. The look is the `[data-drawer]` rules in `globals.css`; the behaviour is `packages/ui/src/components/drawer.tsx`.
+
+- A grab bar, a 44px close button, and the dialog's main action pinned at the foot. Menu items and options are 44px tall.
+- Closes by swiping the grab bar, tapping outside, Escape or the close button. The Android Back button closes it in browsers with `CloseWatcher`; elsewhere Back leaves the page.
+- Dialogs and sheets ask "Discard what you typed?" before closing on typed text, at every size. Cancel doesn't ask.
+- Tooltips and hover cards are not overlays in this sense and stay as they are.
+
+### Dates and times
+
+One formatter, `@hirevine/ui/lib/format`, always in Indian time.
+
+- Deadlines and records: `dateTime`, "23 Dec, 7:21 pm IST". Lists: `shortDate`, "23 Dec", with the year when it isn't this one. Public dates: `fullDate`.
+- Recent events: `<TimeAgo>`, "5 min ago" to "6 days ago", then the date, with the exact time on hover.
+
+### Feedback
+
+- **Toast** (`sonner`) for something done. **Note** for something to know. **Field error** for something to fix. **Dialog** only for what can't be undone.
+
+### Words
+
+One name for one thing, from button to toast.
+
+| Say | Not |
+| --- | --- |
+| Online assessment ("Assessment" when short) | OA, test, quiz |
+| Threshold | Pass mark, cutoff, "against 60" |
+| Advance / Stop | Pass, progress / reject, fail |
+| Not selected (to the hiring team), "Your application has ended" (to candidates) | Rejected |
+| Listing (hiring team), job (candidates) | Posting, role |
+
 ### NotificationBell
 
-The in-app notification centre in the top bar of the manager and candidate apps. Built on shadcn `Popover` and `ScrollArea` (`packages/ui/src/blocks/notification-bell.tsx`); the data comes from `useNotifications` in `@hirevine/web-core/notifications`.
+The in-app notification centre in the top bar of the manager and candidate apps. Built on shadcn `Popover` (`packages/ui/src/blocks/notification-bell.tsx`); the data comes from `useNotifications` in `@hirevine/web-core/notifications`.
 
 - A ghost icon button; unread count in a small primary badge (9+ above nine). Its label says the count ("Notifications, 2 unread").
 - The popover is named by its "Notifications" heading and shows the latest two items, then "View all notifications", which opens the notifications page (`NotificationsScreen` in web-core: Mark all read, Show more, an empty state). Each item is a link to where it happened (the candidate's page, the board, or the candidate's application), with title, one line of body and "12 min ago"; unread items have a faint primary tint, and a rolled-up item shows its count in a secondary badge.
@@ -472,17 +527,16 @@ The candidate's timed assessment (`/applications/:id/assessment`) and the manage
 - **AssessmentReport:** a `Card` with the score of 100, threshold and recommendation, a `violet` "AI graded" badge (or "Changed by you" after an override), how it was handed in ("Handed in after 12 min of 30 min" or a `warning` "Time ran out: saved answers submitted"), "Reconnected N times", `warning` flag badges in words, answered / multiple choice / open points figures, a `Progress` per skill, then every question in a collapsible row: multiple choice shows the key and the candidate's choice; open answers show the answer, each rubric point with its 0 to 2 and the quote that earned it.
 - **Question pool:** a "Question pool" tab on listings with an assessment: notes for writing, waiting for budget or failed, counts by kind, questions dropped by the checks, attempt stats, then each question with skill, difficulty and kind badges and its key (check icon named "Answer key") or rubric.
 
-### VoiceInterview
+### InterviewCall
 
-The candidate's AI interview, laid out like a web call. Built from shadcn `Card`, `Button` and `AlertDialog`; check the AI Elements registry for voice components first.
+The candidate's AI interview, laid out like a web call (`packages/ui/src/blocks/interview-call.tsx`).
 
-- Two tiles side by side on desktop, stacked on tablet and mobile: the AI interviewer (an animated `primary` orb, labelled "Hirevine interviewer · AI") and the candidate (their initials, labelled "(you)").
-- Whoever is speaking gets a `ring` outline on their tile: the AI orb pulses while the AI talks, and the candidate's tile shows a ring and live level bars while they talk.
-- The call bar holds only a "Transcribed, audio not stored" note and End interview (with confirmation). The header shows time left. No current question, question count, topic, transcript, pause or mute.
-- The screen is full height with no scroll.
-- Always say it is an AI. Before starting: mic check, quiet-room reminder, consent.
-- Must work at 360px wide on a 4G connection; with reduced motion turned on, the orb and bars stay still.
-- Consumer provides: session state, who is speaking, input level, time left, end handler.
+- Two tiles: the AI interviewer (a `violet` orb, always labelled as AI) and the candidate (their camera, seen only by them, or their initials). Whoever is speaking gets a ring and moving level bars.
+- The transcript runs beside the tiles on desktop and below them on smaller screens, with warnings and their count ("Off topic 1 of 3") above it. Where there's no voice, the answer box sits under the transcript.
+- The call bar holds mute, camera and End interview (which asks first). The header shows the time left. A note says audio and video aren't stored.
+- Before starting: device check, the rules, consent.
+- Works at 360px wide on a 4G connection. With reduced motion the orb and bars stay still.
+- Consumer provides: title, `secondsLeft`, interviewer and candidate state, `transcript`, `warnings`, and slots for `notice`, `controls` and `composer`.
 
 ### PipelineCanvas
 
@@ -626,7 +680,7 @@ action such as the period toggle) and has a screen-reader table with the same nu
 - **`VolumeChart`** (area) for volume over time: applications per day, with a Daily/Weekly `Toggle`.
 - **`AgreementRadial`** (radial) for a single percentage (AI agreement), with "N of M decisions matched" below.
 - **`FunnelChart`** (horizontal bar) for the pipeline funnel: applied, then reached and completed each stage, then shortlisted.
-- **`ScoreHistogram`** (bar) for score spreads, with the pass mark as a reference line; bars at or above it in orange (`chart-2`), below in slate blue (`chart-1`).
+- **`ScoreHistogram`** (bar) for score spreads, with the threshold as a reference line; bars at or above it in orange (`chart-2`), below in slate blue (`chart-1`).
 - **`StageTimeChart`** (bar) for median days in each stage and to hand in.
 - **`FairnessTable`** (a table, not a chart) for pass rates per stage, marking a stage "Worth a review" when its rate is under half the others'.
 - Radar (rubric averages) and donut (applicant sources) are specified but not built: no source tracking yet, and rubric averages live on the candidate report.
