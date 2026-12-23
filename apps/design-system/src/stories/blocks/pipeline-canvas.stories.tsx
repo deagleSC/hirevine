@@ -9,9 +9,9 @@ import { Input } from "@hirevine/ui/components/input";
 
 const STAGES: PipelineStage[] = [
   { id: "resume_analysis", title: "Resume analysis", description: "Scores each resume against your criteria.", icon: FileSearch,
-    details: ["6 criteria", "2 must-have", "Pass mark 60", "Weight 25%"] },
+    details: ["6 criteria", "2 must-have", "Threshold 60", "Weight 25%"] },
   { id: "take_home", title: "Take-home assignment", description: "A short assignment submitted as a repo or document.", icon: FileCode2,
-    details: ["5 days", "3 rubric items", "Pass mark 60"] },
+    details: ["5 days", "3 rubric items", "Threshold 60"] },
   { id: "online_assessment", title: "Online assessment", description: "A timed test of multiple-choice and short questions.", icon: ClipboardCheck,
     details: ["20 questions", "30 min", "mixed"], changed: true },
   { id: "ai_interview", title: "AI interview", description: "A spoken interview with Hirevine's AI interviewer.", icon: Bot,

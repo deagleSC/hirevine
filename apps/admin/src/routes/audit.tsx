@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 import { api } from "../api";
 import { AuditTable } from "../components/audit-table";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { unwrap } from "../lib/http";
 
@@ -40,20 +40,24 @@ export function AuditPage({ action, onAction }: { action: string; onAction: (a: 
   return (
     <AdminShell title="Audit log">
       <div className="flex flex-col gap-6">
-        <PageHeading title="Audit log" description="Every admin action and the system events that matter, newest first. Entries can't be changed or deleted.">
-          <Select value={action} onValueChange={onAction}>
-            <SelectTrigger className="w-56" aria-label="Show">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ACTIONS.map(([v, label]) => (
-                <SelectItem key={v} value={v}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </PageHeading>
+        <PageIntro
+          aside={
+            <Select value={action} onValueChange={onAction}>
+              <SelectTrigger className="w-56" aria-label="Show">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ACTIONS.map(([v, label]) => (
+                  <SelectItem key={v} value={v}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        >
+          Every admin action and the system events that matter, newest first. Entries can't be changed or deleted.
+        </PageIntro>
         <QueryState isPending={log.isPending} error={log.error} label="audit log" />
         {log.isSuccess && items.length === 0 ? <Nothing icon={ScrollText} title="Nothing logged yet" description="Admin actions show here with who made them and why." /> : null}
         {items.length ? <AuditTable items={items} /> : null}

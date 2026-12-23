@@ -52,7 +52,7 @@ async function openInterview(candidate: Page) {
   await candidate.reload();
   await candidate.getByRole("link", { name: "Open the interview" }).click();
   await candidate.waitForURL(/\/interview$/);
-  await expect(candidate.getByRole("heading", { name: "AI interview", level: 2 })).toBeVisible();
+  await expect(candidate.getByRole("heading", { name: "AI interview", level: 1 })).toBeVisible();
   // The plan is written when the candidate is invited; the page waits for it.
   await expect(candidate.getByText("How it works", { exact: true })).toBeVisible({ timeout: 30_000 });
 }

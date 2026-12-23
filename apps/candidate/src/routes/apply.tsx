@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, FileText, ShieldCheck, Upload } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { FileText, ShieldCheck, Upload } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -117,7 +117,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
   const ready = !!resume && consent && !submit.isPending;
 
   return (
-    <CandidateShell title="Apply">
+    <CandidateShell title="Apply" tabTitle={job.data ? `Apply for ${job.data.title}` : undefined} crumbs={[{ title: "Find jobs", href: "/jobs" }, { title: job.data?.title || "Job", href: `/jobs/${listingId}` }]}>
       <form
         className="flex flex-col gap-6"
         onSubmit={(e) => {
@@ -125,13 +125,10 @@ export function ApplyPage({ listingId }: { listingId: string }) {
           if (ready) submit.mutate();
         }}
       >
-        <Link to="/jobs/$listingId" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-          <ArrowLeft className="size-4" aria-hidden /> Back to the job
-        </Link>
         {job.isPending ? <Skeleton className="h-10 w-80" /> : null}
         {job.data ? (
           <div>
-            <h2 className="font-heading text-3xl font-semibold tracking-tight">Apply for {job.data.title}</h2>
+            <h2 className="font-heading text-3xl font-semibold tracking-tight">{job.data.title}</h2>
             <p className="text-muted-foreground">{[job.data.company, job.data.location].filter(Boolean).join(" · ")}</p>
           </div>
         ) : null}

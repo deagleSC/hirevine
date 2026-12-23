@@ -3,10 +3,11 @@ import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
 import { House, Search } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AppShell, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
+import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { HirevineMark } from "@hirevine/ui/blocks/hirevine-mark";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { Button } from "@hirevine/ui/components/button";
+import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
 import { authFetch } from "@hirevine/web-core";
 import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
@@ -50,7 +51,7 @@ function Bell() {
 }
 
 /** The candidate app's shell: My applications and Find jobs, notifications in the top bar. */
-export function CandidateShell({ title, actions, children, fill }: { title: string; actions?: ReactNode; children: ReactNode; fill?: boolean }) {
+export function CandidateShell({ title, tabTitle, crumbs, actions, children, fill }: { title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; children: ReactNode; fill?: boolean }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   if (state.status !== "signed-in") return null;
@@ -59,6 +60,8 @@ export function CandidateShell({ title, actions, children, fill }: { title: stri
     <AppShell
       product="Candidate"
       title={title}
+      tabTitle={tabTitle}
+      crumbs={crumbs}
       Link={Link}
       fill={fill}
       actions={
@@ -81,10 +84,11 @@ export function CandidateShell({ title, actions, children, fill }: { title: stri
 
 /** Public pages (the job board and job pages): the candidate shell when signed in as a candidate,
  *  otherwise a top bar with sign-in. */
-export function PublicShell({ title, children }: { title: string; children: ReactNode }) {
+export function PublicShell({ title, tabTitle, crumbs, children }: { title: string; tabTitle?: string; crumbs?: Crumb[]; children: ReactNode }) {
   const state = useAuth();
+  useTabTitle(tabTitle ?? title);
   if (state.status === "signed-in" && state.user.role === "candidate") {
-    return <CandidateShell title={title}>{children}</CandidateShell>;
+    return <CandidateShell title={title} tabTitle={tabTitle} crumbs={crumbs}>{children}</CandidateShell>;
   }
   return (
     <div className="flex min-h-svh flex-col">
@@ -107,7 +111,10 @@ export function PublicShell({ title, children }: { title: string; children: Reac
           )}
         </div>
       </header>
-      <main className="flex-1 p-4 md:p-8">{children}</main>
+      <main className="flex-1 p-4 md:p-8">
+        <h1 className="sr-only">{title}</h1>
+        {children}
+      </main>
     </div>
   );
 }

@@ -3,12 +3,17 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
+import { DrawerHandle } from "@hirevine/ui/components/drawer"
+import { useIsMobile } from "@hirevine/ui/hooks/use-mobile"
 import { cn } from "@hirevine/ui/lib/utils"
 
 function Popover({
+  modal,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
+  // A drawer covers the page, so a tap outside only closes it.
+  const isMobile = useIsMobile()
+  return <PopoverPrimitive.Root data-slot="popover" modal={modal || isMobile} {...props} />
 }
 
 function PopoverTrigger({
@@ -21,12 +26,14 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  children,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        data-drawer
         align={align}
         sideOffset={sideOffset}
         className={cn(
@@ -34,7 +41,10 @@ function PopoverContent({
           className
         )}
         {...props}
-      />
+      >
+        <DrawerHandle />
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

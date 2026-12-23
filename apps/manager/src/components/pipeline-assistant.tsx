@@ -132,7 +132,7 @@ function AssistantChat({ listingId, owner }: { listingId: string; owner: string 
               : error.message.includes("rate_limited")
                 ? "That's a lot of questions in a short time. Wait a minute, then ask again."
                 : "Check your connection and ask again."}{" "}
-            <button type="button" className="text-link underline-offset-2" onClick={clearError}>
+            <button type="button" className="text-link" onClick={clearError}>
               Dismiss
             </button>
           </Note>

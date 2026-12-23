@@ -1,7 +1,4 @@
-export const dateTime = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso)) + " IST";
-
-export const date = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+export { dateTime, fullDate as date } from "@hirevine/ui/lib/format";
 
 export const SENIORITY: Record<string, string> = {
   intern: "Intern",

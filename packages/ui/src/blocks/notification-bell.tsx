@@ -6,6 +6,8 @@ import { Button } from "@hirevine/ui/components/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@hirevine/ui/components/popover";
 import { cn } from "@hirevine/ui/lib/utils";
 
+import { TimeAgo } from "./time-ago";
+
 export interface BellNotification {
   id: string;
   title: string;
@@ -26,15 +28,6 @@ const PlainLink: NotificationLink = ({ href, className, children, onClick }) => 
     {children}
   </a>
 );
-
-export function ago(iso: string, now = Date.now()) {
-  const mins = Math.round((now - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(new Date(iso));
-}
 
 /** One notification as a whole-row link. Opening it marks it read (through `onOpen`). */
 export function NotificationItem({ n, Link = PlainLink, onOpen, now, className }: {
@@ -61,7 +54,7 @@ export function NotificationItem({ n, Link = PlainLink, onOpen, now, className }
           {!n.read ? <span className="sr-only"> (unread)</span> : null}
         </span>
         {n.body ? <span className="line-clamp-2 text-sm text-muted-foreground">{n.body}</span> : null}
-        <span className="text-xs text-muted-foreground">{ago(n.updated_at ?? n.created_at, now)}</span>
+        <TimeAgo at={n.updated_at ?? n.created_at} now={now} className="text-xs text-muted-foreground" />
       </span>
       {n.count && n.count > 1 ? (
         <Badge variant="secondary" className="shrink-0 self-start tabular-nums" aria-label={`${n.count} updates`}>
@@ -99,7 +92,7 @@ export function NotificationBell({ items, unread, onMarkAllRead, onOpen, onOpenC
         <Button variant="ghost" size="icon" aria-label={label} className="relative" data-testid="notification-bell">
           <Bell aria-hidden />
           {unread ? (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums">
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums">
               {unread > 9 ? "9+" : unread}
             </span>
           ) : null}

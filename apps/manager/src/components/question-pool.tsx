@@ -26,7 +26,7 @@ function Question({ q, n }: { q: PoolQuestion; n: number }) {
     <li className="flex flex-col gap-2 rounded-lg border p-3">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-muted-foreground tabular-nums">{n}.</span>
-        <Badge variant="teal">{q.skill || "General"}</Badge>
+        <Badge variant="outline">{q.skill || "General"}</Badge>
         <Badge variant="outline">{q.difficulty}</Badge>
         <Badge variant="outline">{q.kind === "mcq" ? "Multiple choice" : "Open answer"}</Badge>
       </div>

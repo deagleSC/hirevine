@@ -21,7 +21,7 @@ export function NewListingPage() {
   }, []);
 
   return (
-    <ManagerShell title="New listing" fill>
+    <ManagerShell title="New listing" crumbs={[{ title: "Listings", href: "/" }]} fill>
       <BuilderChat
         threadId={threadId}
         onTurnFinished={(created) => {

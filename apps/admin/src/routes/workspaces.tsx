@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { UsageMeter } from "@hirevine/ui/blocks/stat-card";
 
 import { api } from "../api";
-import { AdminShell, PageHeading } from "../components/shell";
+import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr, shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
@@ -27,7 +27,7 @@ export function WorkspacesPage() {
   return (
     <AdminShell title="Workspaces">
       <div className="flex flex-col gap-6">
-        <PageHeading title="Workspaces" description="Each hiring team's plan: listings used, the applicant cap and today's AI spend." />
+        <PageIntro>Each hiring team's plan: listings used, the applicant cap and today's AI spend.</PageIntro>
         <InputGroup className="max-w-md">
           <InputGroupInput aria-label="Search workspaces" placeholder="Workspace name or owner email" value={q} onChange={(e) => setQ(e.target.value)} />
           <InputGroupAddon>

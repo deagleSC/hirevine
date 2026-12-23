@@ -55,7 +55,7 @@ async function openTakeHome(candidate: Page) {
   await candidate.reload();
   await candidate.getByRole("link", { name: "Open the take-home" }).click();
   await candidate.waitForURL(/\/take-home$/);
-  await expect(candidate.getByRole("heading", { name: "Take-home assignment", level: 2 })).toBeVisible();
+  await expect(candidate.getByRole("heading", { name: "Take-home assignment", level: 1 })).toBeVisible();
   await expect(candidate.getByRole("heading", { name: "How it's reviewed" })).toBeVisible();
 }
 

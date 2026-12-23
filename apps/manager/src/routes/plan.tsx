@@ -51,8 +51,7 @@ export function PlanPage() {
     <ManagerShell title="Plan">
       <div className="flex flex-col gap-8">
         <div>
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">Your plan</h2>
-          <p className="mt-1 text-muted-foreground">What your workspace can publish, and how many people can apply to each listing.</p>
+          <p className="text-muted-foreground">What your workspace can publish, and how many people can apply to each listing.</p>
         </div>
         {usage.error ? <Note tone="danger" title={errorMessage(usage.error)} /> : null}
         {usage.isPending ? (
@@ -87,7 +86,7 @@ export function PlanPage() {
               <Note tone="info" title="Need more listings?">
                 <p>
                   Hirevine can add listings to your workspace.{" "}
-                  <a className="font-medium underline underline-offset-2" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+                  <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
                     Contact us
                   </a>
                 </p>

@@ -17,7 +17,7 @@ export const Markdown = memo(function Markdown({ children, className }: { childr
         "[&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:font-heading [&_h1]:text-xl [&_h1]:font-semibold",
         "[&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:font-heading [&_h2]:text-lg [&_h2]:font-semibold",
         "[&_h3]:mt-4 [&_h3]:mb-1 [&_h3]:font-semibold",
-        "[&_a]:text-link [&_a]:underline-offset-2",
+        "[&_a]:text-link",
         className,
       )}
     >

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Clock, Handshake, Inbox, Users } from "lucide-react";
+import { Clock, Handshake, Inbox, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
@@ -79,8 +79,7 @@ export function AnalyticsPage() {
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-heading text-3xl font-semibold tracking-tight">Analytics</h2>
-            <p className="mt-1 text-muted-foreground">How candidates move through your listings, and how often you agree with the AI.</p>
+            <p className="text-muted-foreground">How candidates move through your listings, and how often you agree with the AI.</p>
           </div>
           <Toggle label="Period" value={String(days) as "7" | "30" | "90"} onChange={(v) => setDays(Number(v))}
             options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
@@ -136,7 +135,7 @@ export function AnalyticsPage() {
                       <TableRow key={r.listing_id} className="cursor-pointer"
                         onClick={() => void navigate({ to: "/listings/$listingId/analytics", params: { listingId: r.listing_id } })}>
                         <TableCell className="font-medium">
-                          <Link to="/listings/$listingId/analytics" params={{ listingId: r.listing_id }} className="hover:underline"
+                          <Link to="/listings/$listingId/analytics" params={{ listingId: r.listing_id }} className="hover:opacity-80"
                             onClick={(e) => e.stopPropagation()}>
                             {titles[r.listing_id] ?? "Listing"}
                           </Link>
@@ -178,17 +177,18 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
   const title = listing.data?.title || "Listing";
 
   return (
-    <ManagerShell title={title}>
+    <ManagerShell
+      title="Analytics"
+      tabTitle={`Analytics: ${title}`}
+      crumbs={[
+        { title: "Listings", href: "/" },
+        { title, href: `/listings/${listingId}` },
+        { title: "Candidates", href: `/listings/${listingId}/candidates` },
+      ]}
+    >
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
-          <Link to="/listings/$listingId/candidates" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-            <ArrowLeft className="size-4" aria-hidden />
-            Candidates
-          </Link>
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-heading text-3xl font-semibold tracking-tight">Analytics</h2>
-            {r ? status(r.times) : null}
-          </div>
+          {r ? <div>{status(r.times)}</div> : null}
           <p className="text-muted-foreground">Where candidates drop off, how long each stage takes, and how scores spread.</p>
         </div>
         {report.error ? <Note tone="danger" title={errorMessage(report.error)} /> : null}
@@ -236,7 +236,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
               <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {r.nodes.map((n) => (
                   <ChartCard key={n.node_type} title={n.label}
-                    description={n.scored ? `${n.scored} scored, median ${n.median_score}; ${n.at_or_above_threshold} at or above the pass mark` : "No scores yet"}>
+                    description={n.scored ? `${n.scored} scored, median ${n.median_score}; ${n.at_or_above_threshold} at or above the threshold` : "No scores yet"}>
                     <ScoreHistogram bins={n.histogram} threshold={n.threshold} label={`${n.label} score`} />
                   </ChartCard>
                 ))}

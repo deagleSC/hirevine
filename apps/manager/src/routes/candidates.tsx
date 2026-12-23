@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Ban, ChartColumn, ChevronRight, ChevronsRight, Flag, Sparkles, Users } from "lucide-react";
+import { Ban, ChartColumn, ChevronRight, ChevronsRight, Flag, Sparkles, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -36,7 +36,7 @@ function Recommendation({ row }: { row: Row }) {
       </Badge>
       {r.score != null && r.threshold != null ? (
         <span className="text-xs tabular-nums text-muted-foreground">
-          {Math.round(r.score)} against {r.threshold}
+          {Math.round(r.score)}, threshold {r.threshold}
         </span>
       ) : null}
     </span>
@@ -105,7 +105,9 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
 
   return (
     <ManagerShell
-      title={title}
+      title="Candidates"
+      tabTitle={`Candidates: ${title}`}
+      crumbs={[{ title: "Listings", href: "/" }, { title, href: `/listings/${listingId}` }]}
       assistant={listingId}
       pinActions
       actions={
@@ -137,26 +139,21 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
     >
       <div className="@container flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Link to="/listings/$listingId" params={{ listingId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-            <ArrowLeft className="size-4" aria-hidden />
-            Listing details
-          </Link>
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">Candidates</h2>
           <p className="text-muted-foreground">
             Scores come from the pipeline's rubric. You decide who moves on; nobody is stopped without you.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by stage">
-          <Button size="sm" variant={stage === "all" ? "secondary" : "ghost"} aria-pressed={stage === "all"} onClick={() => setStage("all")}>
-            All <span className="tabular-nums text-muted-foreground">{board.data?.rows.length ?? 0}</span>
+          <Button size="sm" variant={stage === "all" ? "selected" : "ghost"} aria-pressed={stage === "all"} onClick={() => setStage("all")}>
+            All <span className="tabular-nums opacity-80">{board.data?.rows.length ?? 0}</span>
           </Button>
           {ORDER.filter((t) => counts[t]).map((t) => {
             const S = STAGES[t];
             return (
-              <Button key={t} size="sm" variant={stage === t ? "secondary" : "ghost"} aria-pressed={stage === t} onClick={() => setStage(t)}>
+              <Button key={t} size="sm" variant={stage === t ? "selected" : "ghost"} aria-pressed={stage === t} onClick={() => setStage(t)}>
                 <S.icon aria-hidden />
-                {S.short} <span className="tabular-nums text-muted-foreground">{counts[t]}</span>
+                {S.short} <span className="tabular-nums opacity-80">{counts[t]}</span>
               </Button>
             );
           })}
@@ -167,7 +164,7 @@ export function CandidatesPage({ listingId }: { listingId: string }) {
             {closure.settled_at ? (
               <>
                 Every stage has ended and the scores are frozen.{" "}
-                <Link to="/listings/$listingId/outcome" params={{ listingId }} className="font-medium underline underline-offset-2">
+                <Link to="/listings/$listingId/outcome" params={{ listingId }} className="font-medium text-link hover:opacity-80">
                   Review the outcome
                 </Link>
               </>

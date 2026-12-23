@@ -123,7 +123,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await manager.getByRole("row", { name: /Meera Iyer/ }).getByRole("link", { name: /Meera Iyer/ }).click();
   await manager.getByRole("group", { name: "Decision" }).getByRole("button", { name: "Shortlist" }).click();
   await expect(manager.getByLabel(/Message to Meera/)).toHaveValue(/shortlisted/, { timeout: 60_000 });
-  await manager.getByRole("link", { name: /Outcome for/ }).click();
+  await manager.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Outcome" }).click();
   await expect(manager.getByText("Ready to release")).toBeVisible({ timeout: 60_000 });
   await manager.getByRole("button", { name: "Release outcomes" }).click();
   await manager.getByRole("dialog").getByLabel("Type the listing's title to confirm").fill(title);
