@@ -31,6 +31,34 @@ Install Chromium once with `pnpm --filter @hirevine/design-system exec playwrigh
 
 Run one file with `pnpm test:e2e -- tests/journey.spec.ts`.
 
+### The production journeys
+
+`e2e/production` runs one hiring round on the live apps with real models: a manager publishes a listing, two candidates
+apply, one goes through every stage, an admin grants a listing and hides and restores the job, the outcomes are released
+and the analytics add up. It also fails if any request returned a server error. Run it after a risky deploy or before a
+demo. It takes 5 to 10 minutes and costs a few rupees of AI.
+
+**From GitHub:** run `production-journeys` from the Actions tab. It creates a temporary admin, runs the journeys and
+deletes everything it made, even when a step fails.
+
+**From your machine:** create an admin named `e2e-<run>-admin@example.com` in production, then:
+
+```bash
+export E2E_RUN_ID=<run>   # 6 to 20 lowercase letters and digits
+E2E_ADMIN_EMAIL=e2e-<run>-admin@example.com E2E_ADMIN_PASSWORD=... pnpm test:e2e:production
+psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/erase.sql     # the services delete the uploaded files
+psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql   # two minutes later: everything else
+```
+
+- **Test data:** every account is `e2e-<run>-...@example.com`, and cleanup only touches those accounts and their
+  workspaces. While it runs, the job board shows a listing from "E2E test <run>, please ignore".
+- **What stays:** cached model answers, idempotency keys and Inngest's own run history, which can't be traced to a run.
+- **Not covered:** the voice call, which needs someone to talk. The test checks that voice is offered, then holds the
+  interview typed. Check voice by hand with the
+  [real-device checks](phase-6-ai-interview.md#real-device-voice-checks).
+- **Rehearse it locally** with `E2E_VOICE=off` and the four `E2E_*_URL` variables from
+  `e2e/playwright.production.config.ts` set to your local apps.
+
 ## AI evals
 
 Each eval runs the same graph as the service it checks, on labelled examples, and fails if a result misses its target.
