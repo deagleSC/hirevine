@@ -196,7 +196,8 @@ def start(project: Project, head: str) -> str:
         # The decision is already made here, so Vercel must not skip the build.
         "projectSettings": {"commandForIgnoringBuildStep": "exit 1"},
     }
-    return vercel("POST", "/v13/deployments", {"forceNew": 1, "withCache": 1}, body)["id"]
+    query = {"forceNew": 1, "withCache": 1, "skipAutoDetectionConfirmation": 1}
+    return vercel("POST", "/v13/deployments", query, body)["id"]
 
 
 def wait(running: dict[str, Project]) -> tuple[list[Project], list[str]]:
