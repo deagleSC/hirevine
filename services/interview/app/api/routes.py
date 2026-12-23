@@ -54,12 +54,12 @@ def _gate(request: Request) -> BudgetGate:
 
 
 async def _mine(tx: Tx, principal: Principal, *, session_id: uuid.UUID | None = None,
-                application_id: uuid.UUID | None = None) -> dict[str, Any]:
+                application_id: uuid.UUID | None = None, lock: bool = True) -> dict[str, Any]:
     if session_id is not None:
-        s = await repo.session(tx, session_id, for_update=True)
+        s = await repo.session(tx, session_id, for_update=lock)
     else:
         assert application_id is not None
-        s = await repo.session_for_application(tx, application_id, for_update=True)
+        s = await repo.session_for_application(tx, application_id, for_update=lock)
     if s is None or s["candidate_id"] != principal.user_id:
         raise Problem(404, "not_found", "No interview for this application yet")
     return s
@@ -100,8 +100,11 @@ async def my_session(application_id: uuid.UUID, request: Request,
     """The candidate's interview for one application. A time-out is applied here if the cron hasn't yet."""
     s = _settings(request)
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        row = await domain.settle(tx, _bus(request), await _mine(tx, principal, application_id=application_id),
-                                  s.grace_seconds)
+        # Read without a lock: scoring holds one while the models answer, and this page must still open.
+        row = await _mine(tx, principal, application_id=application_id, lock=False)
+        if not domain.is_settled(row, s.grace_seconds):
+            row = await _mine(tx, principal, application_id=application_id)
+            row = await domain.settle(tx, _bus(request), row, s.grace_seconds)
         return await _view(tx, row, s)
 
 

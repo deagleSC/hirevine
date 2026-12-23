@@ -104,9 +104,14 @@ def past_deadline(t: dict[str, Any], at: datetime | None = None) -> bool:
     return t["deadline_at"] is not None and (at or now()) > t["deadline_at"] + timedelta(seconds=LATE_GRACE_SECONDS)
 
 
+def is_settled(t: dict[str, Any]) -> bool:
+    """Whether `settle` would leave the take-home as it is, so showing it needs no lock."""
+    return not (t["status"] == "invited" and past_deadline(t))
+
+
 async def settle(tx: Tx, t: dict[str, Any]) -> dict[str, Any]:
     """An open take-home whose deadline passed is missed (the application service's cron marks the stage)."""
-    if t["status"] == "invited" and past_deadline(t):
+    if not is_settled(t):
         return await repo.update(tx, t["id"], {"status": "missed"})
     return t
 

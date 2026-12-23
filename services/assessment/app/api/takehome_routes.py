@@ -71,12 +71,12 @@ def _candidate_status(t: dict[str, Any]) -> str:
 
 
 async def _mine(tx: Tx, principal: Principal, *, takehome_id: uuid.UUID | None = None,
-                application_id: uuid.UUID | None = None) -> dict[str, Any]:
-    t = await (repo.get(tx, takehome_id, for_update=True) if takehome_id is not None
-               else repo.for_application(tx, application_id, for_update=True))  # type: ignore[arg-type]
+                application_id: uuid.UUID | None = None, lock: bool = True) -> dict[str, Any]:
+    t = await (repo.get(tx, takehome_id, for_update=lock) if takehome_id is not None
+               else repo.for_application(tx, application_id, for_update=lock))  # type: ignore[arg-type]
     if t is None or t["candidate_id"] != principal.user_id:
         raise Problem(404, "not_found", "No take-home for this application yet")
-    return await domain.settle(tx, t)
+    return await domain.settle(tx, t) if lock else t
 
 
 async def _view(tx: Tx, t: dict[str, Any], settings: Settings) -> schemas.TakeHomeCandidate:
@@ -114,7 +114,10 @@ async def mine(application_id: uuid.UUID, request: Request,
     """The candidate's take-home for one application: the brief, the rubric it's reviewed against, the
     deadline, and what they've handed in or had refused."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        t = await _mine(tx, principal, application_id=application_id)
+        # Read without a lock: the review holds one while the models answer, and this page must still open.
+        t = await _mine(tx, principal, application_id=application_id, lock=False)
+        if not domain.is_settled(t):
+            t = await _mine(tx, principal, application_id=application_id)
         return await _view(tx, t, _settings(request))
 
 
