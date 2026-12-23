@@ -60,6 +60,8 @@ export interface InterviewReportProps {
   themes?: InterviewTheme[];
   transcript?: InterviewTurn[];
   injectionFlags?: { answer: number; kind: string; excerpt: string }[];
+  /** Warnings the interviewer gave, in order. They don't change the score. */
+  warnings?: { category: string; number: number; detail: string; at: string }[];
   flags?: string[];
   /** Actions such as "Change score". */
   footer?: ReactNode;
@@ -69,6 +71,9 @@ const FLAGS: Record<string, string> = {
   possible_injection: "Text aimed at the scorer",
   short_interview: "Short interview",
   no_evidence: "A level without a quote was dropped",
+  conduct_warnings: "Warned about language",
+  off_topic_warnings: "Warned about going off topic",
+  integrity_warnings: "Left the interview screen",
 };
 
 const NEEDS_REVIEW: Record<string, string> = {
@@ -80,6 +85,10 @@ const ENDED: Record<string, string> = {
   completed: "The interviewer finished its questions",
   ended_early: "The candidate ended early",
   time_up: "Time ran out",
+  conduct: "Ended after 3 warnings about language",
+  off_topic: "Ended after 3 warnings about going off topic",
+  integrity: "Ended after 3 warnings for leaving the interview screen",
+  inactivity: "Closed after a minute without an answer",
 };
 
 const LEVEL_TONE = ["bg-muted", "bg-danger-foreground", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
@@ -131,7 +140,7 @@ export function InterviewReport(props: InterviewReportProps) {
               : status === "closed"
                 ? "Closed: the candidate withdrew."
                 : "Waiting for the candidate.";
-  const answers = transcript.filter((t) => t.speaker === "candidate").length;
+  const answers = transcript.filter((t) => t.answer != null).length;
   return (
     <Card>
       <CardHeader>
@@ -203,6 +212,22 @@ export function InterviewReport(props: InterviewReportProps) {
               ))}
             </ul>
             <p className="mt-1 text-xs">These lines were hidden from the AI and can't count as evidence. Check them in the transcript.</p>
+          </div>
+        ) : null}
+
+        {props.warnings?.length ? (
+          <div className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
+            <p className="font-medium">
+              The interviewer gave {props.warnings.length} {props.warnings.length === 1 ? "warning" : "warnings"}:
+            </p>
+            <ul className="mt-1 list-disc pl-4" aria-label="Warnings">
+              {props.warnings.map((w, i) => (
+                <li key={i}>
+                  {w.detail}, <time dateTime={w.at}>{new Date(w.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</time>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs">Warnings don't change the score. Switching windows can be innocent, so read the transcript before you decide.</p>
           </div>
         ) : null}
 

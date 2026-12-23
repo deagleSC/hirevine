@@ -13,9 +13,9 @@ _PLAN = ("stage_run_id, application_id, workspace_id, job_id, pipeline_version, 
 _SESSION = ("id, stage_run_id, application_id, workspace_id, job_id, candidate_id, pipeline_version, status, mode, "
             "duration_minutes, window_closes_at, started_at, ends_at, submitted_at, submitted_by, ended_reason, "
             "room_name, rejoins, disconnects, mode_switches, device_check, state, score, result, flags, reason, "
-            "model_id, prompt_version, scored_at, created_at")
+            "model_id, prompt_version, scored_at, created_at, warnings")
 _TURN = "session_id, ordinal, speaker, kind, text, mode, theme_id, excerpts, fallback, at"
-_JSONB_SESSION = {"device_check", "state", "result"}
+_JSONB_SESSION = {"device_check", "state", "result", "warnings"}
 
 
 def _dump(v: Any) -> str:

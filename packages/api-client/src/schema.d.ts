@@ -1104,6 +1104,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/interview/sessions/{session_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Event
+         * @description The candidate left the interview's tab, window or full screen. Each time is a warning, said by the
+         *     interviewer and shown to the hiring team; the third ends the interview. Ignored when it isn't running.
+         */
+        post: operations["interview_report_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/interview/sessions/{session_id}/start": {
         parameters: {
             query?: never;
@@ -2854,6 +2875,17 @@ export interface components {
              */
             browser: string;
             /**
+             * Camera
+             * @default skipped
+             * @enum {string}
+             */
+            camera: "ok" | "blocked" | "missing" | "skipped";
+            /**
+             * Fullscreen
+             * @default false
+             */
+            fullscreen: boolean;
+            /**
              * Mic
              * @default skipped
              * @enum {string}
@@ -2872,6 +2904,17 @@ export interface components {
              * @default false
              */
             voice_ok: boolean;
+        };
+        /**
+         * InterviewEventIn
+         * @description The page noticed the candidate leaving the interview.
+         */
+        InterviewEventIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tab_hidden" | "window_blur" | "fullscreen_exit";
         };
         /** InterviewEvidence */
         InterviewEvidence: {
@@ -2980,6 +3023,8 @@ export interface components {
             themes: components["schemas"]["InterviewThemeResult"][];
             /** Transcript */
             transcript: components["schemas"]["InterviewReportTurn"][];
+            /** Warnings */
+            warnings: components["schemas"]["InterviewWarning"][];
         };
         /** InterviewReportTurn */
         InterviewReportTurn: {
@@ -3066,6 +3111,13 @@ export interface components {
             voice?: components["schemas"]["InterviewVoiceJoin"] | null;
             /** Voice Available */
             voice_available: boolean;
+            /** Warning Limit */
+            warning_limit: number;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["InterviewWarning"][];
             /** Window Closes At */
             window_closes_at: string | null;
         };
@@ -3137,6 +3189,25 @@ export interface components {
             token: string;
             /** Url */
             url: string;
+        };
+        /** InterviewWarning */
+        InterviewWarning: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "conduct" | "off_topic" | "integrity";
+            /** Detail */
+            detail: string;
+            /** Message */
+            message: string;
+            /** Number */
+            number: number;
         };
         /** Listing */
         Listing: {
@@ -6882,6 +6953,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interview_report_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewEventIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -12,7 +12,7 @@ Production is live. This page covers how it's laid out, how to ship a change, an
 | The marketing site | `hirevine` on Vercel |
 | Database and files | One Supabase project in Mumbai, with the private `hirevine-files` bucket |
 | Events and jobs | Inngest Cloud |
-| Voice agent | LiveKit Cloud. Not deployed yet, so interviews are typed in production |
+| Voice agent | LiveKit Cloud, with `lk agent deploy` from `services/voice-agent`. Merging doesn't deploy it |
 
 **Production branch.** Production deploys from `main`. The rebuild moved there from `refactor/mvp` on Dec 22, 2026, and
 v1 is kept under the `v1-final` tag. `scripts/set-production-branch.sh` sets the branch on every service, gateway and app

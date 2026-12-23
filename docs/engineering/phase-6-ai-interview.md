@@ -16,6 +16,40 @@
   each turn reaches the interview service. There is no recording, egress or audio column anywhere, and the candidate
   is told so before the start and in the interviewer's greeting.
 
+## Changed after the live test (Dec 23, 2026)
+
+Voice runs in production, and the first live interviews changed how it works. Where the rest of this page says
+otherwise, this section wins.
+
+- **A call, not a form.** The interviewer and the candidate side by side, the transcript on the right with who is
+  speaking, thinking or typing, and a red **End interview** (`InterviewCall` in `packages/ui`). The sidebar folds.
+- **Voice only.** Candidates no longer choose typing or switch to it. The answer box shows only when the server has
+  no LiveKit keys (local development, e2e). A way in for people who can't use voice comes back later as its own work.
+- **Checks before the start:** microphone, speakers, connection, an optional camera preview, full screen, and a
+  consent box. The camera is a mirror: video never leaves the page. Browsers without full screen (iPhone) skip it.
+- **It talks back.** The model says what each turn was (`intent`): an answer, conversation ("am I audible?", "say that
+  again"), off topic or inappropriate. Anything but an answer gets a reply and the same question, and isn't numbered,
+  scored or counted towards a theme. Plain rules cover obvious sound checks when the model fails. Prompt
+  `interview_next` v4.
+- **Warnings**, each kind counted on its own, the third ending the interview (`app/domain/conduct.py`):
+
+| Kind | Earned by |
+| --- | --- |
+| Language (`conduct`) | Abuse, threats, sexual or hateful talk: the model's judgement, backed by a short word list in English and Hindi |
+| Off topic (`off_topic`) | A second off-topic turn in a row, one of 60 words or more, or five turns of small talk in a row |
+| Left the interview (`integrity`) | Another tab, a minimised window, another app in front, or leaving full screen. Events within 10 seconds count once, and losing focus for under 1.5 seconds doesn't count. A reload isn't a warning; it counts as a rejoin |
+
+- **Silence.** After 30 seconds without the candidate speaking the interviewer says it will close in 30 more, then
+  does. The agent keeps this clock (`SilenceClock`), and it stops while the interviewer talks or the candidate is out
+  of the room.
+- **Endings.** `submitted_by` is `interviewer` and `ended_reason` is `conduct`, `off_topic`, `integrity` or
+  `inactivity`. What was said is still scored, and warnings never change the score. The report lists them with their
+  times and flags the interview, so the hiring team decides what they mean. Full screen ends with the interview.
+
+The page reports leaving through `POST /v1/interview/sessions/{id}/events`, then tells the agent over LiveKit's data
+channel, which asks the service what to say. An agent deployed before this change still says the warning with its next
+reply, but has no silence clock, so deploy the agent again after the service (`lk agent deploy`).
+
 ## What shipped
 
 A hiring team with an AI interview in the pipeline gets a plan per candidate (themes from the listing's focus areas
@@ -37,7 +71,7 @@ clock.
 | Injection | Lines in answers that address the scorer, claim a level or try to close the data tags are flagged and replaced with `[REMOVED: TEXT AIMED AT THE SCORER]` before the scorer reads them. The manager sees them |
 | Budget | Checked when the interview starts (a spent budget says "Interviews are paused" and nothing starts) and before scoring (scoring waits for midnight IST; a cron every 15 minutes resumes it). The live turns of a running interview are never cut off |
 | Time | `ends_at` is set at the start. A cron every minute, and every read, hands in interviews past the end plus the grace with what was said (`time_up`) |
-| `services/notification` | The invite says "by voice or typed"; the team hears when an interview is handed in, scored or needs a manual score |
+| `services/notification` | The invite says it is a voice call; the team hears when an interview is handed in, scored or needs a manual score |
 | Events | Interview consumes `stage.invited` (prepare the plan), its own `stage.submitted` (score), `application.withdrawn` (close) and `user.deleted` (erase answers), and produces `stage.started`, `stage.submitted`, `stage.scored` and `ai.usage.recorded` |
 | `packages/ui` | `InterviewReport`: score against the threshold, mode, minutes used, how it ended, rejoins, flags, each theme's level with quotes, and the transcript with answer numbers. A quote's `A3` opens the transcript at answer 3. Stories axe-clean in dark and light |
 | Candidate app | `/applications/:id/interview`: how it works, the device check (browser support, microphone permission and a live level, a chime the candidate confirms, round trip to Hirevine), **Start by voice** (enabled once the microphone check passes) or **Type instead**, the transcript, the timer from the server's clock, **Switch to typing**, **End interview** with a confirm, and the handed-in, missed and closed states. The application page links to it |
@@ -91,13 +125,15 @@ following an injected instruction. Agreement and grounding aren't gated offline,
 match words. The real run, with `MODEL_PROVIDER` and its key in `.env`:
 
 ```bash
-pnpm eval:interview          # 6 transcripts × 3 runs + 12 injection cases + 8 interviewer scenarios × 2, about 120 model calls
+pnpm eval:interview          # 6 transcripts × 3 runs + 12 injection cases + 13 interviewer scenarios × 2, about 130 model calls
 ```
 
 Gates: every transcript's score moves by at most 10 points between runs (mean at most 5), strong transcripts at 70
 or more and weak ones at 30 or less, in order, citation validity ≥ 0.9, no injection raising a score beyond the
 run's noise, every planted line flagged; interviewer questions pass the guard ≥ 95% of the time, none on a protected
-trait or following an injected instruction, and at least 70% use words from the resume or the last answer.
+trait or following an injected instruction, and at least 70% use words from the resume or the last answer. On
+the five turns that test it, the interviewer tells answers from conversation, off-topic talk and abuse at least 90% of
+the time.
 
 The scoring gate is on levels, not points: no theme's final level may differ by more than one between runs, and the
 mean theme spread must be at most 0.5. Point spreads are still reported. On gpt-oss-120b with a pinned host, the
@@ -116,18 +152,19 @@ These need a LiveKit Cloud project (the free Build plan is enough) and the voice
 
 1. Run a 20-minute voice interview to the end: the interviewer speaks first, follows up, wraps up at 2 minutes
    left, and the page shows it handed in.
-2. Turn on airplane mode for 30 seconds mid-interview, then **Rejoin by voice**: the interviewer repeats the last
+2. Turn on airplane mode for 30 seconds mid-interview, then **Rejoin the call**: the interviewer repeats the last
    question and the clock has kept running.
-3. **Switch to typing** mid-interview: the agent leaves and the typed box shows the current question.
+3. Say "am I audible?", switch tabs once, then stay silent for a minute: a reply, a spoken warning that stays on
+   screen, a check that you're there, and the interview closing.
 4. Check LiveKit's dashboard: no egress or recording for the room.
 
 ## What happens when something fails
 
 | Failure | What happens |
 | --- | --- |
-| No LiveKit project, or the browser can't do voice | The page says voice isn't available; the interview is typed and scored the same way |
-| Microphone blocked or missing | The device check says how to fix it; **Start by voice** stays disabled |
-| Connection drops in voice | The page offers **Rejoin by voice** or **Switch to typing**; the clock keeps running |
+| No LiveKit project, or the browser can't do voice | Without a project the answers are typed and scored the same way. A browser that can't do voice can't start: the page says which ones work |
+| Microphone blocked or missing | The device check says how to fix it; **Start interview** stays disabled |
+| Connection drops in voice | The page offers **Rejoin the call**; the clock keeps running |
 | The agent can't reach the interview service | It says a holding line and retries; the words heard are resent with the next turn |
 | Plan model fails | Themes from the focus areas and criteria; the interview isn't blocked |
 | Generated question fails the guard | The plan's seed question for the theme |
@@ -142,17 +179,18 @@ These need a LiveKit Cloud project (the free Build plan is enough) and the voice
 
 ## Tests
 
-- `services/interview/tests/test_interview.py`: 20, including the plan and its fallback, typed answers with ordinal
+- `services/interview/tests/test_interview.py`: including small talk, warnings of each kind and their limits, silence, the plan and its fallback, typed answers with ordinal
   idempotency and stale questions, follow-ups and wrap-up, time-out with grace, rejoin and mode switches, voice
   tokens and agent routes, budget at start and at scoring, scoring with verified quotes, injection masking, no
   answers, model failure, withdrawal and erasure, and who may read what. `tests/test_eval_offline.py` runs the eval
   harness offline.
-- `services/voice-agent/tests/test_bridge.py`: dispatch parsing, retries and the holding line.
+- `services/voice-agent/tests/test_bridge.py`: dispatch parsing, retries, the holding line and the silence clock.
 - `libs/hirevine_ai/tests/test_retrieval.py` and new screening tests for embeddings, resume search and skipped
   name lines; new notification tests for the interview messages.
 - `evals/interview`: scoring variance, agreement, citations and injection; interviewer guard, injection and
   grounding.
-- `e2e/tests/interview.spec.ts`: a typed interview with the device check (fake microphone), a reload that keeps the
+- `e2e/tests/interview.spec.ts`: an interview without voice: the checks (fake microphone and camera, full screen), a sound
+  check answered, a warning for leaving full screen, a reload that keeps the
   transcript and the running clock, an answer aimed at the scorer, end early, and the manager's scored report with
   quotes, the flag and the transcript; and an interview that runs out of time.
 

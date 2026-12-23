@@ -2,7 +2,7 @@ import json
 
 import httpx
 import pytest
-from bridge import SORRY, Dispatch, InterviewApi
+from bridge import SORRY, Dispatch, InterviewApi, SilenceClock
 
 META = json.dumps({"session_id": "s1", "api_url": "https://api.example.com/", "token": "tok"})
 
@@ -58,3 +58,29 @@ async def test_a_5xx_is_retried_once():
 
     reply = await api_with(handler).begin()
     assert reply.say == "hi" and reply.done and calls["n"] == 2
+
+
+def test_silence_is_mentioned_at_30_seconds_and_closes_at_60():
+    c = SilenceClock()
+    c.listen(0)
+    c.listen(20)  # still the same silence
+    assert c.due(29) is None and c.due(30) == "silent"
+    c.hold()  # the interviewer says so
+    c.listen(38)
+    assert c.due(60) is None and c.due(68) == "inactive"
+
+
+def test_speaking_starts_the_silence_over():
+    c = SilenceClock()
+    c.listen(0)
+    assert c.due(31) == "silent"
+    c.spoke()
+    c.listen(40)
+    assert c.due(69) is None and c.due(70) == "silent"
+
+
+def test_silence_does_not_run_while_the_interviewer_speaks():
+    c = SilenceClock()
+    c.listen(0)
+    c.hold()
+    assert c.due(100) is None

@@ -2,26 +2,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  Bot,
+  Camera,
+  CameraOff,
   CircleCheck,
   CircleX,
-  Keyboard,
-  LogOut,
+  Maximize,
   Mic,
   MicOff,
+  PhoneOff,
   Play,
   RotateCcw,
   Send,
-  UserRound,
   Volume2,
   Wifi,
 } from "lucide-react";
-import { ConnectionState, Room, RoomEvent, Track, type Participant, type RemoteTrack } from "livekit-client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import { AssessmentTimer } from "@hirevine/ui/blocks/assessment";
+import { InterviewCall } from "@hirevine/ui/blocks/interview-call";
 import { Note } from "@hirevine/ui/blocks/note";
-import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import {
@@ -34,22 +32,28 @@ import {
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
+import { Checkbox } from "@hirevine/ui/components/checkbox";
 import { Progress } from "@hirevine/ui/components/progress";
+import { useSidebar } from "@hirevine/ui/components/sidebar";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { cn } from "@hirevine/ui/lib/utils";
 import { ApiError, errorMessage } from "@hirevine/web-core";
+import { useAuth } from "@hirevine/web-core/react";
 import type { components } from "@hirevine/api-client";
 
 import { api } from "../api";
 import { browserName, browserSupportsVoice, measureRoundTrip, playChime, useMicLevel, type DeviceReport } from "../lib/device-check";
 import { dateTime } from "../lib/format";
 import { isProblem, unwrap } from "../lib/http";
+import { useVoiceRoom } from "../lib/interview-room";
+import { useCamera, useFullscreen, useLeaving, type LeftKind } from "../lib/interview-screen";
 import { CandidateShell } from "./shell";
 
 type Session = components["schemas"]["InterviewSession"];
 type Mode = "voice" | "typed";
+type CameraControl = ReturnType<typeof useCamera>;
+type FullscreenControl = ReturnType<typeof useFullscreen>;
 
 /** The server's clock minus this device's, so the timer agrees with the server whatever the device's clock says. */
 function useSecondsLeft(s: Session | undefined) {
@@ -80,9 +84,18 @@ function Check({ ok, children }: { ok: boolean | null; children: ReactNode }) {
   );
 }
 
+function CameraPreview({ stream }: { stream: MediaStream }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (video.current) video.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={video} autoPlay muted playsInline aria-label="Camera preview" className="mt-2 aspect-video w-full max-w-xs -scale-x-100 rounded-lg bg-muted object-cover" />;
+}
+
 /** Before the start: the browser, the microphone (permission and a live level), the speakers (a chime the
- *  candidate confirms) and the round trip to Hirevine. Voice needs a working microphone; typing needs nothing. */
-function DeviceCheck({ s, onReport }: { s: Session; onReport: (r: DeviceReport) => void }) {
+ *  candidate confirms), the camera (a preview for the candidate only), the connection and full screen. The
+ *  interview needs a working microphone and, where the browser has it, full screen. */
+function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: CameraControl; screen: FullscreenControl; onReport: (r: DeviceReport) => void }) {
   const supported = browserSupportsVoice();
   const mic = useMicLevel();
   const [speaker, setSpeaker] = useState<DeviceReport["speaker"]>("skipped");
@@ -101,31 +114,35 @@ function DeviceCheck({ s, onReport }: { s: Session; onReport: (r: DeviceReport) 
 
   const micReport: DeviceReport["mic"] =
     mic.state === "blocked" ? "blocked" : mic.state === "missing" ? "missing" : mic.state === "listening" ? (mic.heard ? "ok" : "quiet") : "skipped";
+  const cameraReport: DeviceReport["camera"] =
+    camera.state === "on" ? "ok" : camera.state === "blocked" || camera.state === "missing" ? camera.state : "skipped";
   useEffect(() => {
     onReport({
       mic: micReport,
       speaker,
+      camera: cameraReport,
+      fullscreen: screen.on,
       network_ms: rtt ?? null,
       browser: browserName(),
       voice_ok: supported && s.voice_available && micReport === "ok",
     });
-  }, [micReport, speaker, rtt, supported, s.voice_available, onReport]);
+  }, [micReport, speaker, cameraReport, screen.on, rtt, supported, s.voice_available, onReport]);
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Check your microphone and speakers</CardTitle>
-        <CardDescription>For a voice interview. If anything here doesn't work, you can type your answers instead.</CardDescription>
+        <CardTitle>Your setup</CardTitle>
+        <CardDescription>The interview is a voice call. Find a quiet place and check these first; the clock isn't running yet.</CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="flex flex-col gap-4" aria-label="Device check">
           <Check ok={supported}>
             <span className="font-medium">Browser</span>
             <span className="block text-muted-foreground">
-              {supported ? `${browserName()} supports voice.` : "This browser can't do a voice interview. Use a recent Chrome, Edge, Firefox or Safari, or type instead."}
+              {supported ? `${browserName()} supports voice.` : "This browser can't do a voice interview. Use a recent Chrome, Edge, Firefox or Safari."}
             </span>
           </Check>
-          <Check ok={mic.state === "listening" ? mic.heard : mic.state === "blocked" || mic.state === "missing" ? false : null}>
+          <Check ok={mic.state === "listening" ? mic.heard || null : mic.state === "blocked" || mic.state === "missing" ? false : null}>
             <span className="font-medium">Microphone</span>
             <span className="block text-muted-foreground">
               {mic.state === "idle" || mic.state === "asking"
@@ -133,7 +150,7 @@ function DeviceCheck({ s, onReport }: { s: Session; onReport: (r: DeviceReport) 
                 : mic.state === "blocked"
                   ? "The microphone is blocked. Allow it in your browser's site settings and try again."
                   : mic.state === "missing"
-                    ? "No microphone was found. Plug one in, or type instead."
+                    ? "No microphone was found. Plug one in and try again."
                     : mic.heard
                       ? "We can hear you."
                       : "Say a few words at your normal volume."}
@@ -181,6 +198,29 @@ function DeviceCheck({ s, onReport }: { s: Session; onReport: (r: DeviceReport) 
               </span>
             ) : null}
           </Check>
+          <Check ok={camera.state === "on" ? true : camera.state === "blocked" || camera.state === "missing" ? false : null}>
+            <span className="font-medium">Camera</span> <span className="text-muted-foreground">(optional)</span>
+            <span className="block text-muted-foreground">
+              {camera.state === "blocked"
+                ? "The camera is blocked. Allow it in your browser's site settings, or carry on without it."
+                : camera.state === "missing"
+                  ? "No camera was found. You can carry on without one."
+                  : "Only you see it, as in any call. Video is never sent or recorded."}
+            </span>
+            {camera.stream ? <CameraPreview stream={camera.stream} /> : null}
+            {supported ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                disabled={camera.state === "asking"}
+                onClick={() => (camera.state === "on" ? camera.stop() : void camera.start())}
+              >
+                {camera.state === "asking" ? <Spinner /> : camera.state === "on" ? <CameraOff aria-hidden /> : <Camera aria-hidden />}
+                {camera.state === "on" ? "Turn the camera off" : "Turn the camera on"}
+              </Button>
+            ) : null}
+          </Check>
           <Check ok={rtt === undefined ? null : rtt !== null && rtt < 800}>
             <span className="font-medium">Connection</span>
             <span className="block text-muted-foreground">
@@ -191,16 +231,29 @@ function DeviceCheck({ s, onReport }: { s: Session; onReport: (r: DeviceReport) 
               ) : (
                 <span className="inline-flex items-center gap-1">
                   <Wifi className="size-3.5" aria-hidden /> {rtt} ms round trip.
-                  {rtt >= 800 ? " That's slow for voice: the interviewer may lag. Typing works on any connection." : " Good for voice."}
+                  {rtt >= 800 ? " That's slow for voice, so the interviewer may lag." : " Good for voice."}
                 </span>
               )}
             </span>
           </Check>
+          {screen.supported ? (
+            <Check ok={screen.on ? true : null}>
+              <span className="font-medium">Full screen</span>
+              <span className="block text-muted-foreground">
+                {screen.on ? "You're in full screen. Stay in it until the interview ends." : "The interview runs in full screen, so close anything else you have open first."}
+              </span>
+              {!screen.on ? (
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => void screen.enter()}>
+                  <Maximize aria-hidden /> Go full screen
+                </Button>
+              ) : null}
+            </Check>
+          ) : null}
         </ul>
         {!s.voice_available ? (
           <div className="mt-4">
             <Note tone="info" title="Voice isn't available right now">
-              You can do the whole interview by typing. It's scored the same way.
+              You'll type your answers instead. They're scored the same way.
             </Note>
           </div>
         ) : null}
@@ -209,10 +262,30 @@ function DeviceCheck({ s, onReport }: { s: Session; onReport: (r: DeviceReport) 
   );
 }
 
-function Intro({ s, onStart, starting }: { s: Session; onStart: (mode: Mode, report: DeviceReport | null) => void; starting: boolean }) {
+function Intro({
+  s,
+  camera,
+  screen,
+  onStart,
+  starting,
+}: {
+  s: Session;
+  camera: CameraControl;
+  screen: FullscreenControl;
+  onStart: (mode: Mode, report: DeviceReport | null) => void;
+  starting: boolean;
+}) {
+  const uid = useId();
   const [report, setReport] = useState<DeviceReport | null>(null);
-  const [confirm, setConfirm] = useState<Mode | null>(null);
-  const voiceOk = !!report?.voice_ok;
+  const [agreed, setAgreed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  // Typing is only for when the server has no voice set up.
+  const mode: Mode = s.voice_available ? "voice" : "typed";
+  const missing = [
+    mode === "voice" && !report?.voice_ok ? "check your microphone" : null,
+    screen.supported && !screen.on ? "go full screen" : null,
+    !agreed ? "tick the box above" : null,
+  ].filter(Boolean);
   return (
     <>
       <Card>
@@ -225,38 +298,42 @@ function Intro({ s, onStart, starting }: { s: Session; onStart: (mode: Mode, rep
         </CardHeader>
         <CardContent>
           <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-            <li>An AI interviewer asks about your experience and follows up on what you say. It may ask about things on your resume.</li>
-            <li>Answer by voice or by typing. You can switch from voice to typing at any time; it's scored the same way.</li>
+            <li>An AI interviewer talks with you about your experience and follows up on what you say. You can ask it to repeat a question or give you a moment.</li>
             <li>The clock starts when you press Start and doesn't pause. If you lose your connection, come back to this page to carry on.</li>
-            <li>No audio is kept. The hiring team sees a written transcript and how the AI scored each topic, with quotes from your answers.</li>
+            <li>Stay on this page, in full screen. Switching tabs or windows, abusive language, or talking at length about something else gets a warning. Three warnings of the same kind end the interview.</li>
+            <li>If you're silent for 30 seconds the interviewer checks you're there, and closes the interview after 30 seconds more.</li>
+            <li>No audio or video is kept. The hiring team sees a written transcript, any warnings, and how the AI scored each topic, with quotes from your answers.</li>
             <li>The AI never asks about age, family, health, religion or other personal matters, and you don't need to share them.</li>
           </ul>
         </CardContent>
       </Card>
-      <DeviceCheck s={s} onReport={setReport} />
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="lg" disabled={!voiceOk || starting} onClick={() => setConfirm("voice")}>
-          <Mic aria-hidden /> Start by voice
-        </Button>
-        <Button size="lg" variant={voiceOk ? "outline" : "default"} disabled={starting} onClick={() => setConfirm("typed")}>
-          <Keyboard aria-hidden /> Type instead
-        </Button>
-        {!voiceOk && s.voice_available ? <span className="text-sm text-muted-foreground">Voice starts once the microphone check passes.</span> : null}
+      <DeviceCheck s={s} camera={camera} screen={screen} onReport={setReport} />
+      <div className="flex items-start gap-2">
+        <Checkbox id={`${uid}-agree`} className="mt-0.5" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
+        <label htmlFor={`${uid}-agree`} className="text-sm">
+          I understand the interviewer is an AI, that what I say is transcribed for the hiring team, and that leaving this page is flagged.
+        </label>
       </div>
-      <Dialog open={!!confirm && !starting} onOpenChange={(o) => (o ? null : setConfirm(null))}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="lg" disabled={missing.length > 0 || starting} onClick={() => setConfirming(true)}>
+          {starting ? <Spinner /> : <Play aria-hidden />} Start interview
+        </Button>
+        {missing.length ? <span className="text-sm text-muted-foreground">First, {missing.join(", then ")}.</span> : null}
+      </div>
+      <Dialog open={confirming && !starting} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Start the interview?</DialogTitle>
             <DialogDescription>
               The {s.duration_minutes}-minute clock starts now and doesn't pause.
-              {confirm === "voice" ? " The interviewer joins in a few seconds and speaks first." : " The first question appears straight away."}
+              {mode === "voice" ? " The interviewer joins in a few seconds and speaks first." : " The first question appears straight away."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Not yet</Button>
             </DialogClose>
-            <Button onClick={() => confirm && onStart(confirm, report)}>
+            <Button onClick={() => onStart(mode, report)}>
               <Play aria-hidden /> Start
             </Button>
           </DialogFooter>
@@ -266,34 +343,18 @@ function Intro({ s, onStart, starting }: { s: Session; onStart: (mode: Mode, rep
   );
 }
 
-function Transcript({ s }: { s: Session }) {
-  const end = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [s.transcript.length]);
-  return (
-    <ol className="flex flex-col gap-4" aria-label="Interview so far" aria-live="polite">
-      {s.transcript.map((t) => (
-        <li key={t.ordinal} className={cn("flex gap-2.5", t.speaker === "candidate" && "flex-row-reverse")}>
-          <span className={cn("mt-0.5 grid size-7 shrink-0 place-items-center rounded-full", t.speaker === "interviewer" ? "bg-violet text-violet-foreground" : "bg-muted")}>
-            {t.speaker === "interviewer" ? <Bot className="size-4" aria-label="Interviewer" /> : <UserRound className="size-4" aria-label="You" />}
-          </span>
-          <p
-            className={cn(
-              "max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
-              t.speaker === "interviewer" ? "bg-card ring-1 ring-border" : "bg-primary text-primary-foreground",
-            )}
-          >
-            {t.text}
-          </p>
-        </li>
-      ))}
-      <li ref={end} aria-hidden className="h-0" />
-    </ol>
-  );
-}
-
-function TypedAnswer({ s, onNext, onStale }: { s: Session; onNext: (s: Session) => void; onStale: () => void }) {
+/** The answer box, for a server without voice (a developer's machine, or voice switched off). */
+function TypedAnswer({
+  s,
+  onNext,
+  onStale,
+  onActivity,
+}: {
+  s: Session;
+  onNext: (s: Session) => void;
+  onStale: () => void;
+  onActivity: (a: "idle" | "typing" | "sending") => void;
+}) {
   const uid = useId();
   const [text, setText] = useState("");
   const send = useMutation({
@@ -307,6 +368,8 @@ function TypedAnswer({ s, onNext, onStale }: { s: Session; onNext: (s: Session) 
       if (isProblem(err, "stale_question") || isProblem(err, "time_up") || isProblem(err, "not_in_progress")) onStale();
     },
   });
+  const activity = send.isPending ? "sending" : text.trim() ? "typing" : "idle";
+  useEffect(() => onActivity(activity), [activity, onActivity]);
   if (!s.current_question) return null;
   return (
     <form
@@ -323,7 +386,7 @@ function TypedAnswer({ s, onNext, onStale }: { s: Session; onNext: (s: Session) 
         </FieldLabel>
         <Textarea
           id={`${uid}-answer`}
-          rows={4}
+          rows={3}
           maxLength={4000}
           placeholder="Type your answer"
           value={text}
@@ -347,119 +410,54 @@ function TypedAnswer({ s, onNext, onStale }: { s: Session; onNext: (s: Session) 
   );
 }
 
-type AgentState = "connecting" | "waiting" | "listening" | "thinking" | "speaking" | "disconnected";
-
-const AGENT_WORDS: Record<AgentState, string> = {
-  connecting: "Connecting…",
-  waiting: "Waiting for the interviewer to join…",
-  listening: "Listening",
-  thinking: "Thinking…",
-  speaking: "Speaking",
-  disconnected: "Disconnected",
-};
-
-/** The voice room: joins LiveKit with the token from Start, plays the interviewer, sends the microphone, and
- *  shows what the interviewer is doing. The transcript comes from the server, so it is the same one the hiring
- *  team reads. */
-function VoiceRoom({ join, onLeft }: { join: NonNullable<Session["voice"]>; onLeft: (why: string) => void }) {
-  const [state, setState] = useState<AgentState>("connecting");
-  const [muted, setMuted] = useState(false);
-  const [needsTap, setNeedsTap] = useState(false);
-  const room = useRef<Room | null>(null);
-  const left = useRef(onLeft);
-  left.current = onLeft;
-
+/** Folds the shell's sidebar away for the call, and brings it back after. */
+function FoldSidebar() {
+  const { setOpen } = useSidebar();
+  const set = useRef(setOpen);
+  set.current = setOpen;
   useEffect(() => {
-    const r = new Room({ adaptiveStream: false, dynacast: false });
-    room.current = r;
-    const audio: HTMLMediaElement[] = [];
-    const agentState = (p: Participant) => {
-      const v = p.attributes["lk.agent.state"];
-      if (v === "listening" || v === "thinking" || v === "speaking") setState(v);
-    };
-    r.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-      if (track.kind === Track.Kind.Audio) {
-        const el = track.attach();
-        el.dataset.interviewer = "true";
-        document.body.appendChild(el);
-        audio.push(el);
-      }
-    })
-      .on(RoomEvent.ParticipantConnected, (p) => {
-        agentState(p);
-        setState((s) => (s === "waiting" || s === "connecting" ? "listening" : s));
-      })
-      .on(RoomEvent.ParticipantAttributesChanged, (_changed, p) => agentState(p))
-      .on(RoomEvent.ParticipantDisconnected, () => setState("waiting"))
-      .on(RoomEvent.AudioPlaybackStatusChanged, () => setNeedsTap(!r.canPlaybackAudio))
-      .on(RoomEvent.Disconnected, (reason) => {
-        setState("disconnected");
-        left.current(String(reason ?? ""));
-      });
-    void (async () => {
-      try {
-        await r.connect(join.url, join.token);
-        setState(r.remoteParticipants.size ? "listening" : "waiting");
-        await r.localParticipant.setMicrophoneEnabled(true);
-        setNeedsTap(!r.canPlaybackAudio);
-      } catch {
-        if (r.state !== ConnectionState.Disconnected) await r.disconnect();
-        setState("disconnected");
-        left.current("connect_failed");
-      }
-    })();
-    return () => {
-      r.removeAllListeners();
-      void r.disconnect();
-      audio.forEach((el) => el.remove());
-    };
-  }, [join.url, join.token]);
-
-  return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border bg-card p-6 text-center">
-      <span
-        className={cn(
-          "grid size-20 place-items-center rounded-full bg-violet text-violet-foreground transition-transform",
-          state === "speaking" && "scale-110 animate-pulse",
-        )}
-        aria-hidden
-      >
-        <Bot className="size-9" />
-      </span>
-      <p className="font-medium" role="status">
-        {AGENT_WORDS[state]}
-      </p>
-      {needsTap ? (
-        <Button onClick={() => void room.current?.startAudio().then(() => setNeedsTap(false))}>
-          <Volume2 aria-hidden /> Tap to hear the interviewer
-        </Button>
-      ) : null}
-      <Button
-        variant="outline"
-        aria-pressed={muted}
-        onClick={async () => {
-          await room.current?.localParticipant.setMicrophoneEnabled(muted);
-          setMuted(!muted);
-        }}
-      >
-        {muted ? <MicOff aria-hidden /> : <Mic aria-hidden />} {muted ? "Unmute" : "Mute"}
-      </Button>
-      <p className="text-xs text-muted-foreground">Speak when the interviewer stops. Pause for a moment when you've finished your answer.</p>
-    </div>
-  );
+    set.current(false);
+    return () => set.current(true);
+  }, []);
+  return null;
 }
 
-function Running({ s, applicationId, onChange }: { s: Session; applicationId: string; onChange: (s: Session) => void }) {
+/** The call. `over` means the server has closed the interview and the interviewer is saying its last words. */
+function Running({
+  s,
+  over,
+  applicationId,
+  camera,
+  screen,
+  onChange,
+  onOver,
+}: {
+  s: Session;
+  over: boolean;
+  applicationId: string;
+  camera: CameraControl;
+  screen: FullscreenControl;
+  onChange: (s: Session) => void;
+  onOver: () => void;
+}) {
   const queryClient = useQueryClient();
+  const auth = useAuth();
   const secondsLeft = useSecondsLeft(s);
   const [ending, setEnding] = useState(false);
-  const [voice, setVoice] = useState<Session["voice"]>(s.voice ?? null);
+  const [join, setJoin] = useState<Session["voice"]>(s.voice ?? null);
   const [dropped, setDropped] = useState(false);
+  const [activity, setActivity] = useState<"idle" | "typing" | "sending">("idle");
   const refetch = () => void queryClient.invalidateQueries({ queryKey: ["interview", applicationId] });
-  const start = useMutation({
-    mutationFn: (mode: Mode) => unwrap(api.POST("/v1/interview/sessions/{session_id}/start", { params: { path: { session_id: s.id } }, body: { mode } })),
+  const inVoice = s.mode === "voice";
+  const inRoom = inVoice && !!join && !dropped;
+  const room = useVoiceRoom(inRoom ? join : null, {
+    left: () => (over ? onOver() : setDropped(true)),
+    interviewerLeft: () => (over ? onOver() : refetch()),
+  });
+  const rejoin = useMutation({
+    mutationFn: () => unwrap(api.POST("/v1/interview/sessions/{session_id}/start", { params: { path: { session_id: s.id } }, body: { mode: "voice" } })),
     onSuccess: (next) => {
-      setVoice(next.voice ?? null);
+      setJoin(next.voice ?? null);
       setDropped(false);
       onChange(next);
     },
@@ -468,10 +466,22 @@ function Running({ s, applicationId, onChange }: { s: Session; applicationId: st
     mutationFn: () => unwrap(api.POST("/v1/interview/sessions/{session_id}/end", { params: { path: { session_id: s.id } } })),
     onSuccess: (next) => {
       setEnding(false);
-      setVoice(null);
       onChange(next);
     },
   });
+  const left = useMutation({
+    mutationFn: (kind: LeftKind) => unwrap(api.POST("/v1/interview/sessions/{session_id}/events", { params: { path: { session_id: s.id } }, body: { kind } })),
+    onSuccess: (next) => {
+      void room.notify();
+      onChange(next);
+    },
+  });
+  // Only once in the call: before that, a permission prompt would look like leaving.
+  useLeaving(!over && (inVoice ? room.ready : true), (kind) => left.mutate(kind));
+  // Someone started or stopped speaking: the transcript has probably moved on.
+  useEffect(() => {
+    if (inRoom) refetch();
+  }, [room.state]); // eslint-disable-line react-hooks/exhaustive-deps
   // Time's up: the server hands it in; look again so the page shows that.
   useEffect(() => {
     if (secondsLeft !== null && secondsLeft <= 0) {
@@ -480,42 +490,79 @@ function Running({ s, applicationId, onChange }: { s: Session; applicationId: st
     }
   }, [secondsLeft !== null && secondsLeft <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inVoice = s.mode === "voice";
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="sticky top-0 z-10 -mx-2 flex flex-wrap items-center gap-3 bg-background/95 px-2 py-2 backdrop-blur">
-        {secondsLeft !== null ? <AssessmentTimer secondsLeft={secondsLeft} /> : null}
-        <Badge variant="outline">
-          {inVoice ? <Mic aria-hidden /> : <Keyboard aria-hidden />} {inVoice ? "Voice" : "Typing"}
-        </Badge>
-        <span className="flex-1" />
-        {inVoice ? (
-          <Button variant="ghost" size="sm" disabled={start.isPending} onClick={() => start.mutate("typed")}>
-            <Keyboard aria-hidden /> Switch to typing
-          </Button>
-        ) : null}
-        <Button variant="outline" size="sm" onClick={() => setEnding(true)}>
-          <LogOut aria-hidden /> End interview
+  const notice = over ? (
+    <Note tone="info" title="The interview is over">{ENDED[s.ended_reason ?? ""] ?? ""} It has been handed in.</Note>
+  ) : inVoice && !inRoom ? (
+    <Note tone="warning" title={dropped ? "You're disconnected" : "You're not in the call"}>
+      <span className="flex flex-col items-start gap-2">
+        <span>The clock is still running. Rejoin to carry on where you left off.</span>
+        <Button
+          size="sm"
+          disabled={rejoin.isPending}
+          onClick={() => {
+            if (screen.supported && !screen.on) void screen.enter();
+            rejoin.mutate();
+          }}
+        >
+          {rejoin.isPending ? <Spinner /> : <RotateCcw aria-hidden />} Rejoin the call
         </Button>
-      </div>
-      {start.error ? <Note tone="danger" title="That didn't work">{errorMessage(start.error)}</Note> : null}
-      {inVoice ? (
-        voice && !dropped ? (
-          <VoiceRoom join={voice} onLeft={() => setDropped(true)} />
-        ) : (
-          <Note tone="warning" title={dropped ? "You're disconnected" : "You're not in the room"}>
-            <span className="flex flex-col items-start gap-2">
-              <span>The clock is still running. Rejoin to carry on where you left off, or switch to typing.</span>
-              <Button size="sm" disabled={start.isPending} onClick={() => start.mutate("voice")}>
-                {start.isPending ? <Spinner /> : <RotateCcw aria-hidden />} Rejoin by voice
+        {rejoin.error ? <span>{errorMessage(rejoin.error)}</span> : null}
+      </span>
+    </Note>
+  ) : room.needsTap && inRoom ? (
+    <Note tone="info" title="Your browser is holding the sound back">
+      <Button size="sm" onClick={() => void room.startAudio()}>
+        <Volume2 aria-hidden /> Tap to hear the interviewer
+      </Button>
+    </Note>
+  ) : screen.supported && !screen.on ? (
+    <Note tone="warning" title="You're not in full screen">
+      <Button size="sm" onClick={() => void screen.enter()}>
+        <Maximize aria-hidden /> Back to full screen
+      </Button>
+    </Note>
+  ) : null;
+
+  return (
+    <>
+      <InterviewCall
+        title={s.title}
+        secondsLeft={over ? null : secondsLeft}
+        interviewer={inVoice ? (inRoom ? room.state : "disconnected") : activity === "sending" ? "thinking" : "listening"}
+        candidate={{
+          name: auth.status === "signed-in" ? auth.user.display_name : "You",
+          speaking: room.speaking,
+          typing: activity === "typing",
+          muted: inRoom && room.muted,
+          camera: camera.stream,
+        }}
+        transcript={s.transcript}
+        warnings={s.warnings}
+        warningLimit={s.warning_limit}
+        notice={notice}
+        controls={
+          <>
+            {inRoom && !over ? (
+              <Button variant="outline" size="lg" className="h-11 rounded-full" aria-pressed={room.muted} onClick={() => void room.toggleMute()}>
+                {room.muted ? <MicOff aria-hidden /> : <Mic aria-hidden />} {room.muted ? "Unmute" : "Mute"}
               </Button>
-            </span>
-          </Note>
-        )
-      ) : null}
-      <Transcript s={s} />
-      {!inVoice ? <TypedAnswer s={s} onNext={onChange} onStale={refetch} /> : null}
-      <Dialog open={ending} onOpenChange={setEnding}>
+            ) : null}
+            {camera.state === "on" || camera.state === "off" ? (
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-11 rounded-full"
+                onClick={() => (camera.state === "on" ? camera.stop() : void camera.start())}
+              >
+                {camera.state === "on" ? <CameraOff aria-hidden /> : <Camera aria-hidden />} {camera.state === "on" ? "Camera off" : "Camera on"}
+              </Button>
+            ) : null}
+          </>
+        }
+        composer={!inVoice && !over ? <TypedAnswer s={s} onNext={onChange} onStale={refetch} onActivity={setActivity} /> : null}
+        onEnd={over ? undefined : () => setEnding(true)}
+      />
+      <Dialog open={ending && !over} onOpenChange={setEnding}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>End the interview now?</DialogTitle>
@@ -527,12 +574,12 @@ function Running({ s, applicationId, onChange }: { s: Session; applicationId: st
               <Button variant="outline">Keep going</Button>
             </DialogClose>
             <Button variant="destructive" disabled={end.isPending} onClick={() => end.mutate()}>
-              {end.isPending ? <Spinner /> : <LogOut aria-hidden />} End and hand in
+              {end.isPending ? <Spinner /> : <PhoneOff aria-hidden />} End and hand in
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 
@@ -540,10 +587,17 @@ const ENDED: Record<string, string> = {
   completed: "The interviewer finished its questions.",
   ended_early: "You ended the interview.",
   time_up: "Time ran out, so we handed in what you'd said.",
+  conduct: "It ended after three warnings about language.",
+  off_topic: "It ended after three warnings about going off topic.",
+  integrity: "It ended after three warnings for leaving the interview screen.",
+  inactivity: "It closed because we didn't hear from you for a minute.",
 };
+/** Endings the interviewer says out loud: the call stays up while it does. */
+const SPOKEN = new Set(["completed", "conduct", "off_topic", "integrity", "inactivity"]);
+const LAST_WORDS_MS = 25_000;
 
-/** The AI interview: what to expect and a device check, then the interview by voice (LiveKit) or typed, against
- *  the server's clock. A reload or dropped connection rejoins; voice can switch to typing at any time. */
+/** The AI interview: what to expect and a device check, then a voice call (LiveKit) against the server's clock.
+ *  A reload or dropped connection rejoins. */
 export function InterviewPage({ applicationId }: { applicationId: string }) {
   const queryClient = useQueryClient();
   const key = ["interview", applicationId];
@@ -571,10 +625,50 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
     onSuccess: set,
   });
   const s = q.data;
+  const camera = useCamera();
+  const screen = useFullscreen();
   const [voiceJoin, setVoiceJoin] = useState<Session["voice"]>(null);
   useEffect(() => {
     if (s?.voice) setVoiceJoin(s.voice);
   }, [s?.voice]);
+  // The server closes the interview before the interviewer has finished saying so: keep the call up until it leaves.
+  const inCall = useRef(false);
+  const [heard, setHeard] = useState(false);
+  if (s?.status === "in_progress" && s.mode === "voice" && voiceJoin) inCall.current = true;
+  const over = s?.status === "submitted" && inCall.current && !heard && SPOKEN.has(s.ended_reason ?? "");
+  useEffect(() => {
+    if (!over) return;
+    const id = setTimeout(() => setHeard(true), LAST_WORDS_MS);
+    return () => clearTimeout(id);
+  }, [over]);
+  const running = s?.status === "in_progress" || over;
+  const finished = !!s && !running && s.status !== "ready" && s.status !== "preparing";
+  const { exit } = screen;
+  const { stop } = camera;
+  useEffect(() => {
+    if (!finished) return;
+    void exit();
+    stop();
+  }, [finished, exit, stop]);
+  // Leaving the page by a link ends full screen too.
+  useEffect(() => () => void exit(), [exit]);
+  if (s && running) {
+    return (
+      <CandidateShell title="AI interview" fill>
+        <FoldSidebar />
+        <Running
+          key={s.id}
+          s={{ ...s, voice: s.voice ?? voiceJoin }}
+          over={over}
+          applicationId={applicationId}
+          camera={camera}
+          screen={screen}
+          onChange={set}
+          onOver={() => setHeard(true)}
+        />
+      </CandidateShell>
+    );
+  }
   return (
     <CandidateShell title="AI interview">
       <div className="flex flex-col gap-6">
@@ -598,10 +692,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
                 {errorMessage(start.error)}
               </Note>
             ) : null}
-            {s.status === "ready" ? <Intro s={s} starting={start.isPending} onStart={(mode, report) => start.mutate({ mode, report })} /> : null}
-            {s.status === "in_progress" ? (
-              <Running key={s.id} s={{ ...s, voice: s.voice ?? voiceJoin }} applicationId={applicationId} onChange={set} />
-            ) : null}
+            {s.status === "ready" ? <Intro s={s} camera={camera} screen={screen} starting={start.isPending} onStart={(mode, report) => start.mutate({ mode, report })} /> : null}
             {s.status === "submitted" ? (
               <Card>
                 <CardHeader>

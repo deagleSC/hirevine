@@ -192,7 +192,7 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
         case "stage.invited" if data.get("node_type") == "ai_interview":
             due = f" Start it by {_ist(data['deadline'])}." if data.get("deadline") else ""
             return [user("stage_invited", f"You're invited to the AI interview for {role}",
-                         "An AI interviewer asks about your experience, by voice or typed, whichever suits you. "
+                         "An AI interviewer talks with you about your experience in a voice call. "
                          f"It's timed from when you start, so pick a quiet moment.{due}")]
         case "stage.invited":
             step = INVITES.get(str(data.get("node_type")), "the next step")

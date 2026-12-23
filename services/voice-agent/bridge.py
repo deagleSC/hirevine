@@ -44,6 +44,43 @@ class Dispatch:
         return cls(str(d["session_id"]), str(d["api_url"]).rstrip("/"), str(d["token"]))
 
 
+# Seconds without the candidate speaking before the interviewer mentions it, then before it closes the interview.
+SILENCE_S = 30.0
+# The page publishes on this topic after it reports the candidate leaving the interview's window.
+NOTICES_TOPIC = "hirevine.notices"
+
+
+class SilenceClock:
+    """Times the candidate's silence. It runs only while it's their turn: not while the interviewer speaks or
+    waits for the service, nor while the candidate is out of the room. Speaking starts it over."""
+
+    def __init__(self, limit: float = SILENCE_S) -> None:
+        self.limit = limit
+        self.since: float | None = None
+        self.warned = False
+
+    def hold(self) -> None:
+        self.since = None
+
+    def listen(self, now: float) -> None:
+        if self.since is None:
+            self.since = now
+
+    def spoke(self) -> None:
+        self.since = None
+        self.warned = False
+
+    def due(self, now: float) -> str | None:
+        """`silent` once the limit passes, then `inactive` after it passes again. Each is returned once."""
+        if self.since is None or now - self.since < self.limit:
+            return None
+        self.since = None
+        if self.warned:
+            return "inactive"
+        self.warned = True
+        return "silent"
+
+
 class InterviewApi:
     def __init__(self, dispatch: Dispatch, client: httpx.AsyncClient | None = None) -> None:
         self.d = dispatch

@@ -9,16 +9,19 @@ It is not part of the uv workspace: it has its own dependencies and lock file, a
 
 ## How a voice interview connects
 
-1. The candidate passes the device check and presses **Start by voice**. The interview service returns a LiveKit
+1. The candidate passes the device check and presses **Start interview**. The interview service returns a LiveKit
    join token whose room configuration dispatches this agent (`hirevine-interviewer`) with the session id, the
    service's public address and a token scoped to that session.
 2. The candidate's browser joins the room; LiveKit creates it and dispatches the agent.
 3. The agent calls `POST /v1/interview/agent/sessions/{id}/begin` and speaks the opening, then, for every finished
    turn, `POST .../turns` and speaks the reply. When the reply says `done` it says the closing and leaves; `stop`
-   (the interview ended, timed out, or the candidate switched to typing) makes it leave at once.
+   (the interview ended or timed out) makes it leave at once.
 4. If the candidate drops, LiveKit keeps the room for two minutes. Rejoining gets a fresh token for the same room
    and the agent repeats the last question. After two minutes the room closes, and a rejoin starts a new agent
    that picks up from the transcript.
+5. The agent times the candidate's silence: after 30 seconds it reports `silent` and says what the service answers,
+   and after 30 more `inactive`, which closes the interview. When the candidate leaves the window, the page tells the
+   service and then the agent (data topic `hirevine.notices`), which asks the service for the warning to say.
 
 ## Run it locally
 
@@ -60,6 +63,6 @@ gateway), because the hosted agent can't reach `localhost`.
 
 ## Tests
 
-`uv run pytest` covers the bridge to the interview service (token, retries, holding line, leave on refusal). The
+`uv run pytest` covers the bridge to the interview service (token, retries, holding line, leave on refusal) and the silence clock. The
 interview logic itself is tested in `services/interview`. A real call needs a phone and a LiveKit project: see the
 Phase 6 testing guide.
