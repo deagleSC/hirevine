@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from "@tanstack/react-router";
 import { useCallback, type ReactNode } from "react";
 
-import { AuthPage, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { AiUsagePage } from "./routes/ai-usage";
@@ -81,7 +81,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
 ]);
 
-export const router = createRouter({ routeTree });
+export const router = createRouter({
+  routeTree,
+  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to the overview" />,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

@@ -14,6 +14,14 @@ export type AuthState =
 type Listener = (state: AuthState) => void;
 
 const REFRESH_EARLY_MS = 60_000;
+const REFRESH_LOCK = "hirevine-session-refresh";
+
+/** One refresh at a time across tabs. Tabs share the refresh cookie, and each refresh replaces it: two at once
+ *  would send the same cookie twice, which the server treats as theft and ends the session. */
+function acrossTabs<T>(run: () => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  return locks ? (locks.request(REFRESH_LOCK, run) as Promise<T>) : run();
+}
 
 export interface SignUpInput {
   email: string;
@@ -85,11 +93,11 @@ export class AuthClient {
     return (this.accept((await res.json()) as TokenResponse) as { user: User }).user;
   }
 
-  /** One refresh at a time: concurrent callers share the same request. */
+  /** One refresh at a time: concurrent callers share the same request, and other tabs wait their turn. */
   refresh(): Promise<AuthState> {
     this.refreshing ??= (async () => {
       try {
-        const res = await this.post("/v1/identity/refresh");
+        const res = await acrossTabs(() => this.post("/v1/identity/refresh"));
         if (!res.ok) {
           this.set({ status: "signed-out" });
           return this.state;

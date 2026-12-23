@@ -44,6 +44,29 @@ describe("AuthClient", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("never refreshes in two tabs at once", async () => {
+    let queue: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal("navigator", {
+      locks: { request: (_: string, run: () => Promise<unknown>) => (queue = queue.then(run)) },
+    });
+    let running = 0;
+    let most = 0;
+    const fetchImpl = (async () => {
+      most = Math.max(most, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      return tokenResponse();
+    }) as typeof fetch;
+    try {
+      const tabs = [1, 2, 3].map(() => new AuthClient("http://api", fetchImpl));
+      const states = await Promise.all(tabs.map((t) => t.refresh()));
+      expect(states.map((s) => s.status)).toEqual(["signed-in", "signed-in", "signed-in"]);
+      expect(most).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("is signed out when the refresh cookie is gone", async () => {
     const auth = new AuthClient("http://api", (async () => problem(401, "session_ended")) as typeof fetch);
     await auth.refresh();

@@ -1,6 +1,6 @@
 import type React from "react";
 import { Button } from "@hirevine/ui/components/button";
-import { ArrowRight, ArrowUpRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import Link from "next/link";
 
 import { Faq, faqSchema, type FaqItem } from "@/components/faq";
@@ -14,35 +14,35 @@ import { CONTACT_EMAIL, CONTAINER, LINKS, RESULTS, SITE_DESCRIPTION, SITE_NAME, 
 const STEPS: Step[] = [
   {
     title: "Describe the role in a chat",
-    body: "Say who you're hiring in plain words. Hirevine asks for anything missing — must-have skills, seniority, location — and drafts the listing.",
-    image: { src: "/screens/new-job.png", alt: "The new job chat asking for the role description" },
+    body: "Paste a job description or say who you're hiring in plain words. Hirevine drafts the listing and flags requirements that could be unfair.",
+    image: { src: "/screens/new-job.png", alt: "The new listing chat asking for the role description" },
   },
   {
     title: "Get a pipeline you can edit",
-    body: "Hirevine proposes resume criteria and a cutoff, a timed skills quiz and an interview rubric. Change any step on the canvas or by asking in chat, then publish.",
-    image: { src: "/screens/workflow-editor.png", alt: "The pipeline editor with screening settings" },
+    body: "Hirevine proposes resume criteria, a take-home, an online assessment and an AI interview, each with a pass mark. Change any step in a form or by asking in chat, then publish.",
+    image: { src: "/screens/workflow-editor.png", alt: "A five-step pipeline in the editor" },
   },
   {
     title: "Candidates take each step",
-    body: "Applicants upload a resume, take the quiz, and answer a spoken AI interview that asks about the projects on their own resume.",
+    body: "Applicants upload a resume, hand in the take-home, sit the timed assessment, and talk with an AI interviewer that asks about the projects on their own resume.",
     image: { src: "/screens/candidate-interview.png", alt: "The voice AI interview with a live transcript" },
   },
   {
     title: "Review evidence, not guesses",
-    body: "Every score quotes the resume line or interview answer it rests on. Flags show what needs a person. You can override anything.",
-    image: { src: "/screens/campaign.png", alt: "Campaign view with candidates, stages and match scores" },
+    body: "Every score quotes the resume line, submission or answer it rests on. Flags show what needs a person. You can override any score, and you decide who moves on.",
+    image: { src: "/screens/campaign.png", alt: "The candidates board with stages, scores and AI recommendations" },
   },
   {
     title: "Release outcomes together",
-    body: "Edit the AI-drafted feedback, complete the campaign, and every applicant gets their outcome and reasons at the same moment.",
-    image: { src: "/screens/final-released.png", alt: "The final list after outcomes were released" },
+    body: "Close the listing, edit the AI-drafted feedback, and every applicant gets their outcome at the same moment.",
+    image: { src: "/screens/final-released.png", alt: "The outcome page after release" },
   },
 ];
 
 const FAQ: FaqItem[] = [
   {
     q: "What does Hirevine do?",
-    a: "It runs the screening steps of a hiring process: resume screening against your criteria, an optional timed skills quiz, and an optional spoken AI interview. It ranks applicants with the evidence behind every score and drafts personal feedback; your team reviews, edits and decides.",
+    a: "It runs the screening steps of a hiring process: resume analysis against your criteria, then an optional take-home, timed online assessment and spoken AI interview. It shows the evidence behind every score and drafts personal feedback; your team reviews, edits and decides.",
   },
   {
     q: "Is it ready for real hiring?",
@@ -50,34 +50,24 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Does the AI make hiring decisions?",
-    a: "No. AI scores and drafts; people decide. Managers can score any step by hand, override suggestions, and must review feedback before outcomes are released to candidates.",
+    a: "No. AI scores and drafts; people decide. Managers can override any score with a reason, every decision needs a note, and nothing reaches candidates until the team releases it.",
   },
   {
     q: "How does the AI interview work?",
-    a: "Candidates are told up front that the interviewer is an AI. Each question is read aloud and the candidate answers by speaking, one take per question. Answers are transcribed and recordings discarded. Questions follow the role's themes and refer to projects from the candidate's own resume.",
+    a: "Candidates are told up front that the interviewer is an AI. It's a voice call: the interviewer asks, listens and follows up. Speech is turned into text as they talk, and no audio or video is kept. Questions follow the role's themes and refer to projects from the candidate's own resume.",
   },
   {
     q: "How do you prevent bias?",
-    a: "Personal details are removed before any model sees a resume, models are told not to consider protected characteristics, accent or writing style, and every score must cite evidence. Our bias audit swaps names and gendered signals: 0% of 42 variants moved beyond run-to-run noise.",
+    a: "Personal details are removed before any model sees a resume, models are told not to consider protected characteristics, accent or writing style, and every score must cite evidence. Our bias audit swaps names and gendered signals: none of 42 variants moved beyond run-to-run noise.",
   },
   {
     q: "What happens with candidate data?",
-    a: "Resumes are stored in a private bucket, only redacted text goes to AI models, interview audio is never stored, and candidate data is deleted automatically 180 days after a campaign completes. Candidates can download or delete their data at any time.",
+    a: "Resumes are stored in a private bucket, only redacted text goes to AI models, and interview audio is never stored. Candidates can withdraw an application, and their consent with it, before the outcome. Automatic deletion and self-serve data export come before we open for live hiring.",
   },
   {
     q: "Which AI models do you use?",
-    a: "Models are routed through OpenRouter: open-weight models (currently Google Gemma and NVIDIA Nemotron) for scoring and conversation, Whisper for transcription and ElevenLabs for the interviewer's voice.",
+    a: "Models are routed through OpenRouter: OpenAI's open-weight gpt-oss-120b, with gpt-oss-20b as a fallback, for drafting, scoring and conversation. Voice interviews run on LiveKit, with Deepgram for speech to text and Cartesia for the interviewer's voice.",
   },
-];
-
-const TICKER = [
-  "Every score quotes its evidence",
-  "Names removed before AI reads a resume",
-  "Spoken interviews grounded in the resume",
-  "Recordings never stored",
-  "People make every decision",
-  "Feedback for every applicant",
-  "Outcomes released to everyone at once",
 ];
 
 const BENTO_CARD = "min-w-0 rounded-3xl border bg-card p-6 sm:p-8";
@@ -94,7 +84,7 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
           operatingSystem: "Web",
           url: siteUrl(),
           description: SITE_DESCRIPTION,
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
         }}
       />
       <StructuredData data={faqSchema(FAQ)} />
@@ -123,7 +113,7 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
             </Reveal>
             <Reveal delay={160}>
               <p className="max-w-2xl text-lg text-pretty text-muted-foreground sm:text-xl">
-                Resume screening, skills quizzes and spoken AI interviews — with every score backed by quoted evidence and every
+                Resume analysis, take-homes, assessments and spoken AI interviews — with every score backed by quoted evidence and every
                 decision left to your team.
               </p>
             </Reveal>
@@ -140,7 +130,7 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
           </div>
 
           <Reveal delay={320} className="relative mx-auto w-full max-w-6xl">
-            <Screenshot src="/screens/final-released.png" alt="Hirevine final list: candidates ranked by overall score with stage scores and recommendations" priority />
+            <Screenshot src="/screens/campaign.png" alt="The Hirevine candidates board: stages, scores and AI recommendations" priority />
             <div className="hv-float absolute -top-6 -left-2 hidden w-64 rounded-xl border bg-card/95 p-3 text-xs shadow-xl backdrop-blur md:block lg:-left-10" aria-hidden>
               <p className="mb-1.5 font-semibold">Why 86%?</p>
               <p className="rounded bg-primary/10 px-2 py-1 font-mono text-[11px] ring-1 ring-primary/30">
@@ -152,22 +142,6 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
               <InterviewMock className="p-3" />
             </div>
           </Reveal>
-        </div>
-
-        <div className="relative overflow-hidden border-y bg-muted/30 py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-          <div className="hv-marquee flex w-max gap-10" aria-hidden>
-            {[...TICKER, ...TICKER].map((t, i) => (
-              <span key={i} className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                {t}
-              </span>
-            ))}
-          </div>
-          <ul className="sr-only">
-            {TICKER.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -227,18 +201,18 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
               <InjectionMock />
             </Reveal>
             <Reveal delay={160} className={`${BENTO_CARD} md:col-span-2`}>
-              <h3 className="mb-2 text-xl font-semibold tracking-tight">A quiz written for the role</h3>
-              <p className="mb-6 text-sm text-muted-foreground">Timed multiple choice, generated from your criteria and graded against the key.</p>
+              <h3 className="mb-2 text-xl font-semibold tracking-tight">An assessment written for the role</h3>
+              <p className="mb-6 text-sm text-muted-foreground">Timed multiple-choice and open questions, generated for the role. Each candidate gets a different draw.</p>
               <QuizMock />
             </Reveal>
             <Reveal className={`${BENTO_CARD} md:col-span-3`}>
               <h3 className="mb-2 text-xl font-semibold tracking-tight">A pipeline per role</h3>
-              <p className="mb-6 text-sm text-muted-foreground">Drafted from your description, edited on a canvas or by chat, with full undo history.</p>
+              <p className="mb-6 text-sm text-muted-foreground">Drafted from your description, edited in a form or by chat, with every version kept.</p>
               <PipelineMock />
             </Reveal>
             <Reveal delay={80} className={`${BENTO_CARD} pb-12 md:col-span-3`}>
               <h3 className="mb-2 text-xl font-semibold tracking-tight">Everyone hears back, at once</h3>
-              <p className="mb-6 text-sm text-muted-foreground">Feedback you've reviewed goes to every applicant when you complete the campaign.</p>
+              <p className="mb-6 text-sm text-muted-foreground">Feedback you've reviewed goes to every applicant when you release outcomes.</p>
               <ReleaseMock />
             </Reveal>
           </div>
@@ -276,17 +250,17 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
       <section className="py-20 sm:py-28">
         <div className={`${CONTAINER} grid items-center gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-20`}>
           <Reveal>
-            <Screenshot src="/screens/analytics-campaign.png" alt="Campaign analytics: funnel, cutoff impact, score distribution and time per stage" />
+            <Screenshot src="/screens/analytics-campaign.png" alt="Listing analytics: funnel, AI agreement, applications and time in each stage" />
           </Reveal>
           <Reveal delay={100} className="grid gap-5">
             <p className="text-sm font-semibold text-primary">Analytics</p>
-            <h2 className="text-4xl font-bold tracking-tight text-balance">See the whole funnel before you change it.</h2>
+            <h2 className="text-4xl font-bold tracking-tight text-balance">See where candidates drop off, and why.</h2>
             <p className="text-lg text-muted-foreground">
-              Per-campaign funnels, score distributions against the pass mark, time per stage, and what a different cutoff would
-              do. Across every job: volume, time to shortlist, and how often your team agrees with the AI.
+              Per-listing funnels, score distributions against the pass mark and time in each stage. Across every listing:
+              volume, time to release, and how often your team agrees with the AI.
             </p>
             <ul className="grid gap-2.5">
-              {["Cutoff impact before you move it", "Drop-off at every stage", "AI agreement and unedited-draft rates", "A table view behind every chart"].map((t) => (
+              {["Drop-off at every stage", "How often your team agrees with the AI", "Pass rates side by side, with outliers marked", "Score spreads against each pass mark"].map((t) => (
                 <li key={t} className="flex items-center gap-3">
                   <Check className="size-5 shrink-0 rounded-full bg-primary/10 p-1 text-primary" aria-hidden />
                   {t}
@@ -304,7 +278,7 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
             <p className="text-sm font-semibold text-primary">Availability</p>
             <h2 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Free to try while in preview.</h2>
             <p className="text-lg text-muted-foreground">
-              The whole flow works today, from job chat to released feedback. It isn&apos;t ready for live hiring yet: explore it
+              The whole flow works today, from job description to released feedback. It isn&apos;t ready for live hiring yet: explore it
               with test roles and sample resumes, and tell us what you&apos;d need.
             </p>
           </Reveal>
@@ -313,12 +287,12 @@ export function HiringLanding({ toggle }: { toggle: React.ReactNode }) {
             <div className="relative flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Preview access</p>
-                <p className="text-5xl font-bold tracking-tight">$0</p>
+                <p className="text-5xl font-bold tracking-tight">₹0</p>
               </div>
               <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">No card needed</span>
             </div>
             <ul className="relative mt-8 grid gap-3 sm:grid-cols-2">
-              {["Job chat and pipeline editor", "Resume screening with evidence", "Timed skills quizzes", "Voice AI interviews", "AI-drafted, editable feedback", "Campaign analytics"].map((f) => (
+              {["Two listings, up to 200 applicants each", "Pipeline from a job description", "Resume analysis with evidence", "Take-homes and timed assessments", "Voice AI interviews", "Editable feedback and analytics"].map((f) => (
                 <li key={f} className="flex items-center gap-2.5 text-sm">
                   <Check className="size-4 shrink-0 text-primary" aria-hidden />
                   {f}

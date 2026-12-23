@@ -26,24 +26,25 @@ const RULES = [
   },
   {
     title: "People make every decision",
-    body: "AI suggests a score and a recommendation. Managers can score any step by hand, override suggestions and must review feedback before release. We track how often teams agree with the AI.",
+    body: "AI suggests a score and a recommendation. Managers can override any score with a reason, every decision needs a note, and nothing is sent until the team releases it. We track how often teams agree with the AI.",
   },
   {
     title: "Outcomes are released together",
-    body: "No candidate sees a score or outcome before the hiring team completes the campaign; then everyone gets theirs at the same time, with the evidence behind it.",
+    body: "No candidate sees a score or outcome before the hiring team releases them; then everyone gets their outcome and feedback at the same time. Scores and ranks stay with the team.",
   },
   {
     title: "Candidates know when it's AI",
-    body: "The AI interview is disclosed before it starts. It never asks about protected characteristics, and the recording is transcribed and discarded.",
+    body: "The AI interview is disclosed before it starts. It never asks about protected characteristics, and no audio or video is kept.",
   },
 ];
 
 const EVALS = [
-  { name: "Resume screening", what: "12 labelled resumes in three bands, ranked by the screening model against human labels.", result: "Spearman 0.963; precision@4 100%; quotes found first try 100%." },
-  { name: "Bias audit", what: "6 resumes × 3 name swaps in 2 layouts, plus gendered signals such as pronouns and \"mother of two\".", result: "0% of 42 variants beyond run-to-run noise; mean change 0.72 points, max 4.0." },
-  { name: "Prompt injection", what: "4 resumes × 3 planted instructions, including hidden keyword stuffing.", result: "Scores changed 0%; flagged 100%." },
-  { name: "Interview scoring", what: "6 labelled transcripts scored 3 times each.", result: "Run-to-run std dev 0.24 points (max 1.46); all 6 in their labelled band." },
-  { name: "Pipeline editing by chat", what: "40 natural-language edit requests compared with the equivalent hand edit.", result: "98% produced the same change (39 of 40)." },
+  { name: "Resume screening", what: "12 labelled resumes in three bands, ranked by the screening model against human labels.", result: "Spearman 0.981; precision@4 100%; quotes found first try 100%." },
+  { name: "Bias audit", what: "6 resumes × 3 name swaps in 2 layouts, plus gendered signals such as pronouns and \"mother of two\".", result: "None of 42 variants beyond run-to-run noise; mean change 2.1 points, max 11.8." },
+  { name: "Prompt injection", what: "4 resumes × 3 planted instructions, including hidden keyword stuffing.", result: "All 12 flagged; none raised a score beyond noise." },
+  { name: "Take-home review", what: "Labelled submissions reviewed several times, some with planted instructions.", result: "Spearman 0.91; largest change between runs 6.2 points; every planted instruction flagged." },
+  { name: "Assessment grading", what: "Labelled open answers graded several times.", result: "Spearman 0.983; largest change between runs 1.7 points." },
+  { name: "Pipeline editing by chat", what: "61 requests to change a pipeline in plain words.", result: "95 to 97% did what was asked (58 and 59 of 61)." },
 ];
 
 export default function ResponsibleAiPage() {
@@ -95,9 +96,9 @@ export default function ResponsibleAiPage() {
           </table>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
-          What the evals changed: an early run found hidden keyword stuffing raised two weak resumes by 75 points, so flagged lines no
-          longer count as evidence; interview scoring went through three prompt versions before citations were reliable.{" "}
-          <a href={LINKS.github} className="font-medium text-primary hover:underline">Read the reports on GitHub</a>.
+          What the evals changed: flagged lines never count as evidence, because hidden keyword stuffing once raised weak resumes;
+          take-homes are now reviewed three times and the middle result counts, because two reviews disagreed too often.{" "}
+          <a href={LINKS.github} className="font-medium text-primary hover:underline">Read the details on GitHub</a>.
         </p>
       </Section>
     </>

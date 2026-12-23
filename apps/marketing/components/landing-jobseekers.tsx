@@ -1,5 +1,5 @@
 import { Button } from "@hirevine/ui/components/button";
-import { ArrowRight, Bell, CircleCheck, Clock, Download, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, Bell, CircleCheck, Clock, EyeOff, LogOut } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
 
@@ -14,8 +14,8 @@ import { CONTAINER, LINKS } from "@/lib/site";
 const STEPS: Step[] = [
   {
     title: "Find a role and see every step up front",
-    body: "Search open roles by skill and location. Each listing shows what the process involves — screening, a quiz, an AI interview — before you apply.",
-    image: { src: "/screens/open-roles.png", alt: "Open roles with search by skill and location" },
+    body: "Search open roles by title, company or city. Each listing shows every step — take-home, assessment, AI interview — before you apply.",
+    image: { src: "/screens/open-roles.png", alt: "The job board with search by role, company or city" },
   },
   {
     title: "Apply with your resume",
@@ -24,33 +24,33 @@ const STEPS: Step[] = [
   },
   {
     title: "Take each step when it suits you",
-    body: "A short timed quiz that saves as you go, and a spoken interview you can start whenever you're ready, from any browser with a microphone.",
+    body: "A take-home in your own time, a timed assessment that saves as you go, and a voice interview you start when you're ready, before its deadline.",
     image: { src: "/screens/candidate-interview.png", alt: "The spoken AI interview with a live transcript" },
   },
   {
     title: "Always know where you stand",
-    body: "Every application shows its status and your next step. You're notified in the app and by email when something needs you.",
+    body: "Every application shows its status and your next step. You're notified in the app when something needs you.",
     image: { src: "/screens/applications.png", alt: "My applications with statuses and next steps" },
   },
   {
     title: "Hear back, with reasons",
-    body: "When the team decides, everyone who applied hears back at once — with feedback written for you and the parts of your resume it relied on.",
-    image: { src: "/screens/journey-feedback.png", alt: "Released feedback with the resume lines it relied on" },
+    body: "When the team decides, everyone who applied hears back at once — with what stood out in your work and where you could grow.",
+    image: { src: "/screens/journey-feedback.png", alt: "Released feedback with strengths and areas to grow" },
   },
 ];
 
 const FAQ: FaqItem[] = [
   {
     q: "Is the interviewer a real person?",
-    a: "No, and you're told before you start. An AI asks the questions, one at a time, about the role and the projects on your resume. A person on the hiring team reviews the result and makes the decision.",
+    a: "No, and you're told before you start. An AI asks the questions and follows up on what you say, about the role and the projects on your resume. A person on the hiring team reviews the result and makes the decision.",
   },
   {
     q: "What do I need for the AI interview?",
-    a: "A browser with a microphone and a quiet room. Questions are read aloud and you answer by speaking, one take per question. You can take your time within the overall limit.",
+    a: "A current desktop browser, a microphone and a quiet room. It's a voice call: you can ask the interviewer to repeat a question. Stay on the page, because leaving it earns a warning.",
   },
   {
     q: "Is my recording stored?",
-    a: "No. Your answer is transcribed and the recording is discarded. Only the transcript is kept, and that's what the hiring team reads.",
+    a: "No. Speech is turned into text as you talk, and no audio or video is kept. Only the transcript is, and that's what the hiring team reads.",
   },
   {
     q: "Will the AI judge my accent or how I write?",
@@ -58,11 +58,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "When will I hear back?",
-    a: "When the hiring team completes the role, everyone who applied gets their outcome and feedback at the same time. Until then you'll see your application's progress, but not scores or rankings.",
+    a: "When the hiring team closes the role and releases outcomes, everyone who applied gets their outcome and feedback at the same time. Until then you'll see your application's progress, but not scores or rankings.",
   },
   {
-    q: "Can I delete my data?",
-    a: "Yes. From your account page you can download everything stored about you, or delete your account and all of it. Data is also deleted automatically six months after a role is completed.",
+    q: "Can I withdraw?",
+    a: "Yes. You can withdraw an application, and your consent with it, from its page any time before the outcome. Downloading or deleting your whole account yourself comes before we open for live hiring.",
   },
   {
     q: "Does it cost anything?",
@@ -70,20 +70,10 @@ const FAQ: FaqItem[] = [
   },
 ];
 
-const TICKER = [
-  "Hear back from every role",
-  "Feedback written for you",
-  "Told up front when it's AI",
-  "Recordings never stored",
-  "Your name hidden from the AI",
-  "Interview on your schedule",
-  "Download or delete your data",
-];
-
 const PROMISES = [
   { title: "You'll know when it's AI", body: "The interview tells you it's an AI before it starts. No surprises." },
   { title: "Only the job matters", body: "Never asked about age, family, religion, health, nationality or other personal matters." },
-  { title: "Nothing is recorded for keeps", body: "Your spoken answers are transcribed and the audio is discarded." },
+  { title: "Nothing is recorded for keeps", body: "Your spoken answers become text as you talk. No audio is kept." },
   { title: "Everyone hears back together", body: "No early leaks, no ghosting: outcomes go to every applicant at once." },
 ];
 
@@ -91,7 +81,7 @@ const CARD = "min-w-0 rounded-3xl border bg-card p-6 sm:p-8";
 
 function StatusMock() {
   const rows = [
-    { role: "Frontend Engineer", status: "Take quiz", tone: "action" },
+    { role: "Frontend Engineer", status: "Take assessment", tone: "action" },
     { role: "Backend Engineer", status: "In review", tone: "muted" },
     { role: "Data Analyst", status: "Outcome released", tone: "done" },
   ];
@@ -115,7 +105,7 @@ function StatusMock() {
         </div>
       ))}
       <div className="hv-float absolute -right-2 -bottom-6 flex items-center gap-2 rounded-lg bg-foreground px-3 py-2 text-xs text-background shadow-lg">
-        <Bell className="size-3.5" /> Your quiz for Frontend Engineer is ready
+        <Bell className="size-3.5" /> Your assessment for Frontend Engineer is ready
       </div>
     </div>
   );
@@ -140,8 +130,8 @@ export function JobseekerLanding({ toggle }: { toggle: React.ReactNode }) {
             </Reveal>
             <Reveal delay={160}>
               <p className="max-w-2xl text-lg text-pretty text-muted-foreground sm:text-xl">
-                Follow every application in one place, take the quiz and spoken interview when it suits you, and get real
-                feedback — with reasons — from every role you apply to.
+                Follow every application in one place, take each step when it suits you, and get real feedback from
+                every role you apply to.
               </p>
             </Reveal>
             <Reveal delay={240} className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
@@ -157,7 +147,7 @@ export function JobseekerLanding({ toggle }: { toggle: React.ReactNode }) {
           </div>
 
           <Reveal delay={320} className="relative mx-auto w-full max-w-6xl">
-            <Screenshot src="/screens/journey-feedback.png" alt="A candidate's released feedback with the resume lines it relied on" priority />
+            <Screenshot src="/screens/journey-feedback.png" alt="A candidate's released outcome with feedback" priority />
             <div className="hv-float absolute -top-6 -left-2 hidden w-64 rounded-xl border bg-card/95 p-3 text-xs shadow-xl backdrop-blur md:block lg:-left-10" aria-hidden>
               <p className="mb-1.5 flex items-center gap-1.5 font-semibold">
                 <CircleCheck className="size-4 text-emerald-500" /> Shortlisted
@@ -168,22 +158,6 @@ export function JobseekerLanding({ toggle }: { toggle: React.ReactNode }) {
               <InterviewMock className="p-3" />
             </div>
           </Reveal>
-        </div>
-
-        <div className="relative overflow-hidden border-y bg-muted/30 py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
-          <div className="hv-marquee flex w-max gap-10" aria-hidden>
-            {[...TICKER, ...TICKER].map((t, i) => (
-              <span key={i} className="flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                {t}
-              </span>
-            ))}
-          </div>
-          <ul className="sr-only">
-            {TICKER.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -214,7 +188,7 @@ export function JobseekerLanding({ toggle }: { toggle: React.ReactNode }) {
                 <div className="grid gap-3">
                   <h3 className="text-2xl font-semibold tracking-tight">An interview on your schedule</h3>
                   <p className="text-sm text-neutral-400">
-                    Start when you&apos;re ready. Questions are read aloud and you answer by speaking — about the work on your own
+                    Start when you&apos;re ready. It's a conversation about the work on your own
                     resume.
                   </p>
                 </div>
@@ -233,18 +207,18 @@ export function JobseekerLanding({ toggle }: { toggle: React.ReactNode }) {
             </Reveal>
             <Reveal delay={80} className={`${CARD} pb-12 md:col-span-2`}>
               <h3 className="mb-2 text-xl font-semibold tracking-tight">Feedback with reasons</h3>
-              <p className="mb-6 text-sm text-muted-foreground">See the lines of your resume and the answers the review relied on.</p>
+              <p className="mb-6 text-sm text-muted-foreground">What stood out in your work, and where you could grow.</p>
               <EvidenceMock />
             </Reveal>
             <Reveal delay={160} className={`${CARD} md:col-span-2`}>
-              <h3 className="mb-2 text-xl font-semibold tracking-tight">Your data, your call</h3>
-              <p className="mb-6 text-sm text-muted-foreground">Download everything we hold about you, or delete it all, any time.</p>
+              <h3 className="mb-2 text-xl font-semibold tracking-tight">Your call, every step</h3>
+              <p className="mb-6 text-sm text-muted-foreground">Personal details stay out of the AI. Withdraw before the outcome if you change your mind.</p>
               <div aria-hidden className="grid gap-2 text-sm">
                 <div className="flex items-center gap-3 rounded-xl border bg-background px-4 py-3">
-                  <Download className="size-4 text-primary" /> Download my data
+                  <EyeOff className="size-4 text-primary" /> Name and contacts hidden
                 </div>
                 <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-background px-4 py-3 text-destructive">
-                  <Trash2 className="size-4" /> Delete my account
+                  <LogOut className="size-4" /> Withdraw application
                 </div>
               </div>
             </Reveal>

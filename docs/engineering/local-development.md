@@ -36,7 +36,7 @@ a change that adds a service.
 - `pnpm seed` makes `manager@example.com` (workspace "Acme"), `candidate@example.com` and `admin@example.com`, all with
   the password `Hirevine!234`. It's safe to run again, and refuses to run unless `APP_ENV` is `local` or `test`.
 - `pnpm seed:demo` makes the "Northwind Pay" workspace with candidates at every stage and prints its sign-in. Add
-  `-- --fresh` for a new account.
+  `-- --fresh` for a new account. For a hosted stack, see [Demo readiness](demo-readiness.md#seed-production).
 - `pnpm create-admin` makes an admin account of your own.
 
 ## AI models

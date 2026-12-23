@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { PageHero, Prose } from "@/components/page-hero";
-import { CANDIDATE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -12,7 +11,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <>
-      <PageHero eyebrow="Legal" title="Privacy" intro="Last updated 16 November 2026. Draft for the preview, pending legal review." />
+      <PageHero eyebrow="Legal" title="Privacy" intro="Last updated 23 December 2026. Draft for the preview, pending legal review." />
       <Prose>
         <h2>This website</h2>
         <p>
@@ -23,19 +22,17 @@ export default function PrivacyPage() {
         <h2>The Hirevine apps</h2>
         <p>
           When you sign up as a hiring team or apply to a job, the Hirevine apps process your account details, applications,
-          resumes, quiz answers and interview transcripts to run each hiring step. Personal details are removed from resume text
-          before any AI model reads it, interview recordings are transcribed and not stored, and candidate data is deleted
-          automatically after the hiring process ends.
+          resumes, take-homes, assessment answers and interview transcripts to run each hiring step. Personal details are removed from resume text
+          before any AI model reads it, and interview audio and video are never stored. Automatic deletion after a role closes
+          is not switched on yet; it comes before Hirevine opens for live hiring.
         </p>
         <p>
-          The full notice — what is collected, who processes it and how long it is kept — is in the app:{" "}
-          <a href={`${CANDIDATE_URL}/privacy`}>Hirevine privacy notice</a> and{" "}
-          <a href={`${CANDIDATE_URL}/ai-evaluation`}>how AI evaluation works</a>.
+          Candidates read how AI is used on their application, and agree to it, before they apply.
         </p>
         <h2>Your choices</h2>
         <ul>
-          <li>Candidates can download or delete all their data from their account page at any time.</li>
-          <li>Hiring teams control their jobs and can complete campaigns, which starts the retention clock.</li>
+          <li>Candidates can withdraw an application, and their consent with it, any time before the outcome.</li>
+          <li>Hiring teams control their listings and can close them at any time.</li>
         </ul>
       </Prose>
     </>
