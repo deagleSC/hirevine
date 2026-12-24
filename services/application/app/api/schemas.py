@@ -120,6 +120,20 @@ class Board(BaseModel):
     closure: Closure | None = None
 
 
+class ListingOverview(BaseModel):
+    """What one listing needs from the team now. Listings nobody has applied to aren't here."""
+
+    listing_id: uuid.UUID
+    applicants: int
+    waiting: int = Field(description="Candidates whose stage is done and who wait on an advance or a stop")
+    recommended: int = Field(description="Of those waiting, how many the AI recommends advancing")
+    waiting_since: datetime | None = Field(description="When the longest wait began")
+    in_progress: int = Field(description="Candidates with a stage to do or being scored")
+    to_release: int = Field(description="Candidates of a finished listing whose outcome isn't released yet")
+    cutoff_at: datetime | None = Field(description="Closed with a cut-off: when candidates must finish by")
+    closed_at: datetime | None
+
+
 class SnapshotRow(BoardRow):
     stages: list[StageRun]
 

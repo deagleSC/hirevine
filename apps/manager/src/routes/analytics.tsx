@@ -25,6 +25,7 @@ import { StatCard } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
+import { ListingShell } from "../components/listing-shell";
 import { shortDate } from "../lib/format";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
@@ -167,25 +168,12 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
     queryKey: ["analytics", "listing", listingId],
     queryFn: () => unwrap(api.GET("/v1/analytics/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
   });
-  const listing = useQuery({
-    queryKey: ["listing", listingId],
-    queryFn: () => unwrap(api.GET("/v1/listing/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
-  });
   const plan = useQuery({ queryKey: ["plan"], queryFn: () => unwrap(api.GET("/v1/plan/usage")) });
   const cap = plan.data?.listings.find((l) => l.listing_id === listingId)?.cap ?? plan.data?.applicant_cap;
   const r = report.data;
-  const title = listing.data?.title || "Listing";
 
   return (
-    <ManagerShell
-      title="Analytics"
-      tabTitle={`Analytics: ${title}`}
-      crumbs={[
-        { title: "Listings", href: "/" },
-        { title, href: `/listings/${listingId}` },
-        { title: "Candidates", href: `/listings/${listingId}/candidates` },
-      ]}
-    >
+    <ListingShell listingId={listingId} tab="analytics">
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           {r ? <div>{status(r.times)}</div> : null}
@@ -254,6 +242,6 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
           </>
         ) : null}
       </div>
-    </ManagerShell>
+    </ListingShell>
   );
 }

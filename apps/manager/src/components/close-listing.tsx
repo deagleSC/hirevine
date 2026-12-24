@@ -3,6 +3,8 @@ import { Lock, OctagonX } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
+import { PeopleList } from "@hirevine/ui/blocks/people-list";
+import { STAGES, StageStatusBadge } from "@hirevine/ui/blocks/stage-badge";
 import { Button } from "@hirevine/ui/components/button";
 import {
   Dialog,
@@ -16,10 +18,13 @@ import {
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldSet, FieldLegend } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group";
+import { toast } from "@hirevine/ui/components/sonner";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
+import { useBoard } from "../lib/board";
 import { unwrap } from "../lib/http";
+import { reviewQueue } from "../lib/queue";
 
 type Mode = "wait" | "stop";
 
@@ -36,7 +41,14 @@ function useClose(listingId: string, onDone: () => void) {
   return useMutation({
     mutationFn: (body: { mode: Mode; cutoff_at?: string | null }) =>
       unwrap(api.POST("/v1/listing/listings/{listing_id}/close", { params: { path: { listing_id: listingId } }, body })),
-    onSuccess: (data) => {
+    onSuccess: (data, body) => {
+      toast.success(`${data.title} ${body.mode === "stop" ? "is closed" : "is closed to new applications"}`, {
+        description:
+          body.mode === "stop"
+            ? "Scores freeze once work already under way is scored, and then the messages are drafted."
+            : "Candidates in a stage can finish it before the cut-off.",
+      });
+      void queryClient.invalidateQueries({ queryKey: ["overview"] });
       queryClient.setQueryData(["listing", listingId], data);
       void queryClient.invalidateQueries({ queryKey: ["listings"] });
       void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
@@ -44,6 +56,40 @@ function useClose(listingId: string, onDone: () => void) {
       onDone();
     },
   });
+}
+
+const IN_STAGE = ["invited", "in_progress", "submitted"];
+
+/** Who closing touches, by name: those still in a stage, and those the manager hasn't decided on. */
+function Affected({ listingId, undecided }: { listingId: string; undecided?: boolean }) {
+  const board = useBoard(listingId).data;
+  const inStage = (board?.rows ?? []).filter((r) => r.status === "active" && r.current && r.current.node_type !== "outcome" && IN_STAGE.includes(r.current.status));
+  const waiting = undecided ? reviewQueue(board) : [];
+  if (!inStage.length && !waiting.length) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      {inStage.length ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{inStage.length} still in a stage</p>
+          <PeopleList
+            label="Candidates still in a stage"
+            people={inStage.map((r) => ({
+              id: r.application_id,
+              name: r.candidate_name,
+              detail: <><span>{STAGES[r.current!.node_type].short}</span><StageStatusBadge status={r.current!.status} /></>,
+            }))}
+          />
+        </div>
+      ) : null}
+      {waiting.length ? (
+        <Note tone="warning" title={`${waiting.length} waiting on your decision`}>
+          {waiting.slice(0, 5).map((r) => r.candidate_name).join(", ")}
+          {waiting.length > 5 ? ` and ${waiting.length - 5} more` : ""}. Once the listing closes nobody moves to a new
+          stage, so decide on them first if you want them to continue.
+        </Note>
+      ) : null}
+    </div>
+  );
 }
 
 /** Closes a published listing. It leaves the job board at once; candidates already in a stage either get until a
@@ -73,6 +119,7 @@ export function CloseListingButton({ listingId, title }: { listingId: string; ti
             ended, and then the outcome messages are drafted for you to review.
           </DialogDescription>
         </DialogHeader>
+        <Affected listingId={listingId} undecided />
         <FieldSet>
           <FieldLegend variant="label">Candidates still in a stage</FieldLegend>
           <RadioGroup value={mode} onValueChange={(v) => setMode(v as Mode)}>
@@ -141,6 +188,7 @@ export function StopWaitingButton({ listingId }: { listingId: string }) {
             under way and work being scored still finish.
           </DialogDescription>
         </DialogHeader>
+        <Affected listingId={listingId} />
         {close.error ? <Note tone="danger" title={errorMessage(close.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>

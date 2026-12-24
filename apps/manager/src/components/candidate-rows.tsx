@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
@@ -10,70 +9,20 @@ import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { cn } from "@hirevine/ui/lib/utils";
 
-import { api } from "../api";
 import { addsToRow, type Mention } from "../lib/answers";
 import { decidable } from "../lib/decisions";
-import { unwrap } from "../lib/http";
+import type { Row } from "../lib/queue";
+import { scoredStep, telling, useReasons, type ReasonStep } from "../lib/reasons";
 
-type Row = Schemas["BoardRow"];
-type Step = "ai_interview" | "take_home" | "resume_analysis";
-const WHY: Record<Step, string> = {
+const WHY: Record<ReasonStep, string> = {
   ai_interview: "Why this interview score",
   take_home: "Why this take-home score",
   resume_analysis: "Why this resume score",
 };
-type Reason = { id: string; name: string; score: number; max: number; quote: string; where?: string; why: string };
 
-/** The step whose score a person can be asked about, and where its reasons are. */
-function scoredStep(row: Row): Step | null {
-  const at = row.current;
-  if (at?.score != null && (at.node_type === "take_home" || at.node_type === "ai_interview")) return at.node_type;
-  return row.resume_score != null ? "resume_analysis" : null;
-}
-
-/** The strongest reason and the two weakest: what lifted the score and what held it back. */
-function telling(reasons: Reason[]): Reason[] {
-  const ranked = [...reasons].sort((a, b) => b.score / b.max - a.score / a.max);
-  return ranked.length <= 3 ? ranked : [ranked[0]!, ...ranked.slice(-2)];
-}
-
-function Why({ row, step }: { row: Row; step: Step }) {
-  const id = row.application_id;
-  const params = { path: { application_id: id } };
-  const resume = useQuery({
-    queryKey: ["report", id],
-    enabled: step === "resume_analysis",
-    retry: false,
-    queryFn: () => unwrap(api.GET("/v1/screening/reports/{application_id}", { params })),
-  });
-  const takeHome = useQuery({
-    queryKey: ["takehome-report", id],
-    enabled: step === "take_home",
-    retry: false,
-    queryFn: () => unwrap(api.GET("/v1/assessment/takehomes/reports/{application_id}", { params })),
-  });
-  const interview = useQuery({
-    queryKey: ["interview-report", id],
-    enabled: step === "ai_interview",
-    retry: false,
-    queryFn: () => unwrap(api.GET("/v1/interview/reports/{application_id}", { params })),
-  });
-  if (resume.error || takeHome.error || interview.error) return <p className="text-sm text-muted-foreground">We couldn't load the reasons. Open the candidate to see them.</p>;
-  const reasons: Reason[] | undefined =
-    step === "resume_analysis"
-      ? resume.data?.criteria.map((c) => ({
-          id: c.criterion_id, name: c.name, score: c.score, max: 4, quote: c.verified ? c.quote : "",
-          where: c.line_no ? `Resume, line ${c.line_no}` : undefined, why: c.rationale,
-        }))
-      : step === "ai_interview"
-        ? interview.data?.themes.map((t) => ({
-            id: t.id, name: t.name, score: t.level, max: Math.max(...t.levels, 1), quote: t.evidence[0]?.quote ?? "",
-            where: t.evidence[0] ? `Interview, answer ${t.evidence[0].answer}` : undefined, why: t.rationale,
-          }))
-        : takeHome.data?.items.map((i) => ({
-          id: i.id, name: i.name, score: i.level, max: Math.max(...i.levels, 1), quote: i.evidence[0]?.quote ?? "",
-          where: i.evidence[0] ? `${i.evidence[0].file}, line ${i.evidence[0].line}` : undefined, why: i.feedback,
-        }));
+function Why({ row, step }: { row: Row; step: ReasonStep }) {
+  const { reasons, error } = useReasons(row.application_id, step);
+  if (error) return <p className="text-sm text-muted-foreground">We couldn't load the reasons. Open the candidate to see them.</p>;
   if (!reasons) return <Skeleton className="h-16" />;
   if (!reasons.length) return <p className="text-sm text-muted-foreground">There are no written reasons for this score.</p>;
   return (

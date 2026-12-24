@@ -14,6 +14,8 @@ import {
   type OutcomeDecision,
 } from "@hirevine/ui/blocks/outcome";
 import { Note } from "@hirevine/ui/blocks/note";
+import { PeopleList } from "@hirevine/ui/blocks/people-list";
+import { QueueNav } from "@hirevine/ui/blocks/queue-nav";
 import { StageBadge, StageStatusBadge, type StageStatus, type StageType } from "@hirevine/ui/blocks/stage-badge";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
@@ -30,15 +32,18 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { toast } from "@hirevine/ui/components/sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Textarea } from "@hirevine/ui/components/textarea";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
+import { ListingShell } from "../components/listing-shell";
 import { dateTime } from "../lib/format";
 import { unwrap } from "../lib/http";
-import { ManagerShell } from "./shell";
+import { useListing } from "../lib/listing";
+import { ManagerShell, NoteLink } from "./shell";
 
 type Row = Schemas["CandidateRow"];
 type Report = Schemas["OutcomeReport"];
@@ -116,11 +121,14 @@ function ReleaseDialog({ report }: { report: Report }) {
       unwrap(api.POST("/v1/outcome/listings/{listing_id}/release", { params: { path: { listing_id: report.listing_id } }, body: { confirm_title: typed } })),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["outcome", report.listing_id] });
+      void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      toast.success("Outcomes released", { description: `${shortlist + rest} candidate${shortlist + rest === 1 ? " has" : "s have"} their decision and message.` });
       setOpen(false);
     },
   });
   const shortlist = report.counts?.shortlist ?? 0;
   const rest = report.counts?.not_selected ?? 0;
+  const told = report.candidates.filter((c) => c.decision && c.status !== "withdrawn");
   return (
     <Dialog
       open={open}
@@ -143,6 +151,10 @@ function ReleaseDialog({ report }: { report: Report }) {
             undone.
           </DialogDescription>
         </DialogHeader>
+        <PeopleList
+          label="Who gets a decision"
+          people={told.map((c) => ({ id: c.application_id, name: c.candidate_name, detail: <DecisionBadge decision={c.decision ?? null} /> }))}
+        />
         <Field>
           <FieldLabel htmlFor={`${id}-title`}>Type the listing's title to confirm</FieldLabel>
           <Input id={`${id}-title`} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={report.listing_title} autoComplete="off" />
@@ -167,10 +179,7 @@ function ReleaseDialog({ report }: { report: Report }) {
  *  frozen at close; released to everyone at once. */
 export function OutcomePage({ listingId }: { listingId: string }) {
   const navigate = useNavigate();
-  const listing = useQuery({
-    queryKey: ["listing", listingId],
-    queryFn: () => unwrap(api.GET("/v1/listing/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
-  });
+  const listing = useListing(listingId);
   const report = useReport(listingId, listing.data?.status === "closed");
   const r = report.data;
   const l = listing.data;
@@ -181,15 +190,9 @@ export function OutcomePage({ listingId }: { listingId: string }) {
       : void navigate({ to: "/listings/$listingId/candidates/$applicationId", params: { listingId, applicationId: id } });
 
   return (
-    <ManagerShell
-      title="Outcome"
-      tabTitle={l?.title ? `Outcome: ${l.title}` : undefined}
-      crumbs={[
-        { title: "Listings", href: "/" },
-        { title: l?.title || "Listing", href: `/listings/${listingId}` },
-        { title: "Candidates", href: `/listings/${listingId}/candidates` },
-      ]}
-      pinActions
+    <ListingShell
+      listingId={listingId}
+      tab="outcome"
       actions={
         <>
           {l?.status === "published" ? <CloseListingButton listingId={listingId} title={l.title} /> : null}
@@ -271,7 +274,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
           <p className="text-sm text-muted-foreground">No candidates.</p>
         ) : null}
       </div>
-    </ManagerShell>
+    </ListingShell>
   );
 }
 
@@ -330,6 +333,10 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
   const c = d?.candidate;
   const relative = c ? rel(c.relative) : null;
   const cited = new Set(m?.citations.map((x) => x.ref));
+  // The other messages to read, in the outcome table's order.
+  const people = (useReport(listingId, true).data?.candidates ?? []).filter((x) => x.decision && x.status !== "withdrawn");
+  const place = people.findIndex((x) => x.application_id === applicationId);
+  const stop = (x: Row | undefined) => (x ? { name: x.candidate_name, href: `/listings/${listingId}/outcome/${x.application_id}` } : undefined);
 
   return (
     <ManagerShell
@@ -340,6 +347,13 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
         { title: d?.listing_title || "Listing", href: `/listings/${listingId}` },
         { title: "Outcome", href: `/listings/${listingId}/outcome` },
       ]}
+      subheader={
+        place >= 0 ? (
+          <QueueNav previous={stop(people[place - 1])} next={stop(people[place + 1])} Link={NoteLink}>
+            {place + 1} of {people.length} messages
+          </QueueNav>
+        ) : null
+      }
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">

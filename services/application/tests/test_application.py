@@ -535,3 +535,44 @@ async def test_outcome_service_reads_the_snapshot(client: AsyncClient, services:
     r = await client.get(f"/internal/listings/{listing.id}/snapshot",
                          params={"workspace_id": str(listing.workspace_id)}, headers=headers)
     assert r.status_code == 200 and r.json()["rows"][0]["application_id"] == a.json()["id"]
+
+
+async def test_overview_counts_who_waits_on_the_team(client: AsyncClient, services: FakeServices, settings: Settings,
+                                                     db: Database) -> None:
+    workspace = uuid.uuid4()
+    manager = auth("manager", workspace_id=workspace)
+    first, second = [services.add_listing(workspace_id=workspace, drop=("take_home", "online_assessment",
+                                                                       "ai_interview")) for _ in range(2)]
+    (a, _), (b, _), (c, _) = [await apply(client, services, settings, listing=first) for _ in range(3)]
+    (d, _) = await apply(client, services, settings, listing=second)
+    elsewhere = services.add_listing()
+    (x, _) = await apply(client, services, settings, listing=elsewhere)
+    await scored(db, elsewhere, x.json()["id"], 90)
+
+    async def overview() -> dict[str, dict[str, Any]]:
+        rows = (await client.get("/v1/application/overview", headers=manager)).json()
+        return {r["listing_id"]: r for r in rows}
+
+    assert {k: (v["applicants"], v["waiting"], v["in_progress"]) for k, v in (await overview()).items()} == {
+        str(first.id): (3, 0, 3), str(second.id): (1, 0, 1)}  # another workspace's listing isn't here
+
+    await scored(db, first, a.json()["id"], 80)
+    await scored(db, first, b.json()["id"], 40)
+    await scored(db, first, c.json()["id"], None, status="needs_review")
+    row = (await overview())[str(first.id)]
+    assert (row["waiting"], row["recommended"], row["in_progress"]) == (3, 1, 0) and row["waiting_since"]
+
+    await client.post(f"/v1/application/listings/{first.id}/decisions", headers=manager,
+                      json={"action": "advance", "application_ids": [a.json()["id"]], "note": "Strong on the skills"})
+    row = (await overview())[str(first.id)]
+    assert (row["waiting"], row["recommended"], row["to_release"]) == (2, 0, 0)  # at the outcome: nothing to decide
+
+    # Closed and settled: nobody waits on a stage any more, everyone waits on the release.
+    await closed(db, first, "stop")
+    row = (await overview())[str(first.id)]
+    assert (row["waiting"], row["waiting_since"], row["to_release"]) == (0, None, 3) and row["closed_at"]
+    await deliver(db, "outcome.released", workspace, {"listing_id": str(first.id), "recipients": []})
+    assert (await overview())[str(first.id)]["to_release"] == 0
+
+    r = await client.get("/v1/application/overview", headers=auth("candidate"))
+    assert r.status_code == 403

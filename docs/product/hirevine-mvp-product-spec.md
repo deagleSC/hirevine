@@ -104,7 +104,8 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 - Manual edits to the same pipeline in a form view; chat and form stay in sync.
 - A listing changes only while it's a draft, by chat or by hand. Publishing opens the listing's details page, read-only, with no chat.
 - Publish, pause and close a listing. Once published, the listing and its pipeline don't change, so every candidate goes through the pipeline they applied to. To hire with a different pipeline, the manager starts a new listing.
-- Candidate board per listing: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note). Each candidate has their own page with a tab per stage report.
+- Home: what needs the manager first (candidates to decide on, outcomes to release), then every listing with its applicants.
+- Candidate board per listing, searchable and sorted with people waiting on the manager first: stage, status, scores, flags, evidence, and actions (advance, reject, override score, add note). Each candidate has their own page with a tab per stage report.
 - "Ask about candidates": a read-only chat, available beside the listing, the board and each candidate's page, that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
 - Outcome step: AI-drafted shortlist message and rejection feedback per candidate, edited and approved by the manager, released at once.
 - Analytics per listing and across the manager's listings, drawn with shadcn charts.
@@ -145,7 +146,7 @@ Everything here that sends email waits until Hirevine has its own domain (decide
 
 A pipeline is an ordered list of nodes that every candidate passes through. The chat generates the five defaults; the manager can remove, reorder (outcome stays last, resume analysis stays first) and configure them.
 
-**Advancement rule (all nodes).** The AI scores each candidate and marks them *recommended to advance* or *recommended to stop* against a threshold the manager sets per node. The manager confirms in bulk ("advance all recommended") or one by one. Auto-advance can be switched on per node, but auto-reject cannot: stopping a candidate always takes a manager action. Candidates who are stopped still receive feedback at release.
+**Advancement rule (all nodes).** The AI scores each candidate and marks them *recommended to advance* or *recommended to stop* against a threshold the manager sets per node. The manager confirms in bulk ("advance all recommended", with each person named and removable) or one by one, moving straight to the next person who waits. Auto-advance can be switched on per node, but auto-reject cannot: stopping a candidate always takes a manager action. Candidates who are stopped still receive feedback at release.
 
 | # | Node | Candidate does | AI does | Manager configures |
 | --- | --- | --- | --- | --- |

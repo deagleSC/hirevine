@@ -4463,6 +4463,91 @@
         "title": "ListingFields",
         "type": "object"
       },
+      "ListingOverview": {
+        "description": "What one listing needs from the team now. Listings nobody has applied to aren't here.",
+        "properties": {
+          "applicants": {
+            "title": "Applicants",
+            "type": "integer"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Closed with a cut-off: when candidates must finish by",
+            "title": "Cutoff At"
+          },
+          "in_progress": {
+            "description": "Candidates with a stage to do or being scored",
+            "title": "In Progress",
+            "type": "integer"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "Of those waiting, how many the AI recommends advancing",
+            "title": "Recommended",
+            "type": "integer"
+          },
+          "to_release": {
+            "description": "Candidates of a finished listing whose outcome isn't released yet",
+            "title": "To Release",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Candidates whose stage is done and who wait on an advance or a stop",
+            "title": "Waiting",
+            "type": "integer"
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the longest wait began",
+            "title": "Waiting Since"
+          }
+        },
+        "required": [
+          "listing_id",
+          "applicants",
+          "waiting",
+          "recommended",
+          "waiting_since",
+          "in_progress",
+          "to_release",
+          "cutoff_at",
+          "closed_at"
+        ],
+        "title": "ListingOverview",
+        "type": "object"
+      },
       "ListingPage": {
         "properties": {
           "items": {
@@ -10433,6 +10518,32 @@
           }
         },
         "summary": "Decide",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/overview": {
+      "get": {
+        "description": "The workspace's listings with who is waiting on the team, longest wait first.",
+        "operationId": "application_overview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingOverview"
+                  },
+                  "title": "Response Application Overview",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview",
         "tags": [
           "application"
         ]

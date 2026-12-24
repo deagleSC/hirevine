@@ -50,7 +50,7 @@ test("the free plan publishes 2 listings and keeps the third as a draft", async 
   }
   await page.goto(MANAGER);
   await expect(page.getByText("Draft")).toHaveCount(1);
-  await expect(page.getByText("Published")).toHaveCount(2);
+  await expect(page.getByText("Published", { exact: true })).toHaveCount(2);
 });
 
 test("chat keeps only one step, and approving the draft in chat shows the publish checklist", async ({ page }) => {

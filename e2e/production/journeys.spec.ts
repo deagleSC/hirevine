@@ -88,12 +88,12 @@ async function openStage(link: string) {
 }
 
 /** Wait until a stage has a score. Real models sometimes disagree with each other, and then Hirevine asks the
- *  manager to score the stage ("Needs you"): that is the product working, so do what a manager would. */
+ *  manager to score the stage ("Couldn't score"): that is the product working, so do what a manager would. */
 async function settleScore(name: string) {
   await manager.goto(`${listingUrl}/candidates`);
   const row = manager.getByRole("row", { name: new RegExp(name) });
-  await expect(row.getByText(/^(Scored|Needs you)$/)).toBeVisible({ timeout: SCORED_MS });
-  if (await row.getByText("Needs you").isVisible()) {
+  await expect(row.getByText(/^(Scored|Couldn't score)$/)).toBeVisible({ timeout: SCORED_MS });
+  if (await row.getByText("Couldn't score").isVisible()) {
     test.info().annotations.push({ type: "scored by hand", description: name });
     const page = await openCandidate(manager, row, new RegExp(name));
     await page.getByRole("button", { name: "Change score" }).click();

@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react-router";
 import { BriefcaseBusiness, ChartColumn, Gauge } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
@@ -19,11 +19,12 @@ export const fetcher = authFetch(auth);
 
 /** Links from the shell and from notifications. A link can carry a query, which the router takes as a
  *  search object; a notification's link also reports the click, so opening it marks it read. */
-export const NoteLink: NotificationLink = ({ href, className, children, onClick }) => {
+export const NoteLink: ComponentType<ComponentProps<LinkComponent> & ComponentProps<NotificationLink>> = ({ href, children, ...props }) => {
   const [to, query] = href.split("?", 2);
   const search = query ? Object.fromEntries(new URLSearchParams(query)) : undefined;
   return (
-    <RouterLink to={to} search={search as never} className={className} onClick={onClick}>
+    // Exact: a page's own link says it's the current page, and the links to the pages above it don't.
+    <RouterLink to={to} search={search as never} activeOptions={{ exact: true }} {...props}>
       {children}
     </RouterLink>
   );
@@ -56,8 +57,8 @@ function Bell() {
 /** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar.
  *  `assistant` is a listing: its candidate chat opens from the corner, beside the page.
  *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
-export function ManagerShell({ title, tabTitle, crumbs, actions, pinActions, fill, assistant, children }: {
-  title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
+export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinActions, fill, assistant, children }: {
+  title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; subheader?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
 }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -80,11 +81,12 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, pinActions, fil
           <Bell />
         </>
       }
+      subheader={subheader}
       fill={whole}
       Link={Link}
       nav={[
-        { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || (path.startsWith("/listings") && !path.endsWith("/analytics")) },
-        { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" || path.endsWith("/analytics") },
+        { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") },
+        { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" },
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
       ]}
       user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}

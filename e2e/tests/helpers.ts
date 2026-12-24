@@ -133,7 +133,7 @@ export async function advanceWhenScored(manager: Page, listingUrl: string, name 
   await row.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Advance" }).click();
   await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Meets the bar for this stage");
-  await manager.getByRole("dialog").getByRole("button", { name: "Advance" }).click();
+  await manager.getByRole("dialog").getByRole("button", { name: "Advance", exact: true }).click();
   await expect(row.getByText("Invited")).toBeVisible();
   // Their next step is the candidate's to do: there's nothing to decide until it's scored.
   await expect(row.getByRole("checkbox")).toBeDisabled();

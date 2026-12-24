@@ -50,10 +50,10 @@ export interface ShellUser {
 }
 
 /** The router's link, so the shell works with TanStack Router, Next.js or a plain anchor. */
-export type LinkComponent = ComponentType<{ href: string; className?: string; children: ReactNode }>;
+export type LinkComponent = ComponentType<{ href: string; className?: string; "aria-current"?: "page"; children: ReactNode }>;
 
-const PlainLink: LinkComponent = ({ href, className, children }) => (
-  <a href={href} className={className}>
+const PlainLink: LinkComponent = ({ children, ...props }) => (
+  <a {...props}>
     {children}
   </a>
 );
@@ -132,6 +132,8 @@ export interface AppShellProps {
   /** The pages above this one, nearest last. On phones only the nearest shows, as a back link. */
   crumbs?: Crumb[];
   actions?: ReactNode;
+  /** A row under the top bar that stays while the page scrolls: `PageTabs` or `QueueNav`. */
+  subheader?: ReactNode;
   children: ReactNode;
   Link?: LinkComponent;
   /** Start collapsed to the icon rail (tablet layouts and stories). */
@@ -172,11 +174,11 @@ function Crumbs({ crumbs, Link }: { crumbs: Crumb[]; Link: LinkComponent }) {
 
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
  *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumbs = [], actions, children, Link = PlainLink, defaultOpen = true, fill = false }: AppShellProps) {
+export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false }: AppShellProps) {
   useTabTitle(tabTitle ?? title);
   return (
     <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
-      <Sidebar collapsible="icon">
+      <Sidebar collapsible="icon" role="navigation" aria-label="Main">
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -225,6 +227,7 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
           <h1 className="min-w-0 truncate type-page">{title}</h1>
           <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">{actions}</div>
         </header>
+        {subheader}
         {fill ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (

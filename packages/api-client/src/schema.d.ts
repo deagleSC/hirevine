@@ -526,6 +526,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/application/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description The workspace's listings with who is waiting on the team, longest wait first.
+         */
+        get: operations["application_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/application/stage-runs/{run_id}/extend": {
         parameters: {
             query?: never;
@@ -3453,6 +3473,51 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /**
+         * ListingOverview
+         * @description What one listing needs from the team now. Listings nobody has applied to aren't here.
+         */
+        ListingOverview: {
+            /** Applicants */
+            applicants: number;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Cutoff At
+             * @description Closed with a cut-off: when candidates must finish by
+             */
+            cutoff_at: string | null;
+            /**
+             * In Progress
+             * @description Candidates with a stage to do or being scored
+             */
+            in_progress: number;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /**
+             * Recommended
+             * @description Of those waiting, how many the AI recommends advancing
+             */
+            recommended: number;
+            /**
+             * To Release
+             * @description Candidates of a finished listing whose outcome isn't released yet
+             */
+            to_release: number;
+            /**
+             * Waiting
+             * @description Candidates whose stage is done and who wait on an advance or a stop
+             */
+            waiting: number;
+            /**
+             * Waiting Since
+             * @description When the longest wait began
+             */
+            waiting_since: string | null;
+        };
         /** ListingPage */
         ListingPage: {
             /** Items */
@@ -6169,6 +6234,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingOverview"][];
                 };
             };
         };

@@ -7,6 +7,8 @@ import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ListingEditorPage, NewListingPage } from "./lib/pages";
+import { SORTS, STAGE_ORDER, type Filter, type Sort } from "./lib/queue";
+import type { CandidatesSearch } from "./routes/candidates";
 import { ListingsPage } from "./routes/listings";
 import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
@@ -99,7 +101,10 @@ const CandidatesPage = lazy(() => import("./routes/candidates").then((m) => ({ d
 const candidatesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/listings/$listingId/candidates",
-  validateSearch: (s: Record<string, unknown>): { application?: string; select?: string } => ({
+  validateSearch: (s: Record<string, unknown>): CandidatesSearch & { application?: string; select?: string } => ({
+    ...(typeof s.q === "string" && s.q ? { q: s.q } : {}),
+    ...(s.show === "waiting" || STAGE_ORDER.includes(s.show as never) ? { show: s.show as Filter } : {}),
+    ...(typeof s.sort === "string" && s.sort in SORTS ? { sort: s.sort as Sort } : {}),
     ...(typeof s.application === "string" ? { application: s.application } : {}),
     ...(typeof s.select === "string" && s.select ? { select: s.select } : {}),
   }),
@@ -115,8 +120,8 @@ const candidatesRoute = createRoute({
   },
   component: function CandidatesRoute() {
     const { listingId } = candidatesRoute.useParams();
-    const { select } = candidatesRoute.useSearch();
-    return <Protected><CandidatesPage listingId={listingId} select={select} /></Protected>;
+    const { application: _, ...search } = candidatesRoute.useSearch();
+    return <Protected><CandidatesPage key={listingId} listingId={listingId} {...search} /></Protected>;
   },
 });
 
