@@ -72,7 +72,7 @@ async function audit(page: Page, urls: string[], touch = false) {
 test("the public site", async ({ page }) => {
   test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await audit(page, ["/", "/hiring-teams", "/jobseekers", "/responsible-ai", "/privacy"].map((p) => MARKETING + p));
+  await audit(page, ["/", "/hiring-teams", "/jobseekers", "/responsible-ai", "/about", "/privacy"].map((p) => MARKETING + p));
 });
 
 test("the manager and candidate apps, with a listing and an applicant in them", async ({ page: manager, browser }) => {

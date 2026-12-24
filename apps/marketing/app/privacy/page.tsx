@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeading, Prose } from "@/components/page-parts";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <>
-      <PageHeading title="Privacy" intro="Last updated 23 December 2026. Draft for the preview, pending legal review." />
+      <PageHeading title="Privacy" intro="Last updated 24 December 2026. Draft for the preview, pending legal review." />
       <Prose>
         <h2>This website</h2>
         <p>
@@ -33,6 +34,10 @@ export default function PrivacyPage() {
         <ul>
           <li>Candidates can withdraw an application, and their consent with it, any time before the outcome.</li>
           <li>Hiring teams control their listings and can close them at any time.</li>
+          <li>
+            To ask for a copy of your data, a correction or its deletion, email{" "}
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> from the address on your account.
+          </li>
         </ul>
       </Prose>
     </>
