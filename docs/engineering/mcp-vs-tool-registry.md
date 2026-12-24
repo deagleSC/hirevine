@@ -1,6 +1,6 @@
 # MCP vs in-process tool registry for Hirevine agents
 
-Last updated Dec 16, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/ScZGSSNmFmgXrYpUBTbJLh); this file is an exported copy.
+Last updated Dec 24, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/ScZGSSNmFmgXrYpUBTbJLh); this file is an exported copy.
 
 ## Recommendation
 
@@ -10,13 +10,13 @@ Latency is not the reason. Measured MCP overhead is 0.35 to 2 ms per call on one
 
 Hirevine will most likely need MCP later, but as an **external** server for managers' own AI assistants, not between its own agents. Greenhouse, Ashby and Workday all shipped MCP servers in 2026, and Claude's directory requires OAuth 2.0 for any server that acts on a user's account. So:
 
-1. **Demo and MVP phases:** registry in `hirevine_ai`, with tool definitions written to MCP's shape (JSON Schema input, `title`, `readOnlyHint` or `destructiveHint`) and every call audited in the registry.
-2. **Beyond MVP (Phase 12), when pilots ask:** the external `apps/mcp` server with OAuth, as PR 44 designs it, serving a curated, redacted subset of those same tool functions.
+1. **Demo and MVP:** registry in `hirevine_ai`, with tool definitions written to MCP's shape (JSON Schema input, `title`, `readOnlyHint` or `destructiveHint`) and every call audited in the registry.
+2. **Beyond MVP, when pilots ask:** the external `apps/mcp` server with OAuth, as PR 44 designs it, serving a curated, redacted subset of those same tool functions.
 3. **Switch internal agents to MCP only if** a trigger in the last section fires, such as agents outside Python or tools owned by several teams.
 
 ## What the agents actually call
 
-Hirevine’s AI work is mostly pipelines, not open-ended tool use. Of the ten graphs in the engineering design on `refactor/mvp`, only two reach outside their own service: `builder_agent` applies a patch through the listing service, and `interview_plan` gathers evidence from the screening and assessment internal APIs. The knowledge base (Phase 11, beyond MVP) adds one agentic tool, `search_company_knowledge`, used by five generation graphs.
+Hirevine’s AI work is mostly pipelines, not open-ended tool use. Of the ten graphs in the engineering design on `refactor/mvp`, only two reach outside their own service: `builder_agent` applies a patch through the listing service, and `interview_plan` gathers evidence from the screening and assessment internal APIs. The knowledge base (beyond MVP) adds one agentic tool, `search_company_knowledge`, used by five generation graphs.
 
 | Fact from the design | What it means here |
 | --- | --- |
@@ -26,7 +26,7 @@ Hirevine’s AI work is mostly pipelines, not open-ended tool use. Of the ten gr
 | PR 43 and 44 already plan “one tool registry per graph” so retrieval is a config change | The registry is already the design; this doc tests that choice against an internal MCP server |
 | The `interviewer` graph runs live inside LiveKit | Any extra hop on its tool path is felt in conversation turn-taking |
 
-The external MCP server (Phase 12, beyond MVP) is a different thing: a server with OAuth 2.1 so managers can connect Claude, ChatGPT or Cursor. Dropping OAuth means dropping that phase; an internal server would not replace what it does.
+The external MCP server (beyond MVP) is a different thing: a server with OAuth 2.1 so managers can connect Claude, ChatGPT or Cursor. Dropping OAuth means dropping that server; an internal server would not replace what it does.
 
 ## Internal MCP server vs in-process registry
 
@@ -92,16 +92,16 @@ The common driver is many clients the platform team doesn’t control (employees
 
 One need is strong and likely within a year: an external MCP server for managers’ own assistants. The rest are either better served by REST and webhooks or don’t need MCP at all.
 
-| Use | Need MCP? | Direction | Why | Roadmap stage |
+| Use | Need MCP? | Direction | Why | Roadmap phase |
 | --- | --- | --- | --- | --- |
-| Managers use Hirevine from Claude, ChatGPT or Cursor | **Yes, likely** | Hirevine as server | ATS vendors moved here in 2026: Greenhouse’s MCP server (May, beta, read and write, OAuth), Ashby’s (June, in Claude’s directory, can change stages) and Workday’s Agent-Ready Tools (Oct, 275 read and 54 write tools) ([Ruzora](https://www.ruzora.com/blog/greenhouse-mcp-server), [The New Stack](https://thenewstack.io/workday-headless-mcp-agents/)). Claude’s directory requires a remote HTTPS server, OAuth 2.0 for user data, and `title` plus read-only or destructive hints on every tool ([Claude docs](https://claude.com/docs/connectors/building/submission.md)) | Beyond MVP: Phase 12, when pilots ask |
-| Customer-built agents (an enterprise’s own HR agent, Workday’s Agent Harness) | Maybe | Hirevine as server | Workday now runs partner and customer LangChain agents on its harness and lets outside agents call its MCP server with the user’s own credentials; enterprises may expect the same from Hirevine | Beyond MVP: scale and expand |
-| ATS sync (Greenhouse, Lever, Workday, Naukri, LinkedIn) | No | Hirevine as client | Sync needs webhooks within seconds, write-back of stages and notes, and field mapping per customer ([Ampersand](https://www.ampersand.ai/blog/best-ats-integration-platforms-for-ai-recruiting-tools)). ATS MCP servers are per-user and built for assistants, not vendor-to-vendor sync; use REST or a unified API | Beyond MVP: depth and teams |
-| Knowledge base: Hirevine’s own graphs retrieving | No | Internal | `search_company_knowledge` is one registry tool calling the knowledge service’s internal search API | Beyond MVP: depth and teams |
+| Managers use Hirevine from Claude, ChatGPT or Cursor | **Yes, likely** | Hirevine as server | ATS vendors moved here in 2026: Greenhouse’s MCP server (May, beta, read and write, OAuth), Ashby’s (June, in Claude’s directory, can change stages) and Workday’s Agent-Ready Tools (Oct, 275 read and 54 write tools) ([Ruzora](https://www.ruzora.com/blog/greenhouse-mcp-server), [The New Stack](https://thenewstack.io/workday-headless-mcp-agents/)). Claude’s directory requires a remote HTTPS server, OAuth 2.0 for user data, and `title` plus read-only or destructive hints on every tool ([Claude docs](https://claude.com/docs/connectors/building/submission.md)) | Beyond MVP, when pilots ask |
+| Customer-built agents (an enterprise’s own HR agent, Workday’s Agent Harness) | Maybe | Hirevine as server | Workday now runs partner and customer LangChain agents on its harness and lets outside agents call its MCP server with the user’s own credentials; enterprises may expect the same from Hirevine | Beyond MVP |
+| ATS sync (Greenhouse, Lever, Workday, Naukri, LinkedIn) | No | Hirevine as client | Sync needs webhooks within seconds, write-back of stages and notes, and field mapping per customer ([Ampersand](https://www.ampersand.ai/blog/best-ats-integration-platforms-for-ai-recruiting-tools)). ATS MCP servers are per-user and built for assistants, not vendor-to-vendor sync; use REST or a unified API | Beyond MVP |
+| Knowledge base: Hirevine’s own graphs retrieving | No | Internal | `search_company_knowledge` is one registry tool calling the knowledge service’s internal search API | Beyond MVP |
 | Knowledge base: managers’ assistants reading company policies | Yes, as one more tool | Hirevine as server | A read tool on the external server, with the same workspace scoping as the app | After the external server ships |
-| Knowledge base: importing from a customer’s Drive, Notion or Confluence | No | Hirevine as client | A synced, indexed copy beats live MCP calls for search with access control lists ([The New Stack](https://thenewstack.io/when-is-mcp-actually-worth-it/)); use their sync APIs | Beyond MVP: depth and teams |
-| Compliance audit (DPDP, EU AI Act, NYC bias audits) | No | Internal | Rules ask for automatic event logs and retention, not a protocol. Log every tool and model call in `hirevine_ai` with workspace, actor, inputs hash and trace ID | Beyond MVP: monetise (DPDP), scale and expand (EU, from 2 Dec 2027) |
-| Live voice interviewer | No | Internal | Turn-taking is latency-bound; keep any tool in-process | Demo phase |
+| Knowledge base: importing from a customer’s Drive, Notion or Confluence | No | Hirevine as client | A synced, indexed copy beats live MCP calls for search with access control lists ([The New Stack](https://thenewstack.io/when-is-mcp-actually-worth-it/)); use their sync APIs | Beyond MVP |
+| Compliance audit (DPDP, EU AI Act, NYC bias audits) | No | Internal | Rules ask for automatic event logs and retention, not a protocol. Log every tool and model call in `hirevine_ai` with workspace, actor, inputs hash and trace ID | MVP (DPDP), beyond MVP (EU, from 2 Dec 2027) |
+| Live voice interviewer | No | Internal | Turn-taking is latency-bound; keep any tool in-process | Demo |
 | Agents in another language or framework | Only if it happens | Internal | The one case where an internal MCP server pays for itself in a small team | Not planned |
 
 The external server is also where an internal MCP server would least help. Its tools are a different shape from the internal ones: redacted candidate labels instead of names, per-user scopes, draft-only writes, deep links back to the app. The shared part is the tool functions and their schemas, which the registry already holds.
@@ -112,7 +112,7 @@ Write each tool once, in the shape MCP expects, so the external server later is 
 
 
 ```
-Demo and MVP phases                          Beyond MVP (Phase 12)
+Demo and MVP                                 Beyond MVP
 LangGraph graphs ─▶ tool registry ─▶ tool functions ◀─ apps/mcp (OAuth, curated, redacted)
                     (audit, schemas)                     ◀─ managers' AI assistants
 ```
@@ -121,7 +121,7 @@ LangGraph graphs ─▶ tool registry ─▶ tool functions ◀─ apps/mcp (OAu
 
 The graphs call tool functions in process; each function calls the owning service’s internal API, so no service’s data leaves its owner. The dashed path is the external server PR 44 designs, added when pilots ask for it.
 
-**What the registry holds (demo and MVP phases):**
+**What the registry holds (demo and MVP):**
 
 - **Tools as typed async functions** with a Pydantic input and output model, a `title`, a description, and `read_only` or `destructive` flags. These map one to one onto MCP’s JSON Schema and tool annotations.
 - **No database access in tools.** Each tool calls its owning service’s internal API through the generated client and a service JWT. The owning service ships the tool’s client wrapper, so a schema change and its tool change land together.

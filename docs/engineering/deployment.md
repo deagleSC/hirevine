@@ -52,7 +52,7 @@ the team. When it expires, deploys fail until you replace it.
 | Manager, admin | Nothing | `X-Robots-Tag` in `vercel.json`, and a `robots` tag in `index.html` |
 
 - **Single job pages stay out** while Hirevine is in preview, because their roles are mostly from teams trying it out.
-  When live hiring opens, let `/jobs/<id>` in through the candidate app's `vercel.json`. It will also need `JobPosting`
+  The roadmap puts this [beyond MVP](../product/hirevine-roadmap.md#beyond-mvp), with the public launch. Then let `/jobs/<id>` in through the candidate app's `vercel.json`. It will also need `JobPosting`
   data and a preview for each job, which means rendering those pages on a server.
 - **`robots.txt` blocks nothing**, on purpose. A search engine has to read a page to see that it asks to be left out.
 - **A new marketing page** calls `pageMetadata()` and goes in the sitemap. `e2e/tests/metadata.spec.ts` checks the rest.

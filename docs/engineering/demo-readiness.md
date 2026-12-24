@@ -1,20 +1,21 @@
 # Demo readiness
 
-Checked on Dec 23, 2026: production (public pages, database, logs, Inngest) and the whole flow on a local copy of `main`
+Checked on Dec 23, 2026, and updated on Dec 24: production (public pages, database, logs, Inngest) and the whole flow on a local copy of `main`
 with demo data and the offline model.
 
-**Verdict: not ready yet, but close.** The product holds up end to end. What's missing is demo data in production, a
-real call on the newest voice agent, and a first production run of the take-home, assessment and outcome.
+**Verdict: ready, apart from two checks by hand.** The product holds up end to end and production has demo data. What's
+left is a real call on the newest voice agent and a click through the admin app's newest screens.
 
 ## Before the demo
 
-| # | To do | Why |
+| # | To do | Status |
 | --- | --- | --- |
-| 1 | Merge the demo readiness fixes and let them deploy | The marketing site described v1: wrong AI models, automatic deletion that isn't built, two dead links |
-| 2 | Seed the demo workspace in production, a day or two before (command below) | Production has one test listing and one applicant. The take-home closes 5 days after seeding, the interview after 7 |
-| 3 | Do one full voice interview in desktop Chrome | The only production interview ran before the current voice agent was deployed. It worked, but every answer was a greeting, so it scored 0 |
-| 4 | Get the production journeys green | Take-home, assessment, closing and release have never run in production |
-| 5 | Close the "Software Development Engineer I" test listing | It's the only job on the public board, and its applicant was advanced with an interview score of 0 |
+| 1 | Do one full voice interview in desktop Chrome, with a spare candidate (Arjun's can only be taken once) | **To do.** The only production interview ran before the current voice agent was deployed. It worked, but every answer was a greeting, so it scored 0 |
+| 2 | Click through the support inbox, invite links and password reset in the admin app | **To do.** Live since Dec 24, 2026 |
+| 3 | Seed the demo workspace in production | Done Dec 24, 2026. The take-home closes 5 days after seeding and the interview after 7, so seed again if the demo is later (command below) |
+| 4 | Get the production journeys green | Done Dec 23, 2026: all 11 passed twice in a row, with the interview typed |
+| 5 | Close the old test listings | Done Dec 24, 2026: the demo job is the only one on the public board |
+| 6 | Correct the marketing site's copy | Done in PR 83 |
 
 ## Seed production
 

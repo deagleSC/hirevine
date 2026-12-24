@@ -7,7 +7,7 @@ New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what
 
 | Document | What it answers |
 | --- | --- |
-| [Roadmap](product/hirevine-roadmap.md) | What's done, what's next, and what has to be true before each stage |
+| [Roadmap](product/hirevine-roadmap.md) | Where the demo stands, what the MVP needs, and what comes beyond it |
 | [Product spec](product/hirevine-mvp-product-spec.md) | Who it's for, what's in and out of scope, limits, edge cases, compliance |
 
 ## Working on the code
@@ -54,9 +54,9 @@ Screenshots are in `screenshots/phase-2/` to `screenshots/phase-9/`.
 
 ## Words the docs share
 
-- **Demo phase:** Phases 0 to 8. The full loop from job description to outcome, ready to demo.
-- **MVP phase:** Phases 9 and 10. What real pilot customers and their candidates need. This is the MVP.
-- **Beyond MVP:** Phase 11 onwards.
+- **Demo:** where we are now. The full loop from job description to outcome, built in Phases 0 to 9 and live.
+- **MVP:** the next phase. A closed pilot with real managers and candidates.
+- **Beyond MVP:** everything after that, including a domain and email, the public launch and the move to AWS.
 
 The engineering design has a [longer glossary](engineering/hirevine-mvp-engineering-design.md#glossary).
 
