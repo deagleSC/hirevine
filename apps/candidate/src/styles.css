@@ -1,2 +1,27 @@
 @import "@hirevine/ui/globals.css";
 @source "./";
+
+/* Most candidates apply from a phone. Every control there is at least 44px tall. Not in a layer, so it holds
+   whatever height a button asks for; checkboxes and radios keep their size and grow the area that takes the tap. */
+@media (width < 48rem) {
+  :is([data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="input-group"]) {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"][data-size^="icon"] {
+    min-width: 2.75rem;
+  }
+  [data-slot="tabs-list"] {
+    height: auto;
+  }
+  [data-slot="tabs-trigger"] {
+    min-height: 2.75rem;
+  }
+  :is([data-slot="checkbox"], [data-slot="radio-group-item"]) {
+    position: relative;
+  }
+  :is([data-slot="checkbox"], [data-slot="radio-group-item"])::after {
+    content: "";
+    position: absolute;
+    inset: -0.9rem;
+  }
+}

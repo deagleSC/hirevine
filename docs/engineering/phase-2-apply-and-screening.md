@@ -33,6 +33,7 @@ the evidence and the AI's suggestion, and advances or stops people. Nobody is st
 | `packages/web-core` | `useNotifications`: the SSE stream over `fetch` (so the access token goes in a header), falling back to polling every 30 seconds |
 | Candidate app | Job board (`/jobs`), job page (`/jobs/$id`) with the hiring steps, apply (`/jobs/$id/apply`), My applications (`/`) and the application tracker (`/applications/$id`) with withdraw. Sign-in and sign-up return to the page that sent you there |
 | Manager app | Candidate board (`/listings/$id/candidates`): search, filters and sorting, score, AI suggestion, CTC and notice period, select and advance or stop, "Advance N recommended". The home page lists who is waiting per listing (`GET /v1/application/overview`). A sheet per candidate with the score card, the resume as the AI saw it, their answers, the history and a score override. Notification bell in the top bar; links open the right candidate |
+| Decision date | The day a hiring team tells candidates to expect a decision by: table `reply_dates` (keyed by workspace and listing, RLS), `PUT /v1/application/listings/{id}/reply-date` for managers, `reply_by` on the board and on the candidate's application until outcomes are released. A stage also carries `minutes`, how long it takes, from the pipeline version the candidate applied under |
 | `evals/screening` | The v1 resume, bias and injection evals, on the Phase 2 graph |
 
 ### The `resume_analysis` graph

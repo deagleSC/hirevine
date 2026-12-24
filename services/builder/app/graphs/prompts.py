@@ -36,8 +36,8 @@ Operations:
   auto_advance, for resume_analysis, take_home, online_assessment or ai_interview.
 - add_criterion / update_criterion / remove_criterion: resume analysis criteria. Refer to existing criteria by their
   id. A new criterion needs a new short id such as "c9" that is not used yet; weight is 1-5.
-- update_take_home: brief, deadline_days (1-14), submission_types (github, document), rubric (replaces the whole
-  rubric, so include the items to keep).
+- update_take_home: brief, deadline_days (1-14), effort_hours (1-40, about how long the work takes; candidates see
+  it), submission_types (github, document), rubric (replaces the whole rubric, so include the items to keep).
 - update_assessment: question_count (5-50), mcq_share (percent of multiple-choice questions), time_limit_minutes
   (10-120), difficulty (easy, medium, hard, mixed), window_days (1-14, days to start).
 - update_interview: duration_minutes (10-45), focus_areas (replaces the list, so include the ones to keep), context

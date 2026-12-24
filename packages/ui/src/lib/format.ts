@@ -36,6 +36,22 @@ export function ago(at: When, now: When = Date.now()) {
   return shortDate(at, now);
 }
 
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** "3 days left", "5 hours left" or "20 minutes left" until a deadline, rounded down so it never promises more
+ *  than there is. "Time's up" once it has passed. */
+export function timeLeft(deadline: When, now: When = Date.now()) {
+  const mins = Math.floor((new Date(deadline).getTime() - new Date(now).getTime()) / 60_000);
+  if (mins < 0) return "Time's up";
+  if (mins >= 48 * 60) return `${plural(Math.floor(mins / 1440), "day")} left`;
+  if (mins >= 60) return `${plural(Math.floor(mins / 60), "hour")} left`;
+  return `${plural(Math.max(1, mins), "minute")} left`;
+}
+
+/** "30 minutes" or "4 hours": how long something takes. */
+export const duration = (minutes: number) =>
+  minutes >= 60 && minutes % 60 === 0 ? plural(minutes / 60, "hour") : plural(minutes, "minute");
+
 /** Rupees as Indian teams read them: ₹1,234.50. */
 export const inr = (v: number | null | undefined) =>
   v === null || v === undefined ? "–" : `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

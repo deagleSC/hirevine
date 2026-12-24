@@ -87,7 +87,7 @@ async def _view(tx: Tx, t: dict[str, Any], settings: Settings) -> schemas.TakeHo
         rubric=[schemas.RubricLine(name=r["name"], description=r.get("description", ""), weight=r.get("weight", 3))
                 for r in b.get("rubric") or []],
         submission_types=list(b.get("submission_types") or ["github", "document"]),
-        deadline_at=t["deadline_at"], extended=t["extensions"] > 0,
+        deadline_at=t["deadline_at"], effort_hours=b.get("effort_hours"), extended=t["extensions"] > 0,
         max_document_mb=settings.takehome_max_document_bytes // (1024 * 1024),
         max_repo_mb=settings.takehome_max_repo_mb,
         server_now=datetime.now(UTC), submission=_submission(t), rejections=_rejections(t, 5))

@@ -25,7 +25,7 @@ a document.
 
 | Part | What it does |
 | --- | --- |
-| `services/assessment` | Schema adds `takehome_briefs` (per listing version) and `takehomes` (one per stage run) with RLS: managers read their workspace's take-homes, a candidate reads only their own, writes are by the service |
+| `services/assessment` | Schema adds `takehome_briefs` (per listing version, with the expected effort in hours when the manager gave one) and `takehomes` (one per stage run) with RLS: managers read their workspace's take-homes, a candidate reads only their own, writes are by the service |
 | GitHub hand-in | `POST /v1/assessment/takehomes/{id}/github`. The link must be `https://github.com/owner/repo`. GitHub's API says whether it's public and how big it is, and the default branch's head commit is **pinned at hand-in**: later pushes change nothing. The review downloads that commit's tarball from codeload with a byte cap |
 | Document hand-in | Upload a PDF, DOCX or Markdown file (signed upload, as for resumes), then `POST /{id}/document`. Parsing moved to `hirevine_ai.documents` (shared with screening) and now reads Markdown; HTML comments count as hidden text |
 | Source filter | Skips build and vendor folders, lock files, binaries, minified files and files over 200 KB; keeps README first, then docs, code and config; turns notebooks into cell text; at most 200 files and 400k characters, after which the review is marked partial |

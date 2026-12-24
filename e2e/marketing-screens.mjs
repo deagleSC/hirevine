@@ -182,7 +182,7 @@ async function releasedScreens(tag) {
   await page.getByRole("searchbox").fill("Northwind Pay");
   await page.waitForTimeout(800);
   await page.getByRole("link", { name: /Senior Backend Engineer/ }).first().click();
-  await page.getByTestId("apply").click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await page.waitForURL(/\/apply$/);
   await settle(page);
   await shoot(page, "phone-apply");

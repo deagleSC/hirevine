@@ -1773,6 +1773,19 @@
             "title": "Listing Id",
             "type": "string"
           },
+          "reply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day candidates are told to expect a decision by",
+            "title": "Reply By"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/BoardRow"
@@ -1919,6 +1932,19 @@
             "description": "The listing's outcomes are released: the decision can be read",
             "title": "Outcome Released",
             "type": "boolean"
+          },
+          "reply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day the hiring team said to expect a decision by",
+            "title": "Reply By"
           },
           "stages": {
             "items": {
@@ -2157,6 +2183,18 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long the stage takes, when the pipeline says",
+            "title": "Minutes"
           },
           "node_type": {
             "enum": [
@@ -7415,6 +7453,29 @@
         "title": "Released",
         "type": "object"
       },
+      "ReplyDate": {
+        "additionalProperties": false,
+        "description": "The day candidates are told to expect a decision by. Null takes it back.",
+        "properties": {
+          "reply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply By"
+          }
+        },
+        "required": [
+          "reply_by"
+        ],
+        "title": "ReplyDate",
+        "type": "object"
+      },
       "Report": {
         "description": "Resume analysis for one application, for the manager. The resume text shown is the redacted text the\nmodel saw, so every quote can be found in it.",
         "properties": {
@@ -8398,6 +8459,18 @@
             ],
             "title": "Deadline At"
           },
+          "effort_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long the hiring team expects it to take",
+            "title": "Effort Hours"
+          },
           "extended": {
             "title": "Extended",
             "type": "boolean"
@@ -8503,6 +8576,20 @@
             "minimum": 1.0,
             "title": "Deadline Days",
             "type": "integer"
+          },
+          "effort_hours": {
+            "anyOf": [
+              {
+                "maximum": 40.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "About how many hours the work takes. Candidates see it",
+            "title": "Effort Hours"
           },
           "rubric": {
             "default": [],
@@ -10518,6 +10605,60 @@
           }
         },
         "summary": "Decide",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/reply-date": {
+      "put": {
+        "description": "Tell everyone who applied when to expect a decision. It shows on their application until outcomes are\nreleased. It can be moved or taken back.",
+        "operationId": "application_set_reply_date",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyDate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyDate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Reply Date",
         "tags": [
           "application"
         ]

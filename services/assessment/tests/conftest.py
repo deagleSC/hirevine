@@ -47,7 +47,7 @@ JD = "We build hiring software in Python and PostgreSQL, deployed on Kubernetes.
 
 
 TAKEHOME = {
-    "type": "take_home", "threshold": 60, "weight": 25, "auto_advance": False, "deadline_days": 5,
+    "type": "take_home", "threshold": 60, "weight": 25, "auto_advance": False, "deadline_days": 5, "effort_hours": 4,
     "submission_types": ["github", "document"],
     "brief": "Build a small REST API in Python that stores job applications in PostgreSQL, with tests.",
     "rubric": [

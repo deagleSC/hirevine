@@ -242,13 +242,14 @@ def public_steps(definition: dict[str, Any]) -> list[schemas.PublicStep]:
             case "resume_analysis":
                 detail = "Your resume is read against the role's requirements. Each finding quotes your resume."
             case "take_home":
-                detail = f"A short assignment, due {n.deadline_days} days after you're invited."
+                effort = f"About {n.effort_hours} {'hour' if n.effort_hours == 1 else 'hours'} of work" \
+                    if n.effort_hours else "A short assignment"
+                detail = f"{effort}, due {n.deadline_days} days after you're invited."
             case "online_assessment":
                 detail = (f"A {n.time_limit_minutes}-minute test of {n.question_count} questions, started within "
                           f"{n.window_days} days of the invite.")
             case "ai_interview":
-                detail = (f"A {n.duration_minutes}-minute voice interview with an AI interviewer. A typed option is "
-                          "available.")
+                detail = f"A {n.duration_minutes}-minute voice interview with an AI interviewer."
             case _:
                 detail = "Everyone gets a decision and feedback when the role closes."
         steps.append(schemas.PublicStep(type=n.type, label=NODE_LABELS[n.type], detail=detail))

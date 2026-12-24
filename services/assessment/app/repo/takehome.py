@@ -8,7 +8,8 @@ from typing import Any
 
 from hirevine_core.db import Tx
 
-_BRIEF = "job_id, pipeline_version, workspace_id, brief, rubric, submission_types, deadline_days, created_at"
+_BRIEF = ("job_id, pipeline_version, workspace_id, brief, rubric, submission_types, deadline_days, effort_hours, "
+          "created_at")
 _TAKEHOME = ("id, stage_run_id, application_id, workspace_id, job_id, candidate_id, pipeline_version, status, "
              "deadline_at, extensions, extended_at, kind, url, repo_full_name, commit_sha, storage_key, filename, "
              "size_bytes, submitted_at, rejections, score, review, flags, reason, model_id, prompt_version, "

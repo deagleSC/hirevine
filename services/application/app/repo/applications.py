@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from hirevine_core.db import Tx
@@ -231,6 +231,31 @@ async def mark_released(tx: Tx, job_id: uuid.UUID) -> int:
         "update applications set outcome_released_at = now(), updated_at = now() where job_id = :j "
         "and outcome_released_at is null returning id", {"j": job_id})
     return len(rows)
+
+
+# ---- the date candidates were given ----------------------------------------------------------------
+
+
+async def reply_dates(tx: Tx, listings: list[tuple[uuid.UUID, uuid.UUID]]) -> dict[uuid.UUID, date]:
+    """The date set for each (workspace, listing), by listing."""
+    if not listings:
+        return {}
+    rows = await tx.fetch_all(
+        "select workspace_id, job_id, reply_by from reply_dates where job_id = any(cast(:j as uuid[]))",
+        {"j": [str(j) for _, j in listings]})
+    wanted = set(listings)
+    return {r["job_id"]: r["reply_by"] for r in rows if (r["workspace_id"], r["job_id"]) in wanted}
+
+
+async def set_reply_date(tx: Tx, workspace_id: uuid.UUID, job_id: uuid.UUID, reply_by: date | None) -> None:
+    if reply_by is None:
+        await tx.execute("delete from reply_dates where workspace_id = :w and job_id = :j",
+                         {"w": workspace_id, "j": job_id})
+        return
+    await tx.execute(
+        "insert into reply_dates (workspace_id, job_id, reply_by) values (:w, :j, :d) "
+        "on conflict (workspace_id, job_id) do update set reply_by = excluded.reply_by, updated_at = now()",
+        {"w": workspace_id, "j": job_id, "d": reply_by})
 
 
 # ---- plan stub (when PLAN_URL is empty: unit tests, or running without the plan service) ------------

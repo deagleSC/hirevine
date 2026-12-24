@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, FileText, FolderGit2, GitCommitHorizontal, ListChecks, Send, Upload, XCircle } from "lucide-react";
+import { FileText, FolderGit2, GitCommitHorizontal, Send, Upload, XCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
+import { AppPane, PaneSection } from "@hirevine/ui/blocks/app-pane";
 import { Markdown } from "@hirevine/ui/blocks/markdown";
 import { Note } from "@hirevine/ui/blocks/note";
+import { TaskTime } from "@hirevine/ui/blocks/task";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import {
   Dialog,
   DialogClose,
@@ -15,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
-import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
@@ -31,17 +32,6 @@ import { CandidateShell } from "./shell";
 type TakeHome = components["schemas"]["TakeHomeCandidate"];
 type Pending = { kind: "github"; url: string } | { kind: "document"; file: File };
 
-/** "in 3 days", "in 5 hours", "in 20 minutes" until the deadline, by the server's clock. */
-function timeLeft(deadline: string, serverNow: string) {
-  const ms = new Date(deadline).getTime() - new Date(serverNow).getTime();
-  if (ms <= 0) return "now";
-  const h = ms / 3_600_000;
-  if (h >= 48) return `in ${Math.floor(h / 24)} days`;
-  if (h >= 1) return `in ${Math.floor(h)} ${Math.floor(h) === 1 ? "hour" : "hours"}`;
-  const m = Math.max(1, Math.floor(ms / 60_000));
-  return `in ${m} ${m === 1 ? "minute" : "minutes"}`;
-}
-
 async function handInDocument(t: TakeHome, file: File): Promise<TakeHome> {
   const start = await unwrap(api.POST("/v1/assessment/takehomes/{takehome_id}/uploads", {
     params: { path: { takehome_id: t.id } },
@@ -55,64 +45,24 @@ async function handInDocument(t: TakeHome, file: File): Promise<TakeHome> {
   }));
 }
 
-function Brief({ t }: { t: TakeHome }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>The brief</CardTitle>
-        <CardDescription>Written by the hiring team. Do the work in your own time, with your own tools.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {t.brief ? <Markdown>{t.brief}</Markdown> : <p className="text-sm">The hiring team didn't write a brief. Show your best work for this role.</p>}
-      </CardContent>
-    </Card>
-  );
-}
-
-/** What the review looks for: one tile per rubric line with its share of the score, then how the AI review works. */
+/** What the review looks for: each rubric line with its share of the score, then who decides. */
 function HowReviewed({ t }: { t: TakeHome }) {
   const total = t.rubric.reduce((sum, r) => sum + Math.max(r.weight, 0), 0) || 1;
   return (
-    <Card aria-labelledby="rubric-heading">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ListChecks className="size-5 text-muted-foreground" aria-hidden />
-          <h3 id="rubric-heading">How it's reviewed</h3>
-        </CardTitle>
-        <CardDescription>What the review looks for, and how much each part counts.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <ol className="grid gap-3 md:grid-cols-2">
-          {t.rubric.map((r, i) => {
-            const share = Math.round((Math.max(r.weight, 0) / total) * 100);
-            return (
-              <li key={r.name} className="flex gap-3 rounded-lg border bg-muted/30 p-4">
-                <span
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary tabular-nums"
-                  aria-hidden
-                >
-                  {i + 1}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h4 className="font-medium">{r.name}</h4>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{share}% of the score</span>
-                  </div>
-                  {r.description ? <p className="text-sm text-muted-foreground">{r.description}</p> : null}
-                  <div className="mt-auto h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <Note tone="ai" title="An AI reviews your work against these points">
-          It quotes the parts of your work it relies on, and the hiring team reads those quotes and decides. Text in your work
-          aimed at the reviewer is ignored and shown to the team.
-        </Note>
-      </CardContent>
-    </Card>
+    <PaneSection title="How it's reviewed" description="An AI reads your work against these points and quotes the parts it relies on. The hiring team reads those quotes and decides.">
+      <ul className="divide-y rounded-lg border">
+        {t.rubric.map((r) => (
+          <li key={r.name} className="flex items-baseline justify-between gap-4 px-4 py-3">
+            <div className="min-w-0">
+              <p className="font-medium">{r.name}</p>
+              {r.description ? <p className="text-sm text-muted-foreground">{r.description}</p> : null}
+            </div>
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{Math.round((Math.max(r.weight, 0) / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted-foreground">Text in your work aimed at the reviewer is ignored and shown to the team.</p>
+    </PaneSection>
   );
 }
 
@@ -139,108 +89,144 @@ function Submitted({ t }: { t: TakeHome }) {
           <span>Handed in {dateTime(s.submitted_at)}.</span>
         </span>
       )}
-      <span className="mt-1 block">You'll get a notification here when there's news.</span>
+      <span className="mt-1 block">The hiring team reads it next. You'll get a notification here when there's news.</span>
     </Note>
   );
 }
 
-function HandIn({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => void; onRefused: () => void }) {
+type Kind = Pending["kind"];
+const KINDS: Record<Kind, string> = { github: "GitHub repository", document: "Document" };
+
+/** An open take-home, read top to bottom: the time, the brief, how it's reviewed, then what to hand in. The one
+ *  action stays at the foot; pressed too early, it goes to what's missing. */
+function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => void; onRefused: () => void }) {
   const uid = useId();
   const fileInput = useRef<HTMLInputElement>(null);
+  const urlInput = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
+  const [kind, setKind] = useState<Kind>(t.submission_types[0] ?? "github");
   const [url, setUrl] = useState("");
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [missing, setMissing] = useState(false);
   const send = useMutation({
     mutationFn: (p: Pending) =>
       p.kind === "github"
         ? unwrap(api.POST("/v1/assessment/takehomes/{takehome_id}/github", { params: { path: { takehome_id: t.id } }, body: { url: p.url } }))
         : handInDocument(t, p.file),
-    onSuccess: (next) => {
-      setPending(null);
-      onDone(next);
-    },
+    onSuccess: onDone,
     onError: () => {
-      setPending(null);
+      setFile(null);
       onRefused(); // a refused try is recorded: show it under "Earlier tries"
+      requestAnimationFrame(() => document.getElementById(`${uid}-hand-in`)?.scrollIntoView({ block: "start" }));
     },
   });
-  const types = t.submission_types;
+  const pending: Pending | null = kind === "github" ? (url.trim() ? { kind, url: url.trim() } : null) : file ? { kind, file } : null;
+  const handIn = () => {
+    setMissing(!pending);
+    if (pending) return setAsking(true);
+    (kind === "github" ? urlInput : pick).current?.focus();
+  };
   const github = (
     <form
-      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (url.trim()) setPending({ kind: "github", url: url.trim() });
+        handIn();
       }}
     >
-      <Field>
+      <Field data-invalid={missing || undefined}>
         <FieldLabel htmlFor={`${uid}-url`}>Repository link</FieldLabel>
-        <Input id={`${uid}-url`} type="url" inputMode="url" placeholder="https://github.com/your-name/your-project" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <FieldDescription>
-          Public repositories only, up to {t.max_repo_mb} MB. When you hand in, we record the latest commit on the default branch: pushes
-          after that aren't reviewed.
+        <Input
+          ref={urlInput}
+          id={`${uid}-url`}
+          type="url"
+          inputMode="url"
+          placeholder="https://github.com/your-name/your-project"
+          value={url}
+          aria-invalid={missing || undefined}
+          aria-describedby={`${uid}-url-help`}
+          onChange={(e) => {
+            setUrl(e.target.value);
+            setMissing(false);
+          }}
+        />
+        {missing ? <FieldError>Paste the link to your repository first.</FieldError> : null}
+        <FieldDescription id={`${uid}-url-help`}>
+          A public repository, up to {t.max_repo_mb} MB. We record the latest commit on the default branch when you hand in, and don't look at
+          pushes after that.
         </FieldDescription>
       </Field>
-      <div>
-        <Button type="submit" disabled={!url.trim() || send.isPending}>
-          {send.isPending && pending?.kind !== "document" ? <Spinner /> : <Send aria-hidden />} Hand in repository
-        </Button>
-      </div>
     </form>
   );
-  const document = (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">A PDF, Word (.docx) or Markdown (.md) file, up to {t.max_document_mb} MB, whose text you can select.</p>
+  const document_ = (
+    <div className="flex flex-col items-start gap-3">
       <input
         ref={fileInput}
         type="file"
         accept=".pdf,.docx,.md,.markdown"
         className="sr-only"
+        tabIndex={-1}
         aria-label="Document to hand in"
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const next = e.target.files?.[0];
           e.target.value = "";
-          if (file) setPending({ kind: "document", file });
+          if (!next) return;
+          setFile(next);
+          setMissing(false);
         }}
       />
-      <div>
-        <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={send.isPending}>
-          {send.isPending ? <Spinner /> : <Upload aria-hidden />} {send.isPending ? "Checking your file" : "Choose a document"}
+      {file ? (
+        <p className="flex w-full items-center gap-3 rounded-md bg-muted px-3 py-2 text-sm">
+          <FileText className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()}>Change</Button>
+        </p>
+      ) : (
+        <Button ref={pick} type="button" variant="outline" onClick={() => fileInput.current?.click()}>
+          <Upload aria-hidden /> Choose a document
         </Button>
-      </div>
+      )}
+      {missing ? <FieldError>Choose your document first.</FieldError> : null}
+      <p className="text-sm text-muted-foreground">A PDF, Word (.docx) or Markdown (.md) file, up to {t.max_document_mb} MB, whose text you can select.</p>
     </div>
   );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Hand in your work</CardTitle>
-        <CardDescription>
-          {t.deadline_at ? (
-            <span className="inline-flex items-center gap-1">
-              <CalendarClock className="size-4" aria-hidden /> Due {dateTime(t.deadline_at)} ({timeLeft(t.deadline_at, t.server_now)}).
-              {t.extended ? " The hiring team gave you extra time." : ""}
-            </span>
-          ) : null}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <AppPane
+      foot={
+        <>
+          <span className="text-sm text-muted-foreground max-sm:hidden">You can't change it after you hand it in.</span>
+          <Button className="max-sm:w-full" onClick={handIn} disabled={send.isPending}>
+            {send.isPending ? <Spinner /> : <Send aria-hidden />} {send.isPending ? "Checking your work" : "Hand in"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1">
+        <TaskTime deadline={t.deadline_at} minutes={t.effort_hours ? t.effort_hours * 60 : null} now={t.server_now} />
+        {t.extended ? <p className="pl-6 text-sm text-muted-foreground">The hiring team gave you extra time.</p> : null}
+      </div>
+      <Brief t={t} />
+      {t.rubric.length ? <HowReviewed t={t} /> : null}
+      <PaneSection title="Hand in your work" id={`${uid}-hand-in`} className="scroll-mt-4">
         {send.error ? (
           <Note tone="danger" title={isProblem(send.error, "late") ? "The deadline has passed" : "That wasn't handed in"}>
             {errorMessage(send.error)}
           </Note>
         ) : null}
-        {types.length > 1 ? (
-          <Tabs defaultValue={types[0]}>
+        {t.submission_types.length > 1 ? (
+          <Tabs value={kind} onValueChange={(v) => { setKind(v as Kind); setMissing(false); }}>
             <TabsList>
-              <TabsTrigger value="github">GitHub repository</TabsTrigger>
-              <TabsTrigger value="document">Document</TabsTrigger>
+              {t.submission_types.map((k) => (
+                <TabsTrigger key={k} value={k}>{KINDS[k]}</TabsTrigger>
+              ))}
             </TabsList>
             <TabsContent value="github" className="pt-3">{github}</TabsContent>
-            <TabsContent value="document" className="pt-3">{document}</TabsContent>
+            <TabsContent value="document" className="pt-3">{document_}</TabsContent>
           </Tabs>
-        ) : types[0] === "github" ? (
+        ) : kind === "github" ? (
           github
         ) : (
-          document
+          document_
         )}
         {t.rejections.length ? (
           <section aria-label="Earlier tries" className="flex flex-col gap-1.5 text-sm">
@@ -249,7 +235,7 @@ function HandIn({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) =
               {[...t.rejections].reverse().map((r, i) => (
                 <li key={i} className="flex gap-2 text-muted-foreground">
                   <XCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>
+                  <span className="min-w-0 break-words">
                     {dateTime(r.at)} · {r.url ?? r.filename}: {r.message}
                   </span>
                 </li>
@@ -257,8 +243,8 @@ function HandIn({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) =
             </ul>
           </section>
         ) : null}
-      </CardContent>
-      <Dialog open={!!pending && !send.isPending} onOpenChange={(o) => (o ? null : setPending(null))}>
+      </PaneSection>
+      <Dialog open={asking && !!pending} onOpenChange={setAsking}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Hand in now?</DialogTitle>
@@ -272,17 +258,30 @@ function HandIn({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) =
             <DialogClose asChild>
               <Button variant="outline">Not yet</Button>
             </DialogClose>
-            <Button onClick={() => pending && send.mutate(pending)}>
+            <Button
+              onClick={() => {
+                setAsking(false);
+                if (pending) send.mutate(pending);
+              }}
+            >
               <Send aria-hidden /> Hand in
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </AppPane>
   );
 }
 
-/** The take-home: the brief and how it's reviewed, the deadline, and handing in a public GitHub repository or a
+function Brief({ t }: { t: TakeHome }) {
+  return (
+    <PaneSection title="The brief" description="Written by the hiring team. Do the work in your own time, with your own tools.">
+      {t.brief ? <Markdown className="max-w-prose">{t.brief}</Markdown> : <p className="text-sm">The hiring team didn't write a brief. Show your best work for this role.</p>}
+    </PaneSection>
+  );
+}
+
+/** The take-home: the time left, the brief, how it's reviewed, and handing in a public GitHub repository or a
  *  document. A refused hand-in says why, and the candidate can fix it and try again until the deadline. */
 export function TakeHomePage({ applicationId }: { applicationId: string }) {
   const queryClient = useQueryClient();
@@ -295,38 +294,39 @@ export function TakeHomePage({ applicationId }: { applicationId: string }) {
   });
   const t = q.data;
   return (
-    <CandidateShell title="Take-home assignment" crumbs={[{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }]}>
-      <div className="flex flex-col gap-6">
-        {q.isPending ? (
-          <Skeleton className="h-72" />
-        ) : q.error instanceof ApiError && q.error.status === 404 ? (
-          <Note tone="info" title="Your take-home is being prepared">This page updates by itself.</Note>
-        ) : q.error ? (
-          <Note tone="danger" title="Couldn't load your take-home">{errorMessage(q.error)}</Note>
-        ) : t ? (
-          <>
-            {t.status === "submitted" ? <Submitted t={t} /> : null}
-            {t.status === "missed" ? (
-              <Note tone="warning" title="The deadline has passed">
-                {t.deadline_at ? `It was due ${dateTime(t.deadline_at)}. ` : ""}The hiring team can give you more time; you'll be notified here if they do.
-              </Note>
-            ) : null}
-            {t.status === "closed" ? <Note tone="info" title="This take-home is closed">You withdrew this application.</Note> : null}
-            {t.status === "open" ? (
-              <HandIn
-                t={t}
-                onDone={(next) => {
-                  queryClient.setQueryData(key, next);
-                  void queryClient.invalidateQueries({ queryKey: ["applications", applicationId] });
-                }}
-                onRefused={() => void queryClient.invalidateQueries({ queryKey: key })}
-              />
-            ) : null}
-            <Brief t={t} />
-            {t.rubric.length ? <HowReviewed t={t} /> : null}
-          </>
-        ) : null}
-      </div>
+    <CandidateShell title="Take-home assignment" crumbs={[{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }]} fill task>
+      {t?.status === "open" ? (
+        <Open
+          t={t}
+          onDone={(next) => {
+            queryClient.setQueryData(key, next);
+            void queryClient.invalidateQueries({ queryKey: ["applications"] });
+          }}
+          onRefused={() => void queryClient.invalidateQueries({ queryKey: key })}
+        />
+      ) : (
+        <AppPane>
+          {q.isPending ? (
+            <Skeleton className="h-72" />
+          ) : q.error instanceof ApiError && q.error.status === 404 ? (
+            <Note tone="info" title="Your take-home is being prepared">This page updates by itself.</Note>
+          ) : q.error ? (
+            <Note tone="danger" title="Couldn't load your take-home">{errorMessage(q.error)}</Note>
+          ) : t ? (
+            <>
+              {t.status === "submitted" ? <Submitted t={t} /> : null}
+              {t.status === "missed" ? (
+                <Note tone="warning" title="The deadline has passed">
+                  {t.deadline_at ? `It was due ${dateTime(t.deadline_at)}. ` : ""}The hiring team can give you more time; you'll be notified here if they do.
+                </Note>
+              ) : null}
+              {t.status === "closed" ? <Note tone="info" title="This take-home is closed">You withdrew this application.</Note> : null}
+              <Brief t={t} />
+              {t.rubric.length ? <HowReviewed t={t} /> : null}
+            </>
+          ) : null}
+        </AppPane>
+      )}
     </CandidateShell>
   );
 }

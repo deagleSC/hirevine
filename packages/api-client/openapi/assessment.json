@@ -1387,6 +1387,18 @@
             ],
             "title": "Deadline At"
           },
+          "effort_hours": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How long the hiring team expects it to take",
+            "title": "Effort Hours"
+          },
           "extended": {
             "title": "Extended",
             "type": "boolean"

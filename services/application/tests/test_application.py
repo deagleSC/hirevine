@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -521,7 +522,7 @@ async def test_a_listing_with_no_one_left_settles_at_once_and_release_shows_the_
                                headers=auth("candidate", cand_a))).json()
     assert view_a["outcome_released"] is True
     assert view_a["current_stage"] == {"node_type": "outcome", "label": "Outcome", "state": "done",
-                                       "status_text": "Decision released", "deadline": None}
+                                       "status_text": "Decision released", "deadline": None, "minutes": None}
     view_b = (await client.get(f"/v1/application/applications/mine/{b.json()['id']}",
                                headers=auth("candidate", cand_b))).json()
     assert [s["status_text"] for s in view_b["stages"]] == ["Ended here", "Decision released"]
@@ -576,3 +577,37 @@ async def test_overview_counts_who_waits_on_the_team(client: AsyncClient, servic
 
     r = await client.get("/v1/application/overview", headers=auth("candidate"))
     assert r.status_code == 403
+
+
+async def test_candidates_see_how_long_a_stage_takes_and_when_to_expect_a_decision(
+        client: AsyncClient, services: FakeServices, settings: Settings, db: Database) -> None:
+    listing = services.add_listing()
+    listing.definition["nodes"][1]["effort_hours"] = 4
+    r, candidate = await apply(client, services, settings, listing=listing)
+    me, manager = auth("candidate", candidate), auth("manager", workspace_id=listing.workspace_id)
+    mine = f"/v1/application/applications/mine/{r.json()['id']}"
+    url = f"/v1/application/listings/{listing.id}/reply-date"
+    view = (await client.get(mine, headers=me)).json()
+    assert [s["minutes"] for s in view["stages"]] == [None, 240, 30, 20, None] and view["reply_by"] is None
+
+    day = datetime.now(UTC).date() + timedelta(days=10)
+    assert (await client.put(url, headers=me, json={"reply_by": day.isoformat()})).status_code == 403
+    past = await client.put(url, headers=manager, json={"reply_by": "2026-01-01"})
+    assert past.status_code == 400 and past.json()["code"] == "date_passed"
+    assert (await client.put(url, headers=manager, json={"reply_by": day.isoformat()})).status_code == 200
+    assert (await client.get(mine, headers=me)).json()["reply_by"] == day.isoformat()
+    assert (await client.get("/v1/application/applications/mine", headers=me)).json()[0]["reply_by"] == day.isoformat()
+    board = f"/v1/application/listings/{listing.id}/board"
+    assert (await client.get(board, headers=manager)).json()["reply_by"] == day.isoformat()
+
+    # Another workspace naming the same listing changes nothing for its candidates.
+    await client.put(url, headers=auth("manager", workspace_id=uuid.uuid4()),
+                     json={"reply_by": (day + timedelta(days=90)).isoformat()})
+    assert (await client.get(mine, headers=me)).json()["reply_by"] == day.isoformat()
+
+    # Taken back, and gone once the outcome is out.
+    await client.put(url, headers=manager, json={"reply_by": None})
+    assert (await client.get(mine, headers=me)).json()["reply_by"] is None
+    await client.put(url, headers=manager, json={"reply_by": day.isoformat()})
+    await deliver(db, "outcome.released", listing.workspace_id, {"listing_id": str(listing.id), "recipients": []})
+    assert (await client.get(mine, headers=me)).json()["reply_by"] is None

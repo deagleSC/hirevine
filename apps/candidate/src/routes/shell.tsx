@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
-import { House, Search } from "lucide-react";
+import { Bell, House, Search } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
@@ -8,6 +8,7 @@ import { HirevineMark } from "@hirevine/ui/blocks/hirevine-mark";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { Button } from "@hirevine/ui/components/button";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
+import type { User } from "@hirevine/api-client";
 import { authFetch } from "@hirevine/web-core";
 import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
@@ -17,8 +18,8 @@ import { auth } from "../api";
 
 export const fetcher = authFetch(auth);
 
-export const Link: LinkComponent = ({ href, className, children }) => (
-  <RouterLink to={href} className={className}>
+export const Link: LinkComponent = ({ href, className, children, ...rest }) => (
+  <RouterLink to={href} className={className} {...rest}>
     {children}
   </RouterLink>
 );
@@ -30,32 +31,26 @@ export const NoteLink: NotificationLink = ({ href, className, children, onClick 
   </RouterLink>
 );
 
-function Bell() {
+interface CandidateShellProps {
+  title: string;
+  tabTitle?: string;
+  crumbs?: Crumb[];
+  actions?: ReactNode;
+  children: ReactNode;
+  fill?: boolean;
+  /** A task with its own pinned action: phones drop the tab bar and keep the way back. */
+  task?: boolean;
+}
+
+function SignedInShell({ user, title, tabTitle, crumbs, actions, children, fill, task }: CandidateShellProps & { user: User }) {
   const queryClient = useQueryClient();
+  const path = useRouterState({ select: (s) => s.location.pathname });
   const n = useNotifications({
     baseUrl: API_URL || window.location.origin,
     fetch: fetcher,
     // Whatever is on screen: the tracker, a stage's page or the outcome.
     onNotification: () => refreshSoon(() => void queryClient.invalidateQueries()),
   });
-  return (
-    <NotificationBell
-      items={n.items}
-      unread={n.unread}
-      live={n.live}
-      onMarkAllRead={() => void n.markAllRead()}
-      onOpen={(item) => (item.read ? undefined : void n.markRead([item.id]))}
-      Link={NoteLink}
-    />
-  );
-}
-
-/** The candidate app's shell: My applications and Find jobs, notifications in the top bar. */
-export function CandidateShell({ title, tabTitle, crumbs, actions, children, fill }: { title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; children: ReactNode; fill?: boolean }) {
-  const state = useAuth();
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  if (state.status !== "signed-in") return null;
-  const { user } = state;
   return (
     <AppShell
       product="Candidate"
@@ -64,15 +59,27 @@ export function CandidateShell({ title, tabTitle, crumbs, actions, children, fil
       crumbs={crumbs}
       Link={Link}
       fill={fill}
+      phoneNav={task ? "none" : "tabs"}
       actions={
         <>
           {actions}
-          <Bell />
+          {/* On a phone, notifications are a tab. */}
+          <span className="max-md:hidden">
+            <NotificationBell
+              items={n.items}
+              unread={n.unread}
+              live={n.live}
+              onMarkAllRead={() => void n.markAllRead()}
+              onOpen={(item) => (item.read ? undefined : void n.markRead([item.id]))}
+              Link={NoteLink}
+            />
+          </span>
         </>
       }
       nav={[
-        { title: "My applications", href: "/", icon: House, active: path === "/" || path.startsWith("/applications") },
-        { title: "Find jobs", href: "/jobs", icon: Search, active: path.startsWith("/jobs") },
+        { title: "My applications", short: "Applications", href: "/", icon: House, active: path === "/" || path.startsWith("/applications") },
+        { title: "Find jobs", short: "Jobs", href: "/jobs", icon: Search, active: path.startsWith("/jobs") },
+        { title: "Notifications", href: "/notifications", icon: Bell, active: path === "/notifications", count: n.unread, phoneOnly: true },
       ]}
       user={{ name: user.display_name, email: user.email }}
       onSignOut={() => void auth.signOut()}
@@ -80,6 +87,13 @@ export function CandidateShell({ title, tabTitle, crumbs, actions, children, fil
       {children}
     </AppShell>
   );
+}
+
+/** The candidate app's shell: My applications and Find jobs, in a tab bar on phones, and notifications. */
+export function CandidateShell(props: CandidateShellProps) {
+  const state = useAuth();
+  if (state.status !== "signed-in") return null;
+  return <SignedInShell user={state.user} {...props} />;
 }
 
 /** Public pages (the job board and job pages): the candidate shell when signed in as a candidate,
@@ -104,7 +118,7 @@ export function PublicShell({ title, tabTitle, crumbs, children }: { title: stri
               <Button asChild variant="ghost" size="sm">
                 <RouterLink to="/sign-in">Sign in</RouterLink>
               </Button>
-              <Button asChild size="sm">
+              <Button asChild variant="outline" size="sm">
                 <RouterLink to="/sign-up">Create account</RouterLink>
               </Button>
             </>

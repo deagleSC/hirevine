@@ -51,6 +51,14 @@ test("a candidate applies, the resume is scored, and the manager advances them",
 
   // The manager sees the scored resume with evidence, and advances the candidate.
   await manager.goto(`${listingUrl}/candidates`);
+  // They say when to expect a decision, and the candidate's page shows it instead of "hasn't given a date".
+  await expect(candidate.getByText(/hasn't given a date/)).toBeVisible();
+  await manager.getByRole("button", { name: "Set a date" }).click();
+  await manager.getByRole("dialog").getByRole("button", { name: "Tell candidates" }).click();
+  await expect(manager.getByText(/^Candidates see "Decision expected by/)).toBeVisible();
+  await candidate.reload();
+  await expect(candidate.getByText(/expects to decide by \d+ \w+/)).toBeVisible();
+
   const row = manager.getByRole("row", { name: /Meera Iyer/ });
   await expect(row).toBeVisible();
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });

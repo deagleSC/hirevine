@@ -52,7 +52,7 @@ export function nodeDetails(node: PipelineNode): string[] {
         ...scored(node),
       ];
     case "take_home":
-      return [`${node.deadline_days} days`, `${node.rubric.length} rubric items`, ...scored(node)];
+      return [`${node.deadline_days} days`, ...(node.effort_hours ? [`about ${node.effort_hours} h of work`] : []), `${node.rubric.length} rubric items`, ...scored(node)];
     case "online_assessment":
       return [`${node.question_count} questions`, `${node.time_limit_minutes} min`, node.difficulty, ...scored(node)];
     case "ai_interview":

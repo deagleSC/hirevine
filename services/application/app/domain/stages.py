@@ -54,13 +54,22 @@ def label_status(status: str) -> str:
     return status.replace("_", " ")
 
 
+def minutes_needed(node: Any) -> int | None:
+    """How long the stage takes the candidate, when the pipeline says."""
+    hours = getattr(node, "effort_hours", None)
+    if hours:
+        return int(hours) * 60
+    return getattr(node, "time_limit_minutes", None) or getattr(node, "duration_minutes", None)
+
+
 def stage_snapshot(definition: dict[str, Any]) -> list[dict[str, Any]]:
     """What the application keeps of the pipeline version it applied under: order, thresholds, switches."""
     out = []
     for n in PipelineDefinition.model_validate(definition).nodes:
         days = getattr(n, "deadline_days", None) or getattr(n, "window_days", None) or DEFAULT_DEADLINE_DAYS.get(n.type)
         out.append({"type": n.type, "threshold": getattr(n, "threshold", None),
-                    "auto_advance": bool(getattr(n, "auto_advance", False)), "deadline_days": days})
+                    "auto_advance": bool(getattr(n, "auto_advance", False)), "deadline_days": days,
+                    "minutes": minutes_needed(n)})
     return out
 
 

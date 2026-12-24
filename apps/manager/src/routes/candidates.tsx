@@ -19,7 +19,9 @@ import { errorMessage } from "@hirevine/web-core";
 import { StopWaitingButton } from "../components/close-listing";
 import { DecisionDialog, type Decision, type DecisionResult } from "../components/decision-dialog";
 import { ListingShell } from "../components/listing-shell";
+import { ReplyDate } from "../components/reply-date";
 import { useBoard } from "../lib/board";
+import { useOverview } from "../lib/overview";
 import { dateTime, lpa, NOTICE, shortDate } from "../lib/format";
 import { decidable } from "../lib/decisions";
 import { inFilter, matches, SORTS, sortRows, STAGE_ORDER, waiting, type Filter, type Row, type Sort } from "../lib/queue";
@@ -68,6 +70,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
   const all = useMemo(() => board.data?.rows ?? [], [board.data]);
   const closure = board.data?.closure ?? null;
   const closed = !!closure;
+  const released = useOverview().data?.some((l) => l.listing_id === listingId && !!closure?.settled_at && l.to_release === 0) ?? false;
   const rows = useMemo(
     () => sortRows(all.filter((r) => inFilter(r, show, closed) && matches(r, q)), sort, closed),
     [all, show, q, sort, closed],
@@ -141,9 +144,12 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
       }
     >
       <div className="@container flex flex-col gap-6">
-        <p className="text-muted-foreground">
-          Scores come from the pipeline's rubric. You decide who moves on; nobody is stopped without you.
-        </p>
+        <div className="flex flex-col gap-3">
+          <p className="text-muted-foreground">
+            Scores come from the pipeline's rubric. You decide who moves on; nobody is stopped without you.
+          </p>
+          {all.length && !released ? <ReplyDate listingId={listingId} replyBy={board.data?.reply_by ?? null} /> : null}
+        </div>
 
         {all.length ? (
           <div className="flex flex-col gap-3">

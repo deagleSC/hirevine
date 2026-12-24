@@ -4,6 +4,7 @@ import { FileText, ShieldCheck, Upload } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
+import { AppPane } from "@hirevine/ui/blocks/app-pane";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
@@ -117,18 +118,28 @@ export function ApplyPage({ listingId }: { listingId: string }) {
   const ready = !!resume && consent && !submit.isPending;
 
   return (
-    <CandidateShell title="Apply" tabTitle={job.data ? `Apply for ${job.data.title}` : undefined} crumbs={[{ title: "Find jobs", href: "/jobs" }, { title: job.data?.title || "Job", href: `/jobs/${listingId}` }]}>
+    <CandidateShell title="Apply" tabTitle={job.data ? `Apply for ${job.data.title}` : undefined} crumbs={[{ title: "Find jobs", href: "/jobs" }, { title: job.data?.title || "Job", href: `/jobs/${listingId}` }]} fill task>
       <form
-        className="flex flex-col gap-6"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) submit.mutate();
         }}
       >
+        <AppPane
+          foot={
+            <>
+              <p className="text-sm text-muted-foreground" role="status">{!resume ? "Add your resume to apply." : !consent ? "Agree to the notice to apply." : "Ready to send."}</p>
+              <Button type="submit" className="max-sm:w-full" disabled={!ready || job.data?.open === false}>
+                {submit.isPending ? <Spinner /> : null} Submit application
+              </Button>
+            </>
+          }
+        >
         {job.isPending ? <Skeleton className="h-10 w-80" /> : null}
         {job.data ? (
           <div>
-            <h2 className="font-heading text-3xl font-semibold tracking-tight">{job.data.title}</h2>
+            <h2 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">{job.data.title}</h2>
             <p className="text-muted-foreground">{[job.data.company, job.data.location].filter(Boolean).join(" · ")}</p>
           </div>
         ) : null}
@@ -150,10 +161,12 @@ export function ApplyPage({ listingId }: { listingId: string }) {
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
                 <input
                   ref={fileInput}
                   id={ids.file}
+                  aria-label="Resume file"
+                  tabIndex={-1}
                   type="file"
                   accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   className="sr-only"
@@ -164,8 +177,8 @@ export function ApplyPage({ listingId }: { listingId: string }) {
                   {upload.isPending ? <Spinner /> : <Upload aria-hidden />} {upload.isPending ? "Checking your file" : "Upload resume"}
                 </Button>
                 {latest ? (
-                  <Button type="button" variant="secondary" onClick={() => setResume(latest)}>
-                    <FileText aria-hidden /> Use {latest.filename} ({date(latest.created_at)})
+                  <Button type="button" variant="secondary" className="min-w-0" onClick={() => setResume(latest)}>
+                    <FileText aria-hidden /> <span className="truncate">Use {latest.filename} ({date(latest.created_at)})</span>
                   </Button>
                 ) : null}
               </div>
@@ -242,12 +255,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
         </Card>
 
         {submit.error ? <Note tone="danger" title={errorMessage(submit.error)}>{submit.error instanceof ApiError ? submit.error.detail : null}</Note> : null}
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{!resume ? "Add your resume to apply." : !consent ? "Agree to the notice to apply." : "Ready to send."}</p>
-          <Button type="submit" disabled={!ready || job.data?.open === false}>
-            {submit.isPending ? <Spinner /> : null} Submit application
-          </Button>
-        </div>
+        </AppPane>
       </form>
     </CandidateShell>
   );

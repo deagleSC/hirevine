@@ -526,6 +526,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/application/listings/{listing_id}/reply-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Reply Date
+         * @description Tell everyone who applied when to expect a decision. It shows on their application until outcomes are
+         *     released. It can be moved or taken back.
+         */
+        put: operations["application_set_reply_date"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/application/overview": {
         parameters: {
             query?: never;
@@ -2423,6 +2444,11 @@ export interface components {
              * Format: uuid
              */
             listing_id: string;
+            /**
+             * Reply By
+             * @description The day candidates are told to expect a decision by
+             */
+            reply_by?: string | null;
             /** Rows */
             rows: components["schemas"]["BoardRow"][];
         };
@@ -2499,6 +2525,11 @@ export interface components {
              * @default false
              */
             outcome_released: boolean;
+            /**
+             * Reply By
+             * @description The day the hiring team said to expect a decision by
+             */
+            reply_by?: string | null;
             /** Stages */
             stages: components["schemas"]["CandidateStage"][];
             /**
@@ -2580,6 +2611,11 @@ export interface components {
             deadline: string | null;
             /** Label */
             label: string;
+            /**
+             * Minutes
+             * @description How long the stage takes, when the pipeline says
+             */
+            minutes?: number | null;
             /**
              * Node Type
              * @enum {string}
@@ -4670,6 +4706,14 @@ export interface components {
             released: number;
         };
         /**
+         * ReplyDate
+         * @description The day candidates are told to expect a decision by. Null takes it back.
+         */
+        ReplyDate: {
+            /** Reply By */
+            reply_by: string | null;
+        };
+        /**
          * Report
          * @description Resume analysis for one application, for the manager. The resume text shown is the redacted text the
          *     model saw, so every quote can be found in it.
@@ -5055,6 +5099,11 @@ export interface components {
             brief: string;
             /** Deadline At */
             deadline_at: string | null;
+            /**
+             * Effort Hours
+             * @description How long the hiring team expects it to take
+             */
+            effort_hours?: number | null;
             /** Extended */
             extended: boolean;
             /**
@@ -5104,6 +5153,11 @@ export interface components {
              * @default 5
              */
             deadline_days: number;
+            /**
+             * Effort Hours
+             * @description About how many hours the work takes. Candidates see it
+             */
+            effort_hours?: number | null;
             /**
              * Rubric
              * @default []
@@ -6225,6 +6279,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StageDecisionResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    application_set_reply_date: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyDate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyDate"];
                 };
             };
             /** @description Validation Error */
