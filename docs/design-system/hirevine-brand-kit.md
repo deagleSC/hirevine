@@ -19,6 +19,15 @@ Hirevine helps Indian companies hire for the work, not the résumé: a job descr
 - `hirevine-lockup-reversed.svg`: same with light text (#FAFAFA), for dark backgrounds.
 - `hirevine-wordmark.svg`: wordmark alone in near-black (#1A1A1A).
 
+### App icons
+
+Every app has the same set in its `public` folder, drawn from `hirevine-mark.svg`. After the mark changes, run `pnpm icons`; don't edit them by hand.
+
+- `favicon.svg` and `favicon.ico` (16, 32 and 48px): the browser tab.
+- `apple-touch-icon.png` (180px): an iPhone's home screen. The orange fills the square, because the phone rounds the corners.
+- `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`: Android and installed apps, through the web manifest. The maskable one has a smaller sprout, so a round cut never touches it.
+- The manifest's colours are the dark page background, #1A1A1A.
+
 Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that matches the background.
 
 ## 2. Brand colour

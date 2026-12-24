@@ -7,12 +7,13 @@
 // The voice interview comes from Storybook, because a local stack has no voice project. Everything else is the
 // running app.
 import { spawn } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 
 import { chromium } from "@playwright/test";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = `${ROOT}apps/marketing/public/screens`;
+const SHARE = `${ROOT}apps/marketing/public/share`;
 const MANAGER = "http://localhost:5173";
 const CANDIDATE = "http://localhost:5174";
 const MARKETING = "http://localhost:3002";
@@ -203,20 +204,74 @@ async function interviewScreen() {
   }
 }
 
-/** The picture that links to the site show in chat apps. */
-async function sharePicture() {
-  const page = await open({ width: 1200, height: 630 });
-  await page.goto(MARKETING);
-  await settle(page);
-  await writeFile(`${ROOT}apps/marketing/public/share.png`, await page.screenshot({ animations: "disabled" }));
-  console.log("  share");
+/** The pictures that links to the site show in chat apps and on social sites. The home page is its own picture. The
+ *  others are the page's heading beside something from that page, so they say what the page says. */
+async function sharePictures() {
+  await mkdir(SHARE, { recursive: true });
+  for (const [name, path, picture] of [
+    ["home", "/", null],
+    ["hiring-teams", "/hiring-teams", "screen"],
+    ["jobseekers", "/jobseekers", "phones"],
+    ["responsible-ai", "/responsible-ai", "results"],
+  ]) {
+    const page = await open({ width: 1200, height: 630 });
+    await page.goto(`${MARKETING}${path}`);
+    // Not the development badge, and nothing that only makes sense on the page itself.
+    await page.addStyleTag({ content: "nextjs-portal, header button, header a[href*='sign-in'] { display: none !important; }" });
+    await settle(page);
+    if (picture) {
+      await page.evaluate(async (kind) => {
+        const make = (style, ...children) => {
+          const el = document.createElement("div");
+          el.style.cssText = style;
+          el.append(...children);
+          return el;
+        };
+        const logo = document.querySelector("header a[href='/']").cloneNode(true);
+        logo.style.cssText = "font-size:28px;gap:14px";
+        logo.querySelector("svg, img").style.cssText = "width:48px;height:48px";
+        const title = document.querySelector("h1").cloneNode(true);
+        title.style.cssText = "font-size:54px;line-height:1.08;margin:0";
+        const image = async (file, style) => {
+          const img = Object.assign(new Image(), { src: `/screens/${file}-dark.webp` });
+          img.style.cssText = `position:absolute;max-width:none;border:1px solid var(--border);${style}`;
+          await img.decode();
+          return img;
+        };
+        let right;
+        if (kind === "screen") right = [await image("board", "left:0;top:90px;height:640px;width:auto;border-radius:16px")];
+        if (kind === "phones") {
+          right = [
+            await image("phone-application", "left:20px;top:64px;width:270px;border-radius:32px"),
+            await image("phone-outcome", "left:314px;top:120px;width:270px;border-radius:32px"),
+          ];
+        }
+        if (kind === "results") {
+          const grid = document.querySelector(".type-number").parentElement.parentElement.cloneNode(true);
+          grid.removeAttribute("data-draw");
+          grid.style.cssText = "position:absolute;left:20px;right:64px;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:1fr 1fr;gap:48px 40px";
+          grid.querySelectorAll("p:last-child").forEach((note) => note.remove());
+          right = [grid];
+        }
+        document.body.replaceChildren(make(
+          "display:grid;grid-template-columns:540px 1fr;width:1200px;height:630px;overflow:hidden;background:var(--background)",
+          make("display:flex;flex-direction:column;justify-content:space-between;padding:64px 24px 64px 64px", logo, title),
+          make("position:relative;overflow:hidden", ...right),
+        ));
+      }, picture);
+      await page.waitForTimeout(300);
+    }
+    await writeFile(`${SHARE}/${name}.png`, await page.screenshot({ animations: "disabled" }));
+    console.log(`  share/${name}`);
+    await page.context().close();
+  }
 }
 
 const only = process.argv[2]; // e.g. `share`, to retake one group
 const groups = {
   builder: builderScreen,
   interview: interviewScreen,
-  share: sharePicture,
+  share: sharePictures,
   seeded: async () => {
     const tag = await seed();
     await Promise.all([managerScreens(tag), outcomeScreens(tag), candidateScreens(tag)]);

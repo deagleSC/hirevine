@@ -1,0 +1,4 @@
+# Search engines may read every page, and must be able to: the X-Robots-Tag header in vercel.json, which only a
+# page they can read can show them, keeps everything but the job board out of their results.
+User-agent: *
+Allow: /

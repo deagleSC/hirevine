@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
-
 import { PageHeading } from "@/components/page-parts";
 import { Row } from "@/components/parts";
 import { Results } from "@/components/results";
+import { pageMetadata } from "@/lib/seo";
 import { CONTAINER, LINKS } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Responsible AI",
-  description: "How Hirevine keeps AI screening explainable and fair: quoted evidence, redaction, injection defences, human decisions, and measured results.",
-  alternates: { canonical: "/responsible-ai" },
-};
+export const metadata = pageMetadata({
+  title: "Responsible AI in hiring, with test results",
+  description: "How Hirevine keeps AI screening explainable and fair: quoted evidence, personal details removed, human decisions, and measured results.",
+  path: "/responsible-ai",
+  share: "responsible-ai",
+});
 
 const RULES = [
   {

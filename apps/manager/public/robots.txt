@@ -1,0 +1,4 @@
+# Nothing here is for search results. Reading is allowed so that the noindex (index.html, vercel.json) is seen:
+# a blocked page can still be listed by its address alone.
+User-agent: *
+Allow: /

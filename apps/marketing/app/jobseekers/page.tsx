@@ -1,19 +1,20 @@
 import { cn } from "@hirevine/ui/lib/utils";
 import { Check, Clock } from "lucide-react";
-import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 
 import { Faq, faqSchema, type FaqItem } from "@/components/faq";
 import { ArrowLink, BigButton, Chip, Closing, Feature, Row } from "@/components/parts";
 import { Phone, PhoneScreen } from "@/components/screen";
 import { StructuredData } from "@/components/structured-data";
+import { pageMetadata } from "@/lib/seo";
 import { CONTAINER, JOBSEEKERS, LINKS } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "For jobseekers",
-  description: "See every step before you apply, take each one on your own schedule, and hear back with reasons from every role.",
-  alternates: { canonical: JOBSEEKERS },
-};
+export const metadata = pageMetadata({
+  title: "Jobs with clear steps and real feedback",
+  description: "See every step before you apply, take each one on your own schedule, and hear back with reasons from every role. Free for jobseekers.",
+  path: JOBSEEKERS,
+  share: "jobseekers",
+});
 
 // `from` is how far through the list each step reaches the middle of the window, when each is 48vh tall.
 const STEPS = [

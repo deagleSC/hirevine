@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { ContactForm } from "@/components/contact-form";
 import { PageHeading } from "@/components/page-parts";
+import { pageMetadata } from "@/lib/seo";
 import { CONTACT_EMAIL, CONTAINER, LINKS } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Contact support",
   description: "Write to the people behind Hirevine: questions, problems with your account, or a request about your data.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 const link = "font-medium text-link hover:opacity-80";
 

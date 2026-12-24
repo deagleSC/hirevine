@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
-
 import { PageHeading, Prose } from "@/components/page-parts";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Privacy",
-  description: "Privacy for this website and for the Hirevine apps.",
-  alternates: { canonical: "/privacy" },
-};
+  description: "What Hirevine’s website and apps keep about you, what is removed before any AI reads a resume, and how to ask for a copy or deletion.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

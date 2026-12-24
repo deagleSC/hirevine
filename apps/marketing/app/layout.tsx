@@ -8,29 +8,20 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { CANDIDATE_URL, KEYWORDS, MANAGER_URL, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { CANDIDATE_URL, MANAGER_URL, SITE_NAME, siteUrl } from "@/lib/site";
 
 const fontSans = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
-const TITLE = `${SITE_NAME}: hiring that shows its work`;
 
+// What every page shares. Each page adds its own title, address and preview with pageMetadata().
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: TITLE, template: `%s · ${SITE_NAME}` },
-  description: SITE_DESCRIPTION,
-  keywords: KEYWORDS,
   applicationName: SITE_NAME,
-  icons: { icon: "/app-logo.png", apple: "/app-logo.png" },
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    title: TITLE,
-    description: SITE_DESCRIPTION,
-    url: "/",
-    images: [{ url: "/share.png", width: 2400, height: 1260, alt: "Hiring that shows its work. A candidate's four scores beside the evidence for them." }],
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/favicon.svg", type: "image/svg+xml" }],
+    apple: "/apple-touch-icon.png",
   },
-  twitter: { card: "summary_large_image", title: TITLE, description: SITE_DESCRIPTION, images: ["/share.png"] },
-  alternates: { canonical: "/" },
-  robots: { index: true, follow: true },
+  // Search results may show a large picture and as much of the text as they like.
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

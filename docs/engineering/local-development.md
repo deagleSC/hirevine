@@ -45,6 +45,9 @@ The product screens in `apps/marketing/public/screens` are taken from the runnin
 shows: start the backend, the web apps and Storybook, then run `pnpm screens:marketing`. It seeds a new demo workspace
 and takes each screen in both themes. Add a group name (`seeded`, `builder`, `interview` or `share`) to retake one part.
 
+`share` takes the pictures that shared links show (`apps/marketing/public/share`) and needs only the marketing site.
+Retake them after a change to a page's heading or its product screen.
+
 ## AI models
 
 `MODEL_PROVIDER=fake` is the default. It works offline: it drafts from the job description's text and understands simple

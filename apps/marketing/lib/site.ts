@@ -3,19 +3,7 @@
 export const SITE_NAME = "Hirevine";
 export const SITE_TAGLINE = "Hiring that shows its work.";
 export const SITE_DESCRIPTION =
-  "AI does the screening: resumes, take-homes, assessments and spoken interviews, with evidence quoted for every score. People make every decision, and every applicant hears back with reasons.";
-
-export const KEYWORDS = [
-  "AI hiring",
-  "resume screening",
-  "AI interview",
-  "voice interview",
-  "candidate feedback",
-  "skills assessment",
-  "hiring pipeline",
-  "responsible AI recruiting",
-  "Hirevine",
-];
+  "AI screens resumes, take-homes, assessments and spoken interviews, and quotes its evidence. People decide, and every applicant hears back with reasons.";
 
 function url(name: string, fallback: string): string {
   return (process.env[name]?.trim() || fallback).replace(/\/+$/, "");

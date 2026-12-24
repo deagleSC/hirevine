@@ -43,6 +43,23 @@ still counted towards the free plan's 100 a day. They are off in each `vercel.js
 The workflow needs a `VERCEL_TOKEN` repository secret: a [Vercel access token](https://vercel.com/account/tokens) for
 the team. When it expires, deploys fail until you replace it.
 
+## Search engines and link previews
+
+| Site | In search results | Set in |
+| --- | --- | --- |
+| Marketing | Every page in `app/sitemap.ts` | `lib/seo.ts`: `pageMetadata()` gives each page its title, description, canonical address and share picture |
+| Candidate | The job board, `/jobs`, and nothing else | `X-Robots-Tag` in `vercel.json` |
+| Manager, admin | Nothing | `X-Robots-Tag` in `vercel.json`, and a `robots` tag in `index.html` |
+
+- **Single job pages stay out** while Hirevine is in preview, because their roles are mostly from teams trying it out.
+  When live hiring opens, let `/jobs/<id>` in through the candidate app's `vercel.json`. It will also need `JobPosting`
+  data and a preview for each job, which means rendering those pages on a server.
+- **`robots.txt` blocks nothing**, on purpose. A search engine has to read a page to see that it asks to be left out.
+- **A new marketing page** calls `pageMetadata()` and goes in the sitemap. `e2e/tests/metadata.spec.ts` checks the rest.
+- **When the address changes** from `hirevine.vercel.app`: the marketing site follows its Vercel production domain, or
+  `NEXT_PUBLIC_SITE_URL` if set. The share pictures in the manager's and candidate's `index.html`, and the canonical
+  address in the candidate's `vercel.json`, are written out and need changing by hand.
+
 ## Turning on voice interviews
 
 You need a LiveKit Cloud project and its three `LIVEKIT_*` values in `.env` or `.env.production`.

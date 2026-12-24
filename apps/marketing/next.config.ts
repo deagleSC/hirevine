@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   // Linting runs as its own task (turbo lint) with the shared flat config.
   eslint: { ignoreDuringBuilds: true },
   poweredByHeader: false,
+  // AVIF first: the product screens are the heaviest thing on the site.
+  images: { formats: ["image/avif", "image/webp"] },
   async rewrites() {
     return [{ source: "/v1/support/contact", destination: `${GATEWAY}/v1/support/contact` }];
   },
