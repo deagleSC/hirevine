@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Journeys across the three role apps. The backend must be running (`pnpm backend:up`, or
-// `pnpm infra:up` + `pnpm dev:services`); the apps are started here with Vite on 5173 to 5175.
+// `pnpm infra:up` + `pnpm dev:services`); the apps and the public site are started here (5173 to 5175, and 3002).
 const app = (name: string, port: number) => ({
   command: `pnpm --filter @hirevine/${name} dev`,
   url: `http://localhost:${port}`,
@@ -25,5 +25,5 @@ export default defineConfig({
     // A fake microphone (a beeping tone) for the interview's device check; permission is still granted per test.
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
-  webServer: [app("manager", 5173), app("candidate", 5174), app("admin", 5175)],
+  webServer: [app("manager", 5173), app("candidate", 5174), app("admin", 5175), app("marketing", 3002)],
 });

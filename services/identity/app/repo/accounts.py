@@ -85,8 +85,20 @@ async def insert_refresh_token(tx: Tx, user_id: uuid.UUID, token_hash: str, fami
 async def find_refresh_token(tx: Tx, token_hash: str) -> dict[str, Any] | None:
     # Locked so two refreshes racing with the same token can't both rotate it.
     return await tx.fetch_one(
-        "select id, user_id, family_id, expires_at, revoked_at from refresh_tokens where token_hash = :h for update",
+        "select id, user_id, family_id, expires_at, revoked_at, replaced_by from refresh_tokens "
+        "where token_hash = :h for update",
         {"h": token_hash})
+
+
+async def supersede_unused(tx: Tx, token_id: uuid.UUID, grace_seconds: int) -> bool:
+    """Whether `token_id` was rotated within the grace period and its replacement never used. Revokes that
+    replacement, so the session still has one live token, and leaves the caller to issue another."""
+    row = await tx.fetch_one(
+        "update refresh_tokens n set revoked_at = now() from refresh_tokens t where t.id = :id "
+        "and n.id = t.replaced_by and n.revoked_at is null "
+        "and t.revoked_at > now() - make_interval(secs => :g) returning n.id",
+        {"id": token_id, "g": grace_seconds})
+    return row is not None
 
 
 async def revoke_family(tx: Tx, family_id: uuid.UUID) -> None:
@@ -95,7 +107,9 @@ async def revoke_family(tx: Tx, family_id: uuid.UUID) -> None:
 
 
 async def mark_replaced(tx: Tx, token_id: uuid.UUID, replaced_by: uuid.UUID) -> None:
-    await tx.execute("update refresh_tokens set revoked_at = now(), replaced_by = :r where id = :id",
+    # A retry keeps the first rotation's time, so repeating it can't stretch the grace period.
+    await tx.execute("update refresh_tokens set revoked_at = coalesce(revoked_at, now()), replaced_by = :r "
+                     "where id = :id",
                      {"id": token_id, "r": replaced_by})
 
 

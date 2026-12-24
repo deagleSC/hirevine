@@ -9,6 +9,7 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "22",
+    "axe-core": "4.14.1",
     "typescript": "5.9.3"
   }
 }

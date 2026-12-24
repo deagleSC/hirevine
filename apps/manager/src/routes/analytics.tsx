@@ -220,7 +220,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
               </ChartCard>
             </div>
             <section aria-labelledby="scores" className="flex flex-col gap-4">
-              <h3 id="scores" className="font-heading text-xl font-semibold">Score distributions</h3>
+              <h2 id="scores" className="font-heading text-xl font-semibold">Score distributions</h2>
               <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {r.nodes.map((n) => (
                   <ChartCard key={n.node_type} title={n.label}

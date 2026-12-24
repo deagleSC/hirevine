@@ -4,10 +4,24 @@ import * as React from "react"
 import { cn } from "@hirevine/ui/lib/utils"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const container = React.useRef<HTMLDivElement>(null)
+  // A table too wide for its place is a tab stop, so the keyboard can scroll it. One that fits isn't.
+  const [scrolls, setScrolls] = React.useState(false)
+  React.useEffect(() => {
+    const box = container.current
+    if (!box) return
+    const measure = () => setScrolls(box.scrollWidth > box.clientWidth)
+    const watch = new ResizeObserver(measure)
+    watch.observe(box)
+    if (box.firstElementChild) watch.observe(box.firstElementChild)
+    return () => watch.disconnect()
+  }, [])
   return (
     <div
+      ref={container}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Table, scrolls sideways" } : null)}
+      className="relative w-full overflow-x-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
     >
       <table
         data-slot="table"

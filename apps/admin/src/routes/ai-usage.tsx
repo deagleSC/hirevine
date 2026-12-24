@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hire
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { Tabs, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
@@ -158,50 +158,52 @@ export function AiUsagePage() {
               <StatCard label={`Spent in ${days === "1" ? "the last day" : `the last ${days} days`}`} icon={Coins} value={inr(total)} />
               <StatCard label="Per workspace, per day" icon={Building2} value={inr(u.workspace_default_limit_inr)} hint="Default; a workspace's page can change its own." />
             </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>By task</CardTitle>
-                <CardDescription>Which AI work costs what.</CardDescription>
-                <Tabs value={days} onValueChange={(v) => setDays(v as typeof days)} className="pt-2">
-                  <TabsList aria-label="Period">
+            <Tabs value={days} onValueChange={(v) => setDays(v as typeof days)}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>By task</CardTitle>
+                  <CardDescription>Which AI work costs what.</CardDescription>
+                  <TabsList aria-label="Period" className="mt-2">
                     {DAYS.map((d) => (
                       <TabsTrigger key={d} value={d}>{d === "1" ? "Today" : `${d} days`}</TabsTrigger>
                     ))}
                   </TabsList>
-                </Tabs>
-              </CardHeader>
-              <CardContent>
-                {byTask.length ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Task</TableHead>
-                        <TableHead className="hidden md:table-cell">Model</TableHead>
-                        <TableHead className="text-right">Calls</TableHead>
-                        <TableHead className="hidden text-right sm:table-cell">Tokens in / out</TableHead>
-                        <TableHead className="text-right">Cost</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {byTask.map((r) => (
-                        <TableRow key={`${r.service}/${r.task}/${r.model}`}>
-                          <TableCell>
-                            <div className="font-medium">{r.task}</div>
-                            <div className="text-xs text-muted-foreground">{r.service}</div>
-                          </TableCell>
-                          <TableCell className="hidden font-mono text-xs md:table-cell">{r.model}</TableCell>
-                          <TableCell className="text-right tabular-nums">{r.calls}</TableCell>
-                          <TableCell className="hidden text-right tabular-nums sm:table-cell">{tokens(r.input)} / {tokens(r.output)}</TableCell>
-                          <TableCell className="text-right tabular-nums">{inr(r.cost)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <Nothing icon={Sparkles} title="No AI work in this period" description="Listing drafts and resume scoring show here as they run." />
-                )}
-              </CardContent>
-            </Card>
+                </CardHeader>
+                <TabsContent value={days} asChild>
+                  <CardContent>
+                    {byTask.length ? (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Task</TableHead>
+                            <TableHead className="hidden md:table-cell">Model</TableHead>
+                            <TableHead className="text-right">Calls</TableHead>
+                            <TableHead className="hidden text-right sm:table-cell">Tokens in / out</TableHead>
+                            <TableHead className="text-right">Cost</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {byTask.map((r) => (
+                            <TableRow key={`${r.service}/${r.task}/${r.model}`}>
+                              <TableCell>
+                                <div className="font-medium">{r.task}</div>
+                                <div className="text-xs text-muted-foreground">{r.service}</div>
+                              </TableCell>
+                              <TableCell className="hidden font-mono text-xs md:table-cell">{r.model}</TableCell>
+                              <TableCell className="text-right tabular-nums">{r.calls}</TableCell>
+                              <TableCell className="hidden text-right tabular-nums sm:table-cell">{tokens(r.input)} / {tokens(r.output)}</TableCell>
+                              <TableCell className="text-right tabular-nums">{inr(r.cost)}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    ) : (
+                      <Nothing icon={Sparkles} title="No AI work in this period" description="Listing drafts and resume scoring show here as they run." />
+                    )}
+                  </CardContent>
+                </TabsContent>
+              </Card>
+            </Tabs>
             <CostPerCandidate days={Number(days)} />
             {u.budget_overrides.length ? (
               <Card>

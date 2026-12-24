@@ -281,7 +281,10 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
         {fill ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div>
+          // Focusable, so a page of plain text can be scrolled from the keyboard.
+          <div tabIndex={0} role="group" aria-label={title} className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:p-8">
+            {children}
+          </div>
         )}
         {phoneNav === "tabs" ? <TabBar nav={nav} user={user} onSignOut={onSignOut} Link={Link} /> : null}
       </SidebarInset>

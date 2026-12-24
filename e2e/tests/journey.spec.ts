@@ -34,8 +34,7 @@ const ANSWER =
   "At Ledgerly I designed the payouts API in FastAPI on PostgreSQL. Every request carries an idempotency key stored " +
   "with a unique index, so a retried payout replays the first response instead of paying twice.";
 
-/** The manager has just advanced the candidate (the board shows "Invited"), so the application page has the link.
- *  Loads are spaced out: each one rotates the refresh token, and a load cut short mid-refresh would sign them out. */
+/** The manager has just advanced the candidate (the board shows "Invited"), so the application page has the link. */
 async function openStage(candidate: Page, applicationUrl: string, link: string) {
   await expect(async () => {
     await candidate.goto(applicationUrl);

@@ -10,7 +10,7 @@ development and come from [`gateway/routes.json`](../../gateway/routes.json).
 
 | Service | Port | Owns | Main parts |
 | --- | --- | --- | --- |
-| [`identity`](../../services/identity) | 8001 | Accounts, workspaces and sign-in | Issues EdDSA access tokens (15 minutes) and rotating refresh cookies, and serves the public keys (JWKS) |
+| [`identity`](../../services/identity) | 8001 | Accounts, workspaces and sign-in | Issues EdDSA access tokens (15 minutes) and rotating refresh cookies (replaying a used one ends the session, except a retry within 30 seconds whose replacement never reached the browser), and serves the public keys (JWKS) |
 | [`listing`](../../services/listing) | 8003 | Listings and their versioned pipelines | Policy flags, moderation, the public job board, and the publish saga that reserves a listing in the plan service |
 | [`builder`](../../services/builder) | 8004 | The assistant that turns a job description into a pipeline | The `builder_agent` graph, streamed to the chat; suggested changes apply only when approved |
 | [`application`](../../services/application) | 8005 | Applications, consent and stage runs | The state machine behind advance, stop, override and withdraw |
