@@ -12,11 +12,12 @@ export function PageHeading({ title, intro }: { title: string; intro: ReactNode 
   );
 }
 
-/** Long-form text (legal pages, about). */
+/** Long-form text (legal pages, about). On wide screens each section heading sits beside its text, so the page
+ *  uses its width while lines stay short enough to read. Children are headings and blocks, side by side in a flat list. */
 export function Prose({ children }: { children: ReactNode }) {
   return (
     <div className={`${CONTAINER} pb-16 lg:pb-24`}>
-      <div className="border-t pt-2 *:max-w-2xl [&_a]:font-medium [&_a]:text-link [&_a:hover]:opacity-80 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_li]:mt-2 [&_p]:mt-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-muted-foreground">
+      <div className="border-t pt-2 *:max-w-2xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-x-12 lg:[&>*]:col-start-2 lg:[&>h2]:col-start-1 lg:[&>h2]:mb-0 lg:[&>h2]:self-start lg:[&>h2+*]:mt-10 [&_a]:font-medium [&_a]:text-link [&_a:hover]:opacity-80 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_li]:mt-2 [&_p]:mt-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-muted-foreground">
         {children}
       </div>
     </div>
