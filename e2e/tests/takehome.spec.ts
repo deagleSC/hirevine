@@ -62,7 +62,7 @@ async function openTakeHome(candidate: Page) {
 async function handInRepository(candidate: Page, url: string) {
   await candidate.getByRole("tab", { name: "GitHub repository" }).click();
   await candidate.getByLabel("Repository link").fill(url);
-  await candidate.getByRole("button", { name: "Hand in repository" }).click();
+  await candidate.getByRole("button", { name: "Hand in", exact: true }).click();
   await candidate.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
 }
 
@@ -86,11 +86,13 @@ test("refused hand-ins say why, a document is reviewed with quotes, and planted 
   await candidate.getByLabel("Document to hand in").setInputFiles({
     name: "huge.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(10 * 1024 * 1024 + 10, 32),
   });
+  await candidate.getByRole("button", { name: "Hand in", exact: true }).click();
   await candidate.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
   await expect(candidate.getByText("The file is larger than 10 MB.")).toBeVisible();
 
   // A Markdown document is accepted.
   await candidate.getByLabel("Document to hand in").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
+  await candidate.getByRole("button", { name: "Hand in", exact: true }).click();
   await candidate.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
   await expect(candidate.getByText("Take-home handed in")).toBeVisible({ timeout: 30_000 });
   await expect(candidate.getByText("approach.md")).toBeVisible();

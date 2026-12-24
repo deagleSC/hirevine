@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Input } from "@hirevine/ui/components/input";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
@@ -129,6 +130,7 @@ export function JobBoardPage() {
 export function JobPage({ listingId }: { listingId: string }) {
   const state = useAuth();
   const navigate = useNavigate();
+  const signedIn = state.status === "signed-in" && state.user.role === "candidate";
   const job = useQuery({
     queryKey: ["board", "job", listingId],
     queryFn: () => unwrap(api.GET("/v1/listing/public/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
@@ -136,7 +138,7 @@ export function JobPage({ listingId }: { listingId: string }) {
   const mine = useQuery({
     queryKey: ["applications"],
     queryFn: () => unwrap(api.GET("/v1/application/applications/mine")),
-    enabled: state.status === "signed-in" && state.user.role === "candidate",
+    enabled: signedIn,
   });
   const existing = mine.data?.find((a) => a.listing_id === listingId);
   const apply = () => {
@@ -153,7 +155,7 @@ export function JobPage({ listingId }: { listingId: string }) {
           <>
             <div
               data-testid="job-header"
-              className="sticky -top-4 z-10 -mx-4 flex flex-col gap-3 border-b bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:flex-row sm:items-center sm:justify-between md:-top-8 md:-mx-8 md:px-8"
+              className="z-10 -mx-4 flex flex-col gap-3 border-b bg-background/95 px-4 pb-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:sticky sm:-top-4 sm:flex-row sm:items-center sm:justify-between sm:py-4 md:-top-8 md:-mx-8 md:px-8"
             >
               <div className="flex min-w-0 flex-col gap-2">
                 <h2 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">{j.title}</h2>
@@ -168,7 +170,7 @@ export function JobPage({ listingId }: { listingId: string }) {
                   <span className="text-sm">Posted {date(j.published_at)}</span>
                 </p>
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div className="flex shrink-0 flex-wrap gap-2 max-sm:hidden">
                 {existing ? (
                   <Button asChild>
                     <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
@@ -202,6 +204,18 @@ export function JobPage({ listingId }: { listingId: string }) {
               <h3 className="font-heading text-xl font-semibold">About the role</h3>
               <Markdown>{j.description}</Markdown>
             </section>
+            {/* On a phone the title scrolls away and the action stays by the thumb. */}
+            {existing || j.open ? (
+              <div className={cn("sticky z-10 -mx-4 border-t bg-background px-4 py-3 sm:hidden", signedIn ? "-bottom-4 -mb-4" : "bottom-0")}>
+                {existing ? (
+                  <Button asChild className="w-full">
+                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
+                  </Button>
+                ) : (
+                  <Button className="w-full" onClick={apply}>Apply</Button>
+                )}
+              </div>
+            ) : null}
           </>
         ) : null}
       </div>

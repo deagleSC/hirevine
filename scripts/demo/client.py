@@ -147,6 +147,7 @@ async def create_listing(m: Session, title: str, description: str, *, drop: tupl
             if node["type"] == "take_home" and rubric:
                 node["rubric"] = rubric
                 node["brief"] = brief
+                node["effort_hours"] = 4
             if node["type"] == "ai_interview" and focus:
                 node["focus_areas"] = focus
         saved = await m.call("PUT", f"/v1/listing/listings/{listing['id']}/pipeline", "save pipeline",

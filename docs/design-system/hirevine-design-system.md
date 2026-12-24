@@ -121,12 +121,12 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - Tailwind spacing scale; borderless cards (`shadow-card`) use shadcn's `p-6`/`gap-6`.
 - **No max-width on recruiter pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile.
 - **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action stay pinned.
-- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body and pinned footer with the main action. Content uses the full width with 32px gutters (24px on tablet, 16px on mobile), with no centred column. No side cards; due dates and next steps go in a note at the top. The online assessment keeps its question grid as a second pane on desktop.
-- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Phone (below 768px): the sidebar and every other overlay open as a drawer from the bottom (see *Overlays on phones*), candidate pages get a bottom tab bar, panes go edge to edge, and toolbar buttons with an icon drop their label.
+- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body and pinned footer with the main action. Content uses the full width with 32px gutters (24px on tablet, 16px on mobile), with no centred column. No side cards; the time left and the time a task takes go at the top (see *Candidate tasks*). The online assessment keeps its question grid as a second pane on desktop.
+- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Phone (below 768px): the sidebar and every other overlay open as a drawer from the bottom (see *Overlays on phones*), candidate pages get a bottom tab bar (`AppShell`'s `phoneNav="tabs"`; `"none"` on a task, which keeps only the way back), panes go edge to edge, and toolbar buttons with an icon drop their label.
 - **Lists:** search sits on the left of the toolbar, filters and export on the right; stage tabs above a list stretch to full width.
 - The candidate job board has no filter side panel in the MVP (it is out of scope for now): search, location and sort only.
 - Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-02` for sign-in. See section 6, Setup.
-- Candidate-facing pages must work at 360px wide on a mid-range Android phone over 4G.
+- Candidate-facing pages must work at 360px wide on a mid-range Android phone over 4G, and every control there is at least 44px tall (set once in `apps/candidate/src/styles.css`).
 
 | Spacing | Value | Use |
 | --- | --- | --- |
@@ -494,6 +494,18 @@ The parts that take a manager from "someone is waiting" to a decision and on to 
 - **`PeopleList`**: everyone an action touches, by name, with their stage and score. In a bulk decision each has a checkbox to leave them out; when closing or releasing a listing it is read-only. Never confirm an irreversible action with a number alone.
 - **`ReasonPicker`**: the note for the audit trail, with reasons to tap above it. Reasons are facts from the evidence ("Scored 82, at or above the threshold of 60", "Strong on PostgreSQL"), true of everyone in the decision, and none is chosen in advance. The text stays editable.
 
+### Candidate tasks
+
+Every state of an application answers "what now, and by when?". Parts in `packages/ui/src/blocks/task.tsx`; the words in `apps/candidate/src/lib/next.ts`. Stories: *Blocks/Candidate tasks*.
+
+- **`TaskTime`:** the time left, then how long the work takes, then the exact time: "3 days left · about 4 hours of work, Due 26 Dec, 7:21 pm IST". Timed work says "30 minutes, timed", and its date is "Start by". Time left rounds down. The clock icon turns amber in the last 24 hours. A stage with no known length shows no length: never guess one.
+- **`TaskSteps`:** what happens in a task before it starts, in three steps. Rules that can end the task go in one `warning` *Note* below them, never inside the steps.
+- **`StepBar`:** how far along an application is ("Step 2 of 5"). Gone once the decision is out.
+- **My applications** opens with *NeedsYou*: the tasks waiting on the candidate, nearest deadline first, then "In progress" and "Finished".
+- **An application** says whose turn it is, what happens next, and when to expect a decision: the date the hiring team set, that it is running late once the date passes, or plainly that they haven't given one. Withdraw sits under the steps, away from the main action.
+- **The decision date** is set by the manager above the candidate table ("Set a date"). It shows to everyone who applied until outcomes are released.
+- **The take-home** reads top to bottom: time, brief, how it's reviewed, hand in. "Hand in" stays at the foot; pressed too early it goes to the missing link or file and says what is needed.
+
 ### StatCard and UsageMeter
 
 A dashboard figure, from the section cards in shadcn's dashboard block (`packages/ui/src/blocks/stat-card.tsx`). Used on the admin overview, workspace and AI usage pages and the manager's plan page.
@@ -538,7 +550,7 @@ The candidate's timed assessment (`/applications/:id/assessment`) and the manage
 - **AssessmentTimer:** `mm:ss` (or `h:mm:ss`) in `font-heading` tabular figures with a clock icon, from the server's deadline and clock offset, never the device clock alone. `info` with time to spare, `warning` from 5 minutes, `danger` from 1 minute. It is a `timer` named "Time left: 12 minutes left", and a polite live region announces only "5 minutes left" and "Less than a minute left", so screen readers aren't read every second.
 - **SaveStatus:** a `status` line: "All answers saved", "Saving…" (spinning icon), and, as a `warning` pill, "Offline: answers are kept on this device and saved when you reconnect" or "Couldn't save just now. Retrying…". The words carry the state, not the colour.
 - **QuestionGrid:** a `nav` named "Questions" with "N of M answered" and one numbered button per question: answered ones filled `primary`-tinted, the open one ringed with `aria-current="step"`, each named "Question 6, not answered". Beside the question on desktop, above it on mobile.
-- **The page:** a fixed head (back link, save status, timer), the question and its answer (a radio group of bordered rows for multiple choice; a monospaced `Textarea` with a character count for open answers), and a foot with Previous, Next, "6 of 20" and Submit assessment. Submitting asks first and counts the blank answers. Before starting: how it works and the window to start; after: a `success` note, or a `warning` note when time ran out. Works at 360px.
+- **The page:** a fixed head (save status, timer; the way back is in the top bar), the question and its answer (a radio group of bordered rows for multiple choice; a monospaced `Textarea` with a character count for open answers), and a foot with Previous, Next, "6 of 20" and Submit assessment. Submitting asks first and counts the blank answers. Before starting: the time (`TaskTime`) and three steps (`TaskSteps`); after: a `success` note, or a `warning` note when time ran out. Works at 360px.
 - **AssessmentReport:** a `Card` with the score of 100, threshold and recommendation, a `violet` "AI graded" badge (or "Changed by you" after an override), how it was handed in ("Handed in after 12 min of 30 min" or a `warning` "Time ran out: saved answers submitted"), "Reconnected N times", `warning` flag badges in words, answered / multiple choice / open points figures, a `Progress` per skill, then every question in a collapsible row: multiple choice shows the key and the candidate's choice; open answers show the answer, each rubric point with its 0 to 2 and the quote that earned it.
 - **Question pool:** a "Question pool" tab on listings with an assessment: notes for writing, waiting for budget or failed, counts by kind, questions dropped by the checks, attempt stats, then each question with skill, difficulty and kind badges and its key (check icon named "Answer key") or rubric.
 
@@ -546,6 +558,7 @@ The candidate's timed assessment (`/applications/:id/assessment`) and the manage
 
 The candidate's AI interview, laid out like a web call (`packages/ui/src/blocks/interview-call.tsx`).
 
+- Before the call: three steps, a `warning` note "What can end the interview early", the device check, consent, and a foot that names what is still missing before Start.
 - Two tiles: the AI interviewer (a `violet` orb, always labelled as AI) and the candidate (their camera, seen only by them, or their initials). Whoever is speaking gets a ring and moving level bars.
 - The transcript runs beside the tiles on desktop and below them on smaller screens, with warnings and their count ("Off topic 1 of 3") above it. Where there's no voice, the answer box sits under the transcript.
 - The call bar holds mute, camera and End interview (which asks first). The header shows the time left. A note says audio and video aren't stored.

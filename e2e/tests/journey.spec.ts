@@ -78,6 +78,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await meera.waitForURL(/\/take-home$/);
   await meera.getByRole("tab", { name: "Document" }).click();
   await meera.getByLabel("Document to hand in").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
+  await meera.getByRole("button", { name: "Hand in", exact: true }).click();
   await meera.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
   await expect(meera.getByText("Take-home handed in")).toBeVisible({ timeout: 30_000 });
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");

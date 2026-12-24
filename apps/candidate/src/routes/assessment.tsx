@@ -3,8 +3,10 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CircleCheck, Clock, ListChecks, Play, Send } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
+import { AppPane, PaneSection } from "@hirevine/ui/blocks/app-pane";
 import { AssessmentTimer, QuestionGrid, SaveStatus } from "@hirevine/ui/blocks/assessment";
 import { Note } from "@hirevine/ui/blocks/note";
+import { TaskSteps, TaskTime } from "@hirevine/ui/blocks/task";
 import { Button } from "@hirevine/ui/components/button";
 import {
   Dialog,
@@ -30,46 +32,26 @@ import { CandidateShell } from "./shell";
 
 const MAX_CHARS = 5000;
 
-/** The pane every assessment screen uses: head, a body that scrolls on its own, and a pinned foot. */
-function Pane({ applicationId, meta, aside, children, foot }: {
-  applicationId: string;
-  meta?: React.ReactNode;
-  aside?: React.ReactNode;
-  children: React.ReactNode;
-  foot?: React.ReactNode;
-}) {
+function HowItWorks({ a }: { a: Attempt }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-8">
-        <Link to="/applications/$applicationId" params={{ applicationId }} className="inline-flex items-center gap-1 text-sm text-link hover:opacity-80">
-          <ArrowLeft className="size-4" aria-hidden /> Back to the application
-        </Link>
-        {meta}
-      </div>
-      <div className="flex min-h-0 flex-1">
-        {aside ? <aside className="hidden w-64 shrink-0 overflow-y-auto border-r p-6 lg:block">{aside}</aside> : null}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">{children}</div>
-      </div>
-      {foot ? <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 md:px-8">{foot}</div> : null}
-    </div>
-  );
-}
-
-function Rules({ a }: { a: Attempt }) {
-  return (
-    <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">
-      <li>
-        {a.question_count} questions: {a.mcq_count} multiple choice and {a.open_count} to answer in your own words.
-      </li>
-      <li>
-        You have {a.time_limit_minutes} minutes from the moment you press Start. The clock runs on our server and doesn't pause,
-        even if you close this page.
-      </li>
-      <li>Every answer saves itself a moment after you change it. If you lose your connection, your answers stay on this device and save when you're back.</li>
-      <li>If you're disconnected or close the tab, come back before the time is up: you'll pick up where you were.</li>
-      <li>When the time runs out, the answers saved so far are handed in for you.</li>
-      <li>Answer in your own words. Written answers are read against what a strong answer covers, not their length or polish.</li>
-    </ul>
+    <>
+      <PaneSection title="How it works">
+        <TaskSteps
+          label="How the assessment works"
+          steps={[
+            { icon: Play, title: `Start when you're ready`, detail: `Pick a quiet moment with a steady connection. The ${a.time_limit_minutes}-minute clock runs from the moment you press Start and doesn't pause.` },
+            { icon: ListChecks, title: `Answer ${a.question_count} questions`, detail: `${a.mcq_count} multiple choice and ${a.open_count} in your own words. Go back and forth as you like: every answer saves itself.` },
+            { icon: Send, title: "Submit, or let the time run out", detail: "Either way, what you've saved is handed in, and someone on the hiring team reviews it." },
+          ]}
+        />
+      </PaneSection>
+      <Note tone="info" title="If you lose your connection">
+        Your answers stay on this device and save when you're back. Come back before the time is up and you'll pick up where you were.
+      </Note>
+      <p className="text-sm text-muted-foreground">
+        Written answers are read against what a strong answer covers, not their length or polish.
+      </p>
+    </>
   );
 }
 
@@ -128,7 +110,7 @@ function QuestionView({ q, value, onChange }: { q: Question; value: LocalAnswer 
   );
 }
 
-function Running({ applicationId, s }: { applicationId: string; s: ReturnType<typeof useAttempt> }) {
+function Running({ s }: { s: ReturnType<typeof useAttempt> }) {
   const a = s.attempt!;
   const [current, setCurrent] = useState(a.questions[0]?.id ?? "");
   const [confirm, setConfirm] = useState(false);
@@ -142,23 +124,22 @@ function Running({ applicationId, s }: { applicationId: string; s: ReturnType<ty
 
   if (s.timeUp) {
     return (
-      <Pane applicationId={applicationId}>
+      <AppPane>
         <div className="flex flex-col gap-4">
           <Note tone="warning" title="Time's up">
             Handing in the answers saved so far. This takes a few seconds.
           </Note>
           <SaveStatus state={s.saveState} />
         </div>
-      </Pane>
+      </AppPane>
     );
   }
   return (
     <>
-      <Pane
-        applicationId={applicationId}
-        meta={
-          <div className="flex items-center gap-3">
-            <SaveStatus state={s.saveState} className="hidden sm:inline-flex" />
+      <AppPane
+        head={
+          <div className="flex w-full items-center justify-between gap-3">
+            <SaveStatus state={s.saveState} />
             {s.secondsLeft !== null ? <AssessmentTimer secondsLeft={s.secondsLeft} /> : null}
           </div>
         }
@@ -184,10 +165,9 @@ function Running({ applicationId, s }: { applicationId: string; s: ReturnType<ty
       >
         <div className="flex flex-col gap-6">
           <QuestionGrid questions={grid} current={current} onSelect={setCurrent} className="lg:hidden" />
-          <SaveStatus state={s.saveState} className="sm:hidden" />
           {q ? <QuestionView key={q.id} q={q} value={s.answers[q.id]} onChange={(v) => s.change(q, v)} /> : null}
         </div>
-      </Pane>
+      </AppPane>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
@@ -236,48 +216,54 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<unknown>(null);
   const a = s.attempt;
-  const shell = { title: "Online assessment", tabTitle: app.data ? `Assessment: ${app.data.listing_title}` : undefined };
+  const shell = {
+    title: "Online assessment",
+    tabTitle: app.data ? `Assessment: ${app.data.listing_title}` : undefined,
+    crumbs: [{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }],
+    fill: true,
+    task: true,
+  };
   const body = useMemo(() => {
     if (s.error) {
       return (
-        <Pane applicationId={applicationId}>
+        <AppPane>
           <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment isn't ready yet" : "Couldn't load your assessment"}>
             {isProblem(s.error, "not_found") ? "It appears here a moment after you're invited. This page updates by itself." : errorMessage(s.error)}
           </Note>
-        </Pane>
+        </AppPane>
       );
     }
     if (!a) {
       return (
-        <Pane applicationId={applicationId}>
+        <AppPane>
           <Skeleton className="h-72" />
-        </Pane>
+        </AppPane>
       );
     }
     return null;
-  }, [a, applicationId, s.error]);
+  }, [a, s.error]);
 
-  if (body) return <CandidateShell {...shell} fill>{body}</CandidateShell>;
+  if (body) return <CandidateShell {...shell}>{body}</CandidateShell>;
   const attempt = a!;
   if (attempt.status === "in_progress") {
     return (
-      <CandidateShell {...shell} fill>
-        <Running applicationId={applicationId} s={s} />
+      <CandidateShell {...shell}>
+        <Running s={s} />
       </CandidateShell>
     );
   }
   return (
-    <CandidateShell {...shell} fill>
+    <CandidateShell {...shell}>
       {attempt.status === "ready" || attempt.status === "preparing" ? (
-        <Pane
-          applicationId={applicationId}
+        <AppPane
           foot={
             <>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground max-sm:hidden">
                 <Clock className="mr-1 inline size-4 align-text-bottom" aria-hidden />
                 {attempt.time_limit_minutes} minutes once you start
               </p>
               <Button
+                className="max-sm:w-full"
                 disabled={attempt.status !== "ready" || starting}
                 onClick={async () => {
                   setStarting(true);
@@ -296,31 +282,20 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
             </>
           }
         >
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-1">
-              <p className="text-muted-foreground">{app.data ? `${app.data.listing_title}${app.data.company ? ` · ${app.data.company}` : ""}` : null}</p>
-            </div>
-            {attempt.window_closes_at ? (
-              <Note tone="info" title={`Start by ${dateTime(attempt.window_closes_at)}`}>
-                Pick a quiet moment with a steady connection: once you start, the clock doesn't stop.
-              </Note>
-            ) : null}
-            {attempt.status === "preparing" ? (
-              <Note tone="info" title="Your questions are being prepared">
-                This usually takes a few minutes, and this page updates by itself.
-              </Note>
-            ) : null}
-            <section aria-labelledby="rules" className="flex flex-col gap-3">
-              <h3 id="rules" className="flex items-center gap-2 font-heading text-lg font-semibold">
-                <ListChecks className="size-5" aria-hidden /> How it works
-              </h3>
-              <Rules a={attempt} />
-            </section>
-            {startError ? <Note tone="danger" title={errorMessage(startError)} /> : null}
+          <div className="flex flex-col gap-1">
+            {app.data ? <p className="text-muted-foreground">{[app.data.listing_title, app.data.company].filter(Boolean).join(" · ")}</p> : null}
+            <TaskTime deadline={attempt.window_closes_at} minutes={attempt.time_limit_minutes} verb="Start by" work="timed" />
           </div>
-        </Pane>
+          {attempt.status === "preparing" ? (
+            <Note tone="info" title="Your questions are being prepared">
+              This usually takes a few minutes, and this page updates by itself.
+            </Note>
+          ) : null}
+          <HowItWorks a={attempt} />
+          {startError ? <Note tone="danger" title={errorMessage(startError)} /> : null}
+        </AppPane>
       ) : (
-        <Pane applicationId={applicationId}>
+        <AppPane>
           <div className="flex flex-col gap-4">
             {attempt.status === "submitted" ? (
               <Note tone="success" title={attempt.submitted_by === "timeout" ? "Time ran out, and your saved answers were handed in" : "Assessment submitted"}>
@@ -343,7 +318,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
               </Link>
             </Button>
           </div>
-        </Pane>
+        </AppPane>
       )}
     </CandidateShell>
   );

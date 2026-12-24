@@ -70,6 +70,7 @@ class UpdateTakeHome(Strict):
     op: Literal["update_take_home"]
     brief: Text | None = None
     deadline_days: Annotated[int, Field(ge=1, le=14)] | None = None
+    effort_hours: Annotated[int, Field(ge=1, le=40)] | None = None
     submission_types: Annotated[list[SubmissionType], Field(min_length=1, max_length=2)] | None = None
     rubric: Annotated[list[RubricItem], Field(max_length=10)] | None = Field(
         None, description="Replaces the whole rubric: include the items to keep")
@@ -302,7 +303,8 @@ def diff(a: PipelineDefinition, b: PipelineDefinition) -> list[DiffEntry]:
 
 _FIELD_LABELS = {
     "threshold": "threshold", "weight": "weight", "auto_advance": "auto-advance", "brief": "brief",
-    "deadline_days": "deadline (days)", "submission_types": "submission types", "rubric": "rubric",
+    "deadline_days": "deadline (days)", "effort_hours": "expected effort (hours)",
+    "submission_types": "submission types", "rubric": "rubric",
     "question_count": "number of questions", "mcq_share": "share of multiple-choice questions (%)",
     "time_limit_minutes": "time limit (minutes)", "difficulty": "difficulty", "window_days": "days to start",
     "must_have": "must-have", "name": "name",

@@ -12,6 +12,7 @@ const FIELDS: Record<string, string> = {
   auto_advance: "Auto-advance",
   brief: "Brief",
   deadline_days: "Deadline",
+  effort_hours: "Expected effort",
   submission_types: "Hand in as",
   question_count: "Questions",
   mcq_share: "Multiple choice",
@@ -27,7 +28,7 @@ const FIELDS: Record<string, string> = {
 };
 
 const UNITS: Record<string, string> = {
-  time_limit_minutes: " min", duration_minutes: " min", deadline_days: " days", window_days: " days", mcq_share: "%",
+  time_limit_minutes: " min", duration_minutes: " min", deadline_days: " days", effort_hours: " hours", window_days: " days", mcq_share: "%",
 };
 
 type Item = { id?: string; name?: string };

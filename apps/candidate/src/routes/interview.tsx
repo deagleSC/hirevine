@@ -1,24 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
-    Camera,
+  Camera,
   CameraOff,
   CircleCheck,
   CircleX,
   Maximize,
+  MessagesSquare,
   Mic,
   MicOff,
   PhoneOff,
   Play,
   RotateCcw,
   Send,
+  UserRoundCheck,
   Volume2,
   Wifi,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
+import { AppPane, PaneSection } from "@hirevine/ui/blocks/app-pane";
 import { InterviewCall } from "@hirevine/ui/blocks/interview-call";
 import { Note } from "@hirevine/ui/blocks/note";
+import { TaskSteps, TaskTime } from "@hirevine/ui/blocks/task";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import {
@@ -128,13 +132,9 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
   }, [micReport, speaker, cameraReport, screen.on, rtt, supported, s.voice_available, onReport]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Your setup</CardTitle>
-        <CardDescription>The interview is a voice call. Find a quiet place and check these first; the clock isn't running yet.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col gap-4" aria-label="Device check">
+    <PaneSection title="Your setup" description="The interview is a voice call. Headphones help.">
+      <div>
+        <ul className="grid gap-x-8 gap-y-6 lg:grid-cols-2" aria-label="Device check">
           <Check ok={supported}>
             <span className="font-medium">Browser</span>
             <span className="block text-muted-foreground">
@@ -256,8 +256,8 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
             </Note>
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </PaneSection>
   );
 }
 
@@ -267,12 +267,14 @@ function Intro({
   screen,
   onStart,
   starting,
+  error,
 }: {
   s: Session;
   camera: CameraControl;
   screen: FullscreenControl;
   onStart: (mode: Mode, report: DeviceReport | null) => void;
   starting: boolean;
+  error: ReactNode;
 }) {
   const uid = useId();
   const [report, setReport] = useState<DeviceReport | null>(null);
@@ -283,41 +285,58 @@ function Intro({
   const missing = [
     mode === "voice" && !report?.voice_ok ? "check your microphone" : null,
     screen.supported && !screen.on ? "go full screen" : null,
-    !agreed ? "tick the box above" : null,
+    !agreed ? "tick the box" : null,
   ].filter(Boolean);
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle>How it works</CardTitle>
-          <CardDescription>
-            {s.duration_minutes} minutes, about {s.themes} topics.
-            {s.window_closes_at ? ` Start by ${dateTime(s.window_closes_at)}.` : ""}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm">
-            <li>An AI interviewer talks with you about your experience and follows up on what you say. You can ask it to repeat a question or give you a moment.</li>
-            <li>The clock starts when you press Start and doesn't pause. If you lose your connection, come back to this page to carry on.</li>
-            <li>Stay on this page, in full screen. Switching tabs or windows, abusive language, or talking at length about something else gets a warning. Three warnings of the same kind end the interview.</li>
-            <li>If you're silent for 30 seconds the interviewer checks you're there, and closes the interview after 30 seconds more.</li>
-            <li>No audio or video is kept. The hiring team sees a written transcript, any warnings, and how the AI scored each topic, with quotes from your answers.</li>
-            <li>The AI never asks about age, family, health, religion or other personal matters, and you don't need to share them.</li>
-          </ul>
-        </CardContent>
-      </Card>
-      <DeviceCheck s={s} camera={camera} screen={screen} onReport={setReport} />
-      <div className="flex items-start gap-2">
-        <Checkbox id={`${uid}-agree`} className="mt-0.5" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
-        <label htmlFor={`${uid}-agree`} className="text-sm">
-          I understand the interviewer is an AI, that what I say is transcribed for the hiring team, and that leaving this page is flagged.
-        </label>
+    <AppPane
+      foot={
+        <>
+          <span className="text-sm text-muted-foreground" role="status">
+            {missing.length ? `First, ${missing.join(", then ")}.` : "Ready when you are. The clock starts when you confirm."}
+          </span>
+          <Button className="max-sm:w-full" disabled={missing.length > 0 || starting} onClick={() => setConfirming(true)}>
+            {starting ? <Spinner /> : <Play aria-hidden />} Start interview
+          </Button>
+        </>
+      }
+    >
+      {error}
+      <div className="flex flex-col gap-1">
+        {s.title ? <p className="text-muted-foreground">{s.title}</p> : null}
+        <TaskTime deadline={s.window_closes_at} minutes={s.duration_minutes} verb="Start by" work="timed" />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="lg" disabled={missing.length > 0 || starting} onClick={() => setConfirming(true)}>
-          {starting ? <Spinner /> : <Play aria-hidden />} Start interview
-        </Button>
-        {missing.length ? <span className="text-sm text-muted-foreground">First, {missing.join(", then ")}.</span> : null}
+      <PaneSection title="How it works">
+        <TaskSteps
+          label="How the interview works"
+          steps={[
+            { icon: Mic, title: "Check your setup", detail: "Find a quiet place and test your microphone below. The clock isn't running yet." },
+            {
+              icon: MessagesSquare,
+              title: `Talk for ${s.duration_minutes} minutes`,
+              detail: `An AI interviewer asks about ${s.themes} topics from your experience and follows up on your answers. Ask it to repeat a question or give you a moment.`,
+            },
+            { icon: UserRoundCheck, title: "A person reviews it", detail: "The hiring team reads a transcript and how the AI scored each topic, with quotes from your answers. No audio or video is kept." },
+          ]}
+        />
+      </PaneSection>
+      <Note tone="warning" title="What can end the interview early">
+        <ul className="flex list-disc flex-col gap-1 pl-4">
+          <li>Three warnings of the same kind. You get one for leaving this page{screen.supported ? " or full screen" : ""}, for abusive language, or for talking at length about something else.</li>
+          <li>One minute of silence. The interviewer checks you're there after 30 seconds.</li>
+          <li>The clock, which doesn't pause. If your connection drops, come straight back to this page to carry on.</li>
+        </ul>
+      </Note>
+      <DeviceCheck s={s} camera={camera} screen={screen} onReport={setReport} />
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-muted-foreground">
+          The AI never asks about age, family, health, religion or other personal matters, and you don't need to share them.
+        </p>
+        <div className="flex items-start gap-3">
+          <Checkbox id={`${uid}-agree`} className="mt-0.5" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
+          <label htmlFor={`${uid}-agree`} className="text-sm">
+            I understand the interviewer is an AI, that what I say is transcribed for the hiring team, and that leaving this page is flagged.
+          </label>
+        </div>
       </div>
       <Dialog open={confirming && !starting} onOpenChange={setConfirming}>
         <DialogContent>
@@ -338,7 +357,7 @@ function Intro({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </AppPane>
   );
 }
 
@@ -653,7 +672,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
   useEffect(() => () => void exit(), [exit]);
   if (s && running) {
     return (
-      <CandidateShell title="AI interview" fill>
+      <CandidateShell title="AI interview" fill task>
         <FoldSidebar />
         <Running
           key={s.id}
@@ -668,12 +687,17 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
       </CandidateShell>
     );
   }
+  const startError = start.error ? (
+    <Note tone="danger" title={isProblem(start.error, "budget_exceeded") ? "Interviews are paused" : "The interview didn't start"}>
+      {errorMessage(start.error)}
+    </Note>
+  ) : null;
   return (
-    <CandidateShell title="AI interview" crumbs={[{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }]}>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          {s?.title ? <p className="text-muted-foreground">{s.title}</p> : null}
-        </div>
+    <CandidateShell title="AI interview" crumbs={[{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }]} fill task>
+      {s?.status === "ready" ? (
+        <Intro s={s} camera={camera} screen={screen} starting={start.isPending} error={startError} onStart={(mode, report) => start.mutate({ mode, report })} />
+      ) : (
+      <AppPane>
         {q.isPending ? (
           <Skeleton className="h-72" />
         ) : (q.error instanceof ApiError && q.error.status === 404) || s?.status === "preparing" ? (
@@ -682,12 +706,6 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
           <Note tone="danger" title="Couldn't load your interview">{errorMessage(q.error)}</Note>
         ) : s ? (
           <>
-            {start.error ? (
-              <Note tone="danger" title={isProblem(start.error, "budget_exceeded") ? "Interviews are paused" : "The interview didn't start"}>
-                {errorMessage(start.error)}
-              </Note>
-            ) : null}
-            {s.status === "ready" ? <Intro s={s} camera={camera} screen={screen} starting={start.isPending} onStart={(mode, report) => start.mutate({ mode, report })} /> : null}
             {s.status === "submitted" ? (
               <Card>
                 <CardHeader>
@@ -698,7 +716,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
                     {ENDED[s.ended_reason ?? ""] ?? ""} {s.submitted_at ? `Handed in ${dateTime(s.submitted_at)}.` : ""}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="text-sm">Thank you. You'll get a notification here when there's news.</CardContent>
+                <CardContent className="text-sm">Thank you. The hiring team reads it next. You'll get a notification here when there's news.</CardContent>
                 <CardFooter>
                   <Button asChild variant="outline">
                     <Link to="/applications/$applicationId" params={{ applicationId }}>
@@ -716,7 +734,8 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
             {s.status === "closed" ? <Note tone="info" title="This interview is closed">You withdrew this application.</Note> : null}
           </>
         ) : null}
-      </div>
+      </AppPane>
+      )}
     </CandidateShell>
   );
 }

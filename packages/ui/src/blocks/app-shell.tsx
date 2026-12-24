@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronsUpDown, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronsUpDown, CircleUserRound, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Fragment, type ComponentType, type ReactNode } from "react";
 
@@ -41,6 +41,12 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   active?: boolean;
+  /** Its name in the phone's tab bar, when the full one is too long for a tab. */
+  short?: string;
+  /** Shown on the tab: unread notifications. */
+  count?: number;
+  /** Only in the phone's tab bar, for what the top bar holds on wider screens. */
+  phoneOnly?: boolean;
 }
 
 export interface ShellUser {
@@ -67,9 +73,75 @@ function initials(name: string) {
     .join("");
 }
 
+/** Who is signed in, the theme and sign out: from the sidebar's foot, or the phone's Account tab. */
+function UserMenuContent({ user, onSignOut, side }: { user: ShellUser; onSignOut: () => void; side: "top" | "right" | "bottom" }) {
+  const { theme, setTheme } = useTheme();
+  return (
+    <DropdownMenuContent className="min-w-56 rounded-lg" side={side} align="end" sideOffset={4}>
+      <DropdownMenuLabel className="font-normal">
+        <div className="grid text-sm leading-tight">
+          <span className="truncate font-medium">{user.name}</span>
+          <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+        </div>
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-xs text-muted-foreground">Theme</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={theme ?? "dark"} onValueChange={setTheme}>
+        <DropdownMenuRadioItem value="light">
+          <Sun aria-hidden /> Light
+        </DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="dark">
+          <Moon aria-hidden /> Dark
+        </DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="system">
+          <Monitor aria-hidden /> System
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem onSelect={onSignOut}>
+          <LogOut aria-hidden /> Sign out
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  );
+}
+
+const TAB =
+  "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset";
+
+/** The phone's way around an app with a few destinations: they stay in reach of a thumb instead of behind a menu. */
+function TabBar({ nav, user, onSignOut, Link }: { nav: NavItem[]; user: ShellUser; onSignOut: () => void; Link: LinkComponent }) {
+  return (
+    <nav aria-label="Main" className="flex shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
+      {nav.map((item) => (
+        <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined} className={cn(TAB, item.active && "text-foreground")}>
+          {item.active ? <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" /> : null}
+          <span className="relative">
+            <item.icon className="size-5" aria-hidden />
+            {item.count ? (
+              <span className="absolute -top-1.5 left-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums">
+                {item.count > 9 ? "9+" : item.count}
+                <span className="sr-only"> unread</span>
+              </span>
+            ) : null}
+          </span>
+          {item.short ?? item.title}
+        </Link>
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger className={TAB}>
+          <CircleUserRound className="size-5" aria-hidden />
+          Account
+        </DropdownMenuTrigger>
+        <UserMenuContent user={user} onSignOut={onSignOut} side="top" />
+      </DropdownMenu>
+    </nav>
+  );
+}
+
 function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut: () => void }) {
   const { isMobile } = useSidebar();
-  const { theme, setTheme } = useTheme();
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -86,33 +158,7 @@ function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut: () => void 
               <ChevronsUpDown className="ml-auto size-4" aria-hidden />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="min-w-56 rounded-lg" side={isMobile ? "bottom" : "right"} align="end" sideOffset={4}>
-            <DropdownMenuLabel className="font-normal">
-              <div className="grid text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Theme</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={theme ?? "dark"} onValueChange={setTheme}>
-              <DropdownMenuRadioItem value="light">
-                <Sun aria-hidden /> Light
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="dark">
-                <Moon aria-hidden /> Dark
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="system">
-                <Monitor aria-hidden /> System
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onSelect={onSignOut}>
-                <LogOut aria-hidden /> Sign out
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
+          <UserMenuContent user={user} onSignOut={onSignOut} side={isMobile ? "bottom" : "right"} />
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
@@ -141,6 +187,9 @@ export interface AppShellProps {
   /** Give the whole main area to the page, without padding or scrolling, for screens whose panels
    *  scroll on their own (chat beside a canvas). */
   fill?: boolean;
+  /** How a phone gets around: a menu button for the sidebar, a tab bar for an app with a few destinations, or
+   *  nothing but the way back, for a task with its own pinned action. */
+  phoneNav?: "menu" | "tabs" | "none";
 }
 
 export interface Crumb {
@@ -154,7 +203,7 @@ function Crumbs({ crumbs, Link }: { crumbs: Crumb[]; Link: LinkComponent }) {
   const link = "text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 rounded-sm";
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 shrink items-center">
-      <Link href={parent.href} className={cn(link, "-ml-1 flex size-9 shrink-0 items-center justify-center lg:hidden")}>
+      <Link href={parent.href} className={cn(link, "-ml-2 flex size-11 shrink-0 items-center justify-center md:-ml-1 md:size-9 lg:hidden")}>
         <ChevronLeft className="size-5" aria-hidden />
         <span className="sr-only">Back to {parent.title}</span>
       </Link>
@@ -174,8 +223,9 @@ function Crumbs({ crumbs, Link }: { crumbs: Crumb[]; Link: LinkComponent }) {
 
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
  *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false }: AppShellProps) {
+export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false, phoneNav = "menu" }: AppShellProps) {
   useTabTitle(tabTitle ?? title);
+  const hideMenu = phoneNav === "menu" ? "" : "max-md:hidden";
   return (
     <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
       <Sidebar collapsible="icon" role="navigation" aria-label="Main">
@@ -201,7 +251,7 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
           <SidebarGroup>
             <SidebarGroupLabel>{product}</SidebarGroupLabel>
             <SidebarMenu>
-              {nav.map((item) => (
+              {nav.filter((item) => !item.phoneOnly).map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton asChild isActive={item.active} tooltip={item.title}>
                     <Link href={item.href}>
@@ -221,8 +271,8 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
       </Sidebar>
       <SidebarInset className="min-h-0 overflow-hidden">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+          <SidebarTrigger className={cn("-ml-1", hideMenu)} />
+          <Separator orientation="vertical" className={cn("mr-2 data-[orientation=vertical]:h-4", hideMenu)} />
           <Crumbs crumbs={crumbs} Link={Link} />
           <h1 className="min-w-0 truncate type-page">{title}</h1>
           <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">{actions}</div>
@@ -233,6 +283,7 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-8">{children}</div>
         )}
+        {phoneNav === "tabs" ? <TabBar nav={nav} user={user} onSignOut={onSignOut} Link={Link} /> : null}
       </SidebarInset>
     </SidebarProvider>
   );

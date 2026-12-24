@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ago, dateTime, shortDate } from "@hirevine/ui/lib/format";
+import { ago, dateTime, duration, shortDate, timeLeft } from "@hirevine/ui/lib/format";
 
 const now = Date.parse("2026-12-23T14:00:00Z");
 
@@ -19,5 +19,19 @@ describe("dates", () => {
     expect(ago("2026-12-22T13:00:00Z", now)).toBe("yesterday");
     expect(ago("2026-12-19T14:00:00Z", now)).toBe("4 days ago");
     expect(ago("2026-12-10T14:00:00Z", now)).toBe("10 Dec");
+  });
+});
+
+describe("time for a task", () => {
+  it("rounds down, so it never promises more than there is", () => {
+    expect(timeLeft("2026-12-27T13:00:00Z", now)).toBe("3 days left");
+    expect(timeLeft("2026-12-25T13:59:00Z", now)).toBe("47 hours left");
+    expect(timeLeft("2026-12-23T15:10:00Z", now)).toBe("1 hour left");
+    expect(timeLeft("2026-12-23T14:00:20Z", now)).toBe("1 minute left");
+    expect(timeLeft("2026-12-23T13:00:00Z", now)).toBe("Time's up");
+  });
+
+  it("uses hours only when they're whole", () => {
+    expect([duration(20), duration(60), duration(90), duration(240)]).toEqual(["20 minutes", "1 hour", "90 minutes", "4 hours"]);
   });
 });

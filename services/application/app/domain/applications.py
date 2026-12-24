@@ -5,7 +5,7 @@ transaction."""
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -73,8 +73,8 @@ def board_row(app: dict[str, Any], runs: list[dict[str, Any]]) -> schemas.BoardR
         fields=india_fields(app))
 
 
-def candidate_view(app: dict[str, Any], runs: list[dict[str, Any]], existing: bool = False
-                   ) -> schemas.CandidateApplication:
+def candidate_view(app: dict[str, Any], runs: list[dict[str, Any]], existing: bool = False,
+                   reply_by: date | None = None) -> schemas.CandidateApplication:
     by_type = {r["node_type"]: r for r in runs}
     released = app.get("outcome_released_at") is not None and app["status"] == "active"
     stages: list[schemas.CandidateStage] = []
@@ -90,11 +90,12 @@ def candidate_view(app: dict[str, Any], runs: list[dict[str, Any]], existing: bo
             else:
                 state, text = "upcoming", "Not started"
             stages.append(schemas.CandidateStage(node_type=s["type"], label=sm.node_label(s["type"]), state=state,
-                                                 status_text=text, deadline=None))
+                                                 status_text=text, deadline=None, minutes=s.get("minutes")))
             continue
         state, text = sm.candidate_status(run["status"], run["node_type"], released)
         stages.append(schemas.CandidateStage(node_type=run["node_type"], label=sm.node_label(run["node_type"]),
-                                             state=state, status_text=text, deadline=run["deadline"]))
+                                             state=state, status_text=text, deadline=run["deadline"],
+                                             minutes=s.get("minutes")))
     cur = current_run(runs)
     current = next((s for s in stages if cur and s.node_type == cur["node_type"]), None)
     if released:
@@ -102,7 +103,7 @@ def candidate_view(app: dict[str, Any], runs: list[dict[str, Any]], existing: bo
     return schemas.CandidateApplication(
         id=app["id"], listing_id=app["job_id"], listing_title=app["listing_title"], company=app["company"],
         status=app["status"], applied_at=app["created_at"], current_stage=current, stages=stages, existing=existing,
-        outcome_released=released)
+        outcome_released=released, reply_by=None if released or app["status"] == "withdrawn" else reply_by)
 
 
 # ---- moving a stage run --------------------------------------------------------------------------

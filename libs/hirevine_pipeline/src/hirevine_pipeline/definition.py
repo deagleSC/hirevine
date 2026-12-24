@@ -94,6 +94,8 @@ class TakeHomeNode(_Scored):
     brief: Text = ""
     rubric: Annotated[list[RubricItem], Field(max_length=10)] = []
     deadline_days: Annotated[int, Field(ge=1, le=14)] = 5
+    effort_hours: Annotated[int, Field(ge=1, le=40)] | None = Field(
+        None, description="About how many hours the work takes. Candidates see it")
     submission_types: Annotated[list[SubmissionType], Field(min_length=1, max_length=2)] = ["github", "document"]
 
     @model_validator(mode="after")

@@ -120,6 +120,9 @@ function TakeHomeFields({ node, onChange }: Props<TakeHomeNode>) {
       </Field>
       <NumberField label="Deadline" value={node.deadline_days} min={1} max={14} suffix="days"
         onChange={(deadline_days) => onChange({ ...node, deadline_days })} />
+      <NumberField label="Expected effort" value={node.effort_hours ?? NaN} min={1} max={40} suffix="hours"
+        hint="Optional. Candidates see it beside the deadline, so they can plan."
+        onChange={(h) => onChange({ ...node, effort_hours: Number.isNaN(h) ? null : h })} />
       <FieldSet>
         <FieldLegend variant="label">Candidates can submit</FieldLegend>
         <div className="flex gap-4">

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -45,6 +45,7 @@ class CandidateStage(BaseModel):
     state: Literal["upcoming", "action", "review", "done", "missed", "waiting", "withdrawn"]
     status_text: str
     deadline: datetime | None
+    minutes: int | None = Field(None, description="How long the stage takes, when the pipeline says")
 
 
 class CandidateApplication(BaseModel):
@@ -58,6 +59,7 @@ class CandidateApplication(BaseModel):
     stages: list[CandidateStage]
     existing: bool = Field(False, description="True when the candidate had already applied: this is that application")
     outcome_released: bool = Field(False, description="The listing's outcomes are released: the decision can be read")
+    reply_by: date | None = Field(None, description="The day the hiring team said to expect a decision by")
 
 
 class IndiaFields(BaseModel):
@@ -118,6 +120,15 @@ class Board(BaseModel):
     rows: list[BoardRow]
     counts: dict[str, int] = Field(description="Rows per stage at the candidate's current stage, plus withdrawn")
     closure: Closure | None = None
+    reply_by: date | None = Field(None, description="The day candidates are told to expect a decision by")
+
+
+class ReplyDate(BaseModel):
+    """The day candidates are told to expect a decision by. Null takes it back."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reply_by: date | None
 
 
 class ListingOverview(BaseModel):

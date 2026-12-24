@@ -47,6 +47,7 @@ class TakeHomeCandidate(BaseModel):
     rubric: list[RubricLine]
     submission_types: list[SubmissionKind]
     deadline_at: datetime | None
+    effort_hours: int | None = Field(None, description="How long the hiring team expects it to take")
     extended: bool
     max_document_mb: int
     max_repo_mb: int

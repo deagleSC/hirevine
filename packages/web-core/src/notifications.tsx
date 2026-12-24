@@ -259,11 +259,8 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
   const unread = pages.items.some((n) => !n.read);
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">Notifications</h2>
-          <p className="text-muted-foreground">Opening a notification marks it read.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground">Opening a notification marks it read.</p>
         <Button
           variant="outline"
           size="sm"

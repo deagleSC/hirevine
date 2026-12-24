@@ -112,6 +112,7 @@ async def test_invite_opens_the_takehome_with_the_published_brief(client: AsyncC
     assert [r["name"] for r in t["rubric"]] == ["REST API design", "PostgreSQL schema", "Automated tests"]
     assert t["submission_types"] == ["github", "document"]
     assert t["deadline_at"] is not None and t["submission"] is None
+    assert t["effort_hours"] == 4
 
 
 # ---- GitHub hand-ins: refused links are recorded, the commit is pinned ------------------------------

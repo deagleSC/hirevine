@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Ban, CalendarClock, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, MessagesSquare, Play, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Ban, CircleCheck, CircleDashed, CircleDot, FileCode, Hourglass, LogOut, Play, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
 import { OutcomeLetter } from "@hirevine/ui/blocks/outcome";
 import { STAGES, StageBadge } from "@hirevine/ui/blocks/stage-badge";
+import { TaskTime } from "@hirevine/ui/blocks/task";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
@@ -19,17 +20,17 @@ import {
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { duration } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage } from "@hirevine/web-core";
-import type { components } from "@hirevine/api-client";
 
 import { api } from "../api";
 import { date, dateTime } from "../lib/format";
 import { unwrap } from "../lib/http";
+import { running, TASKS, whatNow, type Application, type Stage } from "../lib/next";
 import { CandidateShell } from "./shell";
 
-type CandidateStage = components["schemas"]["CandidateStage"];
-type StageState = CandidateStage["state"];
+type StageState = Stage["state"];
 
 const STATE: Record<StageState, { variant: "info" | "success" | "warning" | "secondary" | "outline"; icon: LucideIcon }> = {
   action: { variant: "info", icon: CircleDot },
@@ -53,7 +54,7 @@ export function StateBadge({ state, text }: { state: StageState; text: string })
   );
 }
 
-function Step({ stage, last }: { stage: CandidateStage; last: boolean }) {
+function Step({ stage, last }: { stage: Stage; last: boolean }) {
   const meta = STAGES[stage.node_type];
   const upcoming = stage.state === "upcoming";
   return (
@@ -72,15 +73,54 @@ function Step({ stage, last }: { stage: CandidateStage; last: boolean }) {
         <span className="font-medium">{stage.label}</span>
         <div className="flex flex-wrap items-center gap-2">
           <StateBadge state={stage.state} text={stage.status_text} />
-          {stage.deadline && stage.state === "action" ? (
-            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-              <CalendarClock className="size-4" aria-hidden />
-              Due {dateTime(stage.deadline)}
-            </span>
-          ) : null}
+          {upcoming && stage.minutes ? <span className="text-sm">About {duration(stage.minutes)}</span> : null}
         </div>
       </div>
     </li>
+  );
+}
+
+/** What to do now, by when, or whose turn it is and when to expect news. */
+function WhatNow({ a }: { a: Application }) {
+  const s = a.current_stage!;
+  const task = TASKS[s.node_type];
+  const { title, body } = whatNow(a);
+  const act = s.state === "action" && task;
+  const look = !act && s.node_type === "take_home" && ["missed", "review"].includes(s.state);
+  return (
+    <Card>
+      <CardHeader>
+        <CardDescription className="flex flex-wrap items-center gap-2">
+          <StageBadge type={s.node_type} />
+          <StateBadge state={s.state} text={s.status_text} />
+        </CardDescription>
+        <CardTitle className="font-heading text-xl">
+          <h3>{title}</h3>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col items-start gap-4 text-sm">
+        {act && !running(s) ? <TaskTime deadline={s.deadline} minutes={s.minutes} verb={task.verb} work={task.work} /> : null}
+        <div className="flex max-w-prose flex-col gap-2 text-muted-foreground">
+          {body.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
+        {act ? (
+          <Button asChild className="max-sm:w-full">
+            <Link to={task.to} params={{ applicationId: a.id }}>
+              {running(s) ? <Play aria-hidden /> : null}
+              {running(s) ? task.resume : task.open}
+            </Link>
+          </Button>
+        ) : look ? (
+          <Button asChild variant="outline">
+            <Link to="/applications/$applicationId/take-home" params={{ applicationId: a.id }}>
+              <FileCode aria-hidden /> View the take-home
+            </Link>
+          </Button>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -137,26 +177,18 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
           </Note>
         ) : a ? (
           <>
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <h2 className="font-heading text-3xl font-semibold tracking-tight">{a.listing_title}</h2>
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+              <div className="flex min-w-0 flex-col gap-1">
+                <h2 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">{a.listing_title}</h2>
                 <p className="text-muted-foreground">
                   {a.company ? `${a.company} · ` : ""}Applied {date(a.applied_at)}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Button asChild variant="outline" size="sm">
-                  <Link to="/jobs/$listingId" params={{ listingId: a.listing_id }}>
-                    View job
-                  </Link>
-                </Button>
-                {a.status === "active" && !released ? (
-                  <Button variant="outline" size="sm" onClick={() => setConfirm(true)}>
-                    <LogOut aria-hidden />
-                    Withdraw
-                  </Button>
-                ) : null}
-              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/jobs/$listingId" params={{ listingId: a.listing_id }}>
+                  View job
+                </Link>
+              </Button>
             </div>
             {a.existing ? <Note tone="info" title="You'd already applied to this job, so here's that application." /> : null}
             {a.status === "withdrawn" ? (
@@ -166,66 +198,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
             ) : a.outcome_released ? (
               <Outcome applicationId={applicationId} />
             ) : a.current_stage ? (
-              <Card>
-                <CardHeader>
-                  <CardDescription>Now</CardDescription>
-                  <CardTitle className="flex flex-wrap items-center gap-2">
-                    <StageBadge type={a.current_stage.node_type} />
-                    <StateBadge state={a.current_stage.state} text={a.current_stage.status_text} />
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-start gap-3 text-sm text-muted-foreground">
-                  {a.current_stage.state === "action" && a.current_stage.node_type === "online_assessment" ? (
-                    <>
-                      <p>
-                        {a.current_stage.status_text === "In progress"
-                          ? "Your assessment is running. Go back to it before the time is up: your saved answers are waiting."
-                          : "A timed assessment. Read how it works first; the clock starts only when you press Start."}
-                      </p>
-                      <Button asChild>
-                        <Link to="/applications/$applicationId/assessment" params={{ applicationId }}>
-                          <Play aria-hidden />
-                          {a.current_stage.status_text === "In progress" ? "Resume the assessment" : "Open the assessment"}
-                        </Link>
-                      </Button>
-                    </>
-                  ) : a.current_stage.node_type === "take_home" && ["action", "missed", "review"].includes(a.current_stage.state) ? (
-                    <>
-                      <p>
-                        {a.current_stage.state === "action"
-                          ? "Read the brief, do the work in your own time, then hand in a public GitHub repository or a document before the deadline."
-                          : a.current_stage.state === "missed"
-                            ? "The deadline passed. The hiring team can give you more time; you'll be notified here if they do."
-                            : "You've handed it in. You'll get a notification here when there's news."}
-                      </p>
-                      <Button asChild variant={a.current_stage.state === "action" ? "default" : "outline"}>
-                        <Link to="/applications/$applicationId/take-home" params={{ applicationId }}>
-                          <FileCode aria-hidden />
-                          {a.current_stage.state === "action" ? "Open the take-home" : "View the take-home"}
-                        </Link>
-                      </Button>
-                    </>
-                  ) : a.current_stage.node_type === "ai_interview" && a.current_stage.state === "action" ? (
-                    <>
-                      <p>
-                        {a.current_stage.status_text === "In progress"
-                          ? "Your interview is running. Go back to it before the time is up: it picks up where you left off."
-                          : "A short interview with an AI interviewer, by voice. Check your microphone first; the clock starts only when you press Start."}
-                      </p>
-                      <Button asChild>
-                        <Link to="/applications/$applicationId/interview" params={{ applicationId }}>
-                          <MessagesSquare aria-hidden />
-                          {a.current_stage.status_text === "In progress" ? "Rejoin the interview" : "Open the interview"}
-                        </Link>
-                      </Button>
-                    </>
-                  ) : a.current_stage.state === "action" ? (
-                    "This step is waiting for you. Its page opens in a later release; you'll be notified here."
-                  ) : (
-                    "Nothing to do right now. You'll get a notification here as soon as something changes."
-                  )}
-                </CardContent>
-              </Card>
+              <WhatNow a={a} />
             ) : null}
             <Card>
               <CardHeader>
@@ -240,6 +213,15 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                 </ol>
               </CardContent>
             </Card>
+            {a.status === "active" && !released ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+                <p>Changed your mind? Withdrawing also takes back your consent to AI processing.</p>
+                <Button variant="outline" size="sm" onClick={() => setConfirm(true)}>
+                  <LogOut aria-hidden />
+                  Withdraw
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : null}
       </div>

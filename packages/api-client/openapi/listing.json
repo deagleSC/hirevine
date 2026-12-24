@@ -1400,6 +1400,20 @@
             "title": "Deadline Days",
             "type": "integer"
           },
+          "effort_hours": {
+            "anyOf": [
+              {
+                "maximum": 40.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "About how many hours the work takes. Candidates see it",
+            "title": "Effort Hours"
+          },
           "rubric": {
             "default": [],
             "items": {

@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request, Response, status
 
@@ -31,6 +32,8 @@ internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fa
 
 Candidate = require_role("candidate")
 Manager = require_role("manager")
+#: Dates people pick are days in India.
+IST = ZoneInfo("Asia/Kolkata")
 
 
 def _db(request: Request) -> Database:
@@ -144,7 +147,9 @@ async def mine(request: Request, principal: Principal = Candidate) -> list[schem
     async with _db(request).transaction(principal.claims()) as tx:
         apps = await repo.for_candidate(tx, principal.user_id)
         runs = await repo.runs_for(tx, [a["id"] for a in apps])
-    return [domain.candidate_view(a, [r for r in runs if r["application_id"] == a["id"]]) for a in apps]
+        dates = await repo.reply_dates(tx, [(a["workspace_id"], a["job_id"]) for a in apps])
+    return [domain.candidate_view(a, [r for r in runs if r["application_id"] == a["id"]],
+                                  reply_by=dates.get(a["job_id"])) for a in apps]
 
 
 @public.get("/applications/mine/{application_id}", response_model=schemas.CandidateApplication,
@@ -153,7 +158,8 @@ async def mine_one(application_id: uuid.UUID, request: Request,
                    principal: Principal = Candidate) -> schemas.CandidateApplication:
     async with _db(request).transaction(principal.claims()) as tx:
         app = domain.require_candidate(principal, await repo.get(tx, application_id))
-        return domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]))
+        dates = await repo.reply_dates(tx, [(app["workspace_id"], app["job_id"])])
+        return domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]), reply_by=dates.get(app["job_id"]))
 
 
 @public.post("/applications/mine/{application_id}/withdraw", response_model=schemas.CandidateApplication,
@@ -184,6 +190,8 @@ async def board(listing_id: uuid.UUID, request: Request, principal: Principal = 
         runs = await repo.runs_for(tx, [a["id"] for a in apps])
         closure = await repo.closure(tx, listing_id)
         open_runs = await repo.open_runs(tx, listing_id) if closure else 0
+        workspace = principal.workspace_id
+        dates = await repo.reply_dates(tx, [(workspace, listing_id)] if workspace else [])
     rows = [domain.board_row(a, [r for r in runs if r["application_id"] == a["id"]]) for a in apps]
     counts: dict[str, int] = {}
     for row in rows:
@@ -192,7 +200,22 @@ async def board(listing_id: uuid.UUID, request: Request, principal: Principal = 
     return schemas.Board(listing_id=listing_id, rows=rows, counts=counts,
                          closure=schemas.Closure(**{k: closure[k] for k in ("mode", "cutoff_at", "closed_at",
                                                                              "settled_at")}, open_runs=open_runs)
-                         if closure else None)
+                         if closure else None, reply_by=dates.get(listing_id))
+
+
+@public.put("/listings/{listing_id}/reply-date", response_model=schemas.ReplyDate,
+            operation_id="application_set_reply_date")
+async def set_reply_date(listing_id: uuid.UUID, body: schemas.ReplyDate, request: Request,
+                         principal: Principal = Manager) -> schemas.ReplyDate:
+    """Tell everyone who applied when to expect a decision. It shows on their application until outcomes are
+    released. It can be moved or taken back."""
+    if body.reply_by is not None and body.reply_by < datetime.now(IST).date():
+        raise Problem(400, "date_passed", "Choose today or a later day")
+    if principal.workspace_id is None:
+        raise Problem(403, "no_workspace", "Your account has no workspace")
+    async with _db(request).transaction(principal.claims()) as tx:
+        await repo.set_reply_date(tx, principal.workspace_id, listing_id, body.reply_by)
+    return body
 
 
 @public.get("/overview", response_model=list[schemas.ListingOverview], operation_id="application_overview")

@@ -79,7 +79,7 @@ async def ensure_brief(tx: Tx, services: Services, *, listing_id: uuid.UUID, ver
         "job_id": listing_id, "pipeline_version": version, "workspace_id": workspace_id,
         "brief": node.get("brief") or "", "rubric": node.get("rubric") or [],
         "submission_types": list(node.get("submission_types") or ["github", "document"]),
-        "deadline_days": int(node.get("deadline_days") or 5)})
+        "deadline_days": int(node.get("deadline_days") or 5), "effort_hours": node.get("effort_hours")})
 
 
 async def prepare(tx: Tx, services: Services, data: dict[str, Any], workspace_id: uuid.UUID) -> dict[str, Any] | None:

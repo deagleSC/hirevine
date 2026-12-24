@@ -118,7 +118,7 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 - Account, profile and resume upload (PDF or DOCX).
 - Apply with consent to AI processing, plus the India-standard fields (CTC, notice period, city).
 - Stage pages: take-home submission, timed OA, AI interview.
-- Application tracker showing the current stage and deadlines.
+- Application tracker showing the current stage, the time left and how long each step takes, what happens next, and when to expect a decision.
 - Final outcome and feedback after release.
 - In-app notification centre.
 - Data rights: download own data, withdraw an application, delete account.
@@ -159,7 +159,7 @@ A pipeline is an ordered list of nodes that every candidate passes through. The 
 **Node rules**
 
 - **Resume analysis** runs on apply. Contact details and names are redacted before the model sees the resume. Instructions hidden in a resume are flagged and ignored.
-- **Take-home**: the deadline is per candidate, counted from the invite. For GitHub links the commit at the deadline is pinned, so later pushes don't change what is graded. Private repos are rejected at submission with a clear message.
+- **Take-home**: the deadline is per candidate, counted from the invite. The manager can say about how many hours it takes, and candidates see that beside the deadline. For GitHub links the commit at the deadline is pinned, so later pushes don't change what is graded. Private repos are rejected at submission with a clear message.
 - **OA**: the timer runs on the server from the moment the candidate starts; answers autosave and the test submits itself at time-out. Each candidate gets questions drawn from a larger pool. No proctoring at MVP, so the OA weight should stay moderate.
 - **AI interview**: the candidate is told it is an AI before starting and consents. It ends at the fixed duration even mid-question. Audio is transcribed and not stored. Manager context is checked for discriminatory instructions before use. It runs as a full-screen call: leaving the page, abusive language or stalling gets a spoken warning, the third of a kind ends the interview, and a minute of silence closes it. Warnings are shown to the hiring team and never change the score. An alternative for candidates who can't use voice, for example because of a disability, comes later as its own feature (decided Dec 23, 2026).
 - **Outcome** happens when the manager closes the listing (see edge cases for candidates still mid-pipeline).
