@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 
 const root = new URL("..", import.meta.url).pathname;
 const { routes } = JSON.parse(readFileSync(new URL("../gateway/routes.json", import.meta.url), "utf8"));
+// One entry per service: a service can own more than one prefix.
+const services = [...new Map(routes.map((r) => [r.service, r])).values()];
 const children = [];
 const callbackHost = process.env.INNGEST_CALLBACK_HOST || "host.docker.internal";
 
@@ -29,7 +31,7 @@ if (migrate.status !== 0) {
   process.exit(1);
 }
 
-for (const r of routes) {
+for (const r of services) {
   const port = new URL(r.local).port;
   const prefix = r.service.toUpperCase().replace(/-/g, "_");
   run(r.service, "uv", ["run", "--env-file", "../../.env", "uvicorn", "app.main:app", "--reload", "--port", port, "--reload-dir", ".", "--reload-dir", "../../libs"], {
@@ -54,7 +56,7 @@ async function register(r) {
   }
   console.log(`[${r.service}]`.padEnd(11), "could not register with Inngest (is `pnpm infra:up` running?)");
 }
-for (const r of routes) void register(r);
+for (const r of services) void register(r);
 
 const stop = () => {
   for (const c of children) c.kill("SIGTERM");

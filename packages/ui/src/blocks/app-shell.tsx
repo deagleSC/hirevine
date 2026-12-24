@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronsUpDown, CircleUserRound, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronsUpDown, CircleUserRound, LifeBuoy, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Fragment, type ComponentType, type ReactNode } from "react";
 
@@ -24,6 +24,7 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -43,8 +44,10 @@ export interface NavItem {
   active?: boolean;
   /** Its name in the phone's tab bar, when the full one is too long for a tab. */
   short?: string;
-  /** Shown on the tab: unread notifications. */
+  /** Shown on the tab, or beside the item in the sidebar: unread notifications, requests that wait. */
   count?: number;
+  /** What the count is, for screen readers. "unread" when it isn't given. */
+  countLabel?: string;
   /** Only in the phone's tab bar, for what the top bar holds on wider screens. */
   phoneOnly?: boolean;
 }
@@ -73,8 +76,14 @@ function initials(name: string) {
     .join("");
 }
 
-/** Who is signed in, the theme and sign out: from the sidebar's foot, or the phone's Account tab. */
-function UserMenuContent({ user, onSignOut, side }: { user: ShellUser; onSignOut: () => void; side: "top" | "right" | "bottom" }) {
+/** Where people write to Hirevine. The page is the app's own. */
+export interface SupportLink {
+  href: string;
+  active?: boolean;
+}
+
+/** Who is signed in, the theme, contacting support and sign out: from the sidebar's foot, or the phone's Account tab. */
+function UserMenuContent({ user, onSignOut, side, support, Link = PlainLink }: { user: ShellUser; onSignOut: () => void; side: "top" | "right" | "bottom"; support?: SupportLink; Link?: LinkComponent }) {
   const { theme, setTheme } = useTheme();
   return (
     <DropdownMenuContent className="min-w-56 rounded-lg" side={side} align="end" sideOffset={4}>
@@ -99,6 +108,13 @@ function UserMenuContent({ user, onSignOut, side }: { user: ShellUser; onSignOut
       </DropdownMenuRadioGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
+        {support ? (
+          <DropdownMenuItem asChild>
+            <Link href={support.href}>
+              <LifeBuoy aria-hidden /> Contact support
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onSelect={onSignOut}>
           <LogOut aria-hidden /> Sign out
         </DropdownMenuItem>
@@ -111,7 +127,7 @@ const TAB =
   "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset";
 
 /** The phone's way around an app with a few destinations: they stay in reach of a thumb instead of behind a menu. */
-function TabBar({ nav, user, onSignOut, Link }: { nav: NavItem[]; user: ShellUser; onSignOut: () => void; Link: LinkComponent }) {
+function TabBar({ nav, user, onSignOut, support, Link }: { nav: NavItem[]; user: ShellUser; onSignOut: () => void; support?: SupportLink; Link: LinkComponent }) {
   return (
     <nav aria-label="Main" className="flex shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
       {nav.map((item) => (
@@ -122,7 +138,7 @@ function TabBar({ nav, user, onSignOut, Link }: { nav: NavItem[]; user: ShellUse
             {item.count ? (
               <span className="absolute -top-1.5 left-3 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums">
                 {item.count > 9 ? "9+" : item.count}
-                <span className="sr-only"> unread</span>
+                <span className="sr-only"> {item.countLabel ?? "unread"}</span>
               </span>
             ) : null}
           </span>
@@ -134,7 +150,7 @@ function TabBar({ nav, user, onSignOut, Link }: { nav: NavItem[]; user: ShellUse
           <CircleUserRound className="size-5" aria-hidden />
           Account
         </DropdownMenuTrigger>
-        <UserMenuContent user={user} onSignOut={onSignOut} side="top" />
+        <UserMenuContent user={user} onSignOut={onSignOut} side="top" support={support} Link={Link} />
       </DropdownMenu>
     </nav>
   );
@@ -171,6 +187,8 @@ export interface AppShellProps {
   nav: NavItem[];
   user: ShellUser;
   onSignOut: () => void;
+  /** Shows "Contact support": at the foot of the sidebar, and in the phone's Account tab. */
+  support?: SupportLink;
   /** The page's name: its only main heading, and the browser tab's title. */
   title: string;
   /** The tab's title when the heading alone is too general, such as "Meera Pillai: Outcome". */
@@ -223,7 +241,7 @@ function Crumbs({ crumbs, Link }: { crumbs: Crumb[]; Link: LinkComponent }) {
 
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
  *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false, phoneNav = "menu" }: AppShellProps) {
+export function AppShell({ product, nav, user, onSignOut, support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false, phoneNav = "menu" }: AppShellProps) {
   useTabTitle(tabTitle ?? title);
   const hideMenu = phoneNav === "menu" ? "" : "max-md:hidden";
   return (
@@ -259,12 +277,30 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
+                  {item.count ? (
+                    <SidebarMenuBadge>
+                      {item.count > 99 ? "99+" : item.count}
+                      <span className="sr-only"> {item.countLabel ?? "unread"}</span>
+                    </SidebarMenuBadge>
+                  ) : null}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
+          {support ? (
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={support.active} tooltip="Contact support">
+                  <Link href={support.href}>
+                    <LifeBuoy aria-hidden />
+                    <span>Contact support</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          ) : null}
           <UserMenu user={user} onSignOut={onSignOut} />
         </SidebarFooter>
         <SidebarRail />
@@ -286,7 +322,7 @@ export function AppShell({ product, nav, user, onSignOut, title, tabTitle, crumb
             {children}
           </div>
         )}
-        {phoneNav === "tabs" ? <TabBar nav={nav} user={user} onSignOut={onSignOut} Link={Link} /> : null}
+        {phoneNav === "tabs" ? <TabBar nav={nav} user={user} onSignOut={onSignOut} support={support} Link={Link} /> : null}
       </SidebarInset>
     </SidebarProvider>
   );

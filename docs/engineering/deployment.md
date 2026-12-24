@@ -105,7 +105,7 @@ public keys of the services allowed to call it.
 
 | Service | Calls (`<SERVICE>_<OTHER>_URL`) | Also needs |
 | --- | --- | --- |
-| identity | | `IDENTITY_JWT_PRIVATE_KEY`, `IDENTITY_JWT_KID` |
+| identity | | `IDENTITY_JWT_PRIVATE_KEY`, `IDENTITY_JWT_KID`; optional `IDENTITY_PASSWORD_RESET_TTL_HOURS` (24) |
 | listing | builder, identity, plan | |
 | builder | listing, application, plan | Model settings |
 | application | listing, screening, identity, plan | |

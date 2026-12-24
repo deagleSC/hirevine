@@ -95,6 +95,11 @@ async def on_outcome_released(tx: Tx, event: Envelope) -> None:
     await _notify(tx, event)
 
 
+@consumer("support.replied", name="notify-support-replied")
+async def on_support_replied(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
 @consumer("user.deleted", name="erase-notifications")
 async def on_user_deleted(tx: Tx, event: Envelope) -> None:
     await repo.delete_for_user(tx, uuid.UUID(event.data["user_id"]))
@@ -102,4 +107,4 @@ async def on_user_deleted(tx: Tx, event: Envelope) -> None:
 
 CONSUMERS = [on_submitted, on_withdrawn, on_scored, on_invited, on_cap_reached, on_moderated, on_quota_granted,
              on_budget_exceeded, on_user_deleted, on_stage_submitted, on_extended, on_listing_closed,
-             on_outcome_ready, on_outcome_released]
+             on_outcome_ready, on_outcome_released, on_support_replied]

@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.db import Database
@@ -148,6 +148,22 @@ async def reinstate(
     user_id: uuid.UUID, body: schemas.AdminWithReason, request: Request, principal: Principal = Admin
 ) -> schemas.AdminUser:
     return await _set_status(request, principal, user_id, "active", body.reason)
+
+
+@public.post("/users/{user_id}/password-reset", response_model=schemas.AdminPasswordReset, status_code=201,
+             operation_id="admin_reset_password")
+async def reset_password(
+    user_id: uuid.UUID, body: schemas.AdminWithReason, request: Request, response: Response,
+    principal: Principal = Admin
+) -> schemas.AdminPasswordReset:
+    """A one-time link token the admin sends to the account's own address. Shown once, and never logged."""
+    down = _down(request)
+    user = schemas.AdminUser(**await down.call("identity", "GET", f"/internal/admin/users/{user_id}"))
+    link = await down.call("identity", "POST", f"/internal/admin/users/{user_id}/password-reset")
+    await _audit(request, principal, "user.password_reset_link", "user", user_id, body.reason, user.workspace_id,
+                 {"email": user.email, "role": user.role})
+    response.headers["cache-control"] = "no-store"
+    return schemas.AdminPasswordReset(user=user, token=link["token"], expires_at=link["expires_at"])
 
 
 # ---- workspaces and plan limits ------------------------------------------------------------------

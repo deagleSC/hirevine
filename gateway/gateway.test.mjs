@@ -46,3 +46,8 @@ test("the Phase 1 services are routed", () => {
   assert.equal(match(routes, "/v1/listing/listings").service, "listing");
   assert.equal(match(routes, "/v1/builder/threads/x/messages").service, "builder");
 });
+
+test("the admin service owns the support and invites prefixes too", () => {
+  assert.equal(match(routes, "/v1/support/contact").target, "https://admin.example.com");
+  assert.equal(match(routes, "/v1/invites/check").target, "https://admin.example.com");
+});

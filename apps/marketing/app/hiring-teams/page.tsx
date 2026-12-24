@@ -8,7 +8,7 @@ import { Results } from "@/components/results";
 import { Screen } from "@/components/screen";
 import { Story } from "@/components/story";
 import { StructuredData } from "@/components/structured-data";
-import { CONTACT_EMAIL, CONTAINER, HIRING, LINKS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { CONTAINER, HIRING, LINKS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "For hiring teams",
@@ -184,8 +184,8 @@ export default function HiringTeamsPage() {
           <Faq items={FAQ} />
           <p className="mt-6 text-muted-foreground">
             Something else?{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-link hover:underline">
-              Email us
+            <a href="/contact" className="font-medium text-link hover:underline">
+              Contact support
             </a>
           </p>
         </Row>

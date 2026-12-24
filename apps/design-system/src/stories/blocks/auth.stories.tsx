@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
-import { AuthForm } from "@hirevine/ui/blocks/auth-form";
+import { AuthForm, NewPasswordForm } from "@hirevine/ui/blocks/auth-form";
 import { AuthLayout } from "@hirevine/ui/blocks/auth-layout";
 
 const meta = {
@@ -33,4 +33,15 @@ export const Validation: Story = {
     await expect(await canvas.findByText("Enter a valid email address")).toBeInTheDocument();
     await expect(canvas.getByText("Use at least 8 characters")).toBeInTheDocument();
   },
+};
+/** From an invite: the account can only use the address the invite was sent to. */
+export const Invited: Story = {
+  args: { mode: "sign-up", withWorkspace: true, email: "founder@acme.in", title: "You're invited to Hirevine", description: "Create your hiring account and get 5 listings on top of the free plan's." },
+};
+export const NewPassword: Story = {
+  render: () => (
+    <AuthLayout tagline="Hiring that shows its work.">
+      <NewPasswordForm error={null} onSubmit={() => {}} />
+    </AuthLayout>
+  ),
 };

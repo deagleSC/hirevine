@@ -25,7 +25,7 @@ print(json.dumps(app.openapi()))
 """
 
 
-def export(service: str, prefix: str) -> dict:
+def export(service: str, prefixes: list[str]) -> dict:
     env = os.environ | {
         "APP_ENV": "test",
         "DATABASE_URL": "postgresql://openapi:openapi@127.0.0.1:1/openapi",
@@ -46,7 +46,8 @@ def export(service: str, prefix: str) -> dict:
         sys.exit(f"{service}: {out.stderr}")
     doc = json.loads(out.stdout.strip().splitlines()[-1])
     # Only the routes the gateway exposes (not /api/inngest, health checks or /internal).
-    doc["paths"] = {p: v for p, v in doc.get("paths", {}).items() if p == prefix or p.startswith(prefix + "/")}
+    doc["paths"] = {p: v for p, v in doc.get("paths", {}).items()
+                    if any(p == prefix or p.startswith(prefix + "/") for prefix in prefixes)}
     return doc
 
 
@@ -68,7 +69,10 @@ def merge(docs: dict[str, dict]) -> dict:
 
 def main() -> None:
     (OUT / "openapi").mkdir(parents=True, exist_ok=True)
-    docs = {r["service"]: export(r["service"], r["prefix"]) for r in ROUTES}
+    prefixes: dict[str, list[str]] = {}
+    for r in ROUTES:
+        prefixes.setdefault(r["service"], []).append(r["prefix"])
+    docs = {service: export(service, owned) for service, owned in prefixes.items()}
     for service, doc in docs.items():
         (OUT / "openapi" / f"{service}.json").write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
     (OUT / "openapi.json").write_text(json.dumps(merge(docs), indent=2, sort_keys=True) + "\n")

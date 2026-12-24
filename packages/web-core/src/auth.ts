@@ -93,6 +93,13 @@ export class AuthClient {
     return (this.accept((await res.json()) as TokenResponse) as { user: User }).user;
   }
 
+  /** Choose a new password with a one-time link. The account is signed out everywhere, here included. */
+  async resetPassword(token: string, password: string): Promise<void> {
+    const res = await this.post("/v1/identity/password-reset", { token, password });
+    if (!res.ok) throw await ApiError.from(res);
+    if (this.state.status === "signed-in") await this.signOut();
+  }
+
   /** One refresh at a time: concurrent callers share the same request, and other tabs wait their turn. */
   refresh(): Promise<AuthState> {
     this.refreshing ??= (async () => {

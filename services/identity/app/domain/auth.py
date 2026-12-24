@@ -123,6 +123,41 @@ class AuthService:
             if row:
                 await accounts.revoke_family(tx, row["family_id"])
 
+    async def create_password_reset(self, user_id: uuid.UUID) -> tuple[str, datetime]:
+        """A link token for one account. A new one replaces any earlier one."""
+        token, token_hash = new_refresh_token()
+        expires = datetime.now(UTC) + timedelta(hours=self.settings.password_reset_ttl_hours)
+        async with self.db.transaction() as tx:
+            user = await accounts.find_user(tx, user_id)
+            if user is None:
+                raise Problem(404, "not_found", "No such user")
+            if user["role"] == "admin":
+                raise Problem(409, "admin_account", "Admin passwords can't be reset here")
+            if user["status"] != "active":
+                raise Problem(409, "account_disabled", "This account is suspended. Reinstate it first")
+            await accounts.insert_password_reset(tx, user_id, token_hash, expires)
+        return token, expires
+
+    async def reset_password(self, token: str, password: str) -> None:
+        """Set a new password with a link's token, and sign the account out everywhere."""
+        _check_password(password)
+        token_hash = hash_refresh_token(token)
+        async with self.db.transaction() as tx:
+            if await accounts.find_password_reset(tx, token_hash) is None:
+                raise _reset_link_ended()
+        # Hashed outside the transaction (argon2 is deliberately slow), and only for a real link.
+        password_hash = passwords.hash_password(password)
+        async with self.db.transaction() as tx:
+            user_id = await accounts.use_password_reset(tx, token_hash)
+            if user_id is None:
+                raise _reset_link_ended()
+            await accounts.set_password(tx, user_id, password_hash)
+
+
+def _reset_link_ended() -> Problem:
+    return Problem(410, "reset_link_ended", "This link has expired or was already used",
+                   detail="Contact support for a new one.")
+
 
 def _check_password(password: str) -> None:
     if not passwords.MIN_LENGTH <= len(password) <= passwords.MAX_LENGTH:

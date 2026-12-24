@@ -23,7 +23,6 @@ import { Textarea } from "@hirevine/ui/components/textarea";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { APP_URLS } from "../env";
 import { isProblem, unwrap } from "../lib/http";
 import type { Listing } from "../lib/pipeline";
 
@@ -165,9 +164,9 @@ export function PublishError({ error }: { error: unknown }) {
             See your plan
           </Link>{" "}
           or{" "}
-          <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about#contact`} target="_blank" rel="noreferrer">
+          <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
             contact us
-          </a>
+          </Link>
         </p>
       </Note>
     );

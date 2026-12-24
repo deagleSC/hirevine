@@ -197,7 +197,7 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | Event | Producer | Consumers | Meaning |
 | --- | --- | --- | --- |
 | workspace.created | identity | plan | A new workspace exists, and plan adds the free plan grant |
-| user.deleted | identity | application, screening, assessment, interview, outcome, notification | A user deleted their account, and every service erases or anonymises their data |
+| user.deleted | identity | application, screening, assessment, interview, outcome, notification, analytics, admin, plan | A user deleted their account, and every service erases or anonymises their data |
 | pipeline.patch.approved | builder | listing | The manager approved a pipeline change proposed in chat |
 | pipeline.versioned | listing | analytics | A new pipeline version was saved |
 | listing.published | listing | builder, assessment, analytics, notification | A listing is live, and assessment pre-generates its OA questions |
@@ -215,6 +215,7 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | outcome.released | outcome | notification, analytics | Outcomes are now visible to candidates |
 | quota.granted | plan | analytics, notification | Listings were added to a workspace's quota |
 | listing.cap_reached | plan | notification, admin | A listing reached its applicant cap and stopped taking applications |
+| support.replied | admin | notification | Hirevine answered a support request from someone signed in |
 | budget.exceeded | plan | notification, analytics | A daily AI budget ran out, and new AI work waits until the next day |
 | ai.usage.recorded | builder, screening, assessment, interview, outcome | plan, analytics | Tokens and cost of one model call |
 
@@ -479,7 +480,7 @@ erDiagram
 | `plan` | `plans` (code, listing\_grant, applicant\_cap); `quota_grants` (workspace\_id, listings, source: free\_plan, admin, invite\_link, purchase, actor\_id, reason); `listing_reservations` (job\_id, status); `listing_counters` (job\_id, applicants); `ai_budgets` (scope, day, spent\_inr, limit\_inr) | Quota = sum of grants; append-only |
 | `notification` | `notifications` (recipient\_id, kind, payload, read\_at, group\_key, count, updated\_at) | `emailed_at` when email ships |
 | `analytics` | `funnel_daily`, `stage_metrics`, `ai_usage_daily` (read models from events) | Rebuildable from the event log |
-| `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions` | Append-only |
+| `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions`; `support_requests`, `support_messages` | The log and moderation are append-only. People see their own requests, never admins' notes |
 | every schema | `outbox` (event id, type, payload, created\_at, sent\_at); `inbox` (event id, handled\_at) | Delivery and idempotency |
 
 ## Security, privacy and AI quality
@@ -491,7 +492,7 @@ The controls below are built in their phase, not added at the end; each has a te
 - Access JWT (signed by the identity service, checked against its JWKS) verified on every request; role and workspace come from the token and the database, never from client input.
 - Passwords hashed with argon2id; sign-in rate limited per email and IP, with a short lockout.
 - Refresh tokens stored hashed, rotated on every use and revoked on sign-out; reusing an old one revokes the whole session.
-- Password reset and email verification are out of scope for the MVP (owner's direction) and arrive with Cognito on AWS, together with Google sign-in, MFA and SSO. Known effects: a user who forgets their password cannot get back in without support, and an email address is not proven to belong to the person who signed up. Both are acceptable while all notifications are in-app and users are few.
+- Password reset and email verification are out of scope for the MVP (owner's direction) and arrive with Cognito on AWS, together with Google sign-in, MFA and SSO. Known effects: a user who forgets their password needs a one-time reset link from an admin (since Phase 9), and an email address is not proven to belong to the person who signed up. Both are acceptable while all notifications are in-app and users are few.
 - RLS on every table, with tests that each role sees only its rows and that candidates see outcomes only after release.
 - Admin endpoints need the admin role and write to `admin_audit_log`; opening candidate content needs a reason.
 - Uploads: type and size checked, parsed in a sandboxed worker step, stored in private buckets, served by signed URLs that expire in minutes.
@@ -568,7 +569,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on real devices still to check. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
-| 9. Pilot accounts | plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand | An invite link grants its listings once and refuses reuse |
+| 9. Pilot accounts and support | admin service: support requests from both apps and the public site, with an inbox in the admin app; plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand; identity: password reset links made by an admin. Built Dec 24, 2026 ([Phase 9](phase-9-contact-support.md)) | A request is answered in the app; an invite link grants its listings once and refuses reuse |
 | 10. Pilot readiness | Plain-language privacy notice, AI use notice and consent texts (legal review comes later, before a wider launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
 | Email (deferred until there's a domain, decided Dec 23, 2026) | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox |
 
@@ -748,7 +749,7 @@ After the demo phase, every modal on phone widths opens as a shadcn `Drawer` fro
 
 ### Data model additions
 
-**Built in the MVP phase:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` and `email_verifications` in `identity`; `email_deliveries` in `notification`.
+**Built in the MVP phase:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, revoked\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` and `email_verifications` in `identity`; `email_deliveries` in `notification`.
 
 **Ready for later:** a `purchase` grant source with Razorpay; organisation invites and roles in `workspace_members`; `candidate_plans` for candidate freemium.
 

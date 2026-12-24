@@ -82,6 +82,7 @@ function SignedInShell({ user, title, tabTitle, crumbs, actions, children, fill,
         { title: "Notifications", href: "/notifications", icon: Bell, active: path === "/notifications", count: n.unread, phoneOnly: true },
       ]}
       user={{ name: user.display_name, email: user.email }}
+      support={{ href: "/support", active: path.startsWith("/support") }}
       onSignOut={() => void auth.signOut()}
     >
       {children}

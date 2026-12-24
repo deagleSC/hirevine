@@ -9,13 +9,14 @@ import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
 import { api } from "../api";
 import { AuditTable } from "../components/audit-table";
-import { AdminShell, PageIntro } from "../components/shell";
+import { AdminShell, PageIntro, useSupportWaiting } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr } from "../lib/format";
 import { unwrap } from "../lib/http";
 
 export function HomePage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => unwrap(api.GET("/v1/admin/overview")), refetchInterval: 30_000 });
+  const waiting = useSupportWaiting();
   const o = overview.data;
   return (
     <AdminShell title="Admin overview">
@@ -32,6 +33,15 @@ export function HomePage() {
             {!o.ai_today.allowed && o.ai_today.scope === "platform" ? (
               <Note tone="warning" title="Hirevine's AI budget for today is spent">
                 New AI work waits until midnight IST. Raise the limit on the AI usage page if it should carry on.
+              </Note>
+            ) : null}
+            {waiting ? (
+              <Note tone="info" title={waiting === 1 ? "1 support request waits for a reply" : `${waiting} support requests wait for a reply`}>
+                <p>
+                  <Link to="/support" className="font-medium text-link hover:opacity-80">
+                    Open the support inbox
+                  </Link>
+                </p>
               </Note>
             ) : null}
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">

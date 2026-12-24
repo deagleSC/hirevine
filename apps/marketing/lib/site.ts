@@ -41,6 +41,8 @@ export const LINKS = {
   browseJobs: `${CANDIDATE_URL}/jobs`,
   candidateSignUp: `${CANDIDATE_URL}/sign-up`,
   candidateSignIn: `${CANDIDATE_URL}/sign-in`,
+  managerSupport: `${MANAGER_URL}/support`,
+  candidateSupport: `${CANDIDATE_URL}/support`,
   github: "https://github.com/deagleSC/hirevine",
 };
 
@@ -60,7 +62,7 @@ export const FOOTER = [
   { label: "About", href: "/about" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
-  { label: "Contact", href: "/about#contact" },
+  { label: "Contact", href: "/contact" },
   { label: "GitHub", href: LINKS.github },
 ];
 

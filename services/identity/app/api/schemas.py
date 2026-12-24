@@ -27,6 +27,11 @@ class SignIn(BaseModel):
     _email = field_validator("email")(_clean_email)
 
 
+class PasswordReset(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    password: str = Field(min_length=1, max_length=128)
+
+
 class Workspace(BaseModel):
     id: uuid.UUID
     name: str

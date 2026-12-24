@@ -7,7 +7,7 @@ import { HirevineLogo, HirevineMark } from "./hirevine-mark";
 export function AuthLayout({ tagline, children, homeHref = "/" }: { tagline: string; children: ReactNode; homeHref?: string }) {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="relative hidden items-center justify-center bg-gradient-to-br from-primary/15 via-primary/5 to-background p-10 lg:flex">
+      <aside aria-label="About Hirevine" className="relative hidden items-center justify-center bg-gradient-to-br from-primary/15 via-primary/5 to-background p-10 lg:flex">
         <div className="flex max-w-sm flex-col items-center gap-6 text-center">
           <HirevineMark size={88} />
           <div>
@@ -15,7 +15,7 @@ export function AuthLayout({ tagline, children, homeHref = "/" }: { tagline: str
             <p className="mt-2 text-muted-foreground">{tagline}</p>
           </div>
         </div>
-      </div>
+      </aside>
       <main className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center lg:justify-start">
           <a href={homeHref} className="rounded-md lg:hidden" aria-label="Hirevine home">

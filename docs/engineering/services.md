@@ -17,7 +17,7 @@ development and come from [`gateway/routes.json`](../../gateway/routes.json).
 | [`screening`](../../services/screening) | 8006 | Resumes | Upload, parsing, redaction, the `resume_analysis` graph with verified quotes, and hybrid resume search for the interview |
 | [`notification`](../../services/notification) | 8007 | In-app notifications | A live stream (server-sent events) for managers and candidates |
 | [`plan`](../../services/plan) | 8008 | Limits | Listing quota and grants, applicant caps, and AI usage priced in rupees with daily budgets |
-| [`admin`](../../services/admin) | 8009 | The admin API | Calls identity, listing and plan, and keeps the append-only audit log |
+| [`admin`](../../services/admin) | 8009 | The admin API and support requests | Calls identity, listing and plan, and keeps the append-only audit log. Also serves `/v1/support`, where people contact us, and `/v1/invites`, where an invite link is used |
 | [`assessment`](../../services/assessment) | 8010 | Online assessments and take-homes | Question pools, timed attempts with a server deadline and autosave, grading; GitHub or document hand-ins and their review |
 | [`interview`](../../services/interview) | 8011 | AI interviews | A plan per candidate, sessions on a server clock, the `interviewer` graph shared by voice and typing, and scoring |
 | [`outcome`](../../services/outcome) | 8012 | Outcomes | Scores frozen when a listing closes, drafted messages, manager edits, and one release to everyone |
@@ -47,7 +47,7 @@ proxy on port 8080. It never exposes `/internal/*`.
 | Path | What it is |
 | --- | --- |
 | `apps/manager`, `apps/candidate`, `apps/admin` | Vite, React 19 and TanStack Router, on ports 5173, 5174 and 5175 |
-| `apps/marketing` | The Next.js marketing site: a landing page, one page for hiring teams, one for jobseekers, and the legal pages |
+| `apps/marketing` | The Next.js marketing site: a landing page, one page for hiring teams, one for jobseekers, a contact form, and the legal pages |
 | `apps/design-system` | Storybook for `packages/ui`, with accessibility checks in dark and light |
 | `packages/ui` | Components and design tokens |
 | `packages/web-core` | Auth client, fetcher and screens the apps share |

@@ -28,7 +28,8 @@ without a person deciding.
 | Built | Phases 0 to 8, the demo phase: the full loop from job description to outcome |
 | Live | In production on Vercel, Supabase (Mumbai) and Inngest |
 | Still open | Voice interviews are live and checked on desktop; Android over 4G and mobile Safari are still to check |
-| Next | A UX and UI audit and a demo readiness check, then Phases 9 and 10. Email waits for a domain |
+| In review | Phase 9: contact support, admin invite links and password resets |
+| Next | Phase 10, pilot readiness. Email waits for a domain |
 
 The [roadmap](docs/product/hirevine-roadmap.md) has the full plan.
 

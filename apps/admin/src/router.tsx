@@ -7,8 +7,11 @@ import { APP_URLS } from "./env";
 import { AiUsagePage } from "./routes/ai-usage";
 import { AuditPage } from "./routes/audit";
 import { HomePage } from "./routes/home";
+import { InvitesPage } from "./routes/invites";
 import { JobsPage } from "./routes/jobs";
 import { ListingsPage } from "./routes/listings";
+import { SupportPage, type SupportFilter } from "./routes/support";
+import { SupportRequestPage } from "./routes/support-request";
 import { UsersPage } from "./routes/users";
 import { WorkspacePage } from "./routes/workspace";
 import { WorkspacesPage } from "./routes/workspaces";
@@ -69,11 +72,41 @@ const auditRoute = createRoute({
   },
 });
 
+const SUPPORT_FILTERS: SupportFilter[] = ["answered", "resolved", "all"];
+
+const supportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/support",
+  validateSearch: (s: Record<string, unknown>): { show?: SupportFilter } =>
+    SUPPORT_FILTERS.includes(s.show as never) ? { show: s.show as SupportFilter } : {},
+  component: function SupportRoute() {
+    const { show } = supportRoute.useSearch();
+    const navigate = useNavigate();
+    return (
+      <Protected>
+        <SupportPage show={show ?? "open"} onShow={(f) => void navigate({ to: "/support", search: f === "open" ? {} : { show: f } })} />
+      </Protected>
+    );
+  },
+});
+
+const supportRequestRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/support/$requestId",
+  component: function SupportRequestRoute() {
+    const { requestId } = supportRequestRoute.useParams();
+    return <Protected><SupportRequestPage key={requestId} requestId={requestId} /></Protected>;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   page("/", HomePage),
+  supportRoute,
+  supportRequestRoute,
   page("/users", UsersPage),
   page("/workspaces", WorkspacesPage),
   workspaceRoute,
+  page("/invites", InvitesPage),
   page("/listings", ListingsPage),
   page("/ai-usage", AiUsagePage),
   page("/jobs", JobsPage),

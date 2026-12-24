@@ -7,7 +7,8 @@ moderation events, Phase 4 the started and submitted stage events of the online 
 extension event. Phase 6 adds the AI interview as a producer of the stage events (no new types). Phase 7 adds
 closing a listing, settling its applications and the outcome service's drafting and release events. Phase 8 adds
 the analytics service as a consumer of the hiring events (no new types), the AI recommendation on stage decisions
-and the interview mode on stage.started, both optional so older events still validate.
+and the interview mode on stage.started, both optional so older events still validate. Phase 9 adds the reply to a
+support request.
 """
 
 from __future__ import annotations
@@ -249,6 +250,13 @@ class BudgetExceededV1(_Data):
     limit_inr: float
 
 
+class SupportRepliedV1(_Data):
+    """An admin answered a support request from someone signed in. The reply itself stays in the admin service."""
+
+    request_id: uuid.UUID
+    user_id: uuid.UUID
+
+
 @dataclass(frozen=True)
 class EventSpec:
     type: str
@@ -265,7 +273,8 @@ CATALOG: dict[str, EventSpec] = {
         EventSpec("workspace.created", 1, WorkspaceCreatedV1, "identity", ("plan",),
                   "A new workspace exists, and plan adds the free plan grant"),
         EventSpec("user.deleted", 1, UserDeletedV1, "identity",
-                  ("application", "screening", "assessment", "interview", "outcome", "notification", "analytics"),
+                  ("application", "screening", "assessment", "interview", "outcome", "notification", "analytics",
+                   "admin", "plan"),
                   "A user deleted their account, and every service erases or anonymises their data"),
         EventSpec("pipeline.patch.approved", 1, PipelinePatchApprovedV1, "builder", ("listing",),
                   "The manager approved a pipeline change proposed in chat"),
@@ -319,6 +328,8 @@ CATALOG: dict[str, EventSpec] = {
                   "Model calls were made for a workspace; plan counts their cost against the daily budgets"),
         EventSpec("budget.exceeded", 1, BudgetExceededV1, "plan", ("notification", "analytics", "admin"),
                   "A daily AI budget ran out, and new AI work waits until the next day"),
+        EventSpec("support.replied", 1, SupportRepliedV1, "admin", ("notification",),
+                  "Hirevine answered a support request, and the person who asked is told"),
         EventSpec("platform.pinged", 1, PlatformPingedV1, "template", ("template",),
                   "Test event for the delivery path"),
     )
