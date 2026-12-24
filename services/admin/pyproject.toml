@@ -3,7 +3,7 @@ name = "hirevine-admin"
 version = "0.1.0"
 description = "The admin service: audit log, moderation records and the admin API"
 requires-python = ">=3.13,<3.14"
-dependencies = ["hirevine-core", "hirevine-events"]
+dependencies = ["email-validator>=2.3", "hirevine-core", "hirevine-events"]
 
 [tool.uv]
 package = false

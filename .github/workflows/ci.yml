@@ -99,6 +99,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build ${{ matrix.service }} image
         run: docker build -f services/${{ matrix.service }}/Dockerfile -t hirevine-${{ matrix.service }} .
+      - name: It starts with only its own packages (the shared test environment hides a missing one)
+        run: |
+          docker run --rm -e APP_ENV=test -e EVENT_DISPATCHER=recording -e DATABASE_URL=postgresql://x:x@127.0.0.1:1/x \
+            -e IDENTITY_JWT_PRIVATE_KEY="$(openssl genpkey -algorithm ed25519)" \
+            hirevine-${{ matrix.service }} python -c "import app.main"
 
   e2e:
     # The whole stack in Docker (Postgres, Inngest dev server, migrations, services, gateway), then
