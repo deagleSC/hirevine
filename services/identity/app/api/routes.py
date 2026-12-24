@@ -90,7 +90,8 @@ async def sign_in(body: SignIn, request: Request, response: Response) -> TokenRe
 
 @router.post("/refresh", response_model=TokenResponse, operation_id="identity_refresh")
 async def refresh(request: Request, response: Response) -> TokenResponse:
-    """Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session."""
+    """Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session,
+    except a retry within seconds whose replacement was never used."""
     settings = _settings(request)
     token = request.cookies.get(settings.refresh_cookie_name)
     if not token:

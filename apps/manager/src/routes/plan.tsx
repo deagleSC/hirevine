@@ -86,7 +86,7 @@ export function PlanPage() {
               <Note tone="info" title="Need more listings?">
                 <p>
                   Hirevine can add listings to your workspace.{" "}
-                  <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+                  <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about#contact`} target="_blank" rel="noreferrer">
                     Contact us
                   </a>
                 </p>

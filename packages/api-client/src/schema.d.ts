@@ -1042,7 +1042,8 @@ export interface paths {
         put?: never;
         /**
          * Refresh
-         * @description Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session.
+         * @description Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session,
+         *     except a retry within seconds whose replacement was never used.
          */
         post: operations["identity_refresh"];
         delete?: never;

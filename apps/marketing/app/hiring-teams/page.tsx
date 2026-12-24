@@ -184,8 +184,8 @@ export default function HiringTeamsPage() {
           <Faq items={FAQ} />
           <p className="mt-6 text-muted-foreground">
             Something else?{" "}
-            <a href={CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : `${LINKS.github}/issues`} className="font-medium text-link hover:underline">
-              {CONTACT_EMAIL ? "Email us" : "Ask on GitHub"}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-link hover:underline">
+              Email us
             </a>
           </p>
         </Row>

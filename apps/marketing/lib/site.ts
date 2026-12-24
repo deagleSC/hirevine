@@ -31,7 +31,7 @@ export function siteUrl(): string {
 const dev = process.env.NODE_ENV !== "production";
 export const MANAGER_URL = url("NEXT_PUBLIC_MANAGER_URL", dev ? "http://localhost:5173" : "https://hirevine-manager.vercel.app");
 export const CANDIDATE_URL = url("NEXT_PUBLIC_CANDIDATE_URL", dev ? "http://localhost:5174" : "https://hirevine-candidate.vercel.app");
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || null;
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "supratik.deagle@gmail.com";
 
 export const LINKS = {
   managerSignUp: `${MANAGER_URL}/sign-up`,
@@ -60,6 +60,7 @@ export const FOOTER = [
   { label: "About", href: "/about" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
+  { label: "Contact", href: "/about#contact" },
   { label: "GitHub", href: LINKS.github },
 ];
 

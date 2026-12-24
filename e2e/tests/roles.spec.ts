@@ -67,7 +67,8 @@ test("a manager returns to the page they asked for, and several tabs keep one se
 
 test("a candidate signs up and lands on the candidate app", async ({ page }) => {
   await signUp(page, CANDIDATE, unique("candidate"), "Vikram Iyer");
-  await expect(page.getByRole("heading", { name: "Hi, Vikram Iyer" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "My applications" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Vikram Iyer/ })).toBeVisible();
   await expect(page.getByText("No applications yet")).toBeVisible();
 });
 
@@ -84,7 +85,7 @@ test("an admin signs in and lands on the admin app; admins cannot sign up", asyn
 test("signing in to another role's app sends you to your own app", async ({ page }) => {
   const email = unique("candidate");
   await signUp(page, CANDIDATE, email, "Neha Kapoor");
-  await expect(page.getByRole("heading", { name: "Hi, Neha Kapoor" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Neha Kapoor/ })).toBeVisible();
   // The manager app on the same site sees the candidate's session.
   await page.goto(MANAGER);
   await expect(page.getByRole("heading", { name: "This app is for hiring managers" })).toBeVisible();

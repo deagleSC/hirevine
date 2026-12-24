@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeading, Prose } from "@/components/page-parts";
 import { Closing } from "@/components/parts";
-import { LINKS } from "@/lib/site";
+import { CONTACT_EMAIL, LINKS } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
@@ -39,6 +39,11 @@ export default function AboutPage() {
         <p>
           Hirevine is in preview. The full flow works end to end and is free to try, but it isn&apos;t ready for live hiring yet:
           the legal terms are drafts and usage limits are conservative. We&apos;ll announce when it is.
+        </p>
+        <h2 id="contact" className="scroll-mt-20">Contact</h2>
+        <p>
+          For questions, more listings, a problem with your account or a request about your data, email{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
         </p>
       </Prose>
       <Closing title="Make your next hire on Hirevine." action={{ label: "Try the preview", href: LINKS.tryPreview }} />

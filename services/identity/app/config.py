@@ -14,6 +14,8 @@ class Settings(ServiceSettings):
 
     access_token_ttl_seconds: int = 15 * 60
     refresh_token_ttl_days: int = 30
+    # How long the previous refresh cookie still works when its replacement never reached the browser.
+    refresh_retry_seconds: int = 30
     refresh_cookie_name: str = "hv_refresh"
     # Set to the shared parent domain in production (".hirevine.in") only if apps call the API cross-site.
     refresh_cookie_domain: str = ""

@@ -95,7 +95,11 @@ class AuthService:
         session: Session | None = None
         async with self.db.transaction() as tx:
             row = await accounts.find_refresh_token(tx, hash_refresh_token(token))
-            if row is not None and row["revoked_at"] is not None:
+            # A page reloaded mid-refresh never receives the new cookie and sends the old one again. That retry is
+            # let through for a few seconds, while nobody has used the replacement.
+            retry = (row is not None and row["replaced_by"] is not None
+                     and await accounts.supersede_unused(tx, row["id"], self.settings.refresh_retry_seconds))
+            if row is not None and row["revoked_at"] is not None and not retry:
                 # Reuse of a rotated token: someone else may hold it. End the whole session.
                 await accounts.revoke_family(tx, row["family_id"])
             elif row is not None and row["expires_at"] > datetime.now(UTC):

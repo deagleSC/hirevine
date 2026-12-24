@@ -165,7 +165,7 @@ export function PublishError({ error }: { error: unknown }) {
             See your plan
           </Link>{" "}
           or{" "}
-          <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about`} target="_blank" rel="noreferrer">
+          <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about#contact`} target="_blank" rel="noreferrer">
             contact us
           </a>
         </p>

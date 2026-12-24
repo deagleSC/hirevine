@@ -11793,7 +11793,7 @@
     },
     "/v1/identity/refresh": {
       "post": {
-        "description": "Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session.",
+        "description": "Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session,\nexcept a retry within seconds whose replacement was never used.",
         "operationId": "identity_refresh",
         "responses": {
           "200": {

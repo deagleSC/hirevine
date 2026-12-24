@@ -34,7 +34,7 @@ within the free plan's 2 listings.
   and are what the v1 override agent's eval measured.
 - No LangGraph checkpointer: the thread, messages and proposals tables hold the state, and the approve endpoint is
   the interrupt.
-- "Contact us" on the plan-limit message links to the marketing site's About page until there is a contact page.
+- "Contact us" on the plan-limit message links to the contact section of the marketing site's About page.
 - `ai.usage.recorded` is not emitted yet; it lands with plan budgets in Phase 3.
 
 ## Model configuration

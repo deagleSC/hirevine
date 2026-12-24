@@ -112,6 +112,12 @@ async def test_sign_in_is_rate_limited_per_ip(settings: Settings, db: Database, 
     assert codes == [401, 401, 401, 429]
 
 
+async def _refresh_with(client: AsyncClient, cookie: str | None):  # type: ignore[no-untyped-def]
+    client.cookies.clear()  # or the jar sends the cookie the server set as well
+    client.cookies.set("hv_refresh", cookie or "", path="/v1/identity")
+    return await client.post("/v1/identity/refresh")
+
+
 async def test_refresh_rotates_and_reuse_ends_the_session(client: AsyncClient) -> None:
     await sign_up(client, "manager")
     first = client.cookies.get("hv_refresh")
@@ -119,12 +125,41 @@ async def test_refresh_rotates_and_reuse_ends_the_session(client: AsyncClient) -
     assert r.status_code == 200 and r.json()["user"]["role"] == "manager"
     second = client.cookies.get("hv_refresh")
     assert second and second != first
-    # Replay the old cookie: refused, and the whole session (including the new cookie) is revoked.
-    client.cookies.set("hv_refresh", first, path="/v1/identity")
-    r = await client.post("/v1/identity/refresh")
+    r = await _refresh_with(client, second)
+    assert r.status_code == 200
+    third = r.cookies.get("hv_refresh")
+    # Replay the first cookie after its replacement was used: refused, and the whole session is revoked.
+    r = await _refresh_with(client, first)
     assert r.status_code == 401 and r.json()["code"] == "session_ended"
-    client.cookies.set("hv_refresh", second, path="/v1/identity")
-    assert (await client.post("/v1/identity/refresh")).status_code == 401
+    assert (await _refresh_with(client, third)).status_code == 401
+
+
+async def test_a_reload_that_lost_the_new_cookie_keeps_the_session(client: AsyncClient, db: Database) -> None:
+    me = (await sign_up(client, "manager"))["user"]["id"]
+    first = client.cookies.get("hv_refresh")
+    assert (await client.post("/v1/identity/refresh")).status_code == 200  # the reload never sees this answer
+    assert (await _refresh_with(client, first)).status_code == 200
+    # Reloading again is fine too, and only the newest cookie is live.
+    assert (await _refresh_with(client, first)).status_code == 200
+    live = "select count(*) as n from refresh_tokens where user_id = :u and revoked_at is null"
+    async with db.transaction() as tx:
+        row = await tx.fetch_one(live, {"u": uuid.UUID(me)})
+        assert row and row["n"] == 1
+        # Later on, the old cookie is a replay again.
+        await tx.execute("update refresh_tokens set revoked_at = revoked_at - interval '1 minute' "
+                         "where user_id = :u and revoked_at is not null", {"u": uuid.UUID(me)})
+    assert (await _refresh_with(client, first)).status_code == 401
+    async with db.transaction() as tx:
+        row = await tx.fetch_one(live, {"u": uuid.UUID(me)})
+        assert row and row["n"] == 0
+
+
+async def test_an_old_cookie_does_not_survive_sign_out(client: AsyncClient) -> None:
+    await sign_up(client, "manager")
+    first = client.cookies.get("hv_refresh")
+    assert (await client.post("/v1/identity/refresh")).status_code == 200
+    assert (await client.post("/v1/identity/sign-out")).status_code == 204
+    assert (await _refresh_with(client, first)).status_code == 401
 
 
 async def test_sign_out_revokes_the_session(client: AsyncClient) -> None:
