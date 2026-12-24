@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { HirevineMark } from "@hirevine/ui/blocks/hirevine-mark";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
+import { ThemeToggle } from "@hirevine/ui/blocks/theme-toggle";
 import { Button } from "@hirevine/ui/components/button";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
 import type { User } from "@hirevine/api-client";
@@ -114,12 +115,14 @@ export function PublicShell({ title, tabTitle, crumbs, children }: { title: stri
           <span className="text-sm text-muted-foreground">Jobs</span>
         </RouterLink>
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
           {state.status === "loading" ? null : (
             <>
               <Button asChild variant="ghost" size="sm">
                 <RouterLink to="/sign-in">Sign in</RouterLink>
               </Button>
-              <Button asChild variant="outline" size="sm">
+              {/* A narrow phone has no room for both. The sign-in screen links to this one. */}
+              <Button asChild variant="outline" size="sm" className="max-sm:hidden">
                 <RouterLink to="/sign-up">Create account</RouterLink>
               </Button>
             </>

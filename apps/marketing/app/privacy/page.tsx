@@ -16,8 +16,8 @@ export default function PrivacyPage() {
         <h2>This website</h2>
         <p>
           This marketing site does not use cookies, analytics or tracking. Its one form, on the contact page, sends us
-          your name, email address and message, which we keep to answer you. Your browser may store your light or
-          dark theme choice locally. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
+          your name, email address and message, which we keep to answer you. If you choose the light or dark theme,
+          your browser stores that choice, and links to our apps pass it on. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
           times, to operate and secure the service.
         </p>
         <h2>The Hirevine apps</h2>

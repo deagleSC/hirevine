@@ -12,7 +12,7 @@ import { useIsMobile } from "@hirevine/ui/hooks/use-mobile"
 import { toast, Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { theme = "dark" } = useTheme()
   // On phones the bottom of the screen holds composers and action bars.
   const isMobile = useIsMobile()
 

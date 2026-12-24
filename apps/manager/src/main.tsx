@@ -12,6 +12,7 @@ import { initErrorTracking, reloadOnNewVersion } from "@hirevine/web-core";
 import { AuthProvider } from "@hirevine/web-core/react";
 
 import { auth } from "./api";
+import { APP_URLS } from "./env";
 import { router } from "./router";
 
 void initErrorTracking({ dsn: import.meta.env.VITE_SENTRY_DSN, environment: import.meta.env.MODE, app: "manager" });
@@ -21,7 +22,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, ref
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <UiProvider>
+    <UiProvider sites={Object.values(APP_URLS)}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider client={auth}>
           <RouterProvider router={router} />

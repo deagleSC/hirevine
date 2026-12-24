@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { ThemeToggle } from "@/components/theme-toggle";
 import { CONTAINER, FOOTER } from "@/lib/site";
 
 export function SiteFooter() {
@@ -15,7 +14,6 @@ export function SiteFooter() {
             </Link>
           ))}
         </nav>
-        <ThemeToggle />
       </div>
     </footer>
   );

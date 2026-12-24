@@ -50,6 +50,7 @@ proxy on port 8080. It never exposes `/internal/*`.
 | `apps/marketing` | The Next.js marketing site: a landing page, one page for hiring teams, one for jobseekers, a contact form, and the legal pages |
 | `apps/design-system` | Storybook for `packages/ui`, with accessibility checks in dark and light |
 | `packages/ui` | Components and design tokens |
+| `packages/config` | Shared TypeScript and ESLint settings, and the script that sets the theme before the first paint |
 | `packages/web-core` | Auth client, fetcher and screens the apps share |
 | `packages/api-client` | Typed client generated from the services' OpenAPI |
 

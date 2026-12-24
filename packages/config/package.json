@@ -7,6 +7,7 @@
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./tsconfig/library.json": "./tsconfig/library.json",
     "./eslint": "./eslint.js",
+    "./theme": { "types": "./theme.d.ts", "default": "./theme.js" },
     "./tsconfig/vite.json": "./tsconfig/vite.json"
   },
   "devDependencies": {

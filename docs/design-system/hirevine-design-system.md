@@ -1,6 +1,6 @@
 # Hirevine design system
 
-Hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn: an orange primary, a navy secondary, Outfit for all text, borderless cards and a small secondary palette. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
+Hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn: an orange primary, neutral greys, navy for what is selected, Outfit for all text, borderless cards and a small secondary palette. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
 
 The design aim is a minimal, clean product that doesn't give up any function: fewer panels, fewer decorations, everything a person needs still one step away.
 
@@ -11,7 +11,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 ## 1. What differs from shadcn
 
 1. **Astro Vista colours.** `primary` is orange #C94C1F (`oklch(0.5794 0.1687 38.5023)`) with white text in both themes, a darkened Astro Vista orange so white text passes WCAG AA (4.6:1); the original Astro Vista orange #DF6035 stays as `brand` for the logo and charts; `selected` is navy #2F4B79 and `secondary` is a neutral grey; `ring` is #E05D38. Light mode is a cool grey page (#E8EBED) with white cards; dark mode is near-black (#1A1A1A) with slightly lifted cards. Full values for both themes are in `tokens.css`.
-2. **Dark is the default theme.** People switch between Light, Dark and System from the theme options in the user menu (the sidebar footer in the app).
+2. **Dark is the default theme** in every app and on the marketing site, whatever the computer prefers. It stays dark until someone chooses otherwise: Light, Dark or System in the user menu, or the light and dark button where nobody is signed in (section 7, Theme options).
 3. **Secondary palette.** Soft colour pairs: `success` (emerald), `warning` (amber), `info` (sky) for live status, and `violet` for AI. `teal` and `rose` remain for charts and marketing only. Each is a background token plus a `-foreground` token for text on it.
 4. **Cards have no border.** `Card` drops `border shadow-sm` for `shadow-card`, Astro Vista's soft shadow.
 5. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
@@ -21,7 +21,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 
 ## 2. Colour
 
-- Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours: ESLint rejects raw colours (`text-red-600`, `bg-[#fff]`) and one-off text sizes (`text-[10px]`) in the apps and shared blocks. The marketing site joins when it is rebuilt.
+- Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours: ESLint rejects raw colours (`text-red-600`, `bg-[#fff]`) and one-off text sizes (`text-[10px]`) in the apps and shared blocks. The marketing site follows the same rules.
 - **Navy (`selected`) means selected, and nothing else:** the chosen filter, period or decision. Quiet buttons, finished states and your own chat messages are neutral (`secondary`).
 - Orange means "act here": the main button, links, the selected checkbox, focus rings, progress. Keep one `default` (orange) button per screen. Links are orange text with no underline.
 - Sidebar nav items stay in `sidebar-foreground`; the active item gets the `sidebar-accent` background, never orange text.
@@ -31,7 +31,7 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 - Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons.
 - **Charts** use `chart-1` to `chart-5`: slate blue, orange, red-orange, amber, navy. The series in focus is orange (`chart-2`); comparison series are slate blue.
 - Contrast: white on `primary` (#C94C1F) is 4.6:1, which passes WCAG AA for normal-size text, so buttons, badges and filled chips can carry white labels. Never put text on `brand` (#DF6035): white on it is only 3.6:1. Use `brand` for the logo tile and illustration, `ring` (#E05D38) for focus, and `chart-2` for the orange chart series.
-- Dark mode is the default (`next-themes` with `defaultTheme="dark"`). The theme options (Light, Dark, System) live in the user menu.
+- Dark mode is the default, and a person's own choice always wins (section 7, Theme options). Check every new screen in dark first, then in light.
 
 ### Colour tokens
 
@@ -46,11 +46,11 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 | `--primary` | `oklch(0.5794 0.1687 38.5023)` | `oklch(0.5794 0.1687 38.5023)` | Hirevine orange #C94C1F. Default buttons, badges and fills with white text, links, active states, progress. White on it is 4.6:1, which passes WCAG AA for normal text. Darker than the Astro Vista #DF6035, which stays for the logo, focus ring and charts. |
 | `--brand` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | Brand orange #DF6035 (Astro Vista). Logo tile and illustration only. Never behind text: white on it is only 3.6:1. |
 | `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary (4.6:1, WCAG AA). |
-| `--secondary` | `oklch(0.9 0.004 247.8389)` | `oklch(0.32 0 0)` | Neutral. Quiet buttons, finished states, user chat bubbles. |
+| `--secondary` | `oklch(0.9 0.004 247.8389)` | `oklch(0.32 0 0)` | Neutral. Quiet buttons, finished states, user chat bubbles, loading placeholders (`Skeleton`). |
 | `--secondary-foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Text on secondary. |
 | `--selected` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. The selected filter or option only. |
 | `--selected-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on selected. |
-| `--muted` | `oklch(0.9846 0.0017 247.8389)` | `oklch(0.285 0 0)` | Muted backgrounds: tabs list, skeletons, code, empty progress. |
+| `--muted` | `oklch(0.9846 0.0017 247.8389)` | `oklch(0.285 0 0)` | Muted backgrounds: tabs list, code, empty progress. |
 | `--muted-foreground` | `oklch(0.49 0.0234 264.3637)` | `oklch(0.66 0 0)` | Secondary text. |
 | `--accent` | `oklch(0.9119 0.0222 243.8174)` | `oklch(0.338 0.0589 267.5867)` | Hover state of ghost buttons, menu items, rows (blue-grey). |
 | `--accent-foreground` | `oklch(0.3791 0.1378 265.5222)` | `oklch(0.8823 0.0571 254.1284)` | Text on accent. |
@@ -192,8 +192,10 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
   --primary: oklch(0.5794 0.1687 38.5023);        /* #C94C1F, white text 4.6:1 */
   --brand: oklch(0.642 0.1691 38.5815);           /* #DF6035, logo and illustration only */
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.4138 0.0846 259.8759);     /* #2F4B79 */
-  --secondary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.9 0.004 247.8389);         /* neutral grey */
+  --secondary-foreground: oklch(0.3211 0 0);
+  --selected: oklch(0.4138 0.0846 259.8759);      /* #2F4B79, what is selected */
+  --selected-foreground: oklch(1 0 0);
   --accent: oklch(0.9119 0.0222 243.8174);
   --ring: oklch(0.6397 0.172 36.4421);            /* #E05D38 */
   --chart-1: oklch(0.6693 0.0706 248.923);
@@ -213,7 +215,8 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
   --primary: oklch(0.5794 0.1687 38.5023);
   --brand: oklch(0.642 0.1691 38.5815);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.3743 0.0726 258.5213);
+  --secondary: oklch(0.32 0 0);
+  --selected: oklch(0.3743 0.0726 258.5213);
   --accent: oklch(0.338 0.0589 267.5867);
   --border: oklch(0.329 0 0);
   --ring: oklch(0.6397 0.172 36.4421);
@@ -224,7 +227,7 @@ Start from the tweakcn **Astro Vista** theme: open it on tweakcn.com and copy it
 }
 ```
 
-Set `defaultTheme="dark"` on next-themes' `ThemeProvider` (`enableSystem` stays on so System works).
+Every app wraps itself in `UiProvider` (`packages/ui/src/blocks/theme-provider.tsx`), which sets `defaultTheme="dark"` on next-themes and keeps `enableSystem` on so System works. Every page's head also runs the script in `packages/config/theme.js`, so the right theme is there before the first paint: the Vite apps get it from the `themeBeforePaint()` plugin, the marketing site from its root layout.
 
 Then add Hirevine's secondary palette (used by badges and notes) and the card shadow:
 
@@ -654,7 +657,18 @@ Failures in the assistant never change the pipeline, never lose what was typed, 
 
 ### Theme options
 
-Light, Dark and System as a radio group inside the sidebar footer's user menu (`DropdownMenuRadioGroup`), between the account items and Log out. Dark is selected by default.
+Dark until someone chooses otherwise, the same way in the manager, candidate and admin apps, on the marketing site and in Storybook.
+
+| Where | Control |
+| --- | --- |
+| Signed in | Light, Dark and System as a radio group in the user menu (`DropdownMenuRadioGroup`): at the foot of the sidebar, or the phone's Account tab. Dark is selected by default |
+| Marketing site, sign-in and sign-up, password reset, invite, public job board | `ThemeToggle` (`packages/ui/src/blocks/theme-toggle.tsx`): one 44px ghost button at the right of the header, a moon in dark and a sun in light |
+
+- **The choice is kept** in the browser under `theme`. It wins over the default and over the computer's setting; only System follows the computer.
+- **No flash.** The page has its theme before anything is drawn, and the browser's own bars match it (`theme-color`).
+- **It goes along.** Each app has its own address and so its own storage. Following a link from one Hirevine site to another carries the choice in `?theme=`, which is removed from the address on arrival. An app where the person already chose keeps that choice.
+- A new app or page outside `AppShell` and `AuthLayout` needs `UiProvider` with its `sites`, the head script and one of the two controls. `e2e/tests/theme.spec.ts` checks all of this.
+- Consumer provides: `sites` (the addresses of the other apps), and a place in the header for `ThemeToggle`.
 
 ### Message
 

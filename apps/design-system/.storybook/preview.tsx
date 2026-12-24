@@ -4,6 +4,7 @@ import "../src/styles.css";
 
 import { withThemeByClassName } from "@storybook/addon-themes";
 import type { Preview } from "@storybook/react-vite";
+import { themes } from "storybook/theming";
 
 import { TooltipProvider } from "@hirevine/ui/components/tooltip";
 
@@ -11,6 +12,7 @@ const preview: Preview = {
   parameters: {
     layout: "padded",
     controls: { expanded: true },
+    docs: { theme: themes.dark },
     // Every story is checked with axe; a violation fails `pnpm test` (and CI).
     a11y: { test: "error" },
     viewport: {
