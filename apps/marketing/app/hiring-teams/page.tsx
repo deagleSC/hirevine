@@ -1,6 +1,5 @@
 import { Note } from "@hirevine/ui/blocks/note";
 import { Flag, ListChecks, Mail, Quote, ShieldCheck } from "lucide-react";
-import type { Metadata } from "next";
 
 import { Faq, faqSchema, type FaqItem } from "@/components/faq";
 import { ArrowLink, BigButton, Chip, Closing, Feature, Row } from "@/components/parts";
@@ -8,13 +7,15 @@ import { Results } from "@/components/results";
 import { Screen } from "@/components/screen";
 import { Story } from "@/components/story";
 import { StructuredData } from "@/components/structured-data";
-import { CONTAINER, HIRING, LINKS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { appSchema, pageMetadata } from "@/lib/seo";
+import { CONTAINER, HIRING, LINKS } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "For hiring teams",
+export const metadata = pageMetadata({
+  title: "AI screening and interviews for hiring teams",
   description: "Resume review, take-homes, assessments and spoken AI interviews. Every score quotes its evidence, and your team makes every decision.",
-  alternates: { canonical: HIRING },
-};
+  path: HIRING,
+  share: "hiring-teams",
+});
 
 const FAQ: FaqItem[] = [
   {
@@ -48,18 +49,7 @@ const FEATURE_SIZES = "(min-width: 1440px) 760px, (min-width: 1024px) 54vw, 94vw
 export default function HiringTeamsPage() {
   return (
     <>
-      <StructuredData
-        data={{
-          "@context": "https://schema.org",
-          "@type": "SoftwareApplication",
-          name: SITE_NAME,
-          applicationCategory: "BusinessApplication",
-          operatingSystem: "Web",
-          url: siteUrl(),
-          description: SITE_DESCRIPTION,
-          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-        }}
-      />
+      <StructuredData data={appSchema()} />
       <StructuredData data={faqSchema(FAQ)} />
 
       <div className={CONTAINER}>
@@ -154,10 +144,10 @@ export default function HiringTeamsPage() {
         <Row id="pricing" label="Pricing">
           <div className="grid gap-12 md:grid-cols-2">
             <div className="flex flex-col items-start gap-4">
-              <p className="flex w-full items-baseline justify-between font-heading">
-                <span className="text-lg font-semibold">Preview</span>
+              <div className="flex w-full items-baseline justify-between font-heading">
+                <h3 className="text-lg font-semibold">Preview</h3>
                 <span className="text-3xl font-bold">₹0</span>
-              </p>
+              </div>
               <ul className="flex flex-col gap-2 text-muted-foreground">
                 <li>2 job listings, 200 applicants each</li>
                 <li>All five stages, AI interview included</li>
@@ -166,10 +156,10 @@ export default function HiringTeamsPage() {
               <BigButton href={LINKS.tryPreview}>Try the preview</BigButton>
             </div>
             <div className="flex flex-col gap-4">
-              <p className="flex items-baseline justify-between font-heading">
-                <span className="text-lg font-semibold">Team</span>
+              <div className="flex items-baseline justify-between font-heading">
+                <h3 className="text-lg font-semibold">Team</h3>
                 <span className="text-3xl font-bold">Later</span>
-              </p>
+              </div>
               <ul className="flex flex-col gap-2 text-muted-foreground">
                 <li>More listings and applicants</li>
                 <li>Team roles and shared reviews</li>

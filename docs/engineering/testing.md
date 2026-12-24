@@ -31,6 +31,7 @@ Install Chromium once with `pnpm --filter @hirevine/design-system exec playwrigh
 | `support` | A manager and a visitor contact support; an admin answers; the manager reads the reply |
 | `invites` | An invite adds its listings once, for its own address; a reset link from an admin lets someone back in |
 | `theme` | Every site is dark until someone chooses light; the choice survives a reload without a flash and goes along to the other sites |
+| `metadata` | Every marketing page has its own title, description, address and share picture; each site's icons, manifest and `robots.txt` are there |
 | `accessibility` | Key pages of all four sites with real data: no accessibility errors, nothing scrolls sideways at 360 px, both themes; candidate controls are 44 px on a phone |
 
 Run one file with `pnpm test:e2e -- tests/journey.spec.ts`.

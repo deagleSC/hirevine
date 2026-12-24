@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
-
 import { PageHeading, Prose } from "@/components/page-parts";
 import { Closing } from "@/components/parts";
+import { pageMetadata } from "@/lib/seo";
 import { LINKS } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "About",
-  description: "Why Hirevine exists and how it's built.",
-  alternates: { canonical: "/about" },
-};
+  description: "Most applicants never hear back, and most hiring teams lack time to read every resume. Why Hirevine exists, how it’s built, and where it is now.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

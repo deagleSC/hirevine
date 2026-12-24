@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
-
 import { PageHeading, Prose } from "@/components/page-parts";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Terms",
-  description: "Terms for using Hirevine.",
-  alternates: { canonical: "/terms" },
-};
+  description: "The terms for using the Hirevine preview, for hiring teams and for candidates.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
