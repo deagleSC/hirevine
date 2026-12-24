@@ -656,12 +656,14 @@ name = "hirevine-admin"
 version = "0.1.0"
 source = { virtual = "services/admin" }
 dependencies = [
+    { name = "email-validator" },
     { name = "hirevine-core" },
     { name = "hirevine-events" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "email-validator", specifier = ">=2.3" },
     { name = "hirevine-core", editable = "libs/hirevine_core" },
     { name = "hirevine-events", editable = "libs/hirevine_events" },
 ]
