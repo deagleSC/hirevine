@@ -29,6 +29,7 @@ from app.graphs.schemas import PROMPT_VERSIONS, SYSTEM, OutcomeDraft, prompt
 log = logging.getLogger(__name__)
 
 MAX_BODY_CHARS = 2000
+MIN_SENTENCE_WORDS = 3  # "We wish you well." passes; a stray "final" from the model doesn't
 
 RULES: list[tuple[str, re.Pattern[str]]] = [
     ("mentions a rank, percentile or other candidates", re.compile(
@@ -93,6 +94,8 @@ def issues_of(d: dict[str, Any], decision: str) -> list[str]:
         found.append("puts evidence refs in the text")
     if not d.get("opening"):
         found.append("has no opening")
+    if any(d.get(k) and len(d[k].split()) < MIN_SENTENCE_WORDS for k in ("opening", "closing")):
+        found.append("has an opening or closing that isn't a sentence")
     return found
 
 
