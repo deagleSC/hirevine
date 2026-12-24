@@ -28,6 +28,7 @@ Install Chromium once with `pnpm --filter @hirevine/design-system exec playwrigh
 | `interview` | A typed interview survives a reload and is scored; it hands itself in when time runs out |
 | `outcome` | Closing freezes scores; one release reaches every candidate |
 | `journey` | The whole loop, from job description to released outcome and analytics |
+| `support` | A manager and a visitor contact support; an admin answers; the manager reads the reply |
 | `accessibility` | Key pages of all four sites with real data: no accessibility errors, nothing scrolls sideways at 360 px, both themes; candidate controls are 44 px on a phone |
 
 Run one file with `pnpm test:e2e -- tests/journey.spec.ts`.

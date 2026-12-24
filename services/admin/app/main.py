@@ -1,5 +1,5 @@
-"""The admin service: the admin API for the admin app, the append-only audit log and the moderation
-record. Changes go through the owning service's internal API; this service records who did what and why."""
+"""The admin service: the admin API for the admin app, the append-only audit log, the moderation record and
+support requests. Changes go through the owning service's internal API; this service records who did what and why."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
 from hirevine_events import EventBus
 
+from app.api import support
 from app.api.routes import public
 from app.config import Settings, get_settings
 from app.domain.clients import Downstream
@@ -20,9 +21,9 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
     settings = settings or get_settings()
     db = db or Database(settings.database_url, settings.db_pool_size)
     bus = bus or EventBus(settings, db, CONSUMERS)
-    app = create_service_app(settings, routers=[public], db=db, mount_events=bus.mount,
+    app = create_service_app(settings, routers=[public, support.public, support.inbox], db=db, mount_events=bus.mount,
                              description="The admin API: users, workspaces, plan limits, moderation, AI usage, "
-                                         "jobs and the audit log")
+                                         "jobs, support requests and the audit log")
     app.state.bus = bus
     app.state.downstream = downstream or Downstream(settings)
     app.state.admin_emails = {}

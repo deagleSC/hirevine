@@ -1,2 +1,3 @@
 @import "@hirevine/ui/globals.css";
 @source "./";
+@source "../../../packages/web-core/src";

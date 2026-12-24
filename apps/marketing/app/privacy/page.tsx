@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { PageHeading, Prose } from "@/components/page-parts";
-import { CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -16,7 +15,8 @@ export default function PrivacyPage() {
       <Prose>
         <h2>This website</h2>
         <p>
-          This marketing site does not use cookies, analytics or tracking, and has no forms. Your browser may store your light or
+          This marketing site does not use cookies, analytics or tracking. Its one form, on the contact page, sends us
+          your name, email address and message, which we keep to answer you. Your browser may store your light or
           dark theme choice locally. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
           times, to operate and secure the service.
         </p>
@@ -35,8 +35,8 @@ export default function PrivacyPage() {
           <li>Candidates can withdraw an application, and their consent with it, any time before the outcome.</li>
           <li>Hiring teams control their listings and can close them at any time.</li>
           <li>
-            To ask for a copy of your data, a correction or its deletion, email{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> from the address on your account.
+            To ask for a copy of your data, a correction or its deletion, contact support from the app, or use the{" "}
+            <a href="/contact?topic=data">contact form</a> with the address on your account.
           </li>
         </ul>
       </Prose>

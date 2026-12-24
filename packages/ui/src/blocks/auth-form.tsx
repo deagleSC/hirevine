@@ -36,7 +36,7 @@ export interface AuthFormProps {
   footer?: React.ReactNode;
 }
 
-/** Email and password only (no social buttons, no password reset until the MVP phase). */
+/** Email and password only (no social buttons, no password reset until there is a domain to send email from). */
 export function AuthForm({ mode, withWorkspace = false, title, description, error, onSubmit, footer }: AuthFormProps) {
   const signUp = mode === "sign-up";
   const form = useForm<AuthValues>({

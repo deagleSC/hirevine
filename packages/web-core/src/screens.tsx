@@ -47,9 +47,25 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
     }
   }
 
+  // Passwords can't be reset by email yet, so the way back in is through us.
+  const footer =
+    mode === "sign-in" && role !== "admin" ? (
+      <div className="flex flex-col gap-2">
+        <div>{switchLink}</div>
+        <div>
+          Can't sign in?{" "}
+          <a href={`${marketingUrl.replace(/\/$/, "")}/contact?topic=account`} className="text-link hover:opacity-80">
+            Contact support
+          </a>
+        </div>
+      </div>
+    ) : (
+      switchLink
+    );
+
   return (
     <AuthLayout tagline={tagline} homeHref={marketingUrl}>
-      <AuthForm mode={mode} withWorkspace={role === "manager"} title={title} description={description} error={error} onSubmit={submit} footer={switchLink} />
+      <AuthForm mode={mode} withWorkspace={role === "manager"} title={title} description={description} error={error} onSubmit={submit} footer={footer} />
     </AuthLayout>
   );
 }

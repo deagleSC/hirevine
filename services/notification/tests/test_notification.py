@@ -243,3 +243,12 @@ async def test_closing_and_releasing_outcomes(client: AsyncClient, db: Database)
     # Nothing about it for the team (they released it).
     mgr = (await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))).json()
     assert "outcome_released" not in {n["kind"] for n in mgr["items"]}
+
+
+async def test_a_support_reply_reaches_the_person_who_asked(client: AsyncClient, db: Database) -> None:
+    ws, manager, request = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await deliver(db, "support.replied", ws, {"request_id": str(request), "user_id": str(manager)})
+    mine = (await client.get("/v1/notification/notifications", headers=auth("manager", manager, ws))).json()
+    assert [(n["title"], n["link"]) for n in mine["items"]] == [("Hirevine support replied", f"/support/{request}")]
+    other = await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))
+    assert other.json()["items"] == []  # the person, not the whole workspace

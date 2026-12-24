@@ -1,5 +1,6 @@
 @import "@hirevine/ui/globals.css";
 @source "./";
+@source "../../../packages/web-core/src";
 
 /* Most candidates apply from a phone. Every control there is at least 44px tall. Not in a layer, so it holds
    whatever height a button asks for; checkboxes and radios keep their size and grow the area that takes the tap. */

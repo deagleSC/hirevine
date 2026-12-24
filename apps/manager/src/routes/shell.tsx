@@ -90,6 +90,7 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinA
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
       ]}
       user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}
+      support={{ href: "/support", active: path.startsWith("/support") }}
       onSignOut={() => {
         forgetChats();
         // Leave the page first, so the next person to sign in here isn't sent back to it.

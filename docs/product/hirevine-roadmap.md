@@ -1,27 +1,28 @@
 # Hirevine roadmap and fresh-repo evaluation
 
-Last updated Dec 23, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp); this file is an exported copy.
+Last updated Dec 24, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp); this file is an exported copy.
 
 ## Summary
 
-Phases 0 to 8 are built and live in production. Next come a full UX and UI audit and a demo readiness check, then Phases 9 and 10. Everything that sends email waits until Hirevine has its own domain. The rebuild stays in the existing `deagleSC/hirevine` repo; a new repo or a SaaS starter template would have cost more and saved little, for the reasons under [Repo decision](#repo-decision-fresh-repo-starter-template-or-the-current-repo).
+Phases 0 to 8 are built and live in production, and the UX and UI audit is done. Phase 9 is under way: contact support is built, and admin invite links are next. Phase 10 follows. Everything that sends email waits until Hirevine has its own domain. The rebuild stays in the existing `deagleSC/hirevine` repo; a new repo or a SaaS starter template would have cost more and saved little, for the reasons under [Repo decision](#repo-decision-fresh-repo-starter-template-or-the-current-repo).
 
 The roadmap runs in three phases: the demo phase, the MVP phase, then beyond MVP in three stages:
 
 1. **Demo phase** (Phases 0 to 8 of the engineering design): JD to released outcome for one manager on the free plan, ready to demo. Gate: the demo checklist.
-2. **MVP phase** (Phases 9 and 10, plus email once there's a domain): admin invite links, compliance basics for a closed pilot (plain-language notices and consent, retention purge, grievance queue, breach runbook), the observability dashboard and pilot feedback; then password reset, email verification and notification emails when the domain is ready. This is the MVP for real users. Gate: 3 to 5 pilot companies run a real hire end to end.
+2. **MVP phase** (Phases 9 and 10, plus email once there's a domain): contact support, admin invite links, compliance basics for a closed pilot (plain-language notices and consent, retention purge, grievance queue, breach runbook), the observability dashboard and pilot feedback; then password reset, email verification and notification emails when the domain is ready. This is the MVP for real users. Gate: 3 to 5 pilot companies run a real hire end to end.
 3. **Beyond MVP: Monetise**: paid plans with Razorpay, commercial hosting (Vercel Hobby forbids commercial use), paid models and LiveKit Ship, a one-off legal review of notices and consent by a freelance lawyer familiar with India's DPDP Act before any wider launch, DPDP compliance before about May 2027. Gate: first paying workspace.
 4. **Beyond MVP: Depth and teams**: the company knowledge base (Phase 11), an MCP server for managers’ AI assistants (Phase 12) when pilots ask, organisations and roles, ATS and job-board integrations, proctoring, more take-home types. Gate: retention of paying teams.
 5. **Beyond MVP: Scale and expand**: AWS migration (Phase 13) with Cognito, the docs app (Phase 14), Hindi, WhatsApp and phone sign-in, then markets outside India.
 
 ## Progress
 
-The demo phase (Phases 0 to 8) is built and merged, and production is live: 17 Vercel projects in front of the Mumbai Supabase project, with all 13 services synced to Inngest and database migrations applied by GitHub Actions (first green production run on Dec 22, 2026). Every eval suite has passed on real models. The end-to-end journeys also run against production itself (`pnpm test:e2e:production`). The UX and UI audit is next.
+The demo phase (Phases 0 to 8) is built and merged, and production is live: 17 Vercel projects in front of the Mumbai Supabase project, with all 13 services synced to Inngest and database migrations applied by GitHub Actions (first green production run on Dec 22, 2026). Every eval suite has passed on real models. The end-to-end journeys also run against production itself (`pnpm test:e2e:production`). The UX and UI audit is done.
 
 One demo-phase item is still open. Voice interviews went live on Dec 23, 2026 and work on desktop; the checks on Android over 4G and mobile Safari are still to do. The rebuild moved to `main` on Dec 22, 2026, and v1 is kept under the `v1-final` tag. Legal review of notices and consent has moved out of the pilot to the full launch (decided Dec 21, 2026).
 
 | Phase | Status | Merged | Exit criteria result |
 | --- | --- | --- | --- |
+| 9. Pilot accounts and support | In progress |  | Contact support is built: a manager's request is answered from the admin inbox and read in the app. **Open:** admin invite links |
 | 8. Analytics and demo readiness | Done | [PR 75](https://github.com/deagleSC/hirevine/pull/75), Dec 21, 2026 | JD to release works across every stage in one e2e run. 200 of 200 applicants admitted with no errors and the 201st refused. Cost per candidate measured. Cutover rehearsed |
 | 7. Outcome | Done | [PR 72](https://github.com/deagleSC/hirevine/pull/72), Dec 21, 2026 | One release reaches every candidate, and their pages show no score or rank. Outcome eval passes on `gpt-oss-120b` (12 of 12 drafts) |
 | 6. AI interview | Done | [PR 62](https://github.com/deagleSC/hirevine/pull/62), Dec 19, 2026 | Typed interview works end to end, survives a reload and hands itself in on time-out. Interview eval passes on `gpt-oss-120b`. **Open:** voice on Android over 4G and mobile Safari |
@@ -79,13 +80,15 @@ The demo and MVP phases are the engineering design's eleven phases in two groups
 | 6. AI interview | interview service, LiveKit voice agent running the `interviewer` graph, typed fallback, device check | 20-minute interview completes on desktop Chrome, mid-range Android over 4G and mobile Safari | Interview scoring prompt v3 and its eval, resume retrieval |
 | 7. Outcome | Absolute and relative scores, freeze, `outcome_draft`, release | Release reaches all candidates at once; relative score never shown to candidates | Release-gated outcomes, report agent |
 | 8. Analytics and demo readiness | Analytics read models, shadcn charts, full Playwright journey, load test, demo seed data, cutover | Demo checklist passes: demo phase | Seeded analytics check, journey and tour specs |
-| 9. Pilot accounts | Admin invite links as a grant source; the admin copies the link and sends it themselves | An invite link grants listings once | None |
-| 10. Pilot readiness | Plain-language notices and consent (no legal review yet); retention purge with 48 hours’ notice; grievance queue; breach runbook; engineering observability dashboard; backup restore test, alerts and runbooks; pilot feedback and success metrics page | Pilot launch checklist passes: MVP phase | Retention purge job |
+| 9. Pilot accounts and support | Contact support from the manager and candidate apps and the public site, answered from an inbox in the admin app (built Dec 24, 2026); admin invite links as a grant source, which the admin copies and sends themselves (not built yet) | A request is answered in the app; an invite link grants listings once | None |
+| 10. Pilot readiness | Plain-language notices and consent (no legal review yet); retention purge with 48 hours’ notice; grievance queue (on top of the Phase 9 support inbox); breach runbook; engineering observability dashboard; backup restore test, alerts and runbooks; pilot feedback and success metrics page | Pilot launch checklist passes: MVP phase | Retention purge job |
 | Email (deferred until there's a domain) | Password reset and email verification in identity; email adapter; candidate invites, reminders and outcome emails; manager emails for new applications and results; invite links sent by email | Reset works without support; every candidate notification reaches the inbox | Email sending through Resend |
 
 **UI feedback after Phase 6 (decided Dec 20, 2026).** Testing through Phase 6 led to a round of changes before Phase 7, shipped as one PR (PR 63): routine manager notifications roll up per listing, are marked read when opened, and the bell shows two with a notifications page behind it; stage reports are candidate pages; table rows are clickable with icon actions; a listing locks once someone applies (to change the pipeline, start a new listing); and "Ask about candidates" lets a manager ask about a listing's pipeline in a read-only chat that never sends names or contact details to the model. Details in `docs/engineering/ui-feedback-and-pipeline-assistant.md`.
 
 **Email waits for a domain (decided Dec 23, 2026).** Password reset, email verification and every notification email move out of Phase 9, because they need a sending domain Hirevine doesn't have yet. They start when the domain is ready and don't depend on Phase 10. Until then notifications stay in-app and a forgotten password needs help from us. Invite links stay in Phase 9, since an admin can send the link by hand.
+
+**Contact support instead of email in Phase 9 (decided Dec 24, 2026).** With email waiting for a domain, people need another way to reach us. Signed-in people read replies in the app; visitors get an email the admin sends by hand. Details in [Phase 9](../engineering/phase-9-contact-support.md).
 
 **UX and UI audit, then a demo readiness check, before Phase 9 (decided Dec 23, 2026).** The audit covers the design language, the flows, the chat and the marketing site.
 
@@ -137,7 +140,7 @@ The biggest roadmap risk is time: the rebuild restarts a working product, and 12
 | Free OpenRouter models and LiveKit Build limits | Interviews fail under load at launch | Evals on free models from Phase 1; budget paid models and LiveKit Ship into the Monetise stage, sooner if pilots overlap |
 | Vercel Hobby is non-commercial | Can't charge customers on current hosting | Check pilot use against the terms before the MVP phase; move to Vercel Pro or AWS before the first invoice at the latest |
 | DPDP duties from about May 2027 | No legal team; unreviewed notices could block a wider launch | Closed pilot runs on plain-language notices built to the product spec's DPDP rules; book a one-off freelance DPDP lawyer review in the Monetise stage, before any wider launch |
-| No password reset in the demo phase | Support load and lost pilots | Accepted for the demo phase, which has no real users. Self-serve reset now waits for a domain, so if pilots start first, we reset passwords by hand |
+| No password reset in the demo phase | Support load and lost pilots | Accepted for the demo phase, which has no real users. Self-serve reset now waits for a domain, so if pilots start first, people ask through contact support and we reset passwords by hand |
 | MVP phase scope grows | Pilots start later | Only Phases 9 and 10 gate pilots; new asks go to beyond MVP unless a pilot can’t start without them |
 
 **Decisions taken on Dec 16, 2026**

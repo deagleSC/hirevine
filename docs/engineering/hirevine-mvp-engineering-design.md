@@ -215,6 +215,7 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | outcome.released | outcome | notification, analytics | Outcomes are now visible to candidates |
 | quota.granted | plan | analytics, notification | Listings were added to a workspace's quota |
 | listing.cap_reached | plan | notification, admin | A listing reached its applicant cap and stopped taking applications |
+| support.replied | admin | notification | Hirevine answered a support request from someone signed in |
 | budget.exceeded | plan | notification, analytics | A daily AI budget ran out, and new AI work waits until the next day |
 | ai.usage.recorded | builder, screening, assessment, interview, outcome | plan, analytics | Tokens and cost of one model call |
 
@@ -479,7 +480,7 @@ erDiagram
 | `plan` | `plans` (code, listing\_grant, applicant\_cap); `quota_grants` (workspace\_id, listings, source: free\_plan, admin, invite\_link, purchase, actor\_id, reason); `listing_reservations` (job\_id, status); `listing_counters` (job\_id, applicants); `ai_budgets` (scope, day, spent\_inr, limit\_inr) | Quota = sum of grants; append-only |
 | `notification` | `notifications` (recipient\_id, kind, payload, read\_at, group\_key, count, updated\_at) | `emailed_at` when email ships |
 | `analytics` | `funnel_daily`, `stage_metrics`, `ai_usage_daily` (read models from events) | Rebuildable from the event log |
-| `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions` | Append-only |
+| `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions`; `support_requests`, `support_messages` | The log and moderation are append-only. People see their own requests, never admins' notes |
 | every schema | `outbox` (event id, type, payload, created\_at, sent\_at); `inbox` (event id, handled\_at) | Delivery and idempotency |
 
 ## Security, privacy and AI quality
@@ -568,7 +569,7 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on real devices still to check. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
-| 9. Pilot accounts | plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand | An invite link grants its listings once and refuses reuse |
+| 9. Pilot accounts and support | admin service: support requests from both apps and the public site, with an inbox in the admin app (built Dec 24, 2026, [Phase 9](phase-9-contact-support.md)); plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand | A request is answered in the app; an invite link grants its listings once and refuses reuse |
 | 10. Pilot readiness | Plain-language privacy notice, AI use notice and consent texts (legal review comes later, before a wider launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
 | Email (deferred until there's a domain, decided Dec 23, 2026) | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox |
 

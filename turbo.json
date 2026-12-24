@@ -40,7 +40,8 @@
         "ADMIN_URL",
         "INTERVIEW_URL",
         "OUTCOME_URL",
-        "ANALYTICS_URL"
+        "ANALYTICS_URL",
+        "GATEWAY_URL"
       ]
     },
     "dev": {

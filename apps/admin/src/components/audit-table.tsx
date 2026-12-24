@@ -9,6 +9,13 @@ import { actionLabel, dateTime } from "../lib/format";
 type Entry = Schemas["AdminAuditEntry"];
 
 function Target({ e }: { e: Entry }) {
+  if (e.target_type === "support_request") {
+    return (
+      <Link to="/support/$requestId" params={{ requestId: e.target_id }} className="text-link hover:opacity-80">
+        {typeof e.detail.reference === "string" ? e.detail.reference : "Support request"}
+      </Link>
+    );
+  }
   if (e.target_type === "workspace" || (e.workspace_id && e.target_type !== "user")) {
     return (
       <Link to="/workspaces/$workspaceId" params={{ workspaceId: e.workspace_id ?? e.target_id }} className="text-link hover:opacity-80">

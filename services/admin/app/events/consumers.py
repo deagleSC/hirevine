@@ -1,11 +1,14 @@
-"""System actions worth an entry in the audit log, from the events that announce them."""
+"""System actions worth an entry in the audit log, from the events that announce them, and erasing what a deleted
+user wrote to support."""
 
 from __future__ import annotations
+
+import uuid
 
 from hirevine_core.db import Tx
 from hirevine_events import Envelope, consumer
 
-from app.repo import audit
+from app.repo import audit, support
 
 
 @consumer("listing.cap_reached", name="audit-cap-reached")
@@ -23,4 +26,9 @@ async def budget_exceeded(tx: Tx, event: Envelope) -> None:
                       detail={k: event.data[k] for k in ("day", "spent_inr", "limit_inr")})
 
 
-CONSUMERS = [cap_reached, budget_exceeded]
+@consumer("user.deleted", name="erase-support-requests")
+async def user_deleted(tx: Tx, event: Envelope) -> None:
+    await support.erase_user(tx, uuid.UUID(event.data["user_id"]))
+
+
+CONSUMERS = [cap_reached, budget_exceeded, user_deleted]

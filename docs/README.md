@@ -47,9 +47,10 @@ when something fails.
 | [After 8. Live test feedback](engineering/live-test-feedback.md) | Fixes from the first full live test in production |
 | [7. Outcome](engineering/phase-7-outcome.md) | Closing, scoring and releasing |
 | [8. Analytics and demo readiness](engineering/phase-8-analytics-and-demo.md) | Reports, load test, demo data |
+| [9. Contact support](engineering/phase-9-contact-support.md) | Asking for help, and the admin inbox |
 | [Demo readiness](engineering/demo-readiness.md) | What to do before a demo, and the script to follow |
 
-Screenshots are in `screenshots/phase-2/` to `screenshots/phase-8/`.
+Screenshots are in `screenshots/phase-2/` to `screenshots/phase-9/`.
 
 ## Words the docs share
 

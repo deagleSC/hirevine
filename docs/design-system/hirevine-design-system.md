@@ -277,7 +277,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | App shell | `sidebar-07` |
 | Recruiter home | "Needs you" (see *Reviewing people*) above the listings table: applicants against the cap, and how many wait on a decision |
 | A listing's pages | `PageTabs` under the top bar: Listing, Candidates, Analytics, Outcome, in that order on every page, with the status badge at the end |
-| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only at MVP: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset is out of scope until auth moves to Cognito |
+| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only at MVP: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset waits for a sending domain. "Can't sign in? Contact support" sits under the form instead |
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
 | Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
@@ -527,12 +527,21 @@ The confirm dialog for every admin action that is written to the audit log: susp
 
 ### Admin app
 
-Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Users, Workspaces, Listings, AI usage, Jobs and Audit log.
+Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Support, Users, Workspaces, Listings, AI usage, Jobs and Audit log.
 
 - Lists are shadcn tables with a search `InputGroup` above them (debounced; the rows stay while a new search loads, so an open dialog isn't lost). Loading is three `Skeleton` rows; nothing found is an `Empty` with an icon.
 - A workspace page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Admin grant" badges) and the workspace's listings with applicants against the cap and Hide or Restore.
 - Hidden listings carry a `warning` "Hidden" badge with the reason under the title. Jobs show one card per service: `success` "Healthy", `warning` "Needs a look" or `destructive` "Down", failures in a table with Retry, whose result shows beside the button.
 - The audit log is read-only: when, action, by (an email, or a `secondary` "System" badge), on what, and the reason.
+
+### Support
+
+One set of parts for asking and answering (`packages/ui/src/blocks/support.tsx`).
+
+- **`SupportForm`**: topic and message; `withContact` adds name and email on the public site. What was typed stays when sending fails.
+- **`SupportStatusBadge`**: Open (`info`), Answered (`success`), Resolved (`secondary`), each with an icon.
+- **`SupportThread`**: the reader's side is neutral and sits right; an admin's note is dashed and labelled "Note, only admins see it". **`SupportComposer`** sits under it.
+- **Where:** `AppShell`'s `support` puts "Contact support" at the foot of the sidebar and in the phone's Account tab. The admin inbox uses `selected` filter buttons, and the sidebar counts what waits.
 
 ### Plan page
 

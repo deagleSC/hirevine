@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeading, Prose } from "@/components/page-parts";
 import { Closing } from "@/components/parts";
-import { CONTACT_EMAIL, LINKS } from "@/lib/site";
+import { LINKS } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About",
@@ -42,8 +42,8 @@ export default function AboutPage() {
         </p>
         <h2 id="contact" className="scroll-mt-20">Contact</h2>
         <p>
-          For questions, more listings, a problem with your account or a request about your data, email{" "}
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          For questions, more listings, a problem with your account or a request about your data,{" "}
+          <a href="/contact">contact support</a>.
         </p>
       </Prose>
       <Closing title="Make your next hire on Hirevine." action={{ label: "Try the preview", href: LINKS.tryPreview }} />

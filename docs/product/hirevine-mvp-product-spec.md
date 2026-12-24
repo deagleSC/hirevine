@@ -137,6 +137,7 @@ Everything here that sends email waits until Hirevine has its own domain (decide
 
 - **Account recovery:** password reset by an emailed link, and email verification at sign-up, for managers and candidates.
 - **Email notifications:** candidates get stage invites with deadlines, 24-hour deadline reminders and outcome releases by email; managers get new applications and results ready for review. In-app notifications stay.
+- **Contact support** from the manager and candidate apps and the public site, with an inbox in the admin app for replies, notes and status (Phase 9). Replies show in the app; visitors get one by email, sent by hand until there is a domain.
 - **Admin invite links** that grant listings to one email address, used to onboard pilot customers (see Plans and usage limits).
 - **Compliance for real candidates:** plain-language privacy notice, AI use notice and consent texts (a closed pilot runs on these; a freelance lawyer familiar with the DPDP Act reviews them once before any wider launch); retention purge with 48 hours’ notice; a named grievance contact with a request queue in the admin app; a breach runbook.
 - **Operations:** an engineering page in the admin app showing each vendor’s usage against its limits, with alerts; tested backups and runbooks.
@@ -220,6 +221,7 @@ Listing allowances are recorded as entries in a grants history (free plan, admin
 | AI usage | Model calls, tokens, voice minutes and cost per day, per workspace and per node type; daily budgets |
 | Jobs | See failed or stuck background jobs and retry them |
 | Audit log | Read-only list of admin and system actions |
+| Support (MVP phase) | Read and answer requests from managers, candidates and visitors; add notes, resolve and open again |
 | Invite links (MVP phase) | Create single-use signup links for one email that grant a set number of listings |
 
 Admins cannot read candidates' resumes or answers by default. Opening one requires a stated reason and is logged.
@@ -228,8 +230,8 @@ Admins cannot read candidates' resumes or answers by default. Opening one requir
 
 | Recipient | Event |
 | --- | --- |
-| Manager | Pipeline generated; new application; stage results ready for review; candidate submitted take-home; listing reached its applicant cap; AI work delayed by the daily budget; job failed after retries |
-| Candidate | Application received; invited to next stage, with its deadline; deadline in 24 hours; stage submitted; outcome released |
+| Manager | Pipeline generated; new application; stage results ready for review; candidate submitted take-home; listing reached its applicant cap; AI work delayed by the daily budget; job failed after retries; support replied |
+| Candidate | Application received; invited to next stage, with its deadline; deadline in 24 hours; stage submitted; outcome released; support replied |
 
 **Manager analytics.** Per listing and across listings:
 

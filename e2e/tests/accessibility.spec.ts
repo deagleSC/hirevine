@@ -72,7 +72,7 @@ async function audit(page: Page, urls: string[], touch = false) {
 test("the public site", async ({ page }) => {
   test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await audit(page, ["/", "/hiring-teams", "/jobseekers", "/responsible-ai", "/about", "/privacy"].map((p) => MARKETING + p));
+  await audit(page, ["/", "/hiring-teams", "/jobseekers", "/responsible-ai", "/about", "/contact", "/privacy"].map((p) => MARKETING + p));
 });
 
 test("the manager and candidate apps, with a listing and an applicant in them", async ({ page: manager, browser }) => {
@@ -93,8 +93,18 @@ test("the manager and candidate apps, with a listing and an applicant in them", 
   await expect(candidate.getByRole("link", { name: "Open the take-home" })).toBeVisible({ timeout: 30_000 });
   const job = (await candidate.getByRole("link", { name: "View job" }).getAttribute("href"))!;
 
-  await audit(candidate, [`${CANDIDATE}/`, application, `${application}/take-home`, `${CANDIDATE}/jobs`, CANDIDATE + job, `${CANDIDATE}${job}/apply`, `${CANDIDATE}/notifications`], true);
-  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`]);
+  // A support request in each app, so its page has a conversation on it.
+  const support: string[] = [];
+  for (const [page, app] of [[candidate, CANDIDATE], [manager, MANAGER]] as const) {
+    await page.goto(`${app}/support?topic=problem`);
+    await page.getByLabel("Message").fill("The page stays blank after I sign in.");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await page.waitForURL(/\/support\/[0-9a-f-]{36}$/);
+    support.push(page.url());
+  }
+
+  await audit(candidate, [`${CANDIDATE}/`, application, `${application}/take-home`, `${CANDIDATE}/jobs`, CANDIDATE + job, `${CANDIDATE}${job}/apply`, `${CANDIDATE}/notifications`, `${CANDIDATE}/support`, support[0]!], true);
+  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!]);
 });
 
 test("the admin app", async ({ page }) => {
@@ -105,5 +115,14 @@ test("the admin app", async ({ page }) => {
   await page.getByLabel("Password").fill(admin.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(`${ADMIN}/`);
-  await audit(page, ["/", "/users", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
+  const visitor = await page.request.post("http://localhost:8080/v1/support/contact", {
+    data: { name: "Ravi Kumar", email: `visitor-${Date.now()}@example.com`, topic: "other", message: "How do I invite my team?" },
+  });
+  const { reference } = (await visitor.json()) as { reference: string };
+  await page.goto(`${ADMIN}/support`);
+  await page.getByLabel("Search support").fill(reference);
+  const request = page.getByRole("row", { name: new RegExp(reference) }).getByRole("link");
+  await expect(request).toHaveCount(1);
+  const support = (await request.getAttribute("href"))!;
+  await audit(page, ["/", "/support", support, "/users", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
 });

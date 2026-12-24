@@ -11,7 +11,6 @@ import { StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { APP_URLS } from "../env";
 import { dateTime } from "../lib/format";
 import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
@@ -86,9 +85,9 @@ export function PlanPage() {
               <Note tone="info" title="Need more listings?">
                 <p>
                   Hirevine can add listings to your workspace.{" "}
-                  <a className="font-medium text-link hover:opacity-80" href={`${APP_URLS.marketing}/about#contact`} target="_blank" rel="noreferrer">
+                  <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
                     Contact us
-                  </a>
+                  </Link>
                 </p>
               </Note>
             ) : null}

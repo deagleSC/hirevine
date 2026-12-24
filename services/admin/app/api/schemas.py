@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 Reason = Field(min_length=3, max_length=500, description="Why: kept in the audit log")
 
@@ -235,3 +235,97 @@ class AdminOverview(BaseModel):
     outbox_unsent: int
     services_down: list[str]
     recent: list[AdminAuditEntry]
+
+
+# ---- support -------------------------------------------------------------------------------------
+
+SupportTopic = Literal["account", "listings", "application", "problem", "data", "other"]
+SupportStatus = Literal["open", "answered", "resolved"]
+SupportSource = Literal["manager", "candidate", "public"]
+# Postgres refuses NUL in text, so the patterns do too.
+SupportText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000, pattern=r"^[^\x00]+$")
+]
+
+
+class SupportMessageBody(BaseModel):
+    message: SupportText
+
+
+class SupportNewRequest(SupportMessageBody):
+    topic: SupportTopic
+
+
+class SupportContact(SupportNewRequest):
+    """A message from the public site."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\x00]+$")]
+    email: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")
+    ]
+
+
+class SupportContactReceipt(BaseModel):
+    reference: str
+
+
+class SupportRequest(BaseModel):
+    id: uuid.UUID
+    reference: str
+    topic: SupportTopic
+    status: SupportStatus
+    preview: str = Field(description="The start of the first message")
+    created_at: datetime
+    updated_at: datetime
+
+
+class SupportMessage(BaseModel):
+    id: uuid.UUID
+    sender: Literal["you", "support"]
+    body: str
+    created_at: datetime
+
+
+class SupportRequestDetail(SupportRequest):
+    messages: list[SupportMessage]
+
+
+class AdminSupportSummary(BaseModel):
+    open: int
+
+
+class AdminSupportRequest(SupportRequest):
+    source: SupportSource
+    user_id: uuid.UUID | None
+    workspace_id: uuid.UUID | None
+    name: str
+    email: str
+    waiting_since: datetime
+
+
+class AdminSupportPage(BaseModel):
+    items: list[AdminSupportRequest]
+    next_cursor: str | None
+
+
+class AdminSupportMessage(BaseModel):
+    id: uuid.UUID
+    author_kind: Literal["requester", "admin"]
+    author_email: str | None = Field(description="The admin who wrote it")
+    kind: Literal["message", "note"]
+    body: str
+    created_at: datetime
+
+
+class AdminSupportDetail(BaseModel):
+    request: AdminSupportRequest
+    messages: list[AdminSupportMessage]
+    account: AdminUser | None = Field(description="The account behind it, or the one with a visitor's address")
+
+
+class AdminSupportReply(SupportMessageBody):
+    resolve: bool = False
+
+
+class AdminSupportSetStatus(BaseModel):
+    status: Literal["open", "resolved"]

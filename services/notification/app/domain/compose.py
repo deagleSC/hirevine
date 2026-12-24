@@ -133,6 +133,11 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
             return [plan("ai_budget_reached", "AI work is paused until tomorrow",
                          "Your workspace used today's AI budget. New resumes are analysed after midnight IST; "
                          "candidates see \"Under review\" until then.")]
+        case "support.replied":
+            # The same path in the manager and the candidate app.
+            return [Note("user", uuid.UUID(str(data["user_id"])), None, "support_replied",
+                         "Hirevine support replied", "Open your request to read the answer.",
+                         f"/support/{data['request_id']}")]
         case "application.submitted":
             return [routine("application_new", f"New application for {role}", "Resume analysis has started.",
                             "{n} new applications", "Resume analysis has started for each of them."),

@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, use
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
 import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
@@ -14,6 +15,7 @@ import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
 import { PlatformPage } from "./routes/platform";
 import { ManagerShell } from "./routes/shell";
+import { SupportPage, SupportRequestPage } from "./routes/support";
 
 const TAGLINE = "Hiring that shows its work.";
 
@@ -176,6 +178,36 @@ const listingAnalyticsRoute = createRoute({
 const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
 const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp, validateSearch: validateAuthSearch });
 
+const supportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/support",
+  validateSearch: (s: Record<string, unknown>): { topic?: SupportTopic } => {
+    const topic = supportTopic(s.topic);
+    return topic ? { topic } : {};
+  },
+  component: function Support() {
+    const { topic } = supportRoute.useSearch();
+    return (
+      <Protected>
+        <SupportPage topic={topic} />
+      </Protected>
+    );
+  },
+});
+
+const supportRequestRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/support/$requestId",
+  component: function SupportRequest() {
+    const { requestId } = supportRequestRoute.useParams();
+    return (
+      <Protected>
+        <SupportRequestPage key={requestId} requestId={requestId} />
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
@@ -189,6 +221,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/notifications", component: () => <Protected><NotificationsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
+  supportRoute,
+  supportRequestRoute,
   signInRoute,
   signUpRoute,
 ]);
