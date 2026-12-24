@@ -320,7 +320,7 @@ Stock shadcn `Button`; no custom variants.
 **Install:** `npx shadcn@latest add button`
 
 - `default` (orange) for the one main action on a screen. Use `outline` or `secondary` for the rest, `ghost` for toolbar and icon buttons, `link` for inline navigation, `destructive` for reject or delete (always behind a confirmation dialog).
-- **Text links are never underlined**, at rest or on hover: "How we use your data", "Use the typed interview instead", "See how it works" and every other inline link. They are `text-primary` and dim slightly on hover. In `button.tsx`, remove `underline-offset-4 hover:underline` from the `link` variant and use `hover:opacity-80`; style plain `<a>` the same way.
+- **Text links are never underlined**, at rest or on hover: "How we use your data", "Use the typed interview instead", "See how it works" and every other inline link. They are `text-primary` and dim slightly on hover. In `button.tsx`, remove `underline-offset-4 hover:underline` from the `link` variant and use `hover:opacity-80`; style plain `<a>` the same way (`text-link hover:opacity-80`). In `field.tsx`, links in a description follow the same rule. ESLint refuses an underline class.
 - Sizes `default` (36px), `sm` (32px) in tables and toolbars, `icon` for icon-only buttons (add `aria-label`).
 - Labels start with a verb, in sentence case: "Advance to interview", "Send invite". Bulk actions include the count.
 - Consumer provides: `variant`, `size`, `children`, `asChild` for links, `disabled`.

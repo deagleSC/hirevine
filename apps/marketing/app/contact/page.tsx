@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-const link = "font-medium text-link hover:underline";
+const link = "font-medium text-link hover:opacity-80";
 
 export default function ContactPage() {
   return (

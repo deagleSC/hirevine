@@ -184,7 +184,7 @@ export default function HiringTeamsPage() {
           <Faq items={FAQ} />
           <p className="mt-6 text-muted-foreground">
             Something else?{" "}
-            <a href="/contact" className="font-medium text-link hover:underline">
+            <a href="/contact" className="font-medium text-link hover:opacity-80">
               Contact support
             </a>
           </p>
