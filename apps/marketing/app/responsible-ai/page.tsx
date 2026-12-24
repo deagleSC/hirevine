@@ -94,7 +94,7 @@ export default function ResponsibleAiPage() {
           <p className="mt-6 max-w-2xl leading-relaxed text-muted-foreground">
             The evals changed the product. Flagged lines never count as evidence, because hidden keyword stuffing once
             raised weak resumes. Take-homes are now reviewed three times and the middle result counts, because two
-            reviews disagreed too often. <a href={LINKS.github} className="font-medium text-link hover:underline">Read the details on GitHub</a>.
+            reviews disagreed too often. <a href={LINKS.github} className="font-medium text-link hover:opacity-80">Read the details on GitHub</a>.
           </p>
         </Row>
       </div>

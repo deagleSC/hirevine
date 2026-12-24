@@ -9,9 +9,12 @@ import tseslint from "typescript-eslint";
 // Colours and text sizes come from the tokens in packages/ui/src/styles/globals.css.
 const RAW_COLOUR = "\\b(?:bg|text|border|ring|fill|stroke|from|via|to|shadow|outline|divide)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}|white|black|\\[(?:#|rgb|hsl|oklch))";
 const ONE_OFF_SIZE = "\\btext-\\[[0-9.]+(?:px|rem|em)\\]";
+// Links are orange and dim on hover; nothing is underlined (docs/design-system).
+const UNDERLINE = "(?:^|[\\s:])underline(?=\\s|$)";
 const tokenRules = [
   { pattern: RAW_COLOUR, message: "Use a colour token (bg-success, text-muted-foreground), not a raw colour." },
   { pattern: ONE_OFF_SIZE, message: "Use a type role (type-page, type-section, type-label) or a standard size." },
+  { pattern: UNDERLINE, message: "Links are never underlined, on hover either. Use text-link hover:opacity-80." },
 ].flatMap(({ pattern, message }) => [
   { selector: `Literal[value=/${pattern}/]`, message },
   { selector: `TemplateElement[value.raw=/${pattern}/]`, message },

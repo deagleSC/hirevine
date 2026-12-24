@@ -44,7 +44,7 @@ export function ReadMore({ children, className }: { children: string; className?
         {children}
       </p>
       {long ? (
-        <Button type="button" variant="link" size="sm" className="h-6 px-0 text-foreground underline" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <Button type="button" variant="link" size="sm" className="h-6 px-0 font-semibold text-foreground" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
           {open ? "Read less" : "Read more"}
         </Button>
       ) : null}

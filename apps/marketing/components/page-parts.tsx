@@ -16,7 +16,7 @@ export function PageHeading({ title, intro }: { title: string; intro: ReactNode 
 export function Prose({ children }: { children: ReactNode }) {
   return (
     <div className={`${CONTAINER} pb-16 lg:pb-24`}>
-      <div className="border-t pt-2 *:max-w-2xl [&_a]:font-medium [&_a]:text-link [&_a]:underline-offset-4 hover:[&_a]:underline [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_li]:mt-2 [&_p]:mt-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-muted-foreground">
+      <div className="border-t pt-2 *:max-w-2xl [&_a]:font-medium [&_a]:text-link [&_a:hover]:opacity-80 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_li]:mt-2 [&_p]:mt-4 [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:text-muted-foreground">
         {children}
       </div>
     </div>
