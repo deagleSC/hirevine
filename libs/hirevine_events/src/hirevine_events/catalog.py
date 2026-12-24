@@ -274,7 +274,7 @@ CATALOG: dict[str, EventSpec] = {
                   "A new workspace exists, and plan adds the free plan grant"),
         EventSpec("user.deleted", 1, UserDeletedV1, "identity",
                   ("application", "screening", "assessment", "interview", "outcome", "notification", "analytics",
-                   "admin"),
+                   "admin", "plan"),
                   "A user deleted their account, and every service erases or anonymises their data"),
         EventSpec("pipeline.patch.approved", 1, PipelinePatchApprovedV1, "builder", ("listing",),
                   "The manager approved a pipeline change proposed in chat"),

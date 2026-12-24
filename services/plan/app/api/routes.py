@@ -16,7 +16,7 @@ from hirevine_events import EventBus
 
 from app.api import schemas
 from app.config import Settings
-from app.domain import plan
+from app.domain import invites, plan
 
 public = APIRouter(prefix="/v1/plan", tags=["plan"])
 internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
@@ -168,6 +168,49 @@ async def add_grant(body: schemas.AddGrant, request: Request,
         g = await plan.add_grant(tx, _bus(request), body.workspace_id, body.listings, body.actor_id, body.reason)
     return schemas.Grant(id=g["id"], listings=g["listings"], source=g["source"], reason=g["reason"],
                          actor_id=g["actor_id"], created_at=g["created_at"])
+
+
+# ---- invite links (the admin service calls these, for its own app and for the person who was invited) ---
+
+
+@internal.get("/invites", response_model=list[schemas.Invite])
+async def list_invites(request: Request, limit: int = Query(200, ge=1, le=200),
+                       caller: str = require_service("admin")) -> list[schemas.Invite]:
+    async with _db(request).transaction() as tx:
+        return [schemas.Invite.model_validate(r) for r in await invites.recent(tx, limit)]
+
+
+@internal.post("/invites", response_model=schemas.NewInvite, status_code=201)
+async def create_invite(body: schemas.CreateInvite, request: Request,
+                        caller: str = require_service("admin")) -> schemas.NewInvite:
+    async with _db(request).transaction() as tx:
+        row, code = await invites.create(tx, email=body.email, listings=body.listings, reason=body.reason,
+                                         expires_in_days=body.expires_in_days, actor_id=body.actor_id)
+    return schemas.NewInvite(invite=schemas.Invite.model_validate(row), code=code)
+
+
+@internal.post("/invites/check", response_model=schemas.InviteOffer)
+async def check_invite(body: schemas.InviteCode, request: Request,
+                       caller: str = require_service("admin")) -> schemas.InviteOffer:
+    async with _db(request).transaction() as tx:
+        row = await invites.open_invite(tx, body.code)
+    return schemas.InviteOffer(email=row["email"], listings=row["listings"], expires_at=row["expires_at"])
+
+
+@internal.post("/invites/redeem", response_model=schemas.Redeemed)
+async def redeem_invite(body: schemas.RedeemInvite, request: Request,
+                        caller: str = require_service("admin")) -> schemas.Redeemed:
+    async with _db(request).transaction() as tx:
+        grant = await invites.redeem(tx, _bus(request), code=body.code, email=body.email, user_id=body.user_id,
+                                     workspace_id=body.workspace_id)
+        return schemas.Redeemed(listings=grant["listings"], listings_quota=await plan.quota(tx, body.workspace_id))
+
+
+@internal.post("/invites/{invite_id}/revoke", response_model=schemas.Invite)
+async def revoke_invite(invite_id: uuid.UUID, request: Request,
+                        caller: str = require_service("admin")) -> schemas.Invite:
+    async with _db(request).transaction() as tx:
+        return schemas.Invite.model_validate(await invites.revoke(tx, invite_id))
 
 
 @internal.post("/applicant-caps", status_code=204)

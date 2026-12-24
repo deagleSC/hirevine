@@ -1,24 +1,10 @@
-import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
 
-import { expect, test, type Browser } from "@playwright/test";
-
-import { CANDIDATE, MANAGER, PASSWORD, signUp, testEmail } from "./helpers";
+import { ADMIN, adminPage, CANDIDATE, MANAGER, PASSWORD, signUp, testEmail } from "./helpers";
 
 // Phase 9 exit check: a manager and a visitor contact support; an admin answers from the inbox. The manager is told
 // in the app and writes back; the visitor's reply is recorded, because it goes out by email.
-const ADMIN = "http://localhost:5175";
 const MARKETING = "http://localhost:3002";
-
-async function adminPage(browser: Browser) {
-  const creds = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
-  const admin = await (await browser.newContext()).newPage();
-  await admin.goto(`${ADMIN}/sign-in`);
-  await admin.getByLabel("Email").fill(creds.email);
-  await admin.getByLabel("Password").fill(creds.password);
-  await admin.getByRole("button", { name: "Sign in" }).click();
-  await expect(admin.getByRole("heading", { name: "Admin overview" })).toBeVisible();
-  return admin;
-}
 
 test("a manager asks for help, an admin answers, and the manager reads it from the notification", async ({ browser }) => {
   test.setTimeout(3 * 60_000);

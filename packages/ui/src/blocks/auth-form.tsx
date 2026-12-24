@@ -30,6 +30,8 @@ export interface AuthFormProps {
   withWorkspace?: boolean;
   title: string;
   description?: string;
+  /** The only address this form can use, such as the one an invite was sent to. */
+  email?: string;
   error?: string | null;
   onSubmit: (values: AuthValues) => Promise<void> | void;
   /** Shown under the button, such as a link to switch between sign-in and sign-up. */
@@ -37,11 +39,11 @@ export interface AuthFormProps {
 }
 
 /** Email and password only (no social buttons, no password reset until there is a domain to send email from). */
-export function AuthForm({ mode, withWorkspace = false, title, description, error, onSubmit, footer }: AuthFormProps) {
+export function AuthForm({ mode, withWorkspace = false, title, description, email = "", error, onSubmit, footer }: AuthFormProps) {
   const signUp = mode === "sign-up";
   const form = useForm<AuthValues>({
     resolver: zodResolver(signUp ? signUpSchema : signInSchema) as never,
-    defaultValues: { email: "", password: "", displayName: "", workspaceName: "" },
+    defaultValues: { email, password: "", displayName: "", workspaceName: "" },
   });
   const { register, handleSubmit, formState } = form;
   const errors = formState.errors;
@@ -70,7 +72,7 @@ export function AuthForm({ mode, withWorkspace = false, title, description, erro
         ) : null}
         <Field data-invalid={!!errors.email}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!errors.email} {...register("email")} />
+          <Input id="email" type="email" autoComplete="email" inputMode="email" readOnly={!!email} aria-invalid={!!errors.email} {...register("email")} />
           <FieldError errors={[errors.email]} />
         </Field>
         <Field data-invalid={!!errors.password}>
@@ -91,6 +93,31 @@ export function AuthForm({ mode, withWorkspace = false, title, description, erro
         </Button>
       </FieldGroup>
       {footer ? <div className="text-center text-sm text-muted-foreground">{footer}</div> : null}
+    </form>
+  );
+}
+
+const newPasswordSchema = signUpSchema.pick({ password: true });
+
+/** Choosing a new password from a one-time link. */
+export function NewPasswordForm({ error, onSubmit }: { error?: string | null; onSubmit: (password: string) => Promise<void> | void }) {
+  const { register, handleSubmit, formState } = useForm<{ password: string }>({ resolver: zodResolver(newPasswordSchema) as never, defaultValues: { password: "" } });
+  const invalid = formState.errors.password;
+  return (
+    <form className="flex flex-col gap-6" onSubmit={handleSubmit((v) => onSubmit(v.password))} noValidate>
+      {error ? <Note tone="danger" title={error} /> : null}
+      <FieldGroup>
+        <Field data-invalid={!!invalid}>
+          <FieldLabel htmlFor="new-password">New password</FieldLabel>
+          <Input id="new-password" type="password" autoComplete="new-password" aria-invalid={!!invalid} {...register("password")} />
+          {invalid ? null : <FieldDescription>At least 8 characters. You'll be signed out on every device.</FieldDescription>}
+          <FieldError errors={[invalid]} />
+        </Field>
+        <Button type="submit" className="w-full" disabled={formState.isSubmitting}>
+          {formState.isSubmitting ? <Spinner /> : null}
+          Save password
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

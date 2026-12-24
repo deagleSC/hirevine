@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Grant(BaseModel):
@@ -95,6 +95,55 @@ class AddGrant(BaseModel):
     listings: int = Field(ge=-50, le=50)
     actor_id: uuid.UUID
     reason: str = Field(min_length=3, max_length=500)
+
+
+class Invite(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: uuid.UUID
+    email: str
+    listings: int
+    status: Literal["open", "redeemed", "revoked", "expired"]
+    reason: str
+    created_by: uuid.UUID
+    created_at: datetime
+    expires_at: datetime
+    redeemed_at: datetime | None
+    workspace_id: uuid.UUID | None
+
+
+class CreateInvite(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    listings: int = Field(ge=1, le=50)
+    expires_in_days: int = Field(ge=1, le=90)
+    actor_id: uuid.UUID
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class NewInvite(BaseModel):
+    invite: Invite
+    code: str
+
+
+class InviteCode(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
+
+
+class InviteOffer(BaseModel):
+    email: str
+    listings: int
+    expires_at: datetime
+
+
+class RedeemInvite(InviteCode):
+    email: str
+    user_id: uuid.UUID
+    workspace_id: uuid.UUID
+
+
+class Redeemed(BaseModel):
+    listings: int
+    listings_quota: int
 
 
 class SetCap(BaseModel):

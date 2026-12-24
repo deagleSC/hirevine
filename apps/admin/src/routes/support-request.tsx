@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/component
 import { errorMessage } from "@hirevine/web-core";
 
 import { api } from "../api";
+import { ResetPassword } from "../components/reset-password";
 import { AdminShell } from "../components/shell";
 import { QueryState } from "../components/states";
 import { dateTime } from "../lib/format";
@@ -62,6 +63,11 @@ function Person({ detail: { request: r, account } }: { detail: Detail }) {
             </Fact>
           ) : null}
         </dl>
+        {account?.status === "active" ? (
+          <div className="mt-4 border-t pt-4">
+            <ResetPassword user={account} />
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

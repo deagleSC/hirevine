@@ -81,6 +81,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invites
+         * @description The latest 200 invites, newest first.
+         */
+        get: operations["admin_invites"];
+        put?: never;
+        /**
+         * Create
+         * @description A single-use link for one address. Its code is returned once, and never logged.
+         */
+        post: operations["admin_create_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/invites/{invite_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["admin_cancel_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/jobs": {
         parameters: {
             query?: never;
@@ -331,6 +372,26 @@ export interface paths {
         get: operations["admin_user"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description A one-time link token the admin sends to the account's own address. Shown once, and never logged.
+         */
+        post: operations["admin_reset_password"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1145,6 +1206,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/identity/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Choose a new password with a one-time link. Every session of the account ends.
+         */
+        post: operations["identity_reset_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/identity/refresh": {
         parameters: {
             query?: never;
@@ -1357,6 +1438,46 @@ export interface paths {
          *     pauses. In voice mode the answer carries a LiveKit join token: joining the room brings the AI interviewer.
          */
         post: operations["interview_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invites/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check
+         * @description What an invite link gives and to which address, or why it can't be used.
+         */
+        post: operations["invite_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/invites/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem
+         * @description Add the invite's listings to your workspace. Works once, for the address it was made for.
+         */
+        post: operations["invite_redeem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2103,6 +2224,29 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AdminCreateInvite */
+        AdminCreateInvite: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Expires In Days
+             * @default 14
+             */
+            expires_in_days: number;
+            /**
+             * Listings
+             * @description Listings added on top of the free plan's
+             */
+            listings: number;
+            /**
+             * Reason
+             * @description Why: kept in the audit log
+             */
+            reason: string;
+        };
         /** AdminFailure */
         AdminFailure: {
             /** Attempts */
@@ -2156,6 +2300,39 @@ export interface components {
              * @enum {string}
              */
             source: "free_plan" | "admin" | "invite_link" | "purchase";
+        };
+        /** AdminInvite */
+        AdminInvite: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Listings */
+            listings: number;
+            /** Reason */
+            reason: string;
+            /** Redeemed At */
+            redeemed_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "redeemed" | "revoked" | "expired";
+            /** Workspace Id */
+            workspace_id: string | null;
         };
         /** AdminListing */
         AdminListing: {
@@ -2235,6 +2412,15 @@ export interface components {
              */
             listing_id: string;
         };
+        /** AdminNewInvite */
+        AdminNewInvite: {
+            /**
+             * Code
+             * @description For the link to the manager app. Shown once
+             */
+            code: string;
+            invite: components["schemas"]["AdminInvite"];
+        };
         /** AdminOverview */
         AdminOverview: {
             ai_today: components["schemas"]["AdminBudgetToday"];
@@ -2246,6 +2432,20 @@ export interface components {
             recent: components["schemas"]["AdminAuditEntry"][];
             /** Services Down */
             services_down: string[];
+        };
+        /** AdminPasswordReset */
+        AdminPasswordReset: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Token
+             * @description For the link to the person's own app. Shown once
+             */
+            token: string;
+            user: components["schemas"]["AdminUser"];
         };
         /** AdminRetryResult */
         AdminRetryResult: {
@@ -3694,6 +3894,33 @@ export interface components {
             /** Number */
             number: number;
         };
+        /** InviteCode */
+        InviteCode: {
+            /** Code */
+            code: string;
+        };
+        /**
+         * InviteOffer
+         * @description What an invite gives, for whoever holds its link.
+         */
+        InviteOffer: {
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Listings */
+            listings: number;
+        };
+        /** InviteRedeemed */
+        InviteRedeemed: {
+            /** Listings */
+            listings: number;
+            /** Listings Quota */
+            listings_quota: number;
+        };
         /** Listing */
         Listing: {
             /** Blockers */
@@ -4753,6 +4980,13 @@ export interface components {
             released: number;
             /** Rows */
             rows: components["schemas"]["AnalyticsListingRow"][];
+        };
+        /** PasswordReset */
+        PasswordReset: {
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
         };
         /** Ping */
         Ping: {
@@ -5988,6 +6222,94 @@ export interface operations {
             };
         };
     };
+    admin_invites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvite"][];
+                };
+            };
+        };
+    };
+    admin_create_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCreateInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminNewInvite"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_cancel_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminWithReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminInvite"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_jobs: {
         parameters: {
             query?: never;
@@ -6404,6 +6726,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reset_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminWithReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPasswordReset"];
                 };
             };
             /** @description Validation Error */
@@ -7722,6 +8079,37 @@ export interface operations {
             };
         };
     };
+    identity_reset_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     identity_refresh: {
         parameters: {
             query?: never;
@@ -8044,6 +8432,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewSession"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOffer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteRedeemed"];
                 };
             };
             /** @description Validation Error */

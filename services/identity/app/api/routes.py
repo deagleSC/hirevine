@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from hirevine_core.auth import CurrentPrincipal, Principal, require_role, require_service
 from hirevine_core.errors import Problem
 
-from app.api.schemas import SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
+from app.api.schemas import PasswordReset, SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
 from app.config import Settings
 from app.domain.auth import AuthService, Session
 from app.repo import accounts
@@ -117,6 +117,12 @@ async def sign_out(request: Request, response: Response) -> Response:
     out = Response(status_code=status.HTTP_204_NO_CONTENT)
     _clear_cookie(out, settings)
     return out
+
+
+@router.post("/password-reset", status_code=status.HTTP_204_NO_CONTENT, operation_id="identity_reset_password")
+async def reset_password(body: PasswordReset, request: Request) -> None:
+    """Choose a new password with a one-time link. Every session of the account ends."""
+    await _auth(request).reset_password(body.token, body.password)
 
 
 @router.get("/me", response_model=User, operation_id="identity_me")
@@ -235,6 +241,19 @@ async def admin_set_status(user_id: uuid.UUID, body: StatusChange, request: Requ
         row = await accounts.admin_user(tx, user_id)
     assert row is not None
     return AdminUser(**row)
+
+
+class PasswordResetLink(BaseModel):
+    token: str
+    expires_at: datetime
+
+
+@internal.post("/admin/users/{user_id}/password-reset", response_model=PasswordResetLink, status_code=201)
+async def admin_password_reset(user_id: uuid.UUID, request: Request,
+                               caller: str = require_service("admin")) -> PasswordResetLink:
+    """A one-time token for a link the admin sends. The password itself is chosen by the person."""
+    token, expires_at = await _auth(request).create_password_reset(user_id)
+    return PasswordResetLink(token=token, expires_at=expires_at)
 
 
 @internal.get("/admin/workspaces", response_model=list[AdminWorkspace])

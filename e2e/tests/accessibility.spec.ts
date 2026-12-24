@@ -103,8 +103,8 @@ test("the manager and candidate apps, with a listing and an applicant in them", 
     support.push(page.url());
   }
 
-  await audit(candidate, [`${CANDIDATE}/`, application, `${application}/take-home`, `${CANDIDATE}/jobs`, CANDIDATE + job, `${CANDIDATE}${job}/apply`, `${CANDIDATE}/notifications`, `${CANDIDATE}/support`, support[0]!], true);
-  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!]);
+  await audit(candidate, [`${CANDIDATE}/`, application, `${application}/take-home`, `${CANDIDATE}/jobs`, CANDIDATE + job, `${CANDIDATE}${job}/apply`, `${CANDIDATE}/notifications`, `${CANDIDATE}/support`, support[0]!, `${CANDIDATE}/reset-password#code`], true);
+  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!, `${MANAGER}/invite`, `${MANAGER}/reset-password#code`]);
 });
 
 test("the admin app", async ({ page }) => {
@@ -124,5 +124,5 @@ test("the admin app", async ({ page }) => {
   const request = page.getByRole("row", { name: new RegExp(reference) }).getByRole("link");
   await expect(request).toHaveCount(1);
   const support = (await request.getAttribute("href"))!;
-  await audit(page, ["/", "/support", support, "/users", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
+  await audit(page, ["/", "/support", support, "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
 });

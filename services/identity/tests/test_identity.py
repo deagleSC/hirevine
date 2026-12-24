@@ -291,3 +291,68 @@ async def test_admin_accounts_cannot_be_suspended_from_the_app(client: AsyncClie
     r = await client.post(f"/internal/admin/users/{uid}/status", headers=service_auth(settings, "admin", ADMIN_SVC),
                           json={"status": "disabled"})
     assert r.status_code == 409 and r.json()["code"] == "admin_account"
+
+
+# ---- password reset links ------------------------------------------------------------------------
+
+
+def admin_svc(settings: Settings) -> dict[str, str]:
+    from tests.conftest import ADMIN_SVC
+
+    return service_auth(settings, "admin", ADMIN_SVC)
+
+
+async def reset_link(client: AsyncClient, settings: Settings, user_id: str):
+    return await client.post(f"/internal/admin/users/{user_id}/password-reset", headers=admin_svc(settings))
+
+
+async def test_a_reset_link_works_once_and_signs_out_everywhere(client: AsyncClient, settings: Settings) -> None:
+    addr, new = email(), "a different battery"
+    user = (await sign_up(client, "candidate", addr))["user"]
+    for _ in range(settings.max_failed_logins):  # locked out, as someone who forgot would be
+        await client.post("/v1/identity/sign-in", json={"email": addr, "password": "wrong"})
+    old = (await reset_link(client, settings, user["id"])).json()["token"]
+    token = (await reset_link(client, settings, user["id"])).json()["token"]
+
+    async def reset(tok: str, password: str = new):
+        return await client.post("/v1/identity/password-reset", json={"token": tok, "password": password})
+
+    assert (await reset(old)).json()["code"] == "reset_link_ended"  # replaced by the newer link
+    assert (await reset("made-up")).status_code == 410
+    assert (await reset(token, "short")).json()["code"] == "weak_password"  # and the link still works
+    assert (await reset(token)).status_code == 204
+    assert (await reset(token)).status_code == 410
+    assert (await client.post("/v1/identity/refresh")).status_code == 401
+    r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": PASSWORD})
+    assert r.status_code == 401
+    r = await client.post("/v1/identity/sign-in", json={"email": addr, "password": new})
+    assert r.status_code == 200
+
+
+async def test_reset_links_expire_and_skip_suspended_accounts(client: AsyncClient, settings: Settings,
+                                                              db: Database) -> None:
+    user = (await sign_up(client, "manager"))["user"]
+    token = (await reset_link(client, settings, user["id"])).json()["token"]
+    async with db.transaction() as tx:
+        await tx.execute("update password_reset_tokens set expires_at = now() where user_id = :u", {"u": user["id"]})
+    r = await client.post("/v1/identity/password-reset", json={"token": token, "password": PASSWORD})
+    assert r.status_code == 410
+
+    token = (await reset_link(client, settings, user["id"])).json()["token"]
+    await client.post(f"/internal/admin/users/{user['id']}/status", headers=admin_svc(settings),
+                      json={"status": "disabled"})
+    r = await client.post("/v1/identity/password-reset", json={"token": token, "password": PASSWORD})
+    assert r.status_code == 410
+    r = await reset_link(client, settings, user["id"])
+    assert r.status_code == 409 and r.json()["code"] == "account_disabled"
+    assert (await reset_link(client, settings, str(uuid.uuid4()))).status_code == 404
+
+
+async def test_admin_passwords_are_not_reset_from_the_app(client: AsyncClient, settings: Settings,
+                                                          db: Database) -> None:
+    from app.repo import accounts
+
+    async with db.transaction() as tx:
+        admin = await accounts.create_user(tx, email(), "x", "admin", "Ops")
+    r = await reset_link(client, settings, str(admin))
+    assert r.status_code == 409 and r.json()["code"] == "admin_account"

@@ -51,7 +51,7 @@ class Signer:
 
 
 def new_refresh_token() -> tuple[str, str]:
-    """Returns (token for the cookie, sha256 hash for the database)."""
+    """Returns (token for the cookie, sha256 hash for the database). Password reset links use the same kind."""
     token = secrets.token_urlsafe(32)
     return token, hash_refresh_token(token)
 

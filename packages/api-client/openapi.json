@@ -367,6 +367,43 @@
         "title": "AdminCapChange",
         "type": "object"
       },
+      "AdminCreateInvite": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_in_days": {
+            "default": 14,
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Expires In Days",
+            "type": "integer"
+          },
+          "listings": {
+            "description": "Listings added on top of the free plan's",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Listings",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Why: kept in the audit log",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "email",
+          "listings"
+        ],
+        "title": "AdminCreateInvite",
+        "type": "object"
+      },
       "AdminFailure": {
         "properties": {
           "attempts": {
@@ -491,6 +528,84 @@
           "created_at"
         ],
         "title": "AdminGrant",
+        "type": "object"
+      },
+      "AdminInvite": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "listings": {
+            "title": "Listings",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "redeemed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeemed At"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "redeemed",
+              "revoked",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Id"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "listings",
+          "status",
+          "reason",
+          "created_at",
+          "expires_at",
+          "redeemed_at",
+          "workspace_id"
+        ],
+        "title": "AdminInvite",
         "type": "object"
       },
       "AdminListing": {
@@ -705,6 +820,24 @@
         "title": "AdminListingUsage",
         "type": "object"
       },
+      "AdminNewInvite": {
+        "properties": {
+          "code": {
+            "description": "For the link to the manager app. Shown once",
+            "title": "Code",
+            "type": "string"
+          },
+          "invite": {
+            "$ref": "#/components/schemas/AdminInvite"
+          }
+        },
+        "required": [
+          "invite",
+          "code"
+        ],
+        "title": "AdminNewInvite",
+        "type": "object"
+      },
       "AdminOverview": {
         "properties": {
           "ai_today": {
@@ -741,6 +874,30 @@
           "recent"
         ],
         "title": "AdminOverview",
+        "type": "object"
+      },
+      "AdminPasswordReset": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "description": "For the link to the person's own app. Shown once",
+            "title": "Token",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AdminUser"
+          }
+        },
+        "required": [
+          "user",
+          "token",
+          "expires_at"
+        ],
+        "title": "AdminPasswordReset",
         "type": "object"
       },
       "AdminRetryResult": {
@@ -4416,6 +4573,64 @@
         "title": "InterviewWarning",
         "type": "object"
       },
+      "InviteCode": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "InviteCode",
+        "type": "object"
+      },
+      "InviteOffer": {
+        "description": "What an invite gives, for whoever holds its link.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "listings": {
+            "title": "Listings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "listings",
+          "expires_at"
+        ],
+        "title": "InviteOffer",
+        "type": "object"
+      },
+      "InviteRedeemed": {
+        "properties": {
+          "listings": {
+            "title": "Listings",
+            "type": "integer"
+          },
+          "listings_quota": {
+            "title": "Listings Quota",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "listings",
+          "listings_quota"
+        ],
+        "title": "InviteRedeemed",
+        "type": "object"
+      },
       "Listing": {
         "properties": {
           "blockers": {
@@ -7061,6 +7276,28 @@
           "rows"
         ],
         "title": "Overview",
+        "type": "object"
+      },
+      "PasswordReset": {
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "PasswordReset",
         "type": "object"
       },
       "Ping": {
@@ -10047,6 +10284,125 @@
         ]
       }
     },
+    "/v1/admin/invites": {
+      "get": {
+        "description": "The latest 200 invites, newest first.",
+        "operationId": "admin_invites",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminInvite"
+                  },
+                  "title": "Response Admin Invites",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Invites",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "A single-use link for one address. Its code is returned once, and never logged.",
+        "operationId": "admin_create_invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateInvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminNewInvite"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/invites/{invite_id}/cancel": {
+      "post": {
+        "operationId": "admin_cancel_invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminWithReason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminInvite"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/jobs": {
       "get": {
         "description": "Background work that failed after its retries, and events waiting to be sent, per service.",
@@ -10784,6 +11140,60 @@
           }
         },
         "summary": "User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/users/{user_id}/password-reset": {
+      "post": {
+        "description": "A one-time link token the admin sends to the account's own address. Shown once, and never logged.",
+        "operationId": "admin_reset_password",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminWithReason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPasswordReset"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
         "tags": [
           "admin"
         ]
@@ -12700,6 +13110,41 @@
         ]
       }
     },
+    "/v1/identity/password-reset": {
+      "post": {
+        "description": "Choose a new password with a one-time link. Every session of the account ends.",
+        "operationId": "identity_reset_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/v1/identity/refresh": {
       "post": {
         "description": "Rotates the refresh cookie and returns a new access token. Reusing an old cookie ends the session,\nexcept a retry within seconds whose replacement was never used.",
@@ -13151,6 +13596,90 @@
         "summary": "Start",
         "tags": [
           "interview"
+        ]
+      }
+    },
+    "/v1/invites/check": {
+      "post": {
+        "description": "What an invite link gives and to which address, or why it can't be used.",
+        "operationId": "invite_check",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOffer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/v1/invites/redeem": {
+      "post": {
+        "description": "Add the invite's listings to your workspace. Works once, for the address it was made for.",
+        "operationId": "invite_redeem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteRedeemed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem",
+        "tags": [
+          "invites"
         ]
       }
     },

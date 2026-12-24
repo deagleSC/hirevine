@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 Reason = Field(min_length=3, max_length=500, description="Why: kept in the audit log")
 
@@ -25,6 +25,12 @@ class AdminUser(BaseModel):
     created_at: datetime
     workspace_id: uuid.UUID | None
     workspace_name: str | None
+
+
+class AdminPasswordReset(BaseModel):
+    user: AdminUser
+    token: str = Field(description="For the link to the person's own app. Shown once")
+    expires_at: datetime
 
 
 class AdminWorkspaceRow(BaseModel):
@@ -117,6 +123,49 @@ class AdminSetCap(AdminWithReason):
 
 class AdminSetBudget(AdminWithReason):
     limit_inr: float = Field(ge=0, le=1_000_000, description="Daily AI budget in rupees")
+
+
+# ---- invite links --------------------------------------------------------------------------------
+
+
+class AdminInvite(BaseModel):
+    id: uuid.UUID
+    email: str
+    listings: int
+    status: Literal["open", "redeemed", "revoked", "expired"]
+    reason: str
+    created_at: datetime
+    expires_at: datetime
+    redeemed_at: datetime | None
+    workspace_id: uuid.UUID | None
+
+
+class AdminCreateInvite(AdminWithReason):
+    email: EmailStr
+    listings: int = Field(ge=1, le=50, description="Listings added on top of the free plan's")
+    expires_in_days: int = Field(default=14, ge=1, le=90)
+
+
+class AdminNewInvite(BaseModel):
+    invite: AdminInvite
+    code: str = Field(description="For the link to the manager app. Shown once")
+
+
+class InviteCode(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
+
+
+class InviteOffer(BaseModel):
+    """What an invite gives, for whoever holds its link."""
+
+    email: str
+    listings: int
+    expires_at: datetime
+
+
+class InviteRedeemed(BaseModel):
+    listings: int
+    listings_quota: int
 
 
 # ---- AI usage ------------------------------------------------------------------------------------

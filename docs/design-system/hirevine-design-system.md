@@ -527,7 +527,7 @@ The confirm dialog for every admin action that is written to the audit log: susp
 
 ### Admin app
 
-Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Support, Users, Workspaces, Listings, AI usage, Jobs and Audit log.
+Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Support, Users, Workspaces, Invites, Listings, AI usage, Jobs and Audit log.
 
 - Lists are shadcn tables with a search `InputGroup` above them (debounced; the rows stay while a new search loads, so an open dialog isn't lost). Loading is three `Skeleton` rows; nothing found is an `Empty` with an icon.
 - A workspace page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Admin grant" badges) and the workspace's listings with applicants against the cap and Hide or Restore.
@@ -542,6 +542,10 @@ One set of parts for asking and answering (`packages/ui/src/blocks/support.tsx`)
 - **`SupportStatusBadge`**: Open (`info`), Answered (`success`), Resolved (`secondary`), each with an icon.
 - **`SupportThread`**: the reader's side is neutral and sits right; an admin's note is dashed and labelled "Note, only admins see it". **`SupportComposer`** sits under it.
 - **Where:** `AppShell`'s `support` puts "Contact support" at the foot of the sidebar and in the phone's Account tab. The admin inbox uses `selected` filter buttons, and the sidebar counts what waits.
+
+### One-time links
+
+**`LinkDialog`** (`packages/ui/src/blocks/link-dialog.tsx`) shows an invite or reset link the only time it can be shown: a read-only field with Copy, "Open in email app", and a hint saying how long it works. Clicking outside doesn't close it. The pages the links open use the sign-in layout; an invite's address is filled in and read-only.
 
 ### Plan page
 

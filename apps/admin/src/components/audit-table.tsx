@@ -16,6 +16,13 @@ function Target({ e }: { e: Entry }) {
       </Link>
     );
   }
+  if (e.target_type === "invite") {
+    return (
+      <Link to="/invites" className="text-link hover:opacity-80">
+        Invite
+      </Link>
+    );
+  }
   if (e.target_type === "workspace" || (e.workspace_id && e.target_type !== "user")) {
     return (
       <Link to="/workspaces/$workspaceId" params={{ workspaceId: e.workspace_id ?? e.target_id }} className="text-link hover:opacity-80">

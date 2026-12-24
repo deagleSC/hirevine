@@ -4,12 +4,13 @@ import { lazy, Suspense, useCallback, type ReactNode } from "react";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
-import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ListingEditorPage, NewListingPage } from "./lib/pages";
 import { SORTS, STAGE_ORDER, type Filter, type Sort } from "./lib/queue";
 import type { CandidatesSearch } from "./routes/candidates";
+import { InvitePage } from "./routes/invite";
 import { ListingsPage } from "./routes/listings";
 import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
@@ -223,6 +224,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
   supportRoute,
   supportRequestRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/invite", component: () => <InvitePage tagline={TAGLINE} /> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <ResetPasswordPage tagline={TAGLINE} marketingUrl={APP_URLS.marketing} /> }),
   signInRoute,
   signUpRoute,
 ]);

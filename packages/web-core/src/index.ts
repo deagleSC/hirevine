@@ -6,3 +6,4 @@ export { appFor, ROLE_LABEL, type AppUrls } from "./apps";
 export { initErrorTracking } from "./monitoring";
 export { reloadOnNewVersion } from "./new-version";
 export { newTraceparent } from "./trace";
+export { linkCode } from "./link";

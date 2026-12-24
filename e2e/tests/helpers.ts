@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 
 // Shared steps for the journeys. A manager signs up, drafts a listing from a JD with the builder (offline
@@ -145,4 +147,18 @@ export async function openCandidate(manager: Page, row: Locator, name: RegExp) {
   await row.getByRole("link", { name }).click();
   await manager.waitForURL(/\/candidates\/[0-9a-f-]{36}/);
   return manager.getByRole("main");
+}
+
+export const ADMIN = "http://localhost:5175";
+
+/** The admin app, signed in as the admin that global setup made. */
+export async function adminPage(browser: Browser) {
+  const creds = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
+  const admin = await (await browser.newContext()).newPage();
+  await admin.goto(`${ADMIN}/sign-in`);
+  await admin.getByLabel("Email").fill(creds.email);
+  await admin.getByLabel("Password").fill(creds.password);
+  await admin.getByRole("button", { name: "Sign in" }).click();
+  await expect(admin.getByRole("heading", { name: "Admin overview" })).toBeVisible();
+  return admin;
 }

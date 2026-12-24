@@ -133,7 +133,7 @@ The demo phase covers the full loop from JD to outcome for one manager, plus the
 
 **MVP phase additions**
 
-Everything here that sends email waits until Hirevine has its own domain (decided Dec 23, 2026). Until then notifications are in-app only, and support resets forgotten passwords.
+Everything here that sends email waits until Hirevine has its own domain (decided Dec 23, 2026). Until then notifications are in-app only, and an admin sends a reset link to someone who forgot their password.
 
 - **Account recovery:** password reset by an emailed link, and email verification at sign-up, for managers and candidates.
 - **Email notifications:** candidates get stage invites with deadlines, 24-hour deadline reminders and outcome releases by email; managers get new applications and results ready for review. In-app notifications stay.
@@ -222,6 +222,7 @@ Listing allowances are recorded as entries in a grants history (free plan, admin
 | Jobs | See failed or stuck background jobs and retry them |
 | Audit log | Read-only list of admin and system actions |
 | Support (MVP phase) | Read and answer requests from managers, candidates and visitors; add notes, resolve and open again |
+| Password reset (MVP phase) | Make a one-time link, with a reason, for someone who can't sign in; the admin sends it to the account's own address |
 | Invite links (MVP phase) | Create single-use signup links for one email that grant a set number of listings |
 
 Admins cannot read candidates' resumes or answers by default. Opening one requires a stated reason and is logged.
@@ -318,7 +319,7 @@ Each case lists the expected behaviour; these become acceptance tests.
 
 | Case | Behaviour |
 | --- | --- |
-| Password reset link used twice or after 30 minutes | Refused with a prompt to request a new link |
+| Password reset link used twice or after 30 minutes (24 hours when an admin sends it) | Refused with a prompt to request a new link |
 | Reset requested for an email with no account | Same confirmation message as for a real account, so accounts can’t be discovered |
 | Password reset completed | Other sessions are signed out; the user gets an email saying the password changed |
 | User doesn’t verify their email | They can sign in and finish what they started; a banner asks them to verify, and publishing a listing or applying waits until they do |

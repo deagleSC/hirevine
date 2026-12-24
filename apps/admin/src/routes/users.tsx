@@ -12,6 +12,7 @@ import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
+import { ResetPassword } from "../components/reset-password";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
@@ -65,7 +66,7 @@ export function UsersPage() {
   return (
     <AdminShell title="Users">
       <div className="flex flex-col gap-6">
-        <PageIntro>Find an account by name or email. Suspending one ends its sessions.</PageIntro>
+        <PageIntro>Find an account by name or email. Reset a password for someone who can't sign in, or suspend an account.</PageIntro>
         <InputGroup className="max-w-md">
           <InputGroupInput aria-label="Search users" placeholder="Name or email" value={q} onChange={(e) => setQ(e.target.value)} />
           <InputGroupAddon>
@@ -79,11 +80,10 @@ export function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead className="hidden md:table-cell">Email</TableHead>
-                <TableHead>Role</TableHead>
+                <TableHead className="hidden sm:table-cell">Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="hidden lg:table-cell">Workspace</TableHead>
-                <TableHead className="hidden sm:table-cell">Joined</TableHead>
+                <TableHead className="hidden md:table-cell">Joined</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -92,15 +92,17 @@ export function UsersPage() {
             <TableBody>
               {users.data.map((u) => (
                 <TableRow key={u.id}>
-                  <TableCell className="font-medium">{u.display_name}</TableCell>
-                  <TableCell className="hidden md:table-cell">{u.email}</TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-32 sm:max-w-72">
+                    <div className="truncate font-medium">{u.display_name}</div>
+                    <div className="truncate text-xs text-muted-foreground" title={u.email}>{u.email}</div>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <Badge variant="outline">{ROLE[u.role]}</Badge>
                   </TableCell>
                   <TableCell>
                     <Badge variant={u.status === "active" ? "success" : "warning"}>{u.status === "active" ? "Active" : "Suspended"}</Badge>
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">
+                  <TableCell className="hidden max-w-44 truncate lg:table-cell">
                     {u.workspace_id ? (
                       <Link to="/workspaces/$workspaceId" params={{ workspaceId: u.workspace_id }} className="text-link hover:opacity-80">
                         {u.workspace_name}
@@ -109,9 +111,12 @@ export function UsersPage() {
                       <span className="text-muted-foreground">None</span>
                     )}
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground sm:table-cell">{shortDate(u.created_at)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground md:table-cell">{shortDate(u.created_at)}</TableCell>
                   <TableCell className="text-right">
-                    <StatusAction user={u} />
+                    <div className="flex justify-end gap-2 max-sm:flex-col max-sm:items-end">
+                      <ResetPassword user={u} />
+                      <StatusAction user={u} />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

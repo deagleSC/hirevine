@@ -3,7 +3,7 @@ import { useCallback, type ReactNode } from "react";
 
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
-import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
@@ -200,6 +200,7 @@ const routeTree = rootRoute.addChildren([
   }),
   supportRoute,
   supportRequestRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <ResetPasswordPage tagline={TAGLINE} marketingUrl={APP_URLS.marketing} /> }),
   signInRoute,
   signUpRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/jobs", component: JobBoardPage }),

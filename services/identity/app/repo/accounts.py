@@ -122,6 +122,42 @@ async def get_workspace(tx: Tx, workspace_id: uuid.UUID) -> dict[str, Any] | Non
     return await tx.fetch_one("select id, name from workspaces where id = :id", {"id": workspace_id})
 
 
+# ---- password reset ------------------------------------------------------------------------------
+
+
+async def insert_password_reset(tx: Tx, user_id: uuid.UUID, token_hash: str, expires_at: datetime) -> None:
+    # The user row is locked so two links made at once can't both stay live.
+    await tx.execute("select 1 from users where id = :u for update", {"u": user_id})
+    await tx.execute("update password_reset_tokens set used_at = now() where user_id = :u and used_at is null",
+                     {"u": user_id})
+    await tx.execute("insert into password_reset_tokens (user_id, token_hash, expires_at) values (:u, :h, :x)",
+                     {"u": user_id, "h": token_hash, "x": expires_at})
+
+
+_LIVE_RESET = ("t.token_hash = :h and t.used_at is null and t.expires_at > now() "
+               "and u.id = t.user_id and u.status = 'active'")
+
+
+async def find_password_reset(tx: Tx, token_hash: str) -> dict[str, Any] | None:
+    return await tx.fetch_one(f"select t.id from password_reset_tokens t, users u where {_LIVE_RESET}",
+                              {"h": token_hash})
+
+
+async def use_password_reset(tx: Tx, token_hash: str) -> uuid.UUID | None:
+    """Spend a live token; None when it isn't live any more (two submissions at once: one wins)."""
+    row = await tx.fetch_one("update password_reset_tokens t set used_at = now() from users u "
+                             f"where {_LIVE_RESET} returning t.user_id", {"h": token_hash})
+    return row["user_id"] if row else None
+
+
+async def set_password(tx: Tx, user_id: uuid.UUID, password_hash: str) -> None:
+    """The new password, with any lockout lifted and every session signed out."""
+    await tx.execute("update users set password_hash = :h, failed_logins = 0, locked_until = null, "
+                     "updated_at = now() where id = :id", {"h": password_hash, "id": user_id})
+    await tx.execute("update refresh_tokens set revoked_at = now() where user_id = :id and revoked_at is null",
+                     {"id": user_id})
+
+
 # ---- admin -------------------------------------------------------------------------------------
 
 _ADMIN_USER = (

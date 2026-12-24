@@ -20,6 +20,9 @@ class Settings(ServiceSettings):
     # Set to the shared parent domain in production (".hirevine.in") only if apps call the API cross-site.
     refresh_cookie_domain: str = ""
 
+    # A reset link made by an admin is sent by hand, so it gets longer than an emailed one would.
+    password_reset_ttl_hours: int = 24
+
     max_failed_logins: int = 5
     lockout_minutes: int = 15
     sign_in_attempts_per_ip: int = 30

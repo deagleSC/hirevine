@@ -7,6 +7,7 @@ import { APP_URLS } from "./env";
 import { AiUsagePage } from "./routes/ai-usage";
 import { AuditPage } from "./routes/audit";
 import { HomePage } from "./routes/home";
+import { InvitesPage } from "./routes/invites";
 import { JobsPage } from "./routes/jobs";
 import { ListingsPage } from "./routes/listings";
 import { SupportPage, type SupportFilter } from "./routes/support";
@@ -105,6 +106,7 @@ const routeTree = rootRoute.addChildren([
   page("/users", UsersPage),
   page("/workspaces", WorkspacesPage),
   workspaceRoute,
+  page("/invites", InvitesPage),
   page("/listings", ListingsPage),
   page("/ai-usage", AiUsagePage),
   page("/jobs", JobsPage),

@@ -5,14 +5,16 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@hirevine/ui/components/button";
 import { Spinner } from "@hirevine/ui/components/spinner";
-import { AuthForm, type AuthMode, type AuthValues } from "@hirevine/ui/blocks/auth-form";
+import { Note } from "@hirevine/ui/blocks/note";
+import { AuthForm, NewPasswordForm, type AuthMode, type AuthValues } from "@hirevine/ui/blocks/auth-form";
 import { AuthLayout } from "@hirevine/ui/blocks/auth-layout";
 import { HirevineLogo } from "@hirevine/ui/blocks/hirevine-mark";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
 
 import { appFor, ROLE_LABEL, type AppUrls } from "./apps";
 import type { Role } from "./auth";
-import { errorMessage } from "./errors";
+import { ApiError, errorMessage } from "./errors";
+import { linkCode } from "./link";
 import { useAuth, useAuthClient } from "./react";
 
 export interface AuthPageProps {
@@ -54,7 +56,7 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
         <div>{switchLink}</div>
         <div>
           Can't sign in?{" "}
-          <a href={`${marketingUrl.replace(/\/$/, "")}/contact?topic=account`} className="text-link hover:opacity-80">
+          <a href={contactUrl(marketingUrl)} className="text-link hover:opacity-80">
             Contact support
           </a>
         </div>
@@ -66,6 +68,54 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
   return (
     <AuthLayout tagline={tagline} homeHref={marketingUrl}>
       <AuthForm mode={mode} withWorkspace={role === "manager"} title={title} description={description} error={error} onSubmit={submit} footer={footer} />
+    </AuthLayout>
+  );
+}
+
+const contactUrl = (marketingUrl: string) => `${marketingUrl.replace(/\/$/, "")}/contact?topic=account`;
+
+/** Where a password reset link lands. The link carries a one-time token after the #, so servers never see it. */
+export function ResetPasswordPage({ tagline, marketingUrl = "/", signInHref = "/sign-in" }: { tagline: string; marketingUrl?: string; signInHref?: string }) {
+  const [token] = useState(linkCode);
+  const [state, setState] = useState<"form" | "saved" | "ended">(token ? "form" : "ended");
+  const [error, setError] = useState<string | null>(null);
+  const auth = useAuthClient();
+  const title = state === "saved" ? "Password changed" : state === "ended" ? "This link doesn't work any more" : "Choose a new password";
+  useTabTitle(title);
+
+  async function submit(password: string) {
+    setError(null);
+    try {
+      await auth.resetPassword(token, password);
+      setState("saved");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "reset_link_ended") setState("ended");
+      else setError(errorMessage(err));
+    }
+  }
+
+  return (
+    <AuthLayout tagline={tagline} homeHref={marketingUrl}>
+      <div className="flex flex-col gap-6">
+        <h1 className="text-center font-heading text-2xl font-semibold tracking-tight">{title}</h1>
+        {state === "form" ? <NewPasswordForm error={error} onSubmit={submit} /> : null}
+        {state === "saved" ? (
+          <>
+            <Note tone="success" title="Sign in with your new password" />
+            <Button asChild>
+              <a href={signInHref}>Sign in</a>
+            </Button>
+          </>
+        ) : null}
+        {state === "ended" ? (
+          <>
+            <p className="text-center text-muted-foreground">It was already used, has expired, or part of it is missing. We can send you a new one.</p>
+            <Button asChild>
+              <a href={contactUrl(marketingUrl)}>Contact support</a>
+            </Button>
+          </>
+        ) : null}
+      </div>
     </AuthLayout>
   );
 }
