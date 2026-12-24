@@ -29,7 +29,7 @@ function CandidateCard() {
       </div>
       <div className="lifted relative mx-auto flex w-full max-w-90 flex-col gap-4 rounded-xl bg-card p-5 sm:absolute sm:top-1/2 sm:left-1/2 sm:-translate-1/2">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-full bg-violet text-sm font-medium text-violet-foreground">AK</span>
+          <span className="grid size-10 place-items-center rounded-full bg-secondary text-sm font-medium text-secondary-foreground">AK</span>
           <span className="flex-1">
             <span className="block font-heading font-semibold">Aarav Kulkarni</span>
             <span className="text-xs text-muted-foreground">Senior Backend Engineer</span>

@@ -1,5 +1,6 @@
 import "./globals.css";
 
+import { THEME_SCRIPT } from "@hirevine/config/theme";
 import { UiProvider } from "@hirevine/ui/blocks/theme-provider";
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
@@ -7,7 +8,7 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { KEYWORDS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { CANDIDATE_URL, KEYWORDS, MANAGER_URL, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 const fontSans = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 const TITLE = `${SITE_NAME}: hiring that shows its work`;
@@ -34,9 +35,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={fontSans.variable} suppressHydrationWarning>
+    <html lang="en" className={`dark ${fontSans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-svh flex-col bg-background text-foreground antialiased">
-        <UiProvider>
+        <UiProvider sites={[MANAGER_URL, CANDIDATE_URL]}>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2">
             Skip to content
           </a>

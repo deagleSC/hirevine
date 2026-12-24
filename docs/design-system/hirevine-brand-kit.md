@@ -27,8 +27,8 @@ Hirevine uses the **Astro Vista** theme from tweakcn.
 
 - **Hirevine orange** comes in two shades. **#C94C1F** is the primary colour for everything that carries text or acts: main buttons, badges, links, progress. White text on it is 4.6:1 and passes WCAG AA. **#DF6035** (the original Astro Vista orange) is the brand colour for the logo tile, illustration and the orange chart series, and never sits behind text (white on it is only 3.6:1). Both are the same in light and dark. #E05D38 is used for focus rings.
 - Text on orange is white, and only on #C94C1F.
-- **Navy** #2F4B79 is the secondary colour, for secondary buttons and the candidate's own chat bubbles.
-- **Neutrals.** Hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away in the user menu.
+- **Navy** #2F4B79 marks what is selected, such as a filter or a period, and nothing else. Quiet buttons and people's own chat bubbles are neutral grey.
+- **Neutrals.** Hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away: in the user menu, or the button in the header on the marketing site, sign-in screens and public job board. People's own choice always wins.
 - **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Notes use the same colours by meaning. Hex values are in the design system's colour table.
 - Charts use slate blue, orange, red-orange, amber and navy, in that order. The series in focus is orange.
 

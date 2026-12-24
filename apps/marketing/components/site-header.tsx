@@ -1,6 +1,7 @@
 "use client";
 
 import { HirevineMark } from "@hirevine/ui/blocks/hirevine-mark";
+import { ThemeToggle } from "@hirevine/ui/blocks/theme-toggle";
 import { Button } from "@hirevine/ui/components/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@hirevine/ui/components/sheet";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -25,12 +26,12 @@ export function SiteHeader() {
   const audiences = AUDIENCES.map((a) => ({ ...a, current: pathname === a.href }));
   return (
     <header className="sticky top-0 z-40 bg-background">
-      <div className={`${CONTAINER} flex h-16 items-center gap-8`}>
+      <div className={`${CONTAINER} flex h-16 items-center gap-2`}>
         <Link href="/" className="flex min-h-11 items-center gap-2 font-heading text-lg font-bold tracking-tight">
           <HirevineMark size={28} />
           Hirevine
         </Link>
-        <nav aria-label="Main" className="hidden gap-6 text-sm font-medium sm:flex">
+        <nav aria-label="Main" className="ml-6 hidden gap-6 text-sm font-medium sm:flex">
           {audiences.map((a) => (
             <Link
               key={a.href}
@@ -42,7 +43,8 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto hidden items-center gap-2 sm:flex">
+        <ThemeToggle className="ml-auto" />
+        <div className="hidden items-center gap-2 sm:flex">
           <Button asChild variant="ghost">
             <a href={signIn}>Sign in</a>
           </Button>
@@ -54,7 +56,7 @@ export function SiteHeader() {
         </div>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-auto size-11 sm:hidden" aria-label="Menu">
+            <Button variant="ghost" size="icon" className="-mr-2 size-11 sm:hidden" aria-label="Menu">
               <Menu />
             </Button>
           </SheetTrigger>

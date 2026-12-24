@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { HirevineLogo, HirevineMark } from "./hirevine-mark";
+import { ThemeToggle } from "./theme-toggle";
 
 /** Full-screen sign-in layout from shadcn's login-02 block: a brand panel on the left, the form on the
  *  right. Tablet and mobile show the form only. */
@@ -17,10 +18,12 @@ export function AuthLayout({ tagline, children, homeHref = "/" }: { tagline: str
         </div>
       </aside>
       <main className="flex flex-col gap-4 p-6 md:p-10">
-        <div className="flex justify-center lg:justify-start">
+        <div className="relative flex min-h-11 items-center justify-center">
           <a href={homeHref} className="rounded-md lg:hidden" aria-label="Hirevine home">
             <HirevineLogo />
           </a>
+          {/* Signed out there is no user menu, so the theme is here. */}
+          <ThemeToggle className="absolute right-0" />
         </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-sm">{children}</div>
