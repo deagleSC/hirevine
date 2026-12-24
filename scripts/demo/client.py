@@ -69,8 +69,9 @@ class Timing:
 class Session:
     """One signed-in user."""
 
-    def __init__(self, http: httpx.AsyncClient, token: str, user: dict[str, Any], timing: Timing | None = None):
-        self.http, self.token, self.user, self.timing = http, token, user, timing
+    def __init__(self, http: httpx.AsyncClient, token: str, user: dict[str, Any], timing: Timing | None = None,
+                 email: str = ""):
+        self.http, self.token, self.user, self.timing, self.email = http, token, user, timing, email
 
     @property
     def id(self) -> str:
@@ -83,6 +84,13 @@ class Session:
             headers["idempotency-key"] = str(uuid.uuid4())
         started = time.perf_counter()
         resp = await self.http.request(method, path, headers=headers, **kw)
+        if resp.status_code == 401 and self.email:  # access tokens last 15 minutes, and a real model can take longer
+            again = await self.http.post("/v1/identity/sign-in", json={"email": self.email, "password": PASSWORD})
+            if again.status_code != 200:
+                raise ApiError("POST", "/v1/identity/sign-in", again)
+            self.token = again.json()["access_token"]
+            headers["authorization"] = f"Bearer {self.token}"
+            resp = await self.http.request(method, path, headers=headers, **kw)
         if self.timing is not None:
             self.timing.add(name or f"{method} {path}", time.perf_counter() - started, resp.status_code in ok)
         if resp.status_code not in ok:
@@ -105,7 +113,7 @@ async def sign_up(http: httpx.AsyncClient, role: str, name: str, email: str | No
     if r.status_code not in (200, 201):
         raise ApiError("POST", "/v1/identity/sign-up", r)
     data = r.json()
-    return Session(http, data["access_token"], data["user"], timing)
+    return Session(http, data["access_token"], data["user"], timing, email)
 
 
 async def poll(fn: Any, until: Any, *, timeout: float = 120, every: float = 1.0, what: str = "") -> Any:
@@ -249,15 +257,34 @@ OPEN_ANSWER = ("I would measure and profile before changing anything, then narro
                "tests to prevent it.")
 
 
-async def take_assessment(c: Session, application_id: str, submit: bool = True,
-                          careful: bool = False) -> dict[str, Any]:
-    """Answer every question. A careful candidate picks the fullest option and writes a structured answer;
-    otherwise the first option and one line."""
+async def answer_key(m: Session, listing_id: str) -> dict[str, dict[str, Any]]:
+    """The listing's question pool by question id, as the hiring team sees it, so a strong made-up candidate can
+    answer the questions a real model wrote."""
+    pool = await m.call("GET", f"/v1/assessment/listings/{listing_id}/pool", "question pool")
+    return {q["id"]: q for q in pool["questions"]}
+
+
+def strong_answer(q: dict[str, Any], seq: int, key: dict[str, Any]) -> dict[str, Any]:
+    """Right on most questions but not all: every sixth multiple choice is wrong, and an open answer leaves out the
+    last rubric point."""
+    if q["kind"] == "mcq":
+        right = key["answer_index"]
+        return {"choice": (right + 1) % len(q["options"]) if seq % 6 == 0 else right}
+    points = key["rubric"]
+    return {"text": "\n".join(points[:-1] if len(points) > 1 else points) or OPEN_ANSWER}
+
+
+async def take_assessment(c: Session, application_id: str, submit: bool = True, careful: bool = False,
+                          key: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Answer every question. With the answer key, a strong candidate's answers. Without it, a careful candidate
+    picks the fullest option and writes a structured answer; otherwise the first option and one line."""
     a = await assessment(c, application_id)
     a = await c.call("POST", f"/v1/assessment/attempts/{a['id']}/start", "start assessment")
     answers = []
     for seq, q in enumerate(a["questions"], start=1):
-        if q["kind"] == "mcq":
+        if key and q["id"] in key:
+            answers.append({"question_id": q["id"], "seq": seq, **strong_answer(q, seq, key[q["id"]])})
+        elif q["kind"] == "mcq":
             options = q.get("options") or []
             pick = max(range(len(options)), key=lambda i: len(options[i])) if careful and options else 0
             answers.append({"question_id": q["id"], "seq": seq, "choice": pick})
@@ -277,12 +304,35 @@ async def interview(c: Session, application_id: str) -> dict[str, Any]:
                       what="interview plan")
 
 
-async def take_interview(c: Session, application_id: str, answers: list[str], end: bool = True) -> dict[str, Any]:
+# What a made-up candidate can talk about: words that mark the topic in a question, and their answers on it.
+Topic = tuple[tuple[str, ...], tuple[str, ...]]
+MAX_ANSWERS = 16
+MOVE_ON = "That covers what I did there."  # short, so the interviewer moves to the next topic
+
+
+def pick_answer(question: str, topics: list[Topic], used: dict[int, int], last: int | None) -> tuple[int, str]:
+    """The next unused answer on the topic the question is about (the current topic when it names none)."""
+    q = question.lower()
+    hits = [sum(q.count(w) for w in words) for words, _ in topics]
+    best = max(range(len(topics)), key=lambda i: (hits[i], i == last, -i))
+    said = topics[best][1]
+    n = used.get(best, 0)
+    used[best] = n + 1
+    return best, said[n] if n < len(said) else MOVE_ON
+
+
+async def take_interview(c: Session, application_id: str, topics: list[Topic], end: bool = True) -> dict[str, Any]:
+    """Answer in writing until the interviewer closes, each question from the topic it is about."""
     s = await interview(c, application_id)
     s = await c.call("POST", f"/v1/interview/sessions/{s['id']}/start", "start interview", json={"mode": "typed"})
-    for text in answers:
+    used: dict[int, int] = {}
+    last: int | None = None
+    for _ in range(MAX_ANSWERS):
         if s["status"] != "in_progress" or s["current_question"] is None:
             break
+        asked = next(t["text"] for t in reversed(s["transcript"]) if t["speaker"] == "interviewer")
+        asked = asked.rpartition("Let's begin.")[2]  # the greeting names the role, not the topic
+        last, text = pick_answer(asked, topics, used, last)
         s = await c.call("POST", f"/v1/interview/sessions/{s['id']}/answers", "interview answer",
                          json={"question": s["current_question"], "text": text})
     if end and s["status"] == "in_progress":

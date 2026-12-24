@@ -67,24 +67,57 @@ DESIGN = ["Product Designer, 5 years", "Shipped the merchant onboarding and payo
           "Ran merchant interviews and usability tests every sprint; Figma and a shared design system.",
           "Worked with engineers through launch and measured the change."]
 
-APPROACH = """# Approach
+APPROACH = """# Payments API: approach, tests and trade-offs
 
-The payments API is FastAPI on PostgreSQL, with an immutable ledger.
+FastAPI on PostgreSQL, with an immutable ledger.
 
-- Each payment request stores its idempotency key under a unique index.
-- A retried payment with the same idempotency key replays the first response, so nobody pays twice.
-- Payment rows are immutable: a refund is a new ledger row against the payment, never an update.
+## Idempotency
 
-## Testing
+```python
+@router.post("/payments", status_code=201)
+async def create_payment(body: PaymentIn, idempotency_key: str = Header(...), db=Depends(session)):
+    async with db.begin():
+        row = await db.scalar(insert(Payment).values(key=idempotency_key, amount=body.amount)
+                              .on_conflict_do_nothing(index_elements=["key"]).returning(Payment))
+        if row is None:  # the same key again: replay the first payment, never pay twice
+            row = await db.scalar(select(Payment).where(Payment.key == idempotency_key))
+            if row.amount != body.amount:
+                raise HTTPException(409, "This key was used for a different payment")
+    return row
+```
 
-- Tests cover each payment endpoint and the refund endpoint (tests/test_payments.py).
-- A test sends a duplicate payment request and checks there is one ledger entry.
-- A test refunds more than the payment and expects the refund to be refused with a 422.
+`payments.key` has a unique index, so two requests racing with one key still make one row. Payment rows never change:
+a refund is a new ledger row against the payment, written under a row lock on it.
 
-## Trade-offs
+## Tests (tests/test_payments.py)
 
-- Trade-off: one database and no queue. The README explains when a queue becomes worth it.
-- Trade-off: refunds are synchronous. The README explains the limits and when to move them to a job.
+```python
+async def test_same_key_pays_once(client, db):
+    first = await client.post("/payments", json={"amount": 500}, headers={"Idempotency-Key": "k1"})
+    again = await client.post("/payments", json={"amount": 500}, headers={"Idempotency-Key": "k1"})
+    assert first.json()["id"] == again.json()["id"]
+    assert await db.scalar(select(func.count()).select_from(Payment)) == 1
+
+async def test_two_racing_requests_pay_once(client, db):
+    send = lambda: client.post("/payments", json={"amount": 500}, headers={"Idempotency-Key": "k2"})
+    a, b = await asyncio.gather(send(), send())
+    assert a.json()["id"] == b.json()["id"]
+
+async def test_refund_cannot_exceed_the_payment(client):
+    p = (await client.post("/payments", json={"amount": 500}, headers={"Idempotency-Key": "k3"})).json()
+    assert (await client.post(f"/payments/{p['id']}/refund", json={"amount": 300})).status_code == 201
+    assert (await client.post(f"/payments/{p['id']}/refund", json={"amount": 300})).status_code == 422
+```
+
+## Trade-offs (from the README)
+
+- **One database, no queue.** One transaction keeps the payment and the ledger consistent, and there is nothing else to
+  run. The cost is that a slow bank call holds the request open. I would add a queue once bank calls pass about one
+  second at p95, or when we need retries that outlive the request.
+- **Refunds are synchronous.** The caller learns at once whether the refund was accepted. I would move them to a
+  background job when we refund in bulk or a provider answers later by webhook.
+- **Keys are kept for good.** That is simplest to reason about. Past about 50 million rows I would expire them after 30
+  days, and accept that a retry later than that is a new payment.
 """
 # The take-home's rubric, as the builder would draft it from the JD.
 TAKEHOME_RUBRIC = [
@@ -104,36 +137,82 @@ TAKEHOME_BRIEF = """Build a small payments API in Python with PostgreSQL.
 
 Keep it to about four hours. A clear small answer beats a large unfinished one."""
 
-# The interview's focus areas and a strong candidate's typed answers (several sentences on each area).
+# The interview's focus areas, and what each candidate says on a topic (see api.pick_answer). A real interviewer
+# follows up and adds topics from the resume, so a strong candidate has two full answers on each.
 BACKEND_FOCUS = ["Payments API idempotency", "Database query performance", "Mentoring engineers"]
-ANSWERS = [
-    "At my last job I designed the payouts API in FastAPI on PostgreSQL, so I have hands-on experience with payments. "
-    "Each payments request carries an idempotency key stored with a unique index. A retry with the same idempotency "
-    "key replays the first response instead of paying twice.",
-    "When the ledger database queries slowed down I read the query plans first. I added a partial index on unsettled "
-    "entries and moved the nightly reconciliation query to a replica. Query performance went from 800 ms to 90 ms "
-    "at p95, and I kept a dashboard of database performance afterwards.",
-    "Mentoring engineers is part of my job, and I have hands-on experience with it. I mentor by pairing with engineers "
-    "on their first change in a new area, then reviewing. I write down decisions so the next engineers don't have "
-    "to ask.",
+ANSWERS: list[api.Topic] = [
+    (("idempoten", "payments api", "retry", "retries", "duplicate"), (
+        "At my last job I designed the payouts API in FastAPI on PostgreSQL, so I have hands-on experience with "
+        "payments. Each payments request carries an idempotency key stored with a unique index, in the same "
+        "transaction as the payment. A retry with the same idempotency key replays the first response instead of "
+        "paying twice. Duplicate payouts went from about 30 a month to zero.",
+        "I chose a unique index in PostgreSQL over a Redis lock. The trade-off was a little more write load for a "
+        "guarantee that survives a restart. If the same idempotency key arrives with a different amount we return a "
+        "409. I tested it by firing 50 concurrent requests with one key and checking there was one ledger row.")),
+    (("query", "queries", "database", "postgres", "latency", "index"), (
+        "When the ledger database queries slowed down I read the query plans first. I added a partial index on "
+        "unsettled entries and moved the nightly reconciliation query to a replica. Query performance went from "
+        "800 ms to 90 ms at p95, and I kept a dashboard of database performance afterwards.",
+        "The trade-off with the partial index was slower writes, so I measured inserts before and after: about 3% "
+        "slower, which we accepted. The replica lags by up to two seconds, so only reconciliation reads from it. I "
+        "also set an alert on p95 query time, and it caught a bad plan after a PostgreSQL upgrade.")),
+    (("mentor", "junior", "coach"), (
+        "Mentoring engineers is part of my job, and I have hands-on experience with it. I mentored two engineers for "
+        "a year by pairing on their first change in a new area, then reviewing. One of them now owns the refunds "
+        "service, and review rounds on their changes fell from four to about one and a half.",
+        "One engineer kept sending very large changes. I sat with them, split one change into three together, and "
+        "agreed to keep each under 300 lines. I decided against writing a rule for everyone, because the habit "
+        "mattered more. Within two months their changes merged in a day instead of a week.")),
+    (("kafka", "event", "stream", "aws", "migrat"), (
+        "I led the Kafka migration for payment events. We moved from polling a table to a topic partitioned by "
+        "account, so each account's events stay in order. I used an outbox table so an event is never lost when the "
+        "service restarts. Settlement updates went from five minutes to under two seconds.",
+        "Consumers can see an event twice, so each one records the event id and skips repeats. I chose "
+        "at-least-once delivery because exactly-once cost us throughput we needed. We ran both paths for two weeks "
+        "on AWS and compared totals every night before switching the old one off.")),
 ]
 DESIGN_FOCUS = ["Merchant onboarding flows", "Usability research", "Design system work"]
-DESIGN_ANSWERS = [
-    "I redesigned the merchant onboarding flows at a fintech and have hands-on experience shipping them. The "
-    "onboarding flows dropped from nine screens to five. Merchant activation went up after we shipped the new flows.",
-    "I run usability research every sprint: five merchant interviews and a usability test on a prototype. The "
-    "research changed our payouts screen twice before launch.",
-    "I helped build our design system in Figma with the engineers. Every design system component had a coded twin, "
-    "so design system work saved each team a week per feature.",
+DESIGN_ANSWERS: list[api.Topic] = [
+    (("onboarding", "end-to-end", "end‑to‑end", "flow", "shipp"), (
+        "I redesigned the merchant onboarding flows at a fintech and shipped them end to end. I mapped the journey "
+        "from sign-up to first payout and found that document upload lost 40% of merchants. I cut the flow from nine "
+        "screens to five and let merchants finish documents later. Activation went from 52% to 71% in two months.",
+        "The main trade-off was asking for documents later: merchants started faster, but the risk team saw some "
+        "incomplete accounts. I agreed a payout limit with them until documents were in. In the first prototype "
+        "people missed the save button, so I made saving automatic and tested it again before launch.")),
+    (("research", "usability", "interview", "test"), (
+        "I run usability research every sprint: five merchant interviews and a usability test on a prototype. I "
+        "write the questions from the riskiest assumption, record task completion, and group the findings with the "
+        "team the same day. The research changed our payouts screen twice before launch.",
+        "In one round only two of five merchants could tell when their payout would arrive. I moved the date to the "
+        "top and changed the wording from settlement to payout. In the next round all five got it, and support "
+        "tickets about payout dates fell by a third after launch.")),
+    (("design system", "component", "consisten", "figma"), (
+        "I helped build our design system in Figma with the engineers and owned the form and table components. Every "
+        "design system component had a coded twin and a page on when to use it. That saved each team about a week "
+        "per feature, and four teams used it by the end of the year.",
+        "I decided a component joined the design system only once two teams needed it. The trade-off was a few "
+        "one-off screens, but the system stayed small enough to maintain. I ran a short review every two weeks, and "
+        "an accessibility check there caught low contrast in our status badges.")),
+    (("metric", "measure", "impact", "engineer", "launch", "data"), (
+        "I agree the success metric with product and engineering before I design. For onboarding it was the share of "
+        "merchants who reach a first payout in seven days. I worked with the engineers to log each step, and we "
+        "launched to 10% of merchants first, then everyone once activation had held for two weeks.",
+        "The data showed people on phones still dropped at bank details, 18% against 7% on desktop. I worked with an "
+        "engineer to add bank lookup from the IFSC code instead of typing the branch. Phone drop-off fell to 9%. I "
+        "stay with the engineers through launch and review each build against the design.")),
 ]
 
 # A second designer with less to show, so the closed listing has a clear order.
 DESIGN_JUNIOR = ["Product Designer, 3 years", "Designed screens for a B2B invoicing dashboard in Figma.",
                  "Joined usability tests run by the research team.", "Handed designs to engineers for build."]
-DESIGN_JUNIOR_ANSWERS = [
-    "I worked on one step of the merchant onboarding flows, the document upload screen. My lead owned the rest.",
-    "I have joined usability research sessions and taken notes. I haven't run one myself yet.",
-    "We use a design system, and I pick components from it.",
+DESIGN_JUNIOR_ANSWERS: list[api.Topic] = [
+    (("onboarding", "end-to-end", "end‑to‑end", "flow", "shipp"), (
+        "I worked on one step of the merchant onboarding flows, the document upload screen. My lead owned the rest.",)),
+    (("research", "usability", "interview", "test"), (
+        "I have joined usability research sessions and taken notes. I haven't run one myself yet.",)),
+    (("design system", "component", "consisten", "figma"), (
+        "We use a design system in Figma, and I pick components from it for my screens.",)),
 ]
 
 GRAPHIC = ["Graphic Designer, 2 years", "Made brochures and social posts for retail clients.",
@@ -206,10 +285,16 @@ def resume(name: str, lines: list[str]) -> list[str]:
 
 async def advance(m: api.Session, listing_id: str, app_id: str, node: str) -> None:
     row = await api.wait_for_stage(m, listing_id, app_id, node, timeout=STAGE_TIMEOUT)
+    if row["current"]["status"] == "failed":  # "Couldn't score": a person scores it, as the board asks them to
+        await m.call("POST", f"/v1/application/stage-runs/{row['current']['id']}/override", "override",
+                     json={"score": 75, "note": "The AI couldn't settle on a score, and the answers are strong"})
+        row = await api.row_for(m, listing_id, app_id)
     # A real model can score a made-up answer under the threshold; the audit note then says it was the team's call.
     agrees = row["current"].get("recommendation") == "advance"
-    await api.decide(m, listing_id, [app_id], "advance", "Meets the bar for this stage" if agrees else
-                     "Strong in the other stages, so we want to see more despite this score")
+    done = await api.decide(m, listing_id, [app_id], "advance", "Meets the bar for this stage" if agrees else
+                            "Strong in the other stages, so we want to see more despite this score")
+    if done["skipped"]:
+        raise RuntimeError(f"couldn't advance past {node}: {done['skipped'][0]['reason']}")
 
 
 async def walk(http: httpx.AsyncClient, m: api.Session, listing_id: str, pipeline: list[str], name: str,
@@ -237,10 +322,11 @@ async def walk(http: httpx.AsyncClient, m: api.Session, listing_id: str, pipelin
         await advance(m, listing_id, app_id, prev)
         nxt = pipeline[pipeline.index(prev) + 1]
         if nxt != node:
-            await do_stage(c, app_id, nxt, finish=True, careful=careful, answers=answers)
+            await do_stage(c, app_id, nxt, finish=True, careful=careful, answers=answers, m=m, listing_id=listing_id)
     if state == "invited":
         return target
-    await do_stage(c, app_id, node, finish=state != "in_progress", careful=careful, answers=answers)
+    await do_stage(c, app_id, node, finish=state != "in_progress", careful=careful, answers=answers, m=m,
+                   listing_id=listing_id)
     if state != "in_progress":
         await api.wait_for_stage(m, listing_id, app_id, node, timeout=STAGE_TIMEOUT)
     if state == "advanced":  # to the outcome, so they are suggested for the shortlist when the listing closes
@@ -248,13 +334,15 @@ async def walk(http: httpx.AsyncClient, m: api.Session, listing_id: str, pipelin
     return target
 
 
-async def do_stage(c: api.Session, app_id: str, node: str, finish: bool, careful: bool = True,
-                   answers: list[str] = ANSWERS) -> None:
-    """Take a stage as a candidate. A careful candidate reads every option and picks the fullest answer."""
+async def do_stage(c: api.Session, app_id: str, node: str, finish: bool, careful: bool, answers: list[api.Topic],
+                   m: api.Session, listing_id: str) -> None:
+    """Take a stage as a candidate. A careful candidate gets most of the assessment right."""
     if node == "take_home":
         await api.hand_in_takehome(c, app_id, APPROACH)
     elif node == "online_assessment":
-        await api.take_assessment(c, app_id, submit=finish, careful=careful)
+        await api.assessment(c, app_id)  # the pool is ready once the attempt is
+        key = await api.answer_key(m, listing_id) if careful else None
+        await api.take_assessment(c, app_id, submit=finish, careful=careful, key=key)
     elif node == "ai_interview":
         await api.take_interview(c, app_id, answers, end=finish)
 
@@ -295,7 +383,9 @@ async def seed(gateway: str, fresh: bool, hold_outcomes: bool = False) -> None:
         # Shortlist the strongest interview (the team's call; the suggestion is only a suggestion).
         best = max((c for c in report["candidates"] if c["reached_final"]), key=lambda c: c["absolute"] or 0,
                    default=None)
-        if best and best["decision"] != "shortlist":
+        if best is None:
+            raise RuntimeError(f"nobody reached the outcome of {design['title']}, so nobody can be shortlisted")
+        if best["decision"] != "shortlist":
             await m.call("PATCH", f"/v1/outcome/listings/{design['id']}/candidates/{best['application_id']}",
                          "decide outcome", json={"decision": "shortlist"})
         if hold_outcomes:

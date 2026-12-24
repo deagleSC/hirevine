@@ -238,6 +238,24 @@ async def test_a_draft_that_leaks_a_rank_is_redrafted_then_falls_back_to_the_tem
     assert "An invented gap" not in drafted["body"]
 
 
+async def test_a_stray_word_for_an_opening_or_closing_is_redrafted(
+        client: AsyncClient, services: FakeServices, db: Database) -> None:
+    ws = uuid.uuid4()
+    lid = services.add_listing(ws, nodes=("resume_analysis",))
+    a = services.add_candidate(lid, "Asha Rao", {"resume_analysis": ("scored", 50)})
+    fine = {"opening": "Thank you for applying. We won't be moving forward with your application.",
+            "strengths": [{"text": "Your resume shows hands-on Python work.", "refs": ["rs:py"]}], "gaps": [],
+            "closing": "We wish you well."}
+    await settle(db, lid, ws, 1)
+    for d in ({**fine, "opening": "final", "closing": "final"}, fine):
+        FakeChatModel.script(OutcomeDraft, d)
+    await drafts(db, lid, ws)
+    message = (await client.get(f"/v1/outcome/listings/{lid}/candidates/{a}",
+                                headers=auth("manager", workspace_id=ws))).json()["message"]
+    assert message["status"] == "drafted"
+    assert "final" not in message["body"] and "We wish you well." in message["body"]
+
+
 async def test_a_listing_nobody_applied_to_has_no_outcome_step(
         client: AsyncClient, services: FakeServices, db: Database, dispatcher: RecordingDispatcher) -> None:
     ws = uuid.uuid4()
