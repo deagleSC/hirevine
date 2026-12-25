@@ -93,7 +93,7 @@ Vendors without a usage API get a figure typed in by hand. Observability needs a
 
 #### 6. Analytics on the marketing site
 
-**Google Analytics** collects visits, sources, pages and clicks on “Try the preview” and “Sign in”. A page in the admin app shows them beside sign-ups.
+**Google Analytics** collects visits, sources, pages and clicks on “Contact us” and “Sign in”. A page in the admin app shows them beside enquiries and sign-ups.
 
 - **Consent first:** Google Analytics uses cookies by default, so the site gets a small consent banner, and nothing loads until a visitor accepts. Visitors who decline aren’t counted, so visits will read low.
 - **Admin page:** our server reads the figures through Google’s [reporting API](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas) and stores a daily copy, so the page stays fast and within quota.
@@ -123,15 +123,16 @@ Hiring teams join by invitation, as an organisation. We invite its first admin, 
 
 | Part | What we’ll build |
 | --- | --- |
-| Invite only | Hiring sign-up needs a valid invite, checked on the server. “Try the preview” on the marketing site becomes “Request access” |
+| Invite only | The hiring sign-up page opens only from a valid invite link. Without one, or with a used, cancelled or expired link, it explains why and points to the contact form. The server refuses the sign-up too |
+| Contact form for hiring teams | A “Contact us” form in the hiring teams section of the marketing site: name, work email, company, team size and message. It replaces “Try the preview” there |
+| Enquiries in the admin app | Those messages get their own page, separate from support requests, with a status (new, contacted, invited, closed), notes and a button that starts an invite |
 | Onboarding | From our admin app: name the organisation, set its listing allowance and invite its first admin |
 | Team page | The organisation’s admin invites people, changes roles, removes people and sends password reset links. Every change is logged |
-| Roles (proposed) | **Admin** manages the team and can do everything. **Hiring manager** creates listings and decides on candidates. **Viewer** can only read |
-| Notifications | Each person has their own read and unread state. Today it is shared by the whole workspace |
+| Roles | **Admin** does everything a member does, and manages the team and the organisation’s settings. **Member** creates listings, reviews candidates and makes decisions |
 
 Each workspace becomes an organisation and its current owner becomes the admin, so no listing or candidate data moves. Until there is email, invites are links that people copy and send. One email address belongs to one organisation, and can’t also be a candidate account.
 
-**Done when** nobody can create a hiring account without an invite, each role is refused what it shouldn’t do in every service, a removed person loses access within 15 minutes, and an organisation always keeps at least one admin.
+**Done when** nobody can create a hiring account without an invite, a member is refused every team and settings action, an enquiry shows in the admin app and never in the support inbox, a removed person loses access within 15 minutes, and an organisation always keeps at least one admin.
 
 ### Prove
 
@@ -152,7 +153,7 @@ Beyond MVP opens Hirevine to everyone. The order is a suggestion, and each group
 | Domain and email | Emailed password resets, email verification, and notification emails for candidates and managers | A Hirevine domain; an email adapter with delivery and bounce tracking | A domain is bought. First in line, because public sign-ups can’t rely on an admin |
 | Public launch | Legal review of notices and consent; job pages in Google; an alternative for people who can’t use voice | Job pages rendered on a server with job posting data | Pilots have finished real hires |
 | Paid plans | Plans and payments through Razorpay | Commercial hosting; paid models for interviews and grading; LiveKit Ship | A pilot asks to pay for more, and cost per candidate is known |
-| Depth and teams | Custom roles, one person in several organisations, company knowledge base, search by meaning, proctoring, more take-home types, Naukri, LinkedIn and calendar integrations | An external MCP server on the existing tool registry; better retrieval (issues 26 to 30) | Customers ask, one item at a time |
+| Depth and teams | More roles, one person in several organisations, read status for each person, company knowledge base, search by meaning, proctoring, more take-home types, Naukri, LinkedIn and calendar integrations | An external MCP server on the existing tool registry; better retrieval (issues 26 to 30) | Customers ask, one item at a time |
 | AWS migration | Google sign-in, MFA and single sign-on | Move to AWS in Mumbai with Cognito and Bedrock; the observability page adds AWS metrics and cost | Vendor cost or limits, or an enterprise buyer, calls for it |
 | Reach | WhatsApp, phone sign-in, Hindi and regional languages, non-tech roles, EU and US markets | Public documentation site; regional hosting where the law needs it | The Indian launch segment is working |
 
@@ -166,11 +167,11 @@ Beyond MVP opens Hirevine to everyone. The order is a suggestion, and each group
 | Free limits run out during the pilot | Accepted for now: stay on the free plans, then check usage and upgrade in the vendors’ dashboards later |
 | Voice interviews fail on phones | Closed: the phone check is marked done |
 
-**Decided:** Google Analytics for the marketing site, over PostHog and Vercel Web Analytics (Dec 25, 2026).
+**Decided:** Google Analytics for the marketing site, over PostHog and Vercel Web Analytics. Two roles in an organisation, Admin and Member. Notifications keep one read status for the whole organisation until after the MVP (all Dec 25, 2026).
 
 **Still to decide**
 
-- [ ] Name of the admin section: “Engineering” is the working name. Roles inside an organisation: Admin, Hiring manager and Viewer are proposed
+- [ ] Name of the admin section: “Engineering” is the working name
 
 ## Detail behind this roadmap
 
