@@ -338,7 +338,7 @@ Cases that send an email apply once there is a domain, beyond MVP.
 
 ## Fairness, privacy and compliance
 
-India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice. The closed pilot runs on plain-language notices built to these rules; a freelance lawyer familiar with the DPDP Act should review the notices and consent texts once before the public launch, which is beyond MVP ([roadmap](hirevine-roadmap.md#beyond-mvp)).
+India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice. The closed pilot runs on plain-language notices built to these rules; a freelance lawyer familiar with the DPDP Act should review the notices and consent texts once before the public launch, which is beyond MVP ([roadmap](hirevine-roadmap.md#mvp-to-beyond)).
 
 **Product requirements**
 

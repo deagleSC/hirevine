@@ -668,7 +668,7 @@ Nothing in this section is built in the demo or the MVP. The MVP keeps the seams
 
 ### Later work
 
-These aren't numbered phases. The [roadmap](../product/hirevine-roadmap.md#beyond-mvp) says what triggers each one.
+These aren't numbered phases. The [roadmap](../product/hirevine-roadmap.md#mvp-to-beyond) says what triggers each one.
 
 | Item | Builds | Exit criteria |
 | --- | --- | --- |

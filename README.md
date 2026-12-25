@@ -28,7 +28,7 @@ without a person deciding.
 | Now | The demo: the full loop from job description to outcome, with contact support and invite links |
 | Live | In production on Vercel, Supabase (Mumbai) and Inngest |
 | Still open | Voice interviews are live and checked on desktop; Android over 4G and mobile Safari are still to check |
-| Next | MVP: a closed pilot with real managers and candidates |
+| Next | MVP: motion and marketing polish, an internal admin section, site analytics, speed work, then a closed pilot with real managers and candidates |
 | Later | Beyond MVP: a domain and email, public launch, paid plans, AWS |
 
 The [roadmap](docs/product/hirevine-roadmap.md) has the full plan.
