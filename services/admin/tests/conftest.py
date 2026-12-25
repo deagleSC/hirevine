@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, ConnectError, MockTransport, Request, Response
 
 from hirevine_testing import access_token, create_test_database, new_keypair
 
@@ -22,6 +22,8 @@ os.environ.update(
     JWKS_JSON=KEYS.jwks,
     EVENT_DISPATCHER="recording",
     ADMIN_JOB_SERVICES="listing=http://listing,plan=http://plan",
+    ADMIN_VENDOR_VERCEL_TOKEN="vercel-key",
+    ADMIN_VENDOR_INNGEST_API_KEY="inngest-key",
 )
 
 from hirevine_core.db import Database  # noqa: E402
@@ -30,6 +32,7 @@ from hirevine_events import EventBus  # noqa: E402
 from hirevine_events.dispatcher import RecordingDispatcher  # noqa: E402
 
 from app.config import Settings  # noqa: E402
+from app.domain.vendors import Vendors  # noqa: E402
 from app.events.consumers import CONSUMERS  # noqa: E402
 from app.main import build_app  # noqa: E402
 
@@ -76,10 +79,32 @@ def down() -> FakeDownstream:
     return FakeDownstream()
 
 
+class FakeWeb(MockTransport):
+    """The vendors, by the start of the address. Anything not set up refuses the connection."""
+
+    def __init__(self) -> None:
+        self.answers: dict[str, Any] = {}
+        self.calls: list[Request] = []
+        super().__init__(self._answer)
+
+    def _answer(self, request: Request) -> Response:
+        self.calls.append(request)
+        for start, answer in self.answers.items():
+            if str(request.url).startswith(start):
+                return Response(answer) if isinstance(answer, int) else Response(200, json=answer)
+        raise ConnectError("not faked")
+
+
 @pytest.fixture
-async def client(settings: Settings, db: Database, dispatcher: RecordingDispatcher,
-                 down: FakeDownstream) -> AsyncIterator[AsyncClient]:
-    app = build_app(settings, db, EventBus(settings, db, CONSUMERS, dispatcher=dispatcher), down)  # type: ignore[arg-type]
+def web() -> FakeWeb:
+    return FakeWeb()
+
+
+@pytest.fixture
+async def client(settings: Settings, db: Database, dispatcher: RecordingDispatcher, down: FakeDownstream,
+                 web: FakeWeb) -> AsyncIterator[AsyncClient]:
+    app = build_app(settings, db, EventBus(settings, db, CONSUMERS, dispatcher=dispatcher),
+                    down, Vendors(settings, web))  # type: ignore[arg-type]
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
 

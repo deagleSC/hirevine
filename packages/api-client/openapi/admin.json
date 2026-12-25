@@ -427,6 +427,70 @@
         "title": "AdminCreateInvite",
         "type": "object"
       },
+      "AdminDeployment": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "production": {
+            "title": "Production",
+            "type": "boolean"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "live",
+              "failed",
+              "cancelled",
+              "building"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "project",
+          "state",
+          "production",
+          "at",
+          "commit",
+          "message",
+          "url"
+        ],
+        "title": "AdminDeployment",
+        "type": "object"
+      },
       "AdminEnquiry": {
         "properties": {
           "company": {
@@ -1130,6 +1194,89 @@
         "title": "AdminNewInvite",
         "type": "object"
       },
+      "AdminObservability": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "deployments": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDeployment"
+            },
+            "title": "Deployments",
+            "type": "array"
+          },
+          "deployments_connected": {
+            "title": "Deployments Connected",
+            "type": "boolean"
+          },
+          "deployments_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deployments Error"
+          },
+          "problems": {
+            "description": "What needs a look now, in words",
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "vendors": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVendor"
+            },
+            "title": "Vendors",
+            "type": "array"
+          },
+          "workflows": {
+            "items": {
+              "$ref": "#/components/schemas/AdminWorkflowRun"
+            },
+            "title": "Workflows",
+            "type": "array"
+          },
+          "workflows_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflows Error"
+          }
+        },
+        "required": [
+          "problems",
+          "vendors",
+          "deployments",
+          "deployments_connected",
+          "deployments_error",
+          "workflows",
+          "workflows_error",
+          "checked_at"
+        ],
+        "title": "AdminObservability",
+        "type": "object"
+      },
       "AdminOverview": {
         "properties": {
           "ai_today": {
@@ -1225,6 +1372,263 @@
           "status"
         ],
         "title": "AdminRetryResult",
+        "type": "object"
+      },
+      "AdminRoadmapCard": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "later",
+              "next",
+              "doing",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "polish",
+              "run",
+              "prove",
+              "beyond"
+            ],
+            "title": "Track",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "track",
+          "status",
+          "notes",
+          "link",
+          "updated_at"
+        ],
+        "title": "AdminRoadmapCard",
+        "type": "object"
+      },
+      "AdminRoadmapEdit": {
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The issue or pull request",
+            "title": "Link"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "polish",
+              "run",
+              "prove",
+              "beyond"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "track"
+        ],
+        "title": "AdminRoadmapEdit",
+        "type": "object"
+      },
+      "AdminRoadmapMove": {
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The card it goes above. Left out, it goes last",
+            "title": "Before"
+          },
+          "status": {
+            "enum": [
+              "later",
+              "next",
+              "doing",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AdminRoadmapMove",
+        "type": "object"
+      },
+      "AdminRoadmapNew": {
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The issue or pull request",
+            "title": "Link"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "status": {
+            "default": "later",
+            "enum": [
+              "later",
+              "next",
+              "doing",
+              "done"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "polish",
+              "run",
+              "prove",
+              "beyond"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "track"
+        ],
+        "title": "AdminRoadmapNew",
+        "type": "object"
+      },
+      "AdminServiceHealth": {
+        "properties": {
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ms"
+          },
+          "outbox_oldest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outbox Oldest"
+          },
+          "outbox_unsent": {
+            "title": "Outbox Unsent",
+            "type": "integer"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "slow",
+              "down"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "state",
+          "ms",
+          "failures",
+          "outbox_unsent",
+          "outbox_oldest"
+        ],
+        "title": "AdminServiceHealth",
         "type": "object"
       },
       "AdminServiceJobs": {
@@ -1326,6 +1730,38 @@
           "applicant_cap"
         ],
         "title": "AdminSetCap",
+        "type": "object"
+      },
+      "AdminSetVendorFigure": {
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "AdminSetVendorFigure",
         "type": "object"
       },
       "AdminSupportDetail": {
@@ -1743,6 +2179,200 @@
         "title": "AdminUser",
         "type": "object"
       },
+      "AdminVendor": {
+        "properties": {
+          "dashboard_url": {
+            "title": "Dashboard Url",
+            "type": "string"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVendorFigure"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "health": {
+            "enum": [
+              "ok",
+              "degraded",
+              "down",
+              "unknown"
+            ],
+            "title": "Health",
+            "type": "string"
+          },
+          "health_text": {
+            "title": "Health Text",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "missing_setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The server setting that would make its figures live",
+            "title": "Missing Setting"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "purpose",
+          "dashboard_url",
+          "status_url",
+          "note",
+          "health",
+          "health_text",
+          "missing_setting",
+          "figures"
+        ],
+        "title": "AdminVendor",
+        "type": "object"
+      },
+      "AdminVendorFigure": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last live check failed; the value is then the one before it",
+            "title": "Error"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "description": "Warning from 80% of the limit",
+            "enum": [
+              "ok",
+              "warning",
+              "over",
+              "unknown"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "old": {
+            "description": "Typed in more than two weeks ago, or last month for a monthly figure",
+            "title": "Old",
+            "type": "boolean"
+          },
+          "own_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The limit an admin set, when it isn't the free plan's",
+            "title": "Own Limit"
+          },
+          "source": {
+            "enum": [
+              "live",
+              "typed",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "note",
+          "value",
+          "limit",
+          "own_limit",
+          "source",
+          "level",
+          "at",
+          "old",
+          "error"
+        ],
+        "title": "AdminVendorFigure",
+        "type": "object"
+      },
       "AdminWithReason": {
         "properties": {
           "reason": {
@@ -1757,6 +2387,40 @@
           "reason"
         ],
         "title": "AdminWithReason",
+        "type": "object"
+      },
+      "AdminWorkflowRun": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "result",
+          "at",
+          "commit",
+          "url"
+        ],
+        "title": "AdminWorkflowRun",
         "type": "object"
       },
       "AdminWorkspaceDetail": {
@@ -2401,7 +3065,7 @@
     }
   },
   "info": {
-    "description": "The admin API: users, workspaces, plan limits, moderation, AI usage, jobs, support requests, enquiries, invites and the audit log",
+    "description": "The admin API: users, workspaces, plan limits, moderation, AI usage, jobs, support requests, enquiries, invites, the roadmap board, vendor health and the audit log",
     "title": "hirevine admin",
     "version": "0.1.0"
   },
@@ -3312,6 +3976,139 @@
         ]
       }
     },
+    "/v1/admin/observability": {
+      "get": {
+        "operationId": "admin_observability",
+        "parameters": [
+          {
+            "description": "Ask the vendors now",
+            "in": "query",
+            "name": "again",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Ask the vendors now",
+              "title": "Again",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminObservability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Observability",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/observability/services": {
+      "get": {
+        "description": "Ask every service for its failed jobs and time the answer, which includes waking it and its database.",
+        "operationId": "admin_service_health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminServiceHealth"
+                  },
+                  "title": "Response Admin Service Health",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Services",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/observability/vendors/{vendor}/figures/{figure}": {
+      "put": {
+        "description": "Type in a figure from the vendor's dashboard, or our own limit. Leaving one out clears it.",
+        "operationId": "admin_set_vendor_figure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "vendor",
+            "required": true,
+            "schema": {
+              "title": "Vendor",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "figure",
+            "required": true,
+            "schema": {
+              "title": "Figure",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetVendorFigure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminObservability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Figure",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/overview": {
       "get": {
         "operationId": "admin_overview",
@@ -3328,6 +4125,236 @@
           }
         },
         "summary": "Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/roadmap": {
+      "get": {
+        "description": "Every card. Within a column they come in board order.",
+        "operationId": "admin_roadmap",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRoadmapCard"
+                  },
+                  "title": "Response Admin Roadmap",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Board",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Add a card at the top of a column. Returns the whole board.",
+        "operationId": "admin_roadmap_add",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoadmapNew"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRoadmapCard"
+                  },
+                  "title": "Response Admin Roadmap Add",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/roadmap/{card_id}": {
+      "delete": {
+        "operationId": "admin_roadmap_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRoadmapCard"
+                  },
+                  "title": "Response Admin Roadmap Remove",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "admin_roadmap_edit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoadmapEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRoadmapCard"
+                  },
+                  "title": "Response Admin Roadmap Edit",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/roadmap/{card_id}/move": {
+      "post": {
+        "description": "Put a card in a column, above `before`, or at the end without it (or when that card has since left).",
+        "operationId": "admin_roadmap_move",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRoadmapMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminRoadmapCard"
+                  },
+                  "title": "Response Admin Roadmap Move",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move",
         "tags": [
           "admin"
         ]

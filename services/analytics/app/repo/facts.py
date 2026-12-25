@@ -144,3 +144,11 @@ async def voice_minutes_by_listing(tx: Tx, listing_ids: list[uuid.UUID]) -> dict
         "from stage_runs where node_type = 'ai_interview' and mode = 'voice' and started_at is not null "
         "and submitted_at is not null and listing_id = any(:ids) group by listing_id", {"ids": listing_ids})
     return {r["listing_id"]: float(r["minutes"] or 0) for r in rows}
+
+
+async def voice_minutes_since(tx: Tx, since: datetime) -> float:
+    row = await tx.fetch_one(
+        "select sum(extract(epoch from (submitted_at - started_at)) / 60.0) as minutes from stage_runs "
+        "where node_type = 'ai_interview' and mode = 'voice' and started_at >= :since and submitted_at is not null",
+        {"since": since})
+    return float(row["minutes"] or 0) if row else 0.0

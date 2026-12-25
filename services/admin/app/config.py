@@ -19,6 +19,18 @@ class Settings(ServiceSettings):
                          "assessment=http://localhost:8010,interview=http://localhost:8011,"
                          "outcome=http://localhost:8012,analytics=http://localhost:8013")
 
+    # Read-only keys for the Observability page. Each is optional: without one, that vendor's figure is typed in by
+    # hand. They stay on the server, and no page or log shows them. "vendor" in the name keeps a VERCEL_TOKEN or
+    # GITHUB_TOKEN that happens to be in the environment from being used here.
+    vendor_vercel_token: str = ""
+    vercel_team_id: str = "team_POS8E6TthpQoIWBN4USXpkGw"
+    vendor_inngest_api_key: str = ""
+    vendor_sentry_token: str = ""
+    vendor_sentry_org: str = ""
+    # The repository is public, so this only raises GitHub's limit on questions from a shared address.
+    vendor_github_token: str = ""
+    github_repo: str = "deagleSC/hirevine"
+
     @cached_property
     def job_service_urls(self) -> dict[str, str]:
         pairs = (p.split("=", 1) for p in self.job_services.split(",") if "=" in p)

@@ -2,6 +2,7 @@
 
 import asyncio
 
+import httpx
 import pytest
 from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel
@@ -58,3 +59,17 @@ def test_when_every_attempt_hangs_the_call_fails_instead_of_waiting(monkeypatch:
     run = models.structured("t", Answer, settings(attempt_deadline_s=0.05))
     with pytest.raises(TimeoutError):
         asyncio.run(run.ainvoke("hi"))
+
+
+@pytest.mark.parametrize(("key", "expected"), [
+    ({"limit": None, "limit_remaining": None, "usage_monthly": 1.5}, {"used": 1.5, "limit": None}),
+    ({"limit": 10, "limit_remaining": 7.75, "usage_monthly": 40}, {"used": 2.25, "limit": 10}),
+])
+def test_what_the_key_has_spent(monkeypatch: pytest.MonkeyPatch, key: dict, expected: dict) -> None:
+    async def get(self: httpx.AsyncClient, url: str, headers: dict) -> httpx.Response:
+        assert (url, headers) == ("https://openrouter.ai/api/v1/key", {"authorization": "Bearer k"})
+        return httpx.Response(200, json={"data": key}, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", get)
+    assert asyncio.run(models.account(settings())) == expected
+    assert asyncio.run(models.account(AISettings(model_provider="fake"))) == {}
