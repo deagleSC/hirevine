@@ -93,15 +93,14 @@ Vendors without a usage API get a figure typed in by hand. Observability needs a
 
 #### 6. Analytics on the marketing site
 
-Collect visits, sources, pages and clicks on “Try the preview” and “Sign in”, and show them on a page in the admin app beside sign-ups.
+**Google Analytics** collects visits, sources, pages and clicks on “Try the preview” and “Sign in”. A page in the admin app shows them beside sign-ups.
 
-| Option | For | Against |
-| --- | --- | --- |
-| **PostHog (recommended)** | [1 million events a month free](https://posthog.com/pricing.md), a [query API](https://posthog.com/docs/api/queries) for the admin app, and a [mode without cookies](https://posthog.com/docs/privacy/cookieless-tracking) that needs no banner | Without cookies, returning visitors count again each day and there is no location |
-| Google Analytics | Well known; links with Search Console and ads; [reporting API](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas) for the admin app | Uses cookies by default, so plan for a consent banner |
-| Vercel Web Analytics | Already with our host; [50,000 events a month free](https://vercel.com/docs/analytics/limits-and-pricing) | One month of history and no click tracking on our plan |
+- **Consent first:** Google Analytics uses cookies by default, so the site gets a small consent banner, and nothing loads until a visitor accepts. Visitors who decline aren’t counted, so visits will read low.
+- **Admin page:** our server reads the figures through Google’s [reporting API](https://developers.google.com/analytics/devguides/reporting/data/v1/quotas) and stores a daily copy, so the page stays fast and within quota.
+- **Search Console:** link it to the same property, so searches and visits sit together.
+- **Needed from us:** a Google Analytics property for the site, and read access for the server’s account.
 
-The privacy page must change in the same release, because it says the site has no analytics. **Done when** the admin app shows visits to sign-ups for any week, and the figures match the vendor’s.
+The privacy page must change in the same release, because it says the site has no cookies or analytics. **Done when** the admin app shows visits to sign-ups for any week, and the figures match Google Analytics.
 
 #### 7. Performance benchmarks and improvements
 
@@ -151,9 +150,10 @@ Beyond MVP opens Hirevine to everyone. The order is a suggestion, and each group
 | Free limits run out during the pilot | The observability page warns at 80%; pay for one vendor early if needed |
 | Voice interviews fail on phones | Test early (item 8); ask candidates to use a laptop if they do |
 
-**Decisions to make**
+**Decided:** Google Analytics for the marketing site, over PostHog and Vercel Web Analytics (Dec 25, 2026).
 
-- [ ] Analytics tool: PostHog without cookies (recommended), Google Analytics or Vercel
+**Still to decide**
+
 - [ ] Name of the admin section: “Engineering” is the working name
 
 ## Detail behind this roadmap
