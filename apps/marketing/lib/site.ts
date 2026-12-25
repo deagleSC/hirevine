@@ -21,8 +21,9 @@ export const MANAGER_URL = url("NEXT_PUBLIC_MANAGER_URL", dev ? "http://localhos
 export const CANDIDATE_URL = url("NEXT_PUBLIC_CANDIDATE_URL", dev ? "http://localhost:5174" : "https://hirevine-candidate.vercel.app");
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "supratik.deagle@gmail.com";
 
-/** The Google Analytics measurement ID ("G-…"). It is public. Empty means the site counts nobody and asks nothing. */
-export const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "";
+/** The Google Analytics measurement ID, which is public. Empty, as in development, means the site counts nobody and
+ *  asks nothing. */
+export const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || (dev ? "" : "G-9HF7B6DHPZ");
 
 export const LINKS = {
   /** Hiring teams come on by invite, so their first step is to write to us. */

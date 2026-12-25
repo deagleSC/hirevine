@@ -10,8 +10,8 @@ Google Analytics counts visits to the marketing site, and the admin app shows th
 - **What is counted.** Visits, their source, pages, and two events: `contact_us_click` and `sign_in_click`. Moves between
   pages are counted by the property's own setting, "Page changes based on browser history events", which is on by default.
 - **Never sent:** anything typed in a form. Advertising features are turned off.
-- **The ID** is `GA_ID` in `lib/site.ts`, or `NEXT_PUBLIC_GA_ID`. Without one, the site asks nothing and counts nobody, as
-  in local development. The e2e tests use a made-up ID and replace Google's script.
+- **The ID** is `GA_ID` in `lib/site.ts`, for production builds. Local development has none, so it asks nothing and counts
+  nobody; `NEXT_PUBLIC_GA_ID` sets another. The e2e tests use a made-up ID and replace Google's script.
 
 The privacy page describes all of this, so change it in the same pull request.
 
