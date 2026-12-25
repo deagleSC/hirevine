@@ -658,7 +658,7 @@ Nothing in this section is built in the demo or the MVP. The MVP keeps the seams
 | Voice | LiveKit paid plan, or self-hosted LiveKit | Agent code unchanged |
 | Messaging | WhatsApp notifications | Notification channels, once email adds them |
 | Plans and billing | Paid plans and Razorpay payments | Grant source `purchase` |
-| Teams | Organisations, invites and roles inside a workspace | `workspace_members` |
+| Teams | Custom roles and one person in several organisations (organisations, invites and fixed roles moved into the MVP on Dec 25, 2026) | `workspace_members` |
 | Candidates | Candidate freemium plans | Plan service |
 | Job board | Filter panel | Public job board read model |
 | Interview | Recordings, if customers need them and candidates consent | none |

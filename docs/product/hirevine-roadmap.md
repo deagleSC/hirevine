@@ -64,7 +64,7 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 ### Suggested order
 
 1. **Speed baseline** (part of item 7), so new animation can be measured against it.
-2. **Landing page fit and the hiring teams hero** (items 3 and 4), the two visible faults.
+2. **Landing page fit and the hiring teams hero** (items 3 and 4), the two visible faults. Then **organisations and invite-only access** (item 13), because the trials and the pilot depend on it.
 3. **Motion** in the apps and on the marketing site (items 1 and 2).
 4. **Admin app section** (item 5), roadmap board first, then docs, then observability.
 5. **Site analytics** (item 6), then the remaining speed fixes (item 7).
@@ -117,6 +117,22 @@ Measure first, fix the worst, then keep a budget so it stays fixed. Today’s fi
 
 **Done when** a scheduled benchmark reports to the observability page, and a pull request that breaks a page’s budget fails its checks.
 
+#### 13. Organisations and invite-only access
+
+Hiring teams join by invitation, as an organisation. We invite its first admin, who then adds and manages the team. Candidates still sign up themselves.
+
+| Part | What we’ll build |
+| --- | --- |
+| Invite only | Hiring sign-up needs a valid invite, checked on the server. “Try the preview” on the marketing site becomes “Request access” |
+| Onboarding | From our admin app: name the organisation, set its listing allowance and invite its first admin |
+| Team page | The organisation’s admin invites people, changes roles, removes people and sends password reset links. Every change is logged |
+| Roles (proposed) | **Admin** manages the team and can do everything. **Hiring manager** creates listings and decides on candidates. **Viewer** can only read |
+| Notifications | Each person has their own read and unread state. Today it is shared by the whole workspace |
+
+Each workspace becomes an organisation and its current owner becomes the admin, so no listing or candidate data moves. Until there is email, invites are links that people copy and send. One email address belongs to one organisation, and can’t also be a candidate account.
+
+**Done when** nobody can create a hiring account without an invite, each role is refused what it shouldn’t do in every service, a removed person loses access within 15 minutes, and an organisation always keeps at least one admin.
+
 ### Prove
 
 | Item | What it covers | Done when |
@@ -136,7 +152,7 @@ Beyond MVP opens Hirevine to everyone. The order is a suggestion, and each group
 | Domain and email | Emailed password resets, email verification, and notification emails for candidates and managers | A Hirevine domain; an email adapter with delivery and bounce tracking | A domain is bought. First in line, because public sign-ups can’t rely on an admin |
 | Public launch | Legal review of notices and consent; job pages in Google; an alternative for people who can’t use voice | Job pages rendered on a server with job posting data | Pilots have finished real hires |
 | Paid plans | Plans and payments through Razorpay | Commercial hosting; paid models for interviews and grading; LiveKit Ship | A pilot asks to pay for more, and cost per candidate is known |
-| Depth and teams | Members and roles, company knowledge base, search by meaning, proctoring, more take-home types, Naukri, LinkedIn and calendar integrations | An external MCP server on the existing tool registry; better retrieval (issues 26 to 30) | Customers ask, one item at a time |
+| Depth and teams | Custom roles, one person in several organisations, company knowledge base, search by meaning, proctoring, more take-home types, Naukri, LinkedIn and calendar integrations | An external MCP server on the existing tool registry; better retrieval (issues 26 to 30) | Customers ask, one item at a time |
 | AWS migration | Google sign-in, MFA and single sign-on | Move to AWS in Mumbai with Cognito and Bedrock; the observability page adds AWS metrics and cost | Vendor cost or limits, or an enterprise buyer, calls for it |
 | Reach | WhatsApp, phone sign-in, Hindi and regional languages, non-tech roles, EU and US markets | Public documentation site; regional hosting where the law needs it | The Indian launch segment is working |
 
@@ -154,7 +170,7 @@ Beyond MVP opens Hirevine to everyone. The order is a suggestion, and each group
 
 **Still to decide**
 
-- [ ] Name of the admin section: “Engineering” is the working name
+- [ ] Name of the admin section: “Engineering” is the working name. Roles inside an organisation: Admin, Hiring manager and Viewer are proposed
 
 ## Detail behind this roadmap
 
