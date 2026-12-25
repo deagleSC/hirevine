@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
-import { Activity, BookOpen, BriefcaseBusiness, Building2, Gauge, Inbox, KanbanSquare, LifeBuoy, ScrollText, Sparkles, Ticket, Users, Workflow } from "lucide-react";
+import { Activity, BookOpen, ChartNoAxesColumn, BriefcaseBusiness, Building2, Gauge, Inbox, KanbanSquare, LifeBuoy, ScrollText, Sparkles, Ticket, Users, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
@@ -23,6 +23,7 @@ const NAV = [
   { title: "Overview", href: "/", icon: Gauge },
   { title: "Support", href: "/support", icon: LifeBuoy },
   { title: "Enquiries", href: "/enquiries", icon: Inbox },
+  { title: "Site visits", href: "/site", icon: ChartNoAxesColumn },
   { title: "Users", href: "/users", icon: Users },
   { title: "Organisations", href: "/workspaces", icon: Building2 },
   { title: "Invites", href: "/invites", icon: Ticket },

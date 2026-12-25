@@ -76,6 +76,8 @@ const REQUIRED = [
 // Optional, for the admin service only: what its Observability page reads the vendors with.
 const VENDOR_KEYS = ["ADMIN_VENDOR_VERCEL_TOKEN", "ADMIN_VENDOR_INNGEST_API_KEY", "ADMIN_VENDOR_SENTRY_TOKEN",
   "ADMIN_VENDOR_SENTRY_ORG", "ADMIN_VENDOR_GITHUB_TOKEN"];
+// Optional, for the admin service only: the marketing site's Google Analytics figures.
+const SITE_KEYS = ["ADMIN_GA_PROPERTY_ID", "ADMIN_GA_CREDENTIALS"];
 
 function parse(text) {
   const out = {};
@@ -100,6 +102,8 @@ if (missing.length) {
       "# ASSESSMENT_GITHUB_TOKEN=", "# SENTRY_DSN=",
       "# For live figures on the admin app's Observability page (docs/engineering/observability.md)",
       ...VENDOR_KEYS.map((k) => `# ${k}=`),
+      "# For the admin app's Site visits page (docs/engineering/site-analytics.md). The credentials are the key file on one line.",
+      ...SITE_KEYS.map((k) => `# ${k}=`),
       "# Rupees per million tokens, for budgets and cost per candidate: {\"openai/gpt-oss-120b\": [14, 34]}",
       "# MODEL_PRICES=", "# MODEL_PRICE_DEFAULT=10,40", ""].join("\n");
     writeFileSync(inputPath, template, { mode: 0o600 });
@@ -177,7 +181,7 @@ for (const s of SERVICES) {
   if (s === "admin") {
     v.ADMIN_JOB_SERVICES = SERVICES.filter((x) => !["admin", "template"].includes(x)).map((x) => `${x}=${url(x)}`).join(",");
   }
-  if (s === "admin") for (const k of VENDOR_KEYS) if (input[k]) v[k] = input[k];
+  if (s === "admin") for (const k of [...VENDOR_KEYS, ...SITE_KEYS]) if (input[k]) v[k] = input[k];
   if (s === "interview") {
     v.INTERVIEW_AGENT_API_URL = GATEWAY;
     v.INTERVIEW_AGENT_TOKEN_SECRET = agentSecret;

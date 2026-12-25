@@ -47,7 +47,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 - **Motion:** pages, tabs, lists, panels and pipeline stages move in the apps, from one settings file, and each person can choose Full, Reduced or Off. Every marketing page has a load animation.
 - **Admin app:** has a roadmap board, the docs, and vendor health and limits. Live Vercel, Inngest and Sentry figures wait for their keys, and nothing alerts us yet (item 11).
-- **Site analytics:** none. The privacy page says the site uses no cookies, analytics or tracking.
+- **Site analytics:** a cookie banner asks first, and the admin app shows visits beside enquiries and sign-ups ([how it works](../engineering/site-analytics.md)).
 - **Speed:** the [first baseline](../engineering/performance.md) is in. Every page meets its target on a mid-range phone, but the first request after a quiet spell takes 3 to 8 seconds, and the candidate and manager apps download too much at first.
 
 **Left before a demo**
@@ -59,7 +59,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
 
-**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third. **Next:** site analytics (item 6).
+**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth. **Next:** the remaining speed fixes (item 7).
 
 ### Suggested order
 
@@ -91,7 +91,7 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 
 Vendors without a usage API get a figure typed in by hand. Three vendors need a key for live figures, kept on the server; [how it works](../engineering/observability.md) lists them. This document explains **why** and in what order; the board tracks **status**.
 
-#### 6. Analytics on the marketing site
+#### 6. Analytics on the marketing site (built)
 
 **Google Analytics** collects visits, sources, pages and clicks on “Contact us” and “Sign in”. A page in the admin app shows them beside enquiries and sign-ups.
 

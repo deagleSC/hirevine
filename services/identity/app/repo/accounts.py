@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from hirevine_core.db import Tx
@@ -175,6 +175,13 @@ async def search_users(tx: Tx, q: str, role: str | None, limit: int) -> list[dic
         where.append("p.role = :role")
     return await tx.fetch_all(f"{_ADMIN_USER} where {' and '.join(where)} order by u.created_at desc limit :n",
                               {"q": f"%{q}%", "role": role, "n": limit})
+
+
+async def sign_ups(tx: Tx, first: date, last: date) -> list[dict[str, Any]]:
+    day = "(u.created_at at time zone 'Asia/Kolkata')::date"
+    return await tx.fetch_all(
+        f"select {day} as day, p.role, count(*)::int as n from users u join profiles p on p.id = u.id "
+        f"where p.role <> 'admin' and {day} between :a and :b group by 1, 2 order by 1, 2", {"a": first, "b": last})
 
 
 async def admin_user(tx: Tx, user_id: uuid.UUID) -> dict[str, Any] | None:

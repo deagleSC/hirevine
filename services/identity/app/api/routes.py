@@ -6,7 +6,7 @@ returned in the body and kept in memory by the apps."""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response, status
@@ -331,6 +331,14 @@ async def admin_password_reset(user_id: uuid.UUID, request: Request,
     """A one-time token for a link the admin sends. The password itself is chosen by the person."""
     token, expires_at = await _auth(request).create_password_reset(user_id)
     return PasswordResetLink(token=token, expires_at=expires_at)
+
+
+@internal.get("/admin/sign-ups")
+async def admin_sign_ups(request: Request, first: date, last: date,
+                         caller: str = require_service("admin")) -> list[dict[str, Any]]:
+    """New accounts by day in India and role, for the admin app's Site visits page. Our own admins aren't counted."""
+    async with request.app.state.db.transaction() as tx:
+        return await accounts.sign_ups(tx, first, last)
 
 
 @internal.get("/admin/workspaces", response_model=list[AdminWorkspace])

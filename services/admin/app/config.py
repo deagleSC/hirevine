@@ -31,6 +31,10 @@ class Settings(ServiceSettings):
     vendor_github_token: str = ""
     github_repo: str = "deagleSC/hirevine"
 
+    # The marketing site's Google Analytics property (a number), and the JSON key of a service account that may view it.
+    ga_property_id: str = ""
+    ga_credentials: str = ""
+
     @cached_property
     def job_service_urls(self) -> dict[str, str]:
         pairs = (p.split("=", 1) for p in self.job_services.split(",") if "=" in p)

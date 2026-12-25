@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
 
 from hirevine_core.auth import AccessTokenVerifier, JwksCache
-from hirevine_core.db import Database
+from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_events.dispatcher import RecordingDispatcher
 from hirevine_testing import rls_gaps
 
@@ -282,6 +283,23 @@ async def test_internal_user_and_workspace_are_for_named_services(client: AsyncC
                              headers=service_auth(settings, "listing", LISTING_SVC))).status_code == 403
     assert (await client.get(f"/internal/users/{user_id}",
                              headers={"authorization": f"Bearer {manager['access_token']}"})).status_code in (401, 403)
+
+
+async def test_sign_ups_are_counted_by_day_and_role(client: AsyncClient, settings: Settings, db: Database) -> None:
+    from tests.conftest import ADMIN_SVC, LISTING_SVC
+
+    # 19:00 UTC is already the next day in India.
+    at = {"manager": datetime(2020, 1, 6, 19, tzinfo=UTC), "candidate": datetime(2020, 1, 6, 10, tzinfo=UTC)}
+    for role, when in at.items():
+        account = await sign_up(client, role)
+        async with db.transaction(SYSTEM_CLAIMS) as tx:
+            await tx.execute("update users set created_at = :t where id = :id",
+                             {"t": when, "id": uuid.UUID(account["user"]["id"])})
+    path = "/internal/admin/sign-ups?first=2020-01-06&last=2020-01-12"
+    r = await client.get(path, headers=service_auth(settings, "admin", ADMIN_SVC))
+    assert r.json() == [{"day": "2020-01-06", "role": "candidate", "n": 1},
+                        {"day": "2020-01-07", "role": "manager", "n": 1}]
+    assert (await client.get(path, headers=service_auth(settings, "listing", LISTING_SVC))).status_code == 403
 
 
 async def test_admin_finds_suspends_and_reinstates_an_account(client: AsyncClient, settings: Settings) -> None:

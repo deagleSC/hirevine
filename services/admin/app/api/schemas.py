@@ -543,3 +543,35 @@ class AdminServiceHealth(BaseModel):
 class AdminSetVendorFigure(BaseModel):
     value: float | None = Field(default=None, ge=0, le=1e12)
     limit: float | None = Field(default=None, gt=0, le=1e12)
+
+
+class AdminSiteTotals(BaseModel):
+    visits: int
+    enquiries: int
+    hiring_sign_ups: int
+    candidate_sign_ups: int
+
+
+class AdminSiteDay(AdminSiteTotals):
+    day: date
+
+
+class AdminSiteCount(BaseModel):
+    name: str
+    n: int
+
+
+class AdminSiteWeek(BaseModel):
+    first: date
+    last: date
+    current: bool = Field(description="This week, which isn't over")
+    total: AdminSiteTotals
+    before: AdminSiteTotals = Field(description="The whole week before")
+    days: list[AdminSiteDay]
+    sources: list[AdminSiteCount]
+    pages: list[AdminSiteCount]
+    contact_clicks: int
+    sign_in_clicks: int
+    missing_setting: str | None
+    error: str | None
+    read_at: datetime | None

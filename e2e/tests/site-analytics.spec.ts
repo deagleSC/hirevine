@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test, type Page } from "@playwright/test";
 
 // The marketing site counts a visit only after a yes. Google's script is replaced here, so nothing leaves the machine.
@@ -56,4 +58,28 @@ test("a yes counts the visit and the two clicks, and can be taken back", async (
   await page.goto(SITE);
   await expect(page.getByRole("button", { name: "Cookie choices" })).toBeVisible();
   expect(asked).toHaveLength(2);
+});
+
+test("the admin app shows a week of enquiries and sign-ups, and says that visits aren't connected", async ({ page, request }) => {
+  const enquiry = { name: "Asha Rao", email: `asha-${Date.now()}@example.com`, company: "Acme", team_size: "1-10", message: "We are hiring two engineers this month." };
+  expect((await request.post("http://localhost:8080/v1/enquiries", { data: enquiry, headers: { "x-forwarded-for": `203.0.113.${Date.now() % 250}` } })).ok()).toBe(true);
+
+  const { email, password } = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8")) as { email: string; password: string };
+  await page.goto("http://localhost:5175/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Site visits" }).click();
+  await expect(page.getByText("Visits aren't connected yet")).toBeVisible();
+  // Today is the last row: a dash for visits, and at least the enquiry just sent.
+  const today = page.getByRole("row").last().getByRole("cell");
+  await expect(today.nth(1)).toHaveText("–");
+  expect(Number(await today.nth(2).textContent())).toBeGreaterThan(0);
+
+  await expect(page.getByRole("button", { name: "The week after" })).toBeDisabled();
+  await page.getByRole("button", { name: "The week before" }).click();
+  await expect(page).toHaveURL(/\/site\?week=\d{4}-\d{2}-\d{2}$/);
+  await expect(page.getByRole("row")).toHaveCount(8);
+  await page.getByRole("link", { name: "How to connect them" }).click();
+  await expect(page.getByRole("heading", { name: "Site analytics", level: 1 })).toBeVisible();
 });
