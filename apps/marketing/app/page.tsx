@@ -77,7 +77,7 @@ function CandidateCard() {
 
 export default function Home() {
   return (
-    <div className={`${CONTAINER} grid items-center gap-10 py-10 lg:min-h-[calc(100svh-7.75rem)] lg:grid-cols-2 lg:gap-12`}>
+    <div className={`${CONTAINER} grid flex-1 items-center gap-10 py-10 lg:grid-cols-2 lg:gap-12 lg:py-6`}>
       <StructuredData data={siteSchema()} />
       <div className="flex flex-col gap-6 lg:gap-7">
         <h1 className="type-tagline">

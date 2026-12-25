@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 
-// Shared steps for the journeys. A manager signs up, drafts a listing from a JD with the builder (offline
+// Shared steps for the journeys. A manager signs up from an invite, drafts a listing from a JD with the builder (offline
 // mode in CI) and publishes it.
 //
 // The production journeys (e2e/production) use these steps too, against the deployed apps: they set the addresses,
@@ -24,14 +24,69 @@ Requirements:
 - Native English speaker
 Nice to have: Kafka, payments or ledger experience.`;
 
-export async function signUp(page: Page, company = "Builder Journey") {
-  await page.goto(`${MANAGER}/sign-up`);
-  await page.getByLabel("Your name").fill("Asha Rao");
-  await page.getByLabel("Company or team").fill(company);
-  await page.getByLabel("Email").fill(testEmail("builder"));
+export const ADMIN = process.env.E2E_ADMIN_URL ?? "http://localhost:5175";
+/** The API. Every app passes /v1 on to it, but only once deployed. */
+const API = process.env.E2E_ADMIN_URL ?? "http://localhost:8080";
+
+/** The admin that global setup made, or the one a production run was given. */
+export function adminAccount(): { email: string; password: string } {
+  const { E2E_ADMIN_EMAIL: email, E2E_ADMIN_PASSWORD: password } = process.env;
+  if (email && password) return { email, password };
+  return JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
+}
+
+async function post<T>(path: string, body: unknown, token?: string): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "idempotency-key": crypto.randomUUID(), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`POST ${path}: ${res.status} ${await res.text()}`);
+  return res.json() as Promise<T>;
+}
+
+let adminToken: { value: string; until: number } | null = null;
+
+/** Kept between calls, because sign-ins from one address are limited. Tokens last 15 minutes. */
+async function adminSession() {
+  if (!adminToken || Date.now() > adminToken.until) {
+    const { access_token } = await post<{ access_token: string }>("/v1/identity/sign-in", adminAccount());
+    adminToken = { value: access_token, until: Date.now() + 10 * 60_000 };
+  }
+  return adminToken.value;
+}
+
+/** The link that starts an organisation, for its first admin. invites.spec.ts makes one through the admin app. */
+export async function organisationInvite(organisation: string, email: string, listings = 2) {
+  const { code } = await post<{ code: string }>("/v1/admin/invites", { organisation, email, listings, expires_in_days: 7, reason: "End-to-end test" }, await adminSession());
+  return `${MANAGER}/sign-up#${code}`;
+}
+
+/** Fills in the sign-up page that an invite's link opens. The email is the invite's, and can't be changed. */
+export async function acceptInvite(page: Page, link: string, name = "Asha Rao") {
+  await page.goto(link);
+  await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+}
+
+/** A new organisation and its first admin, signed in on the page. Returns their email. */
+export async function signUp(page: Page, company = "Builder Journey", name = "Asha Rao") {
+  const email = testEmail("builder");
+  await acceptInvite(page, await organisationInvite(company, email), name);
   await expect(page.getByText("No listings yet")).toBeVisible();
+  return email;
+}
+
+/** A new candidate, signed in on the page. Returns their email. */
+export async function candidateSignUp(page: Page, name: string, email = testEmail("candidate")) {
+  await page.goto(`${CANDIDATE}/sign-up`);
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL(`${CANDIDATE}/`);
+  return email;
 }
 
 export async function draftFromJd(page: Page) {
@@ -104,7 +159,8 @@ export async function applyAsNewCandidate(browser: Browser, company: string, nam
   const candidate = await (await browser.newContext()).newPage();
   await candidate.goto(`${CANDIDATE}/jobs`);
   await candidate.getByRole("searchbox").fill(company);
-  await candidate.getByRole("link", { name: /Senior Backend Engineer/ }).first().click();
+  // The board filters as you type, so until it has, the first job can be someone else's.
+  await candidate.getByRole("link", { name: /Senior Backend Engineer/ }).filter({ hasText: company }).first().click();
   await candidate.getByTestId("apply").click();
   await candidate.waitForURL(/\/sign-in\?redirect=/);
   await candidate.getByRole("link", { name: "Create an account" }).click();
@@ -149,11 +205,9 @@ export async function openCandidate(manager: Page, row: Locator, name: RegExp) {
   return manager.getByRole("main");
 }
 
-export const ADMIN = "http://localhost:5175";
-
-/** The admin app, signed in as the admin that global setup made. */
+/** The admin app, signed in. */
 export async function adminPage(browser: Browser) {
-  const creds = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
+  const creds = adminAccount();
   const admin = await (await browser.newContext()).newPage();
   await admin.goto(`${ADMIN}/sign-in`);
   await admin.getByLabel("Email").fill(creds.email);

@@ -1,8 +1,10 @@
 import { Note } from "@hirevine/ui/blocks/note";
 import { Flag, ListChecks, Mail, Quote, ShieldCheck } from "lucide-react";
 
+import { Enquiry } from "@/components/enquiry";
 import { Faq, faqSchema, type FaqItem } from "@/components/faq";
-import { ArrowLink, BigButton, Chip, Closing, Feature, Row } from "@/components/parts";
+import { ArrowLink, BigButton, Chip, Feature, Row } from "@/components/parts";
+import { PipelineScene } from "@/components/pipeline-scene";
 import { Results } from "@/components/results";
 import { Screen } from "@/components/screen";
 import { Story } from "@/components/story";
@@ -18,6 +20,10 @@ export const metadata = pageMetadata({
 });
 
 const FAQ: FaqItem[] = [
+  {
+    q: "How do we get access?",
+    a: "By invitation. Contact us with a few words about your hiring. If it’s a fit, we send you a link that sets up your organisation, and you invite the rest of your team from there.",
+  },
   {
     q: "Does the AI make hiring decisions?",
     a: "No. AI scores and drafts; people decide. You can override any score with a reason, every decision needs a note, and nothing reaches candidates until your team releases it.",
@@ -36,7 +42,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Is it ready for real hiring?",
-    a: "Not yet. Hirevine is in preview: you can try the full flow end to end, but the legal terms are drafts and limits are conservative.",
+    a: "Not yet. Hirevine is in preview: teams we invite can use the full flow end to end, but the legal terms are drafts and limits are conservative.",
   },
   {
     q: "Which AI models do you use?",
@@ -53,20 +59,22 @@ export default function HiringTeamsPage() {
       <StructuredData data={faqSchema(FAQ)} />
 
       <div className={CONTAINER}>
-        <section className="flex flex-col items-start gap-6 pt-12 pb-10 sm:pt-16 lg:pt-24 lg:pb-14">
-          <h1 className="type-display max-w-4xl">
-            Screen every applicant fairly.
-            <br />
-            Decide every hire yourself.
-          </h1>
-          <p className="type-lead max-w-[37.5rem] text-muted-foreground">
-            Resume review, take-homes, assessments and spoken AI interviews. Every AI stage works only from your job
-            description, your criteria and the applicant’s own work, and every score quotes its evidence.
-          </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <BigButton href={LINKS.tryPreview}>Try the preview</BigButton>
-            <ArrowLink href="#how">See how it works</ArrowLink>
+        <section className="grid items-center gap-12 pt-12 pb-14 sm:pt-16 lg:grid-cols-2 lg:gap-16 lg:pt-20 lg:pb-20">
+          <div className="flex flex-col items-start gap-6">
+            <h1 className="type-display">
+              <span className="block text-balance">Screen every applicant fairly.</span>
+              <span className="block text-balance">Decide every hire yourself.</span>
+            </h1>
+            <p className="type-lead max-w-[37.5rem] text-muted-foreground">
+              Resume review, take-homes, assessments and spoken AI interviews. Every AI stage works only from your job
+              description, your criteria and the applicant’s own work, and every score quotes its evidence.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <BigButton href={LINKS.contactUs}>Contact us</BigButton>
+              <ArrowLink href="#how">See how it works</ArrowLink>
+            </div>
           </div>
+          <PipelineScene />
         </section>
 
         <section className="relative pb-14 lg:px-6 lg:pb-24">
@@ -149,11 +157,12 @@ export default function HiringTeamsPage() {
                 <span className="text-3xl font-bold">₹0</span>
               </div>
               <ul className="flex flex-col gap-2 text-muted-foreground">
-                <li>2 job listings, 200 applicants each</li>
+                <li>By invitation, for your whole hiring team</li>
+                <li>2 job listings to start, 200 applicants each</li>
                 <li>All five stages, AI interview included</li>
                 <li>Requirement checks and a history of every change</li>
               </ul>
-              <BigButton href={LINKS.tryPreview}>Try the preview</BigButton>
+              <BigButton href={LINKS.contactUs}>Contact us</BigButton>
             </div>
             <div className="flex flex-col gap-4">
               <div className="flex items-baseline justify-between font-heading">
@@ -162,7 +171,7 @@ export default function HiringTeamsPage() {
               </div>
               <ul className="flex flex-col gap-2 text-muted-foreground">
                 <li>More listings and applicants</li>
-                <li>Team roles and shared reviews</li>
+                <li>Company sign-in and finer roles</li>
                 <li>Links to your applicant tracking system</li>
               </ul>
               <p className="text-sm text-muted-foreground">Planned, with no date or price yet.</p>
@@ -179,8 +188,20 @@ export default function HiringTeamsPage() {
             </a>
           </p>
         </Row>
+        <section id="contact" className="grid scroll-mt-16 gap-10 border-t py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-24">
+          <div className="flex flex-col gap-4">
+            <h2 className="type-closing">Make your next hire on Hirevine.</h2>
+            <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
+              Hiring teams join by invitation. Tell us about yours, and a person writes back.
+            </p>
+            <p className="max-w-md text-muted-foreground">
+              Already on Hirevine? Ask an admin of your organisation for an invite, or{" "}
+              <a href={LINKS.managerSignIn} className="font-medium text-link hover:opacity-80">sign in</a>.
+            </p>
+          </div>
+          <Enquiry />
+        </section>
       </div>
-      <Closing title="Make your next hire on Hirevine." action={{ label: "Try the preview", href: LINKS.tryPreview }} />
     </>
   );
 }

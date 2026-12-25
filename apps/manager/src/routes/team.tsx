@@ -79,7 +79,7 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
           {error ? <Note tone="danger" title={error} /> : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>
-              Keep as it is
+              {children ? "Cancel" : "Keep as it is"}
             </Button>
             <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={busy || disabled}>
               {busy ? <Spinner /> : null}

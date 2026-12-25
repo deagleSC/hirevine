@@ -145,7 +145,7 @@ Every app calls the gateway, which routes to one service per path prefix. Servic
 
 | Service | Owns | Main API (through the gateway) | Publishes | Consumes |
 | --- | --- | --- | --- | --- |
-| identity | Users, credentials (argon2id hashes), refresh tokens, profiles, workspaces, members, roles. Issues 15-minute access JWTs with role and workspace claims, and publishes its public keys (JWKS). | Sign-up, sign-in, refresh, sign-out, `/v1/identity/me`, workspace settings | workspace.created, user.deleted | none |
+| identity | Users, credentials (argon2id hashes), refresh tokens, profiles, organisations (`workspaces`), their members and roles, invites. Issues 15-minute access JWTs with role and workspace claims, and publishes its public keys (JWKS). | Sign-up, sign-in, refresh, sign-out, `/v1/identity/me`, invites, team management, organisation name | workspace.created, organisation.changed, user.deleted | none |
 | listing | Jobs, pipeline versions, share links, the public job board read model | Listings CRUD, publish, close, `/v1/listing/public/*`; internal: hide or restore | listing.published, listing.closed, listing.moderated, pipeline.versioned | pipeline.patch.approved |
 | builder | Agent threads, LangGraph checkpoints | `/v1/builder/threads/{id}/messages` (AI SDK stream), `…/stop`, `…/proposals/{pid}/approve\|reject\|undo`, `/v1/builder/documents` (a JD file as text; the file is not stored) | pipeline.patch.approved, ai.usage.recorded | listing.published |
 | application | Applications, consents, stage runs, the stage-run state machine | Apply, withdraw, board, advance, stop, override | application.submitted, application.withdrawn, stage.invited, stage.advanced, stage.stopped, applications.settled | stage.started, stage.submitted, stage.scored, listing.closed, user.deleted |
@@ -156,7 +156,7 @@ Every app calls the gateway, which routes to one service per path prefix. Servic
 | plan | Plans, quota grants, applicant counters, AI budgets | Plan usage; internal: reserve-listing, admit-applicant, check-budget, add-grant | quota.granted, listing.cap_reached, budget.exceeded | workspace.created, ai.usage.recorded |
 | notification | Notifications (routine events rolled up per listing), SSE streams | List, mark read, `/v1/notification/stream` | none | Events marked for notification in the event catalog, user.deleted |
 | analytics | Read models built from events (funnels, stage times, score distributions, AI cost) | Manager analytics, admin usage | none | Most domain events, ai.usage.recorded |
-| admin | Audit log, moderation records | Admin endpoints. Changes go through the owning service's internal API (such as hiding a listing or adding a grant), and that service publishes the event. | none | none |
+| admin | Audit log, moderation records, support requests, enquiries | Admin endpoints; the public support and enquiry forms. Changes go through the owning service's internal API (such as hiding a listing or adding a grant), and that service publishes the event. | support.replied | organisation.changed, user.deleted, listing.cap_reached |
 
 ### **Communication rules**
 
@@ -196,7 +196,8 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 
 | Event | Producer | Consumers | Meaning |
 | --- | --- | --- | --- |
-| workspace.created | identity | plan | A new workspace exists, and plan adds the free plan grant |
+| workspace.created | identity | plan | A new organisation exists, and plan adds the free plan grant, topped up to the listings its invite allows |
+| organisation.changed | identity | admin | Someone was invited, joined, removed or given another role, or the organisation was renamed; goes to the audit log |
 | user.deleted | identity | application, screening, assessment, interview, outcome, notification, analytics, admin, plan | A user deleted their account, and every service erases or anonymises their data |
 | pipeline.patch.approved | builder | listing | The manager approved a pipeline change proposed in chat |
 | pipeline.versioned | listing | analytics | A new pipeline version was saved |
@@ -469,7 +470,7 @@ erDiagram
 
 | Schema (service) | Tables and key columns | Notes |
 | --- | --- | --- |
-| `identity` | `profiles` (id = users.id, role: manager, candidate, admin, display\_name); users (id, email unique, password\_hash in argon2id format, failed\_logins, locked\_until, status); refresh\_tokens (id, user\_id, token\_hash, family\_id, expires\_at, revoked\_at); `workspaces` (id, name); `workspace_members` (workspace\_id, profile\_id, role: owner) | The identity service reads these when it issues an access token, to add `role` and `workspace_id` claims |
+| `identity` | `profiles` (id = users.id, role: manager, candidate, admin, display\_name); users (id, email unique, password\_hash in argon2id format, failed\_logins, locked\_until, status); refresh\_tokens (id, user\_id, token\_hash, family\_id, expires\_at, revoked\_at); `workspaces` (id, name); `workspace_members` (workspace\_id, profile\_id, role: admin, member); `invites` (email, role, organisation\_name and listings for a new organisation or workspace\_id for an existing one, code\_hash, expires\_at, revoked\_at, accepted\_at) | The identity service reads these when it issues an access token, to add `role` and `workspace_id` claims |
 | `listing` | `jobs` (id, workspace\_id, title, description, location, seniority, status: draft, published, closed, published\_at); `pipeline_versions` (job\_id, version, definition jsonb, schema\_version, parent\_version); `share_links` (slug, job\_id, revoked\_at); `public_jobs` (read model for the board) | Published jobs pin a version; edits add one |
 | `builder` | `agent_threads` (id, job\_id, workspace\_id); LangGraph checkpoint tables | One thread per job |
 | `application` | `applications` (id, job\_id, workspace\_id, candidate\_id, pipeline\_version, status, current\_node, ctc\_current\_lpa, ctc\_expected\_lpa, notice\_days, city, relocate); `consents` (application\_id, kind, text\_version, given\_at, withdrawn\_at); `stage_runs` (application\_id, node\_id, node\_type, status, score, recommendation, deadline\_at; unique application + node); `stage_run_events` (append-only) | CTC and notice never sent to scoring |
@@ -477,10 +478,10 @@ erDiagram
 | `assessment` | `questions` (job\_id, kind: mcq, open, prompt, options, answer\_key, rubric, difficulty, source: generated); `attempts` (stage\_run\_id, question\_ids, started\_at, deadline\_at, submitted\_at); `answers` (attempt\_id, question\_id, body, saved\_at); `takehome_briefs` (job\_id, brief, rubric); `takehome_submissions` (stage\_run\_id, kind: github, document, url, commit\_sha, storage\_path, submitted\_at); `scores` | Timer is `deadline_at` on the server |
 | `interview` | `plans` (stage\_run\_id, themes, seed\_questions); `sessions` (stage\_run\_id, mode: voice, typed, room\_name, started\_at, ends\_at, ended\_reason); `turns` (session\_id, ordinal, speaker, text, at); `scores` | No audio stored |
 | `outcome` | `final_reports` (application\_id, absolute, coverage, rank, percentile, frozen\_at); `messages` (application\_id, kind: shortlist, rejection, draft, final, approved\_by, released\_at) | Overrides keep the original score |
-| `plan` | `plans` (code, listing\_grant, applicant\_cap); `quota_grants` (workspace\_id, listings, source: free\_plan, admin, invite\_link, purchase, actor\_id, reason); `listing_reservations` (job\_id, status); `listing_counters` (job\_id, applicants); `ai_budgets` (scope, day, spent\_inr, limit\_inr) | Quota = sum of grants; append-only |
+| `plan` | `plans` (code, listing\_grant, applicant\_cap); `quota_grants` (workspace\_id, listings, source: free\_plan, admin, invite\_link (before Dec 25, 2026), purchase, actor\_id, reason); `listing_reservations` (job\_id, status); `listing_counters` (job\_id, applicants); `ai_budgets` (scope, day, spent\_inr, limit\_inr) | Quota = sum of grants; append-only |
 | `notification` | `notifications` (recipient\_id, kind, payload, read\_at, group\_key, count, updated\_at) | `emailed_at` when email ships |
 | `analytics` | `funnel_daily`, `stage_metrics`, `ai_usage_daily` (read models from events) | Rebuildable from the event log |
-| `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions`; `support_requests`, `support_messages` | The log and moderation are append-only. People see their own requests, never admins' notes |
+| `admin` | `audit_log` (actor\_id, action, target, reason, at); `moderation_actions`; `support_requests`, `support_messages`; `enquiries`, `enquiry_notes` | The log and moderation are append-only. People see their own requests, never admins' notes; only admins see enquiries |
 | every schema | `outbox` (event id, type, payload, created\_at, sent\_at); `inbox` (event id, handled\_at) | Delivery and idempotency |
 
 ## Security, privacy and AI quality
@@ -569,7 +570,7 @@ The demo was built in ten numbered phases, 0 to 9, each ending in something demo
 | 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on real devices still to check. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
-| 9. Pilot accounts and support | admin service: support requests from both apps and the public site, with an inbox in the admin app; plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand; identity: password reset links made by an admin. Built Dec 24, 2026 ([Phase 9](phase-9-contact-support.md)) | A request is answered in the app; an invite link grants its listings once and refuses reuse |
+| 9. Pilot accounts and support | admin service: support requests from both apps and the public site, with an inbox in the admin app; plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand; identity: password reset links made by an admin. Built Dec 24, 2026 ([Phase 9](phase-9-contact-support.md)) | A request is answered in the app; an invite link grants its listings once and refuses reuse (replaced Dec 25, 2026 by [organisation invites](mvp-organisations.md)) |
 | MVP | Plain-language privacy notice, AI use notice and consent texts (legal review comes beyond MVP, before the public launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page. Before those: the builder eval on the real model, and trials with five managers and five candidates | Pilot launch checklist passes, then 3 to 5 pilot companies each finish a real hire |
 | Email (beyond MVP, with a domain; decided Dec 24, 2026) | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox |
 
@@ -591,7 +592,7 @@ The demo was built in ten numbered phases, 0 to 9, each ending in something demo
 - [ ] Retention purge and data export run on a copy, with the 48-hour notice sent
 - [ ] Backup restored on a copy; Sentry alerts, vendor limit alerts and runbooks in place
 - [ ] Vercel plan checked against pilot use (Hobby covers non-commercial use only)
-- [ ] Pilot workspaces onboarded by invite link
+- [ ] Pilot organisations onboarded by invite
 
 ### **Engineering observability dashboard (MVP)**
 
@@ -756,9 +757,11 @@ Built early, in the UX audit (Dec 23, 2026): every dialog opens from the bottom 
 
 **Built in Phase 9:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, revoked\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` in `identity`.
 
+**Built for the MVP (Dec 25, 2026):** `invites` in `identity`, for new organisations and for their teams, which replaced `invite_links`; roles admin and member in `workspace_members`; `enquiries` and `enquiry_notes` in `admin`. See [Organisations and invite-only access](mvp-organisations.md).
+
 **Added with email:** `email_verifications` in `identity`; `email_deliveries` in `notification`.
 
-**Ready for later:** a `purchase` grant source with Razorpay; organisation invites and roles in `workspace_members`; `candidate_plans` for candidate freemium.
+**Ready for later:** a `purchase` grant source with Razorpay; `candidate_plans` for candidate freemium.
 
 ## Appendix: decision log
 
@@ -844,6 +847,7 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Emailed password reset and email verification in our identity service, beyond MVP once there's a domain | Real users forget passwords, and links sent by an admin don't scale past a few pilots; the AWS move is too far off to wait for Cognito | Waiting for Cognito; admin-sent links only (what the MVP uses) | The Cognito move takes the flows over |
 | Free plan with 2 listings, no payments (owner's direction) | Adoption first with Indian startups; prices come later from measured cost per candidate | Credits or paid plans at launch | Pilot customers ask to pay for more |
 | Listing quota as a history of grants | Admin overrides, invite links and purchases all become new grant sources, with an audit trail, instead of new systems | A single quota number per workspace | Never |
+| Hiring accounts only by invite, with identity owning invites (owner's direction, Dec 25, 2026) | We choose the pilots, teams manage themselves, and the service that opens an account is the one that checks its invite, in one transaction | Open sign-up; invites in plan, which only added listings | The public launch |
 | Applicant caps and daily AI budgets | Bound the cost of free usage on free models | Unlimited usage | Paid plans ship |
 | Rebuild on its own branch, v1 tagged at cutover | A clean tree for v2 without losing v1 | Evolving v1 in place | Done |
 | Fast-forward `main` at cutover instead of a force push | Keeps v1's history on main and needs no change to branch protection | Force-replacing main; a replace-tree merge, kept as the fallback | `main` changes before cutover |

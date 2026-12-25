@@ -36,7 +36,7 @@ export default function AboutPage() {
         </p>
         <h2>Where we are</h2>
         <p>
-          Hirevine is in preview. The full flow works end to end and is free to try, but it isn&apos;t ready for live hiring yet:
+          Hirevine is in preview. The full flow works end to end, free and by invitation, but it isn&apos;t ready for live hiring yet:
           the legal terms are drafts and usage limits are conservative. We&apos;ll announce when it is.
         </p>
         <h2 id="contact" className="scroll-mt-20">Contact</h2>
@@ -45,7 +45,7 @@ export default function AboutPage() {
           <a href="/contact">contact support</a>.
         </p>
       </Prose>
-      <Closing title="Make your next hire on Hirevine." action={{ label: "Try the preview", href: LINKS.tryPreview }} />
+      <Closing title="Make your next hire on Hirevine." action={{ label: "Contact us", href: LINKS.contactUs }} />
     </>
   );
 }

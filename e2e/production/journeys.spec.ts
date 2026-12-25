@@ -117,6 +117,10 @@ test("the public site, the job board and all three sign-in pages load", async ()
   await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
   await visitor.goto(`${CANDIDATE}/jobs`);
   await expect(visitor.getByRole("searchbox")).toBeVisible();
+  // Hiring accounts are by invitation: without a link there is nothing to fill in.
+  await visitor.goto(`${MANAGER}/sign-up`);
+  await expect(visitor.getByRole("heading", { name: "Hiring accounts open from an invite" })).toBeVisible();
+  await expect(visitor.getByLabel("Password")).toHaveCount(0);
   for (const app of [MANAGER, CANDIDATE, ADMIN]) {
     await visitor.goto(`${app}/sign-in`);
     await expect(visitor.getByRole("button", { name: "Sign in" })).toBeVisible();
@@ -124,7 +128,7 @@ test("the public site, the job board and all three sign-in pages load", async ()
   await visitor.context().close();
 });
 
-test("manager: signs up, pastes a job description and publishes a five-step pipeline", async () => {
+test("manager: signs up from an invite, pastes a job description and publishes a five-step pipeline", async () => {
   manager = await person("manager");
   await signUp(manager, COMPANY);
   // The session survives a reload: the refresh cookie is on the app's own address.
@@ -275,8 +279,8 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   }
   await expect(up).toBeVisible();
 
-  await admin.getByRole("link", { name: "Workspaces" }).click();
-  await admin.getByLabel("Search workspaces").fill(COMPANY);
+  await admin.getByRole("link", { name: "Organisations" }).click();
+  await admin.getByLabel("Search organisations").fill(COMPANY);
   await admin.getByRole("link", { name: COMPANY }).click();
   await admin.getByRole("button", { name: "Grant listings" }).click();
   await admin.getByRole("dialog").getByLabel("Reason").fill(GRANT);

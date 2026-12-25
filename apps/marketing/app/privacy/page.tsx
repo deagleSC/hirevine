@@ -10,18 +10,19 @@ export const metadata = pageMetadata({
 export default function PrivacyPage() {
   return (
     <>
-      <PageHeading title="Privacy" intro="Last updated 24 December 2026. Draft for the preview, pending legal review." />
+      <PageHeading title="Privacy" intro="Last updated 25 December 2026. Draft for the preview, pending legal review." />
       <Prose>
         <h2>This website</h2>
         <p>
-          This marketing site does not use cookies, analytics or tracking. Its one form, on the contact page, sends us
-          your name, email address and message, which we keep to answer you. If you choose the light or dark theme,
+          This marketing site does not use cookies, analytics or tracking. Its contact form sends us
+          your name, email address and message, and the form for hiring teams also your company and its size. We keep
+          them to answer you. If you choose the light or dark theme,
           your browser stores that choice, and links to our apps pass it on. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
           times, to operate and secure the service.
         </p>
         <h2>The Hirevine apps</h2>
         <p>
-          When you sign up as a hiring team or apply to a job, the Hirevine apps process your account details, applications,
+          When you join as a hiring team or apply to a job, the Hirevine apps process your account details, applications,
           resumes, take-homes, assessment answers and interview transcripts to run each hiring step. Personal details are removed from resume text
           before any AI model reads it, and interview audio and video are never stored. Automatic deletion after a role closes
           is not switched on yet; it comes before Hirevine opens for live hiring.
@@ -32,7 +33,7 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <ul>
           <li>Candidates can withdraw an application, and their consent with it, any time before the outcome.</li>
-          <li>Hiring teams control their listings and can close them at any time.</li>
+          <li>Hiring teams control their listings and can close them at any time. Their admins decide who in the organisation has an account.</li>
           <li>
             To ask for a copy of your data, a correction or its deletion, contact support from the app, or use the{" "}
             <a href="/contact?topic=data">contact form</a> with the address on your account.

@@ -14,7 +14,7 @@ import { AUDIENCES, CONTAINER, HIRING, JOBSEEKERS, LINKS } from "@/lib/site";
 
 /** Each audience signs in to its own app, and sees its own first action. */
 const ACTIONS: Record<string, { signIn: string; action?: { label: string; href: string } }> = {
-  [HIRING]: { signIn: LINKS.managerSignIn, action: { label: "Try the preview", href: LINKS.tryPreview } },
+  [HIRING]: { signIn: LINKS.managerSignIn, action: { label: "Contact us", href: LINKS.contactUs } },
   [JOBSEEKERS]: { signIn: LINKS.candidateSignIn, action: { label: "Browse roles", href: LINKS.browseJobs } },
 };
 
@@ -80,7 +80,7 @@ export function SiteHeader() {
             <div className="flex flex-col gap-2 p-4">
               {action ? (
                 <Button asChild className="h-11">
-                  <a href={action.href}>{action.label}</a>
+                  <a href={action.href} onClick={() => setOpen(false)}>{action.label}</a>
                 </Button>
               ) : null}
               <Button asChild variant="outline" className="h-11">

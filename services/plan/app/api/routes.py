@@ -124,7 +124,7 @@ async def release_applicant(body: schemas.AdmitApplicant, request: Request,
 @internal.get("/budget", response_model=schemas.BudgetCheck)
 async def budget(request: Request, workspace_id: uuid.UUID | None = None,
                  caller: str = require_service("builder", "screening", "assessment",
-                                               "interview")) -> schemas.BudgetCheck:
+                                               "interview", "outcome")) -> schemas.BudgetCheck:
     async with _db(request).transaction() as tx:
         s = await plan.budget_state(tx, _settings(request), workspace_id)
     return schemas.BudgetCheck(allowed=s.allowed, scope=s.scope, resets_at=plan.next_reset())

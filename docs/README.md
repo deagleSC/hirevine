@@ -18,6 +18,7 @@ New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what
 | [Local development](engineering/local-development.md) | How do I run it? |
 | [Services and packages](engineering/services.md) | What does each part do, and how do I add a service? |
 | [Testing and evals](engineering/testing.md) | How do I check my change? |
+| [Performance](engineering/performance.md) | How fast is it, and how do I measure a change? |
 | [Deployment](engineering/deployment.md) | How does it get to production? |
 | [Voice agent](../services/voice-agent/README.md) | How do voice interviews run? |
 
@@ -49,6 +50,7 @@ when something fails.
 | [7. Outcome](engineering/phase-7-outcome.md) | Closing, scoring and releasing |
 | [8. Analytics and demo readiness](engineering/phase-8-analytics-and-demo.md) | Reports, load test, demo data |
 | [9. Contact support, invites and password resets](engineering/phase-9-contact-support.md) | Asking for help, the admin inbox, and the links an admin sends |
+| [MVP: organisations and invite-only access](engineering/mvp-organisations.md) | Invites, admins and members, enquiries from hiring teams |
 | [Demo readiness](engineering/demo-readiness.md) | What to do before a demo, and the script to follow |
 
 Screenshots are in `screenshots/phase-2/` to `screenshots/phase-9/`.

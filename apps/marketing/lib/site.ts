@@ -22,9 +22,8 @@ export const CANDIDATE_URL = url("NEXT_PUBLIC_CANDIDATE_URL", dev ? "http://loca
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "supratik.deagle@gmail.com";
 
 export const LINKS = {
-  managerSignUp: `${MANAGER_URL}/sign-up`,
-  /** Primary call to action while the product is in preview. */
-  tryPreview: `${MANAGER_URL}/sign-up`,
+  /** Hiring teams come on by invite, so their first step is to write to us. */
+  contactUs: "/hiring-teams#contact",
   managerSignIn: `${MANAGER_URL}/sign-in`,
   browseJobs: `${CANDIDATE_URL}/jobs`,
   candidateSignUp: `${CANDIDATE_URL}/sign-up`,

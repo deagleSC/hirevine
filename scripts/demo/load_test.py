@@ -6,7 +6,8 @@
 
 What it does, all through the public API:
 
-1. A manager publishes a listing whose pipeline is resume analysis, AI interview, outcome.
+1. A manager (invited by the admin from `pnpm seed`) publishes a listing whose pipeline is
+   resume analysis, AI interview, outcome.
 2. `--applicants` candidates sign up and apply, `--concurrency` at a time (each uploads a PDF resume first).
 3. One more candidate applies and must be refused: the free plan's cap is 200 applicants a listing.
 4. It waits until every resume is analysed, then advances `--interviews` of them.
@@ -51,7 +52,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
     timing = api.Timing()
     limits = httpx.Limits(max_connections=args.concurrency * 2, max_keepalive_connections=args.concurrency * 2)
     async with httpx.AsyncClient(base_url=args.gateway, timeout=60, limits=limits) as http:
-        m = await api.sign_up(http, "manager", "Load Test", workspace=f"Load test {int(time.time())}")
+        m = await api.sign_up(http, "manager", "Load Test", organisation=f"Load test {int(time.time())}")
         listing = await api.create_listing(m, "Senior Backend Engineer, Payments", BACKEND_JD,
                                            drop=("take_home", "online_assessment"))
         lid = listing["id"]

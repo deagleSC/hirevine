@@ -141,15 +141,8 @@ async function outcomeScreens(tag) {
   await releasedScreens(tag);
 }
 
-async function builderScreen() {
-  const page = await open(DESKTOP);
-  await page.goto(`${MANAGER}/sign-up`);
-  await page.getByLabel("Your name").fill("Priya Raman");
-  await page.getByLabel("Company or team").fill("Northwind Pay");
-  await page.getByLabel("Email").fill(`screens-${Date.now()}@example.com`);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL((u) => u.pathname === "/");
+async function builderScreen(tag) {
+  const page = await signIn(MANAGER, `demo-${tag}@northwind.example`, DESKTOP);
   await page.goto(`${MANAGER}/listings/new`);
   await page.getByLabel("Message the assistant").fill(JD);
   await page.getByLabel("Message the assistant").press("Enter");
@@ -269,12 +262,11 @@ async function sharePictures() {
 
 const only = process.argv[2]; // e.g. `share`, to retake one group
 const groups = {
-  builder: builderScreen,
   interview: interviewScreen,
   share: sharePictures,
   seeded: async () => {
     const tag = await seed();
-    await Promise.all([managerScreens(tag), outcomeScreens(tag), candidateScreens(tag)]);
+    await Promise.all([managerScreens(tag), outcomeScreens(tag), candidateScreens(tag), builderScreen(tag)]);
   },
 };
 try {

@@ -40,7 +40,7 @@ test("the third listing is refused until an admin grants one, and the grant show
   await expect(manager.getByText("2 of 2", { exact: true })).toBeVisible();
   await expect(manager.getByText("All used")).toBeVisible();
 
-  // An admin finds the workspace and grants one listing, with a reason.
+  // An admin finds the organisation and grants one listing, with a reason.
   const creds = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
   const admin = await (await browser.newContext()).newPage();
   await admin.goto(`${ADMIN}/sign-in`);
@@ -48,8 +48,8 @@ test("the third listing is refused until an admin grants one, and the grant show
   await admin.getByLabel("Password").fill(creds.password);
   await admin.getByRole("button", { name: "Sign in" }).click();
   await expect(admin.getByRole("heading", { name: "Admin overview" })).toBeVisible();
-  await admin.getByRole("link", { name: "Workspaces" }).click();
-  await admin.getByLabel("Search workspaces").fill(company);
+  await admin.getByRole("link", { name: "Organisations" }).click();
+  await admin.getByLabel("Search organisations").fill(company);
   await admin.getByRole("link", { name: company }).click();
   await expect(admin.getByRole("heading", { name: company })).toBeVisible();
   await admin.getByRole("button", { name: "Grant listings" }).click();

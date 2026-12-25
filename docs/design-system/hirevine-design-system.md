@@ -162,10 +162,10 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - AI-generated things are marked with `Sparkles` and a word ("AI summary", "AI screened"). No emoji in product text.
 
 - Minimal and clean, without losing function. Remove panels and decoration before removing information.
-- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). The hiring teams page leads, right after the hero screenshot, with a "Grounded in known data" section that follows one resume line through six steps, from application to outcome, plus a violet note listing what is removed before a model reads a resume. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, still chips and phone mockups.
+- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). It fits the window without scrolling on a desktop. The hiring teams page opens with the headline beside a job description that turns into a five-stage pipeline (`apps/marketing/components/pipeline-scene.tsx`), then the product screenshot. It leads, right after that, with a "Grounded in known data" section that follows one resume line through six steps, from application to outcome, plus a violet note listing what is removed before a model reads a resume. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, still chips and phone mockups.
 - **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
 - **App motion has three durations and one easing:** 120 ms (hover, press), 200 ms (open, close), 320 ms (drawers), all `cubic-bezier(0.2, 0, 0, 1)`. It only shows what changed. Reduced motion stops all of it.
-- Marketing motion plays once or follows the scroll, and nothing loops. The landing card fills its scores and rests, eval charts draw once, and each audience page has one scroll scene: a resume line travelling from application to outcome, and a phone that changes with the four steps. On phones, with reduced motion, or in a browser without scroll-driven animation, every step is a still panel (`apps/marketing/app/globals.css`).
+- Marketing motion plays once or follows the scroll, and nothing loops. The landing card fills its scores and rests, the hiring teams scene draws its pipeline once, eval charts draw once, and each audience page has one scroll scene: a resume line travelling from application to outcome, and a phone that changes with the four steps. On phones, with reduced motion, or in a browser without scroll-driven animation, every step is a still panel (`apps/marketing/app/globals.css`).
 - Marketing type has its own roles: `type-tagline`, `type-display`, `type-headline`, `type-feature`, `type-closing`, `type-lead` and `type-number`. They scale with the window.
 - Cards have no borders; use space and the card shadow to group things.
 
@@ -282,7 +282,7 @@ Install stock components and don't restyle them beyond the four edits above. If 
 | A listing's pages | `PageTabs` under the top bar: Listing, Candidates, Analytics, Outcome, in that order on every page, with the status badge at the end |
 | Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only at MVP: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset waits for a sending domain. "Can't sign in? Contact support" sits under the form instead |
 | Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
-| Hiring teams and jobseekers pages | Hero with a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
+| Hiring teams and jobseekers pages | Hero with an animated scene (hiring teams) and a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
 | New listing | A centred composer under "Who are you hiring?", with file attachment and three examples. Sending moves the composer to the bottom left, and the pipeline takes shape on the right while it's drafted |
 | Listing editor | Chat on the left (2fr), `Tabs` for Pipeline, Details, Question pool and History on the right (3fr), Publish in the top bar. Below `lg` the chat fills the screen and "Pipeline and details" opens the tabs over it (a drawer on phones). The app sidebar folds to icons while the chat is open. Once published, the chat goes away and the page shows the listing's tabs alone, read-only: no Add stage, no Remove or Apply, details as text, and a stage's settings open beside the canvas instead of below |
@@ -530,10 +530,10 @@ The confirm dialog for every admin action that is written to the audit log: susp
 
 ### Admin app
 
-Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Support, Users, Workspaces, Invites, Listings, AI usage, Jobs and Audit log.
+Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Support, Enquiries, Users, Organisations, Invites, Listings, AI usage, Jobs and Audit log.
 
 - Lists are shadcn tables with a search `InputGroup` above them (debounced; the rows stay while a new search loads, so an open dialog isn't lost). Loading is three `Skeleton` rows; nothing found is an `Empty` with an icon.
-- A workspace page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Admin grant" badges) and the workspace's listings with applicants against the cap and Hide or Restore.
+- An organisation page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Admin grant" badges) its people with their roles, and the organisation's listings with applicants against the cap and Hide or Restore.
 - Hidden listings carry a `warning` "Hidden" badge with the reason under the title. Jobs show one card per service: `success` "Healthy", `warning` "Needs a look" or `destructive` "Down", failures in a table with Retry, whose result shows beside the button.
 - The audit log is read-only: when, action, by (an email, or a `secondary` "System" badge), on what, and the reason.
 
@@ -549,6 +549,14 @@ One set of parts for asking and answering (`packages/ui/src/blocks/support.tsx`)
 ### One-time links
 
 **`LinkDialog`** (`packages/ui/src/blocks/link-dialog.tsx`) shows an invite or reset link the only time it can be shown: a read-only field with Copy, "Open in email app", and a hint saying how long it works. Clicking outside doesn't close it. The pages the links open use the sign-in layout; an invite's address is filled in and read-only.
+
+### Enquiries
+
+**`EnquiryForm`** (`packages/ui/src/blocks/enquiry-form.tsx`) is the hiring teams' contact form on the marketing site: two columns on a desktop, one on a phone, and what was typed stays when sending fails. In the admin app an enquiry reads like a support request, with notes only: New (`info`), Contacted (`warning`), Invited (`success`), Closed (`secondary`).
+
+### Team
+
+The organisation's people (`/team`, for its admins): a table of people with a role badge (`info` Admin, `outline` Member) and a menu of actions, then who is invited. Each action opens a small dialog that says what will change.
 
 ### Plan page
 

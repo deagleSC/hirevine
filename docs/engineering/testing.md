@@ -10,7 +10,8 @@ Tests check that the code works. Evals check that the AI's output is good, fair 
 | `pnpm test` | Shared web code, the gateway, and Storybook accessibility in dark and light | Chromium (below) |
 | `pnpm test:e2e` | The browser journeys (below) | The running stack; internet for the GitHub hand-in |
 | `HIREVINE_GATEWAY_URL=http://localhost:8080 uv run --env-file .env pytest e2e/platform` | One event goes from outbox to Inngest to consumer exactly once, even when it is delivered twice | The running stack |
-| `pnpm load-test` | 200 applicants on one listing and 5 interviews at once. Never run it against production | The running stack |
+| `pnpm speed` | Page speed on a mid-range phone, download sizes and each service's response time ([Performance](performance.md)) | The running stack, or production |
+| `pnpm load-test` | 200 applicants on one listing and 5 interviews at once. Never run it against production | The running stack, after `pnpm seed` |
 | `pnpm typecheck`, `pnpm lint`, `uv run ruff check libs services e2e scripts` | Static checks | Nothing |
 
 Install Chromium once with `pnpm --filter @hirevine/design-system exec playwright install chromium`.
@@ -29,7 +30,7 @@ Install Chromium once with `pnpm --filter @hirevine/design-system exec playwrigh
 | `outcome` | Closing freezes scores; one release reaches every candidate |
 | `journey` | The whole loop, from job description to released outcome and analytics |
 | `support` | A manager and a visitor contact support; an admin answers; the manager reads the reply |
-| `invites` | An invite adds its listings once, for its own address; a reset link from an admin lets someone back in |
+| `invites` | A hiring team writes to us, is invited and starts its organisation; its admin manages the team; a reset link lets someone back in |
 | `theme` | Every site is dark until someone chooses light; the choice survives a reload without a flash and goes along to the other sites |
 | `metadata` | Every marketing page has its own title, description, address and share picture; each site's icons, manifest and `robots.txt` are there |
 | `accessibility` | Key pages of all four sites with real data: no accessibility errors, nothing scrolls sideways at 360 px, both themes; candidate controls are 44 px on a phone |
@@ -56,7 +57,7 @@ psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql   # afte
 ```
 
 - **Test data:** every account is `e2e-<run>-...@example.com`, and cleanup only touches those accounts and their
-  workspaces. While it runs, the job board shows a listing from "E2E test <run>, please ignore".
+  organisations. While it runs, the job board shows a listing from "E2E test <run>, please ignore".
 - **What stays:** cached model answers, idempotency keys and Inngest's own run history, which can't be traced to a run.
 - **Not covered:** the voice call, which needs someone to talk. The test checks that voice is offered, then holds the
   interview typed. Check voice by hand with the

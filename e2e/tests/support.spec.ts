@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { ADMIN, adminPage, CANDIDATE, MANAGER, PASSWORD, signUp, testEmail } from "./helpers";
+import { ADMIN, adminPage, CANDIDATE, candidateSignUp, MANAGER, signUp, testEmail } from "./helpers";
 
 // Phase 9 exit check: a manager and a visitor contact support; an admin answers from the inbox. The manager is told
 // in the app and writes back; the visitor's reply is recorded, because it goes out by email.
@@ -79,11 +79,7 @@ test("a visitor who can't sign in writes from the site, and the emailed reply is
 
 test("a candidate reaches support from a phone, and can't open someone else's request", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
-  await page.goto(`${CANDIDATE}/sign-up`);
-  await page.getByLabel("Your name").fill("Meera Iyer");
-  await page.getByLabel("Email").fill(testEmail("support"));
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await candidateSignUp(page, "Meera Iyer");
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Contact support" }).click();
   await expect(page.getByRole("heading", { name: "Write to us" })).toBeVisible();

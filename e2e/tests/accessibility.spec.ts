@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, CANDIDATE, draftFromJd, MANAGER, publish, resolveFlags, signUp } from "./helpers";
+import { adminAccount, advanceWhenScored, applyAsNewCandidate, CANDIDATE, draftFromJd, MANAGER, publish, resolveFlags, signUp } from "./helpers";
 
 // The plan's last measure: the key pages of every app have no accessibility errors in either theme, fit a phone
 // without scrolling sideways, and give candidates 44px controls there. The component gallery checks the parts; this
@@ -104,12 +104,12 @@ test("the manager and candidate apps, with a listing and an applicant in them", 
   }
 
   await audit(candidate, [`${CANDIDATE}/`, application, `${application}/take-home`, `${CANDIDATE}/jobs`, CANDIDATE + job, `${CANDIDATE}${job}/apply`, `${CANDIDATE}/notifications`, `${CANDIDATE}/support`, support[0]!, `${CANDIDATE}/reset-password#code`], true);
-  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!, `${MANAGER}/invite`, `${MANAGER}/reset-password#code`]);
+  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!, `${MANAGER}/team`, `${MANAGER}/sign-up`, `${MANAGER}/reset-password#code`]);
 });
 
 test("the admin app", async ({ page }) => {
   test.setTimeout(240_000);
-  const admin = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8")) as { email: string; password: string };
+  const admin = adminAccount();
   await page.goto(`${ADMIN}/sign-in`);
   await page.getByLabel("Email").fill(admin.email);
   await page.getByLabel("Password").fill(admin.password);
@@ -119,10 +119,17 @@ test("the admin app", async ({ page }) => {
     data: { name: "Ravi Kumar", email: `visitor-${Date.now()}@example.com`, topic: "other", message: "How do I invite my team?" },
   });
   const { reference } = (await visitor.json()) as { reference: string };
+  const company = `Accessible Enquiry ${Date.now()}`;
+  const enquiry = await page.request.post("http://localhost:8080/v1/enquiries", {
+    data: { name: "Asha Rao", email: `enquiry-${Date.now()}@example.com`, company, team_size: "11-50", message: "Two backend engineers." },
+  });
+  expect(enquiry.status()).toBe(204);
+  await page.goto(`${ADMIN}/enquiries`);
+  const enquired = (await page.getByRole("link", { name: company }).getAttribute("href"))!;
   await page.goto(`${ADMIN}/support`);
   await page.getByLabel("Search support").fill(reference);
   const request = page.getByRole("row", { name: new RegExp(reference) }).getByRole("link");
   await expect(request).toHaveCount(1);
   const support = (await request.getAttribute("href"))!;
-  await audit(page, ["/", "/support", support, "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
+  await audit(page, ["/", "/support", support, "/enquiries", enquired, "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
 });

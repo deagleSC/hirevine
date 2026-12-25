@@ -10,14 +10,14 @@ development and come from [`gateway/routes.json`](../../gateway/routes.json).
 
 | Service | Port | Owns | Main parts |
 | --- | --- | --- | --- |
-| [`identity`](../../services/identity) | 8001 | Accounts, workspaces and sign-in | Issues EdDSA access tokens (15 minutes) and rotating refresh cookies (replaying a used one ends the session, except a retry within 30 seconds whose replacement never reached the browser), and serves the public keys (JWKS) |
+| [`identity`](../../services/identity) | 8001 | Accounts, organisations, invites and sign-in | Issues EdDSA access tokens (15 minutes) and rotating refresh cookies (replaying a used one ends the session, except a retry within 30 seconds whose replacement never reached the browser), and serves the public keys (JWKS) |
 | [`listing`](../../services/listing) | 8003 | Listings and their versioned pipelines | Policy flags, moderation, the public job board, and the publish saga that reserves a listing in the plan service |
 | [`builder`](../../services/builder) | 8004 | The assistant that turns a job description into a pipeline | The `builder_agent` graph, streamed to the chat; suggested changes apply only when approved |
 | [`application`](../../services/application) | 8005 | Applications, consent and stage runs | The state machine behind advance, stop, override and withdraw |
 | [`screening`](../../services/screening) | 8006 | Resumes | Upload, parsing, redaction, the `resume_analysis` graph with verified quotes, and hybrid resume search for the interview |
 | [`notification`](../../services/notification) | 8007 | In-app notifications | A live stream (server-sent events) for managers and candidates |
 | [`plan`](../../services/plan) | 8008 | Limits | Listing quota and grants, applicant caps, and AI usage priced in rupees with daily budgets |
-| [`admin`](../../services/admin) | 8009 | The admin API and support requests | Calls identity, listing and plan, and keeps the append-only audit log. Also serves `/v1/support`, where people contact us, and `/v1/invites`, where an invite link is used |
+| [`admin`](../../services/admin) | 8009 | The admin API, support requests and enquiries | Calls identity, listing and plan, and keeps the append-only audit log. Also serves `/v1/support`, where people contact us, and `/v1/enquiries`, where hiring teams ask to join |
 | [`assessment`](../../services/assessment) | 8010 | Online assessments and take-homes | Question pools, timed attempts with a server deadline and autosave, grading; GitHub or document hand-ins and their review |
 | [`interview`](../../services/interview) | 8011 | AI interviews | A plan per candidate, sessions on a server clock, the `interviewer` graph shared by voice and typing, and scoring |
 | [`outcome`](../../services/outcome) | 8012 | Outcomes | Scores frozen when a listing closes, drafted messages, manager edits, and one release to everyone |
