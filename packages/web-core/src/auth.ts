@@ -28,7 +28,8 @@ export interface SignUpInput {
   password: string;
   displayName: string;
   role: "manager" | "candidate";
-  workspaceName?: string;
+  /** From an invite's link. A hiring account can't open without one. */
+  inviteCode?: string;
 }
 
 export class AuthClient {
@@ -87,7 +88,7 @@ export class AuthClient {
       password: input.password,
       display_name: input.displayName,
       role: input.role,
-      workspace_name: input.workspaceName || null,
+      invite_code: input.inviteCode ?? null,
     });
     if (!res.ok) throw await ApiError.from(res);
     return (this.accept((await res.json()) as TokenResponse) as { user: User }).user;

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import uuid
-from typing import Literal
+from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
+
+# Postgres refuses NUL in text, so the pattern does too.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\x00]+$")]
 
 
 def _clean_email(v: str) -> str:
@@ -13,9 +17,9 @@ def _clean_email(v: str) -> str:
 class SignUp(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
-    display_name: str = Field(min_length=1, max_length=120)
+    display_name: Name
     role: Literal["manager", "candidate"]
-    workspace_name: str | None = Field(default=None, max_length=120)
+    invite_code: str | None = Field(default=None, max_length=200, description="Managers only, who need one")
 
     _email = field_validator("email")(_clean_email)
 
@@ -32,9 +36,15 @@ class PasswordReset(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+OrganisationRole = Literal["admin", "member"]
+
+
 class Workspace(BaseModel):
+    """A manager's organisation, and what they may do there."""
+
     id: uuid.UUID
     name: str
+    role: OrganisationRole
 
 
 class User(BaseModel):
@@ -53,4 +63,67 @@ class TokenResponse(BaseModel):
 
 
 class WorkspaceUpdate(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: Name
+
+
+# ---- organisations: invites and people -----------------------------------------------------------
+
+
+class InviteCode(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
+
+
+class InviteOffer(BaseModel):
+    """What an invite is for, shown to whoever holds its link."""
+
+    email: str
+    organisation: str
+    role: OrganisationRole
+    new_organisation: bool = Field(description="Accepting it starts the organisation")
+    listings: int | None = Field(description="How many listings a new organisation can publish")
+    expires_at: datetime
+
+
+class TeamMember(BaseModel):
+    id: uuid.UUID
+    email: str
+    display_name: str
+    role: OrganisationRole
+    status: Literal["active", "disabled"]
+    joined_at: datetime
+
+
+class TeamInvite(BaseModel):
+    id: uuid.UUID
+    email: str
+    role: OrganisationRole
+    status: Literal["open", "accepted", "cancelled", "expired"]
+    created_at: datetime
+    expires_at: datetime
+
+
+class Team(BaseModel):
+    members: list[TeamMember]
+    invites: list[TeamInvite] = Field(description="The ones nobody has used yet")
+
+
+class CreateTeamInvite(BaseModel):
+    email: EmailStr
+    role: OrganisationRole = "member"
+
+    _email = field_validator("email")(_clean_email)
+
+
+class NewTeamInvite(BaseModel):
+    invite: TeamInvite
+    code: str = Field(description="For the link to the sign-up page. Shown once")
+
+
+class ChangeRole(BaseModel):
+    role: OrganisationRole
+
+
+class TeamPasswordLink(BaseModel):
+    email: str
+    token: str = Field(description="For the link to choose a new password. Shown once")
+    expires_at: datetime

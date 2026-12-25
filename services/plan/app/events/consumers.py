@@ -8,7 +8,7 @@ from typing import Any
 from hirevine_core.db import Tx
 from hirevine_events import Envelope, consumer
 
-from app.domain import invites, plan
+from app.domain import plan
 
 #: Set by main.build_app: consumers publish through the app's bus and price usage with its settings.
 DEPS: dict[str, Any] = {}
@@ -18,6 +18,13 @@ DEPS: dict[str, Any] = {}
 async def grant_free_plan(tx: Tx, event: Envelope) -> None:
     assert event.workspace_id is not None
     await plan.ensure_free_grant(tx, DEPS["bus"], event.workspace_id)
+    # An invited organisation may start with more or fewer listings than the free plan has.
+    listings, granted_by = event.data.get("listings"), event.data.get("granted_by")
+    if listings is not None and granted_by:
+        difference = listings - (await plan.free_plan(tx))["listing_grant"]
+        if difference:
+            await plan.add_grant(tx, DEPS["bus"], event.workspace_id, difference, uuid.UUID(granted_by),
+                                 "Set when Hirevine invited the organisation")
 
 
 @consumer("ai.usage.recorded", name="record-ai-usage")
@@ -25,9 +32,4 @@ async def record_ai_usage(tx: Tx, event: Envelope) -> None:
     await plan.record_usage(tx, DEPS["bus"], DEPS["settings"], event.id, event.workspace_id, event.data, event.time)
 
 
-@consumer("user.deleted", name="erase-invites")
-async def user_deleted(tx: Tx, event: Envelope) -> None:
-    await invites.erase_user(tx, uuid.UUID(event.data["user_id"]))
-
-
-CONSUMERS = [grant_free_plan, record_ai_usage, user_deleted]
+CONSUMERS = [grant_free_plan, record_ai_usage]

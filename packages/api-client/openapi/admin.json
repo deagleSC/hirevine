@@ -152,9 +152,11 @@
             "title": "Actor Id"
           },
           "actor_kind": {
+            "description": "manager: an organisation's own people",
             "enum": [
               "admin",
-              "system"
+              "system",
+              "manager"
             ],
             "title": "Actor Kind",
             "type": "string"
@@ -374,6 +376,19 @@
             "title": "Email",
             "type": "string"
           },
+          "enquiry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The enquiry it answers, which becomes invited",
+            "title": "Enquiry Id"
+          },
           "expires_in_days": {
             "default": 14,
             "maximum": 90.0,
@@ -382,11 +397,19 @@
             "type": "integer"
           },
           "listings": {
-            "description": "Listings added on top of the free plan's",
+            "default": 2,
+            "description": "How many listings it can publish in all",
             "maximum": 50.0,
             "minimum": 1.0,
             "title": "Listings",
             "type": "integer"
+          },
+          "organisation": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Organisation",
+            "type": "string"
           },
           "reason": {
             "description": "Why: kept in the audit log",
@@ -398,10 +421,278 @@
         },
         "required": [
           "reason",
-          "email",
-          "listings"
+          "organisation",
+          "email"
         ],
         "title": "AdminCreateInvite",
+        "type": "object"
+      },
+      "AdminEnquiry": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invite_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "contacted",
+              "invited",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "team_size": {
+            "enum": [
+              "1-10",
+              "11-50",
+              "51-200",
+              "201-1000",
+              "1000+"
+            ],
+            "title": "Team Size",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "company",
+          "team_size",
+          "message",
+          "status",
+          "invite_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdminEnquiry",
+        "type": "object"
+      },
+      "AdminEnquiryDetail": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invite_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Id"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminEnquiryNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "contacted",
+              "invited",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "team_size": {
+            "enum": [
+              "1-10",
+              "11-50",
+              "51-200",
+              "201-1000",
+              "1000+"
+            ],
+            "title": "Team Size",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "company",
+          "team_size",
+          "message",
+          "status",
+          "invite_id",
+          "created_at",
+          "updated_at",
+          "notes"
+        ],
+        "title": "AdminEnquiryDetail",
+        "type": "object"
+      },
+      "AdminEnquiryNote": {
+        "properties": {
+          "author_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Email"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author_email",
+          "body",
+          "created_at"
+        ],
+        "title": "AdminEnquiryNote",
+        "type": "object"
+      },
+      "AdminEnquiryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminEnquiry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdminEnquiryPage",
+        "type": "object"
+      },
+      "AdminEnquirySetStatus": {
+        "properties": {
+          "status": {
+            "enum": [
+              "new",
+              "contacted",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AdminEnquirySetStatus",
+        "type": "object"
+      },
+      "AdminEnquirySummary": {
+        "properties": {
+          "new": {
+            "title": "New",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new"
+        ],
+        "title": "AdminEnquirySummary",
         "type": "object"
       },
       "AdminFailure": {
@@ -531,7 +822,20 @@
         "type": "object"
       },
       "AdminInvite": {
+        "description": "An invite for a new organisation's first admin.",
         "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -555,27 +859,15 @@
             "title": "Listings",
             "type": "integer"
           },
-          "reason": {
-            "title": "Reason",
+          "organisation": {
+            "title": "Organisation",
             "type": "string"
-          },
-          "redeemed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Redeemed At"
           },
           "status": {
             "enum": [
               "open",
-              "redeemed",
-              "revoked",
+              "accepted",
+              "cancelled",
               "expired"
             ],
             "title": "Status",
@@ -597,12 +889,12 @@
         "required": [
           "id",
           "email",
+          "organisation",
           "listings",
           "status",
-          "reason",
           "created_at",
           "expires_at",
-          "redeemed_at",
+          "accepted_at",
           "workspace_id"
         ],
         "title": "AdminInvite",
@@ -1476,6 +1768,13 @@
             "title": "Listings",
             "type": "array"
           },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/AdminWorkspaceMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
           "plan": {
             "$ref": "#/components/schemas/AdminWorkspacePlan"
           },
@@ -1485,10 +1784,59 @@
         },
         "required": [
           "workspace",
+          "members",
           "plan",
           "listings"
         ],
         "title": "AdminWorkspaceDetail",
+        "type": "object"
+      },
+      "AdminWorkspaceMember": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "status",
+          "joined_at"
+        ],
+        "title": "AdminWorkspaceMember",
         "type": "object"
       },
       "AdminWorkspacePlan": {
@@ -1559,6 +1907,51 @@
       },
       "AdminWorkspaceRow": {
         "properties": {
+          "admin_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Email"
+          },
+          "admin_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Id"
+          },
+          "admin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name"
+          },
+          "admin_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Status"
+          },
           "ai_spent_today_inr": {
             "anyOf": [
               {
@@ -1617,60 +2010,20 @@
             "title": "Name",
             "type": "string"
           },
-          "owner_email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Email"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "owner_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Name"
-          },
-          "owner_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Status"
+          "people": {
+            "title": "People",
+            "type": "integer"
           }
         },
         "required": [
           "id",
           "name",
           "created_at",
-          "owner_id",
-          "owner_email",
-          "owner_name",
-          "owner_status"
+          "admin_id",
+          "admin_email",
+          "admin_name",
+          "admin_status",
+          "people"
         ],
         "title": "AdminWorkspaceRow",
         "type": "object"
@@ -1688,62 +2041,56 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "InviteCode": {
+      "NewEnquiry": {
+        "description": "A hiring team asking to come on board, from the public site.",
         "properties": {
-          "code": {
-            "maxLength": 200,
+          "company": {
+            "maxLength": 120,
             "minLength": 1,
-            "title": "Code",
+            "pattern": "^[^\\x00]+$",
+            "title": "Company",
             "type": "string"
-          }
-        },
-        "required": [
-          "code"
-        ],
-        "title": "InviteCode",
-        "type": "object"
-      },
-      "InviteOffer": {
-        "description": "What an invite gives, for whoever holds its link.",
-        "properties": {
+          },
           "email": {
+            "maxLength": 254,
+            "pattern": "^[^@\\s\\x00]+@[^@\\s\\x00]+\\.[^@\\s\\x00]+$",
             "title": "Email",
             "type": "string"
           },
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
+          "message": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Message",
             "type": "string"
           },
-          "listings": {
-            "title": "Listings",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "email",
-          "listings",
-          "expires_at"
-        ],
-        "title": "InviteOffer",
-        "type": "object"
-      },
-      "InviteRedeemed": {
-        "properties": {
-          "listings": {
-            "title": "Listings",
-            "type": "integer"
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Name",
+            "type": "string"
           },
-          "listings_quota": {
-            "title": "Listings Quota",
-            "type": "integer"
+          "team_size": {
+            "enum": [
+              "1-10",
+              "11-50",
+              "51-200",
+              "201-1000",
+              "1000+"
+            ],
+            "title": "Team Size",
+            "type": "string"
           }
         },
         "required": [
-          "listings",
-          "listings_quota"
+          "name",
+          "email",
+          "company",
+          "team_size",
+          "message"
         ],
-        "title": "InviteRedeemed",
+        "title": "NewEnquiry",
         "type": "object"
       },
       "SupportContact": {
@@ -2054,7 +2401,7 @@
     }
   },
   "info": {
-    "description": "The admin API: users, workspaces, plan limits, moderation, AI usage, jobs, support requests, invite links and the audit log",
+    "description": "The admin API: users, workspaces, plan limits, moderation, AI usage, jobs, support requests, enquiries, invites and the audit log",
     "title": "hirevine admin",
     "version": "0.1.0"
   },
@@ -2222,7 +2569,7 @@
     },
     "/v1/admin/audit": {
       "get": {
-        "description": "Admin and system actions, newest first. Read-only: nothing here can change an entry.",
+        "description": "What admins, organisations' own admins and the system did, newest first. Nothing here can change an entry.",
         "operationId": "admin_audit",
         "parameters": [
           {
@@ -2331,6 +2678,272 @@
         ]
       }
     },
+    "/v1/admin/enquiries": {
+      "get": {
+        "operationId": "admin_enquiries",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "new",
+                    "contacted",
+                    "invited",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 120,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquiryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Page",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/enquiries/summary": {
+      "get": {
+        "description": "How many nobody has followed up, for the count beside Enquiries in the sidebar.",
+        "operationId": "admin_enquiries_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquirySummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Summary",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/enquiries/{enquiry_id}": {
+      "get": {
+        "operationId": "admin_enquiry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquiryDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/enquiries/{enquiry_id}/notes": {
+      "post": {
+        "operationId": "admin_enquiry_note",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportMessageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquiryDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Note",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/enquiries/{enquiry_id}/status": {
+      "post": {
+        "description": "Say where it stands. \"Invited\" is set by making the invite, not here.",
+        "operationId": "admin_enquiry_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "enquiry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Enquiry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEnquirySetStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminEnquiryDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Status",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/invites": {
       "get": {
         "description": "The latest 200 invites, newest first.",
@@ -2357,7 +2970,7 @@
         ]
       },
       "post": {
-        "description": "A single-use link for one address. Its code is returned once, and never logged.",
+        "description": "A single-use link for a new organisation's first admin. Its code is returned once, and never logged. Made\nfrom an enquiry, it marks the enquiry as invited.",
         "operationId": "admin_create_invite",
         "requestBody": {
           "content": {
@@ -3591,29 +4204,22 @@
         ]
       }
     },
-    "/v1/invites/check": {
+    "/v1/enquiries": {
       "post": {
-        "description": "What an invite link gives and to which address, or why it can't be used.",
-        "operationId": "invite_check",
+        "description": "A hiring team asks to come on board. No account needed, and what they typed isn't checked.",
+        "operationId": "enquiry_create",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InviteCode"
+                "$ref": "#/components/schemas/NewEnquiry"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteOffer"
-                }
-              }
-            },
+          "204": {
             "description": "Successful Response"
           },
           "422": {
@@ -3627,51 +4233,9 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Check",
+        "summary": "Create",
         "tags": [
-          "invites"
-        ]
-      }
-    },
-    "/v1/invites/redeem": {
-      "post": {
-        "description": "Add the invite's listings to your workspace. Works once, for the address it was made for.",
-        "operationId": "invite_redeem",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InviteCode"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InviteRedeemed"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Redeem",
-        "tags": [
-          "invites"
+          "enquiries"
         ]
       }
     },

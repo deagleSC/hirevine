@@ -1,6 +1,46 @@
 {
   "components": {
     "schemas": {
+      "ChangeRole": {
+        "properties": {
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "ChangeRole",
+        "type": "object"
+      },
+      "CreateTeamInvite": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "role": {
+            "default": "member",
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "CreateTeamInvite",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -12,6 +52,92 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InviteCode": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "InviteCode",
+        "type": "object"
+      },
+      "InviteOffer": {
+        "description": "What an invite is for, shown to whoever holds its link.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "listings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many listings a new organisation can publish",
+            "title": "Listings"
+          },
+          "new_organisation": {
+            "description": "Accepting it starts the organisation",
+            "title": "New Organisation",
+            "type": "boolean"
+          },
+          "organisation": {
+            "title": "Organisation",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "organisation",
+          "role",
+          "new_organisation",
+          "listings",
+          "expires_at"
+        ],
+        "title": "InviteOffer",
+        "type": "object"
+      },
+      "NewTeamInvite": {
+        "properties": {
+          "code": {
+            "description": "For the link to the sign-up page. Shown once",
+            "title": "Code",
+            "type": "string"
+          },
+          "invite": {
+            "$ref": "#/components/schemas/TeamInvite"
+          }
+        },
+        "required": [
+          "invite",
+          "code"
+        ],
+        "title": "NewTeamInvite",
         "type": "object"
       },
       "PasswordReset": {
@@ -62,6 +188,7 @@
           "display_name": {
             "maxLength": 120,
             "minLength": 1,
+            "pattern": "^[^\\x00]+$",
             "title": "Display Name",
             "type": "string"
           },
@@ -69,6 +196,19 @@
             "format": "email",
             "title": "Email",
             "type": "string"
+          },
+          "invite_code": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Managers only, who need one",
+            "title": "Invite Code"
           },
           "password": {
             "maxLength": 128,
@@ -83,18 +223,6 @@
             ],
             "title": "Role",
             "type": "string"
-          },
-          "workspace_name": {
-            "anyOf": [
-              {
-                "maxLength": 120,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workspace Name"
           }
         },
         "required": [
@@ -104,6 +232,155 @@
           "role"
         ],
         "title": "SignUp",
+        "type": "object"
+      },
+      "Team": {
+        "properties": {
+          "invites": {
+            "description": "The ones nobody has used yet",
+            "items": {
+              "$ref": "#/components/schemas/TeamInvite"
+            },
+            "title": "Invites",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            },
+            "title": "Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "members",
+          "invites"
+        ],
+        "title": "Team",
+        "type": "object"
+      },
+      "TeamInvite": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "cancelled",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "TeamInvite",
+        "type": "object"
+      },
+      "TeamMember": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "role",
+          "status",
+          "joined_at"
+        ],
+        "title": "TeamMember",
+        "type": "object"
+      },
+      "TeamPasswordLink": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "description": "For the link to choose a new password. Shown once",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "token",
+          "expires_at"
+        ],
+        "title": "TeamPasswordLink",
         "type": "object"
       },
       "TokenResponse": {
@@ -219,6 +496,7 @@
         "type": "object"
       },
       "Workspace": {
+        "description": "A manager's organisation, and what they may do there.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -228,11 +506,20 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "role"
         ],
         "title": "Workspace",
         "type": "object"
@@ -242,6 +529,7 @@
           "name": {
             "maxLength": 120,
             "minLength": 1,
+            "pattern": "^[^\\x00]+$",
             "title": "Name",
             "type": "string"
           }
@@ -255,12 +543,54 @@
     }
   },
   "info": {
-    "description": "Sign-up, sign-in, refresh, sign-out, profile and workspace; publishes the JWKS",
+    "description": "Sign-up, sign-in, refresh, sign-out, profile, organisations and their people; publishes the JWKS",
     "title": "hirevine identity",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/identity/invites/check": {
+      "post": {
+        "description": "What an invite link is for, or why it can't be used. The sign-up page for hiring teams opens with this.",
+        "operationId": "identity_check_invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOffer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Invite",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/v1/identity/me": {
       "get": {
         "operationId": "identity_me",
@@ -396,7 +726,7 @@
     },
     "/v1/identity/sign-up": {
       "post": {
-        "description": "Managers get a workspace; candidates don't. Admin accounts are created with the CLI only.",
+        "description": "Candidates sign themselves up. Managers need an invite's code, which puts them in its organisation. Admin\naccounts are created with the CLI only.",
         "operationId": "identity_sign_up",
         "requestBody": {
           "content": {
@@ -436,8 +766,234 @@
         ]
       }
     },
+    "/v1/identity/team": {
+      "get": {
+        "description": "The organisation's people and open invites. Its admins only, like everything under /team.",
+        "operationId": "identity_team",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Team",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/team/invites": {
+      "post": {
+        "description": "A single-use link for one address. Its code is returned once, and never logged.",
+        "operationId": "identity_invite_person",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeamInvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewTeamInvite"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite Person",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/team/invites/{invite_id}/cancel": {
+      "post": {
+        "operationId": "identity_cancel_invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Invite",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/team/members/{user_id}": {
+      "delete": {
+        "description": "They lose access within 15 minutes, when the last access token they could hold ends.",
+        "operationId": "identity_remove_member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Member",
+        "tags": [
+          "identity"
+        ]
+      },
+      "patch": {
+        "operationId": "identity_change_role",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRole"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Role",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/team/members/{user_id}/password-reset": {
+      "post": {
+        "description": "A one-time link for a colleague who can't sign in. They choose the password; the admin never sees it.",
+        "operationId": "identity_team_password_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamPasswordLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Team Password Link",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/v1/identity/workspace": {
       "patch": {
+        "description": "Rename the organisation. Its admins only.",
         "operationId": "identity_update_workspace",
         "requestBody": {
           "content": {

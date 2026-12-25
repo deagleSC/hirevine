@@ -25,23 +25,23 @@ export function WorkspacesPage() {
     queryFn: () => unwrap(api.GET("/v1/admin/workspaces", { params: { query: { q: query } } })),
   });
   return (
-    <AdminShell title="Workspaces">
+    <AdminShell title="Organisations">
       <div className="flex flex-col gap-6">
         <PageIntro>Each hiring team's plan: listings used, the applicant cap and today's AI spend.</PageIntro>
         <InputGroup className="max-w-md">
-          <InputGroupInput aria-label="Search workspaces" placeholder="Workspace name or owner email" value={q} onChange={(e) => setQ(e.target.value)} />
+          <InputGroupInput aria-label="Search organisations" placeholder="Name, or anyone's email there" value={q} onChange={(e) => setQ(e.target.value)} />
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>
         </InputGroup>
-        <QueryState isPending={rows.isPending} error={rows.error} label="workspaces" />
-        {rows.data?.length === 0 ? <Nothing icon={Building2} title="No workspaces match" description="Search by the workspace's name or its owner's email." /> : null}
+        <QueryState isPending={rows.isPending} error={rows.error} label="organisations" />
+        {rows.data?.length === 0 ? <Nothing icon={Building2} title="No organisations match" description="Search by its name, or the email of someone there." /> : null}
         {rows.data?.length ? (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Workspace</TableHead>
-                <TableHead className="hidden md:table-cell">Owner</TableHead>
+                <TableHead>Organisation</TableHead>
+                <TableHead className="hidden md:table-cell">Admin</TableHead>
                 <TableHead className="w-48">Listings</TableHead>
                 <TableHead className="hidden sm:table-cell">Applicant cap</TableHead>
                 <TableHead className="hidden lg:table-cell">AI today</TableHead>
@@ -66,8 +66,11 @@ export function WorkspacesPage() {
                     </Link>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <div>{w.owner_name}</div>
-                    <div className="text-xs text-muted-foreground">{w.owner_email}</div>
+                    <div>{w.admin_name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {w.admin_email}
+                      {w.people > 1 ? ` and ${w.people - 1} more` : ""}
+                    </div>
                   </TableCell>
                   <TableCell>
                     {w.listings_quota !== null && w.listings_quota !== undefined ? (

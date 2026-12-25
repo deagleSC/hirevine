@@ -37,10 +37,11 @@ class AdminWorkspaceRow(BaseModel):
     id: uuid.UUID
     name: str
     created_at: datetime
-    owner_id: uuid.UUID | None
-    owner_email: str | None
-    owner_name: str | None
-    owner_status: str | None
+    admin_id: uuid.UUID | None
+    admin_email: str | None
+    admin_name: str | None
+    admin_status: str | None
+    people: int
     listings_used: int | None = None
     listings_quota: int | None = None
     applicant_cap: int | None = None
@@ -107,8 +108,18 @@ class AdminListing(BaseModel):
     hidden_reason: str | None
 
 
+class AdminWorkspaceMember(BaseModel):
+    id: uuid.UUID
+    email: str
+    display_name: str
+    role: Literal["admin", "member"]
+    status: Literal["active", "disabled"]
+    joined_at: datetime
+
+
 class AdminWorkspaceDetail(BaseModel):
     workspace: AdminWorkspaceRow
+    members: list[AdminWorkspaceMember]
     plan: AdminWorkspacePlan
     listings: list[AdminListing]
 
@@ -125,47 +136,39 @@ class AdminSetBudget(AdminWithReason):
     limit_inr: float = Field(ge=0, le=1_000_000, description="Daily AI budget in rupees")
 
 
-# ---- invite links --------------------------------------------------------------------------------
+# ---- invites ------------------------------------------------------------------------------------
+
+# Postgres refuses NUL in text, so the patterns do too.
+ShortText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\x00]+$")
+]
 
 
 class AdminInvite(BaseModel):
+    """An invite for a new organisation's first admin."""
+
     id: uuid.UUID
     email: str
+    organisation: str
     listings: int
-    status: Literal["open", "redeemed", "revoked", "expired"]
-    reason: str
+    status: Literal["open", "accepted", "cancelled", "expired"]
     created_at: datetime
     expires_at: datetime
-    redeemed_at: datetime | None
+    accepted_at: datetime | None
     workspace_id: uuid.UUID | None
 
 
 class AdminCreateInvite(AdminWithReason):
+    organisation: ShortText
     email: EmailStr
-    listings: int = Field(ge=1, le=50, description="Listings added on top of the free plan's")
+    listings: int = Field(default=2, ge=1, le=50, description="How many listings it can publish in all")
     expires_in_days: int = Field(default=14, ge=1, le=90)
+    enquiry_id: uuid.UUID | None = Field(default=None, description="The enquiry it answers, which becomes invited")
 
 
 class AdminNewInvite(BaseModel):
     invite: AdminInvite
     code: str = Field(description="For the link to the manager app. Shown once")
-
-
-class InviteCode(BaseModel):
-    code: str = Field(min_length=1, max_length=200)
-
-
-class InviteOffer(BaseModel):
-    """What an invite gives, for whoever holds its link."""
-
-    email: str
-    listings: int
-    expires_at: datetime
-
-
-class InviteRedeemed(BaseModel):
-    listings: int
-    listings_quota: int
 
 
 # ---- AI usage ------------------------------------------------------------------------------------
@@ -262,7 +265,7 @@ class AdminRetryResult(BaseModel):
 class AdminAuditEntry(BaseModel):
     id: uuid.UUID
     at: datetime
-    actor_kind: Literal["admin", "system"]
+    actor_kind: Literal["admin", "system", "manager"] = Field(description="manager: an organisation's own people")
     actor_id: uuid.UUID | None
     actor_email: str | None
     action: str
@@ -291,9 +294,13 @@ class AdminOverview(BaseModel):
 SupportTopic = Literal["account", "listings", "application", "problem", "data", "other"]
 SupportStatus = Literal["open", "answered", "resolved"]
 SupportSource = Literal["manager", "candidate", "public"]
-# Postgres refuses NUL in text, so the patterns do too.
 SupportText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000, pattern=r"^[^\x00]+$")
+]
+
+
+TypedEmail = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")
 ]
 
 
@@ -308,10 +315,8 @@ class SupportNewRequest(SupportMessageBody):
 class SupportContact(SupportNewRequest):
     """A message from the public site."""
 
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\x00]+$")]
-    email: Annotated[
-        str, StringConstraints(strip_whitespace=True, max_length=254, pattern=r"^[^@\s\x00]+@[^@\s\x00]+\.[^@\s\x00]+$")
-    ]
+    name: ShortText
+    email: TypedEmail
 
 
 class SupportContactReceipt(BaseModel):
@@ -378,3 +383,56 @@ class AdminSupportReply(SupportMessageBody):
 
 class AdminSupportSetStatus(BaseModel):
     status: Literal["open", "resolved"]
+
+
+# ---- enquiries -----------------------------------------------------------------------------------
+
+EnquiryStatus = Literal["new", "contacted", "invited", "closed"]
+TeamSize = Literal["1-10", "11-50", "51-200", "201-1000", "1000+"]
+
+
+class NewEnquiry(BaseModel):
+    """A hiring team asking to come on board, from the public site."""
+
+    name: ShortText
+    email: TypedEmail
+    company: ShortText
+    team_size: TeamSize
+    message: SupportText
+
+
+class AdminEnquiry(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+    company: str
+    team_size: TeamSize
+    message: str
+    status: EnquiryStatus
+    invite_id: uuid.UUID | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminEnquiryPage(BaseModel):
+    items: list[AdminEnquiry]
+    next_cursor: str | None
+
+
+class AdminEnquiryNote(BaseModel):
+    id: uuid.UUID
+    author_email: str | None
+    body: str
+    created_at: datetime
+
+
+class AdminEnquiryDetail(AdminEnquiry):
+    notes: list[AdminEnquiryNote]
+
+
+class AdminEnquirySummary(BaseModel):
+    new: int
+
+
+class AdminEnquirySetStatus(BaseModel):
+    status: Literal["new", "contacted", "closed"]

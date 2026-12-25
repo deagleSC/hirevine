@@ -15,7 +15,7 @@ from hirevine_events import Envelope
 from hirevine_events.consumers import handle
 from hirevine_testing import rls_gaps
 
-from app.events.consumers import budget_exceeded, cap_reached
+from app.events.consumers import budget_exceeded, cap_reached, organisation_changed
 from tests.conftest import URLS, FakeDownstream, auth
 
 NOW = datetime.now(UTC).isoformat()
@@ -31,8 +31,8 @@ def user_row(uid: uuid.UUID, **kw: Any) -> dict[str, Any]:
 
 
 def ws_row(ws: uuid.UUID) -> dict[str, Any]:
-    return {"id": str(ws), "name": "Acme", "created_at": NOW, "owner_id": None, "owner_email": "f@acme.in",
-            "owner_name": "F", "owner_status": "active"}
+    return {"id": str(ws), "name": "Acme", "created_at": NOW, "admin_id": None, "admin_email": "f@acme.in",
+            "admin_name": "F", "admin_status": "active", "people": 1}
 
 
 async def test_only_admins_reach_the_admin_api(client: AsyncClient) -> None:
@@ -194,3 +194,15 @@ async def test_ai_cost_per_candidate_comes_from_analytics(client: AsyncClient, d
     assert r.status_code == 200 and r.json()["cost_per_candidate_inr"] == 4.5
     assert down.calls[-1][:3] == ("analytics", "GET", f"/internal/ai-cost?days=30&workspace_id={ws}")
     assert (await client.get("/v1/admin/ai-cost", headers=auth("manager"))).status_code == 403
+
+
+async def test_what_an_organisations_admin_does_is_in_the_audit_log(client: AsyncClient, down: FakeDownstream,
+                                                                    db: Database) -> None:
+    ws, actor, person = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    down.on("identity", "GET", f"/internal/admin/users/{actor}", user_row(actor, email="founder@acme.in"))
+    e = Envelope.new(type="organisation.changed", source="identity", subject=person, workspace_id=ws, data={
+        "action": "role_changed", "actor_id": actor, "target_type": "user", "target_id": person, "role": "admin"})
+    assert await handle(db, organisation_changed, e) and not await handle(db, organisation_changed, e)
+    [entry] = (await client.get(f"/v1/admin/audit?workspace_id={ws}", headers=auth())).json()["items"]
+    assert (entry["action"], entry["actor_kind"], entry["actor_email"], entry["target_id"], entry["detail"]) == (
+        "team.role_changed", "manager", "founder@acme.in", str(person), {"role": "admin"})

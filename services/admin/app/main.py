@@ -9,7 +9,7 @@ from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
 from hirevine_events import EventBus
 
-from app.api import invites, support
+from app.api import enquiries, invites, support
 from app.api.routes import public
 from app.config import Settings, get_settings
 from app.domain.clients import Downstream
@@ -22,9 +22,10 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
     db = db or Database(settings.database_url, settings.db_pool_size)
     bus = bus or EventBus(settings, db, CONSUMERS)
     app = create_service_app(settings, db=db, mount_events=bus.mount,
-                             routers=[public, support.public, support.inbox, invites.public, invites.desk],
+                             routers=[public, support.public, support.inbox, invites.desk,
+                                      enquiries.public, enquiries.desk],
                              description="The admin API: users, workspaces, plan limits, moderation, AI usage, "
-                                         "jobs, support requests, invite links and the audit log")
+                                         "jobs, support requests, enquiries, invites and the audit log")
     app.state.bus = bus
     app.state.downstream = downstream or Downstream(settings)
     app.state.admin_emails = {}

@@ -26,9 +26,17 @@ async def budget_exceeded(tx: Tx, event: Envelope) -> None:
                       detail={k: event.data[k] for k in ("day", "spent_inr", "limit_inr")})
 
 
+@consumer("organisation.changed", name="audit-organisation")
+async def organisation_changed(tx: Tx, event: Envelope) -> None:
+    d = event.data
+    await audit.write(tx, actor_kind="manager", actor_id=uuid.UUID(d["actor_id"]), actor_email=None,
+                      action=f"team.{d['action']}", target_type=d["target_type"], target_id=d["target_id"],
+                      workspace_id=event.workspace_id, detail={"role": d["role"]} if d.get("role") else None)
+
+
 @consumer("user.deleted", name="erase-support-requests")
 async def user_deleted(tx: Tx, event: Envelope) -> None:
     await support.erase_user(tx, uuid.UUID(event.data["user_id"]))
 
 
-CONSUMERS = [cap_reached, budget_exceeded, user_deleted]
+CONSUMERS = [cap_reached, budget_exceeded, organisation_changed, user_deleted]

@@ -40,7 +40,7 @@ export function PlanPage() {
           what: g.listings > 0 ? `+${g.listings} listing${g.listings === 1 ? "" : "s"}` : `${g.listings} listing${g.listings === -1 ? "" : "s"}`,
           source: SOURCE[g.source],
           admin: g.source === "admin",
-          reason: g.source === "free_plan" ? "Included with every workspace" : g.reason,
+          reason: g.source === "free_plan" ? "Included with every organisation" : g.reason,
         })),
         ...u.cap_changes.map((c) => ({ at: c.created_at, what: `Up to ${c.applicant_cap} applicants a listing`, source: SOURCE.admin, admin: true, reason: c.reason })),
       ].sort((a, b) => b.at.localeCompare(a.at))
@@ -50,7 +50,7 @@ export function PlanPage() {
     <ManagerShell title="Plan">
       <div className="flex flex-col gap-8">
         <div>
-          <p className="text-muted-foreground">What your workspace can publish, and how many people can apply to each listing.</p>
+          <p className="text-muted-foreground">What your organisation can publish, and how many people can apply to each listing.</p>
         </div>
         {usage.error ? <Note tone="danger" title={errorMessage(usage.error)} /> : null}
         {usage.isPending ? (
@@ -84,7 +84,7 @@ export function PlanPage() {
             {!left ? (
               <Note tone="info" title="Need more listings?">
                 <p>
-                  Hirevine can add listings to your workspace.{" "}
+                  Hirevine can add listings to your organisation.{" "}
                   <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
                     Contact us
                   </Link>

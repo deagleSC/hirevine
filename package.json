@@ -17,6 +17,7 @@
     "seed": "node scripts/seed.mjs",
     "seed:demo": "uv run --env-file .env python scripts/demo/seed.py",
     "screens:marketing": "node e2e/marketing-screens.mjs",
+    "speed": "node e2e/speed.mjs",
     "icons": "node e2e/app-icons.mjs",
     "load-test": "uv run --env-file .env python scripts/demo/load_test.py",
     "build": "turbo run build",

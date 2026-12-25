@@ -17,6 +17,9 @@ from app.domain.auth import AuthService
 from app.domain.tokens import Signer
 
 AUTH_PATHS = ("/v1/identity/sign-in", "/v1/identity/sign-up", "/v1/identity/refresh", "/v1/identity/sign-out")
+# These answer once with a link's code, which is only ever kept hashed.
+LINK_PATHS = ("/v1/identity/team/invites", "/v1/identity/team/members/*/password-reset", "/internal/admin/invites",
+              "/internal/admin/users/*/password-reset")
 
 
 def build_app(settings: Settings | None = None, db: Database | None = None, bus: EventBus | None = None) -> FastAPI:
@@ -29,8 +32,8 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
     app = create_service_app(
         settings, routers=[router, internal], db=db, mount_events=bus.mount, verifier=verifier,
         # Session responses carry tokens, which must never be stored for replay.
-        idempotency_exclude=AUTH_PATHS,
-        description="Sign-up, sign-in, refresh, sign-out, profile and workspace; publishes the JWKS",
+        idempotency_exclude=(*AUTH_PATHS, *LINK_PATHS),
+        description="Sign-up, sign-in, refresh, sign-out, profile, organisations and their people; publishes the JWKS",
     )
     app.state.bus = bus
     app.state.signer = signer

@@ -19,7 +19,7 @@ from hirevine_core.errors import Problem
 from hirevine_core.ratelimit import Limit, hit
 
 from app.api import schemas
-from app.api.routes import Admin, _cursor, _db, _down, _email, _qs
+from app.api.routes import Admin, _client_ip, _cursor, _db, _down, _email, _qs
 from app.repo import audit, support
 
 public = APIRouter(prefix="/v1/support", tags=["support"])
@@ -67,10 +67,7 @@ async def _my_request(request: Request, principal: Principal, request_id: uuid.U
              operation_id="support_contact")
 async def contact(body: schemas.SupportContact, request: Request) -> schemas.SupportContactReceipt:
     """A message from the public site, without an account. The name and email are what the visitor typed."""
-    # Vercel and the local gateway set x-forwarded-for; the first entry is the client.
-    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-    ip = forwarded or (request.client.host if request.client else "unknown")
-    await hit(_db(request), f"support-ip:{ip}", PUBLIC_PER_IP)
+    await hit(_db(request), f"support-ip:{_client_ip(request)}", PUBLIC_PER_IP)
     await hit(_db(request), f"support-email:{body.email.lower()}", PUBLIC_PER_EMAIL)
     async with _db(request).transaction() as tx:
         row = await support.create(tx, source="public", topic=body.topic, message=body.message, name=body.name,

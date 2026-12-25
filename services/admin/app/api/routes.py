@@ -35,8 +35,14 @@ def _down(request: Request) -> Downstream:
     return request.app.state.downstream
 
 
+def _client_ip(request: Request) -> str:
+    # Vercel and the local gateway set x-forwarded-for; the first entry is the client.
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else "unknown")
+
+
 async def _email(request: Request, user_id: uuid.UUID) -> str | None:
-    """The admin's email for the audit log, cached per process (admins are few)."""
+    """Someone's email for the audit log, cached per process (admins, and managers who change their team, are few)."""
     cache: dict[uuid.UUID, str] = request.app.state.admin_emails
     if user_id not in cache:
         try:
@@ -78,8 +84,13 @@ def _qs(**params: Any) -> str:
     return f"?{urlencode(clean)}" if clean else ""
 
 
-def _entry(row: dict[str, Any]) -> schemas.AdminAuditEntry:
-    return schemas.AdminAuditEntry(**{k: row[k] for k in schemas.AdminAuditEntry.model_fields})
+async def _entries(request: Request, rows: list[dict[str, Any]]) -> list[schemas.AdminAuditEntry]:
+    """Entries to show. What an organisation's own admin did came as an event, which carries no addresses."""
+    actors = {r["actor_id"] for r in rows if r["actor_kind"] == "manager"}
+    emails = dict(zip(actors, await asyncio.gather(*(_email(request, a) for a in actors)), strict=True))
+    fields = schemas.AdminAuditEntry.model_fields
+    return [schemas.AdminAuditEntry(**{k: r[k] for k in fields}
+                                    | {"actor_email": r["actor_email"] or emails.get(r["actor_id"])}) for r in rows]
 
 
 # ---- overview ------------------------------------------------------------------------------------
@@ -95,7 +106,7 @@ async def overview(request: Request, principal: Principal = Admin) -> schemas.Ad
         open_failures=sum(len(j.failures) for j in jobs_),
         outbox_unsent=sum(j.outbox_unsent for j in jobs_),
         services_down=[j.service for j in jobs_ if not j.reachable],
-        recent=[_entry(r) for r in recent],
+        recent=await _entries(request, recent),
     )
 
 
@@ -197,8 +208,9 @@ async def workspace(
     workspace_id: uuid.UUID, request: Request, principal: Principal = Admin
 ) -> schemas.AdminWorkspaceDetail:
     down = _down(request)
-    ws, plan, listings = await asyncio.gather(
+    ws, members, plan, listings = await asyncio.gather(
         down.call("identity", "GET", f"/internal/admin/workspaces/{workspace_id}"),
+        down.call("identity", "GET", f"/internal/admin/workspaces/{workspace_id}/members"),
         down.call("plan", "GET", f"/internal/workspaces/{workspace_id}/plan"),
         down.call("listing", "GET", f"/internal/admin/listings?workspace_id={workspace_id}&limit=200"),
     )
@@ -209,7 +221,7 @@ async def workspace(
         applicant_cap=plan["applicant_cap"],
         ai_spent_today_inr=plan["budget"]["workspace_spent_inr"],
     )
-    return schemas.AdminWorkspaceDetail(workspace=row, plan=plan, listings=listings)
+    return schemas.AdminWorkspaceDetail(workspace=row, members=members, plan=plan, listings=listings)
 
 
 async def _workspace_exists(request: Request, workspace_id: uuid.UUID) -> None:
@@ -488,7 +500,7 @@ async def audit_log(
     limit: int = Query(50, ge=1, le=200),
     principal: Principal = Admin,
 ) -> schemas.AdminAuditPage:
-    """Admin and system actions, newest first. Read-only: nothing here can change an entry."""
+    """What admins, organisations' own admins and the system did, newest first. Nothing here can change an entry."""
     async with _db(request).transaction(principal.claims()) as tx:
         rows = await audit.page(
             tx, action=action, target_id=target_id, workspace_id=workspace_id, before=_cursor(cursor), limit=limit + 1
@@ -497,6 +509,6 @@ async def audit_log(
     rows = rows[:limit]
     last = rows[-1] if rows and more else None
     return schemas.AdminAuditPage(
-        items=[_entry(r) for r in rows],
+        items=await _entries(request, rows),
         next_cursor=f"{round(last['at'].timestamp() * 1_000_000)}_{last['id']}" if last else None,
     )
