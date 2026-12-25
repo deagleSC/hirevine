@@ -71,7 +71,7 @@ function Equalizer({ className }: { className?: string }) {
       {[0, 150, 300, 100].map((delay, i) => (
         <span
           key={i}
-          className="h-full w-0.5 origin-center animate-pulse rounded-full bg-current motion-reduce:animate-none"
+          className="h-full w-0.5 origin-center animate-pulse rounded-full bg-current"
           style={{ animationDelay: `${delay}ms`, animationDuration: "700ms", scale: `1 ${[0.5, 1, 0.7, 0.4][i]}` }}
         />
       ))}
@@ -83,7 +83,7 @@ function Dots() {
   return (
     <span className="inline-flex items-center gap-1" aria-hidden>
       {[0, 150, 300].map((delay) => (
-        <span key={delay} className="size-1.5 animate-bounce rounded-full bg-current motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+        <span key={delay} className="size-1.5 animate-bounce rounded-full bg-current" style={{ animationDelay: `${delay}ms` }} />
       ))}
     </span>
   );
@@ -157,7 +157,7 @@ export function InterviewCall(props: InterviewCallProps) {
             >
               <span className="relative grid size-20 place-items-center rounded-full bg-violet text-violet-foreground md:size-28">
                 {interviewer === "speaking" ? (
-                  <span className="absolute inset-0 animate-ping rounded-full bg-violet opacity-60 motion-reduce:animate-none" aria-hidden />
+                  <span className="absolute inset-0 animate-ping rounded-full bg-violet opacity-60" aria-hidden />
                 ) : null}
                 <Bot className="relative size-9 md:size-12" aria-hidden />
               </span>

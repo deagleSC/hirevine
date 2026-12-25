@@ -44,7 +44,7 @@ export function HomePage() {
                 </p>
               </Note>
             ) : null}
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="motion-list grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="AI spend today"
                 icon={Sparkles}

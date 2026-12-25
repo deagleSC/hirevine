@@ -23,6 +23,7 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Button } from "@hirevine/ui/components/button";
 import { ButtonGroup } from "@hirevine/ui/components/button-group";
+import { useMotion } from "@hirevine/ui/hooks/use-motion";
 import { shortDate } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
 
@@ -144,10 +145,16 @@ function DataTable({ caption, head, rows }: { caption: string; head: string[]; r
   );
 }
 
+/** Charts draw themselves once, unless this person asked for less motion. */
+function useDraw() {
+  return { isAnimationActive: useMotion() === "full", animationDuration: 600 };
+}
+
 const funnelConfig = { count: { label: "Candidates", color: "var(--chart-2)" } } satisfies ChartConfig;
 
 /** The pipeline funnel as horizontal bars: applied, then reached and completed each stage, then shortlisted. */
 export function FunnelChart({ steps, className }: { steps: FunnelStep[]; className?: string }) {
+  const draw = useDraw();
   const top = steps[0]?.count ?? 0;
   const data = steps.map((s) => ({ ...s, share: top ? `${Math.round((s.count / top) * 100)}%` : "" }));
   return (
@@ -158,7 +165,7 @@ export function FunnelChart({ steps, className }: { steps: FunnelStep[]; classNa
           <YAxis dataKey="label" type="category" tickLine={false} axisLine={false} width={190} />
           <XAxis type="number" dataKey="count" hide allowDecimals={false} />
           <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel={false} />} />
-          <Bar dataKey="count" fill="var(--color-count)" radius={4}>
+          <Bar {...draw} dataKey="count" fill="var(--color-count)" radius={4}>
             <LabelList dataKey="count" position="right" className="fill-foreground" fontSize={12} />
           </Bar>
         </BarChart>
@@ -185,6 +192,7 @@ const shortDay = (iso: string) =>
 
 /** Applications over time as an area, with a Daily/Weekly toggle. */
 export function VolumeChart({ days, className }: { days: DayCount[]; className?: string }) {
+  const draw = useDraw();
   const [mode, setMode] = useState<"daily" | "weekly">("daily");
   const data = useMemo(() => (mode === "daily" ? days : weekly(days)), [days, mode]);
   return (
@@ -204,7 +212,7 @@ export function VolumeChart({ days, className }: { days: DayCount[]; className?:
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
           <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot"
             labelFormatter={(_, p) => (mode === "weekly" ? `Week of ${shortDay(String(p[0]?.payload?.day))}` : shortDay(String(p[0]?.payload?.day)))} />} />
-          <Area dataKey="count" type="monotone" fill="url(#fill-volume)" stroke="var(--color-count)" />
+          <Area {...draw} dataKey="count" type="monotone" fill="url(#fill-volume)" stroke="var(--color-count)" />
         </AreaChart>
       </ChartContainer>
       <DataTable caption={`Applications ${mode === "daily" ? "per day" : "per week"}`} head={[mode === "daily" ? "Day" : "Week of", "Applications"]}
@@ -225,6 +233,7 @@ export function ScoreHistogram({ bins, threshold, label = "Score", className }: 
   label?: string;
   className?: string;
 }) {
+  const draw = useDraw();
   const data = bins.map((b) => ({ ...b, range: `${b.start}–${b.end}`, count: b.count }));
   const passBin = threshold == null ? null : data.find((b) => threshold >= b.start && threshold <= b.end)?.range;
   return (
@@ -235,7 +244,7 @@ export function ScoreHistogram({ bins, threshold, label = "Score", className }: 
           <XAxis dataKey="range" tickLine={false} axisLine={false} tickMargin={6} interval={0} fontSize={11} />
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={24} />
           <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator labelFormatter={(_, p) => `${label} ${String(p[0]?.payload?.range)}`} />} />
-          <Bar dataKey="count" name="Candidates" radius={[3, 3, 0, 0]}>
+          <Bar {...draw} dataKey="count" name="Candidates" radius={[3, 3, 0, 0]}>
             {data.map((b) => (
               <Cell key={b.range} fill={threshold != null && b.start >= threshold - (threshold % 10) ? "var(--color-above)" : "var(--color-below)"} />
             ))}
@@ -261,6 +270,7 @@ const days = (h: number | null) => (h == null ? null : Math.round((h / 24) * 10)
 
 /** Median days in each stage (invited to decided), with the candidates' own time to hand in for comparison. */
 export function StageTimeChart({ nodes, className }: { nodes: NodeRate[]; className?: string }) {
+  const draw = useDraw();
   const data = nodes.map((n) => ({ label: n.label, in_node: days(n.median_hours_in_node), to_complete: days(n.median_hours_to_complete) }));
   return (
     <div className={className}>
@@ -270,8 +280,8 @@ export function StageTimeChart({ nodes, className }: { nodes: NodeRate[]; classN
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
           <YAxis tickLine={false} axisLine={false} width={28} />
           <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
-          <Line dataKey="in_node" type="monotone" stroke="var(--color-in_node)" strokeWidth={2} dot connectNulls />
-          <Line dataKey="to_complete" type="monotone" stroke="var(--color-to_complete)" strokeWidth={2} strokeDasharray="4 4" dot connectNulls />
+          <Line {...draw} dataKey="in_node" type="monotone" stroke="var(--color-in_node)" strokeWidth={2} dot connectNulls />
+          <Line {...draw} dataKey="to_complete" type="monotone" stroke="var(--color-to_complete)" strokeWidth={2} strokeDasharray="4 4" dot connectNulls />
         </LineChart>
       </ChartContainer>
       <div className="flex justify-center gap-4 pt-2 text-xs text-muted-foreground">
@@ -293,13 +303,14 @@ export function AgreementRadial({ rate, agreed, decisions, className }: {
   decisions: number;
   className?: string;
 }) {
+  const draw = useDraw();
   const value = rate == null ? 0 : Math.round(rate * 100);
   return (
     <div className={cn("flex flex-col items-center", className)}>
       <ChartContainer config={radialConfig} className="aspect-square h-40" aria-hidden>
         <RadialBarChart accessibilityLayer={false} data={[{ rate: value, fill: "var(--color-rate)" }]} startAngle={90} endAngle={-270} innerRadius="72%" outerRadius="100%">
           <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
-          <RadialBar dataKey="rate" background cornerRadius={8} />
+          <RadialBar {...draw} dataKey="rate" background cornerRadius={8} />
           <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-2xl font-semibold">
             {rate == null ? "–" : `${value}%`}
           </text>

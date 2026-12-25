@@ -32,7 +32,8 @@ function CandidateCard() {
       aria-label="An example candidate: four stage scores with the resume line and README section they rest on. The AI suggests advancing them, and the button says You decide."
       className="relative mx-auto w-full max-w-160 sm:h-130"
     >
-      <div className="absolute inset-0 hidden sm:block">
+      {/* Clipped: the corners of a turning square would make the page scroll for a moment. */}
+      <div className="absolute inset-0 hidden overflow-clip sm:block">
         <span className="orbit"><i /></span>
         <span className="orbit orbit-inner"><i /></span>
       </div>
@@ -79,7 +80,7 @@ export default function Home() {
   return (
     <div className={`${CONTAINER} grid flex-1 items-center gap-10 py-10 lg:grid-cols-2 lg:gap-12 lg:py-6`}>
       <StructuredData data={siteSchema()} />
-      <div className="flex flex-col gap-6 lg:gap-7">
+      <div className="arrive-each flex flex-col gap-6 lg:gap-7">
         <h1 className="type-tagline">
           Hiring that
           <br />

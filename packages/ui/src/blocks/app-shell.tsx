@@ -32,7 +32,9 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@hirevine/ui/components/sidebar";
+import { useMotion } from "@hirevine/ui/hooks/use-motion";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
+import { chooseMotion, type MotionLevel } from "@hirevine/ui/lib/motion";
 import { cn } from "@hirevine/ui/lib/utils";
 
 import { HirevineMark } from "./hirevine-mark";
@@ -82,9 +84,10 @@ export interface SupportLink {
   active?: boolean;
 }
 
-/** Who is signed in, the theme, contacting support and sign out: from the sidebar's foot, or the phone's Account tab. */
+/** Who is signed in, the theme, how much moves, contacting support and sign out: from the sidebar's foot, or the phone's Account tab. */
 function UserMenuContent({ user, onSignOut, side, support, Link = PlainLink }: { user: ShellUser; onSignOut: () => void; side: "top" | "right" | "bottom"; support?: SupportLink; Link?: LinkComponent }) {
   const { theme, setTheme } = useTheme();
+  const motion = useMotion();
   return (
     <DropdownMenuContent className="min-w-56 rounded-lg" side={side} align="end" sideOffset={4}>
       <DropdownMenuLabel className="font-normal">
@@ -105,6 +108,13 @@ function UserMenuContent({ user, onSignOut, side, support, Link = PlainLink }: {
         <DropdownMenuRadioItem value="system">
           <Monitor aria-hidden /> System
         </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-xs text-muted-foreground">Motion</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={motion} onValueChange={(level) => chooseMotion(level as MotionLevel)}>
+        <DropdownMenuRadioItem value="full">Full</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="reduced">Reduced</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem value="off">Off</DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
@@ -132,7 +142,7 @@ function TabBar({ nav, user, onSignOut, support, Link }: { nav: NavItem[]; user:
     <nav aria-label="Main" className="flex shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
       {nav.map((item) => (
         <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined} className={cn(TAB, item.active && "text-foreground")}>
-          {item.active ? <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" /> : null}
+          {item.active ? <span aria-hidden className="motion-tab-line absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" /> : null}
           <span className="relative">
             <item.icon className="size-5" aria-hidden />
             {item.count ? (
@@ -315,10 +325,10 @@ export function AppShell({ product, nav, user, onSignOut, support, title, tabTit
         </header>
         {subheader}
         {fill ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+          <div className="motion-page flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
           // Focusable, so a page of plain text can be scrolled from the keyboard.
-          <div tabIndex={0} role="group" aria-label={title} className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:p-8">
+          <div tabIndex={0} role="group" aria-label={title} className="motion-page min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:p-8">
             {children}
           </div>
         )}

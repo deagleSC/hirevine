@@ -26,7 +26,7 @@ export function AuthLayout({ tagline, children, homeHref = "/" }: { tagline: str
           <ThemeToggle className="absolute right-0" />
         </div>
         <div className="flex flex-1 items-center justify-center">
-          <div className="w-full max-w-sm">{children}</div>
+          <div className="motion-page w-full max-w-sm">{children}</div>
         </div>
       </main>
     </div>

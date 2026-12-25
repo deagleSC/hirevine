@@ -45,7 +45,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 ### Gaps the MVP closes
 
-- **Motion:** the apps have three durations and one easing, but no transitions between pages. The marketing site animates its landing card, charts and scroll scenes, with little on first load elsewhere.
+- **Motion:** pages, tabs, lists, panels and pipeline stages move in the apps, from one settings file, and each person can choose Full, Reduced or Off. Every marketing page has a load animation.
 - **Admin app:** no place for docs, vendor health or the roadmap. The overview shows whether services answer, failed jobs and AI spend, but nothing about vendors or deployments.
 - **Site analytics:** none. The privacy page says the site uses no cookies, analytics or tracking.
 - **Speed:** the [first baseline](../engineering/performance.md) is in. Every page meets its target on a mid-range phone, but the first request after a quiet spell takes 3 to 8 seconds, and the candidate and manager apps download too much at first.
@@ -59,7 +59,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
 
-**Built, in the first MVP pull request (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13. **Next:** motion (items 1 and 2).
+**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second. **Next:** the admin app section (item 5).
 
 ### Suggested order
 
@@ -74,8 +74,8 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 
 | Item | What we’ll build | Done when |
 | --- | --- | --- |
-| 1. Motion in the platform apps | Transitions between pages, tabs, panels, lists and pipeline stages, added to the design system. **Configurable** in two places: one settings file for speed, easing and which transitions run, and a Full, Reduced or Off choice for each user that starts from their device’s setting | Every transition uses the shared settings and has a Storybook example; Off removes all of them; no page feels slower |
-| 2. Load animations on the marketing site | Headlines, screenshots and sections arrive in a short sequence on every page, using the same settings. Each plays once and nothing loops, as the design system asks | All pages have one; text is readable straight away; reduced motion shows still pages |
+| 1. Motion in the platform apps (built) | Transitions between pages, tabs, panels, lists and pipeline stages, added to the design system. **Configurable** in two places: one settings file for speed, easing and which transitions run, and a Full, Reduced or Off choice for each user that starts from their device’s setting | Every transition uses the shared settings and has a Storybook example; Off removes all of them; no page feels slower |
+| 2. Load animations on the marketing site (built) | Headlines, screenshots and sections arrive in a short sequence on every page, using the same settings. Each plays once and nothing loops, as the design system asks | All pages have one; text is readable straight away; reduced motion shows still pages |
 | 3. Landing page without scroll on desktop (built) | Size the page to its real header and footer (141 px, not 124), and tighten the content so it also fits a 720 px high window | No scroll from 1280 × 720 to 1920 × 1080. Shorter windows and enlarged text can still scroll, so nothing is cut off |
 | 4. Hiring teams hero (built) | Fill the empty right half with a small animated scene: a job description turning into a five-stage pipeline. It shows what the page sells and doesn’t repeat the landing page’s candidate card | Two balanced columns on desktop, one on phones; the product screenshot still shows below |
 

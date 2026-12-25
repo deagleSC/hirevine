@@ -8,6 +8,7 @@ import { PipelineScene } from "@/components/pipeline-scene";
 import { Results } from "@/components/results";
 import { Screen } from "@/components/screen";
 import { Story } from "@/components/story";
+import { Arrive } from "@/components/arrive";
 import { StructuredData } from "@/components/structured-data";
 import { appSchema, pageMetadata } from "@/lib/seo";
 import { CONTAINER, HIRING, LINKS } from "@/lib/site";
@@ -60,7 +61,7 @@ export default function HiringTeamsPage() {
 
       <div className={CONTAINER}>
         <section className="grid items-center gap-12 pt-12 pb-14 sm:pt-16 lg:grid-cols-2 lg:gap-16 lg:pt-20 lg:pb-20">
-          <div className="flex flex-col items-start gap-6">
+          <div className="arrive-each flex flex-col items-start gap-6">
             <h1 className="type-display">
               <span className="block text-balance">Screen every applicant fairly.</span>
               <span className="block text-balance">Decide every hire yourself.</span>
@@ -90,7 +91,7 @@ export default function HiringTeamsPage() {
         </section>
 
         <section id="how" className="scroll-mt-16 border-t pt-14 lg:pt-18">
-          <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+          <Arrive className="grid items-end gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
             <div className="flex flex-col gap-4">
               <p className="font-heading text-sm font-semibold text-link">Grounded in known data</p>
               <h2 className="type-headline max-w-2xl">Every AI stage works from what you already know.</h2>
@@ -102,7 +103,7 @@ export default function HiringTeamsPage() {
             <Note tone="ai" title="Removed before any model reads a resume">
               Names, email addresses, phone numbers, links, street addresses and dates of birth.
             </Note>
-          </div>
+          </Arrive>
           <div className="story-space pt-12 pb-16"><Story /></div>
         </section>
 
@@ -188,7 +189,7 @@ export default function HiringTeamsPage() {
             </a>
           </p>
         </Row>
-        <section id="contact" className="grid scroll-mt-16 gap-10 border-t py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-24">
+        <Arrive as="section" id="contact" className="grid scroll-mt-16 gap-10 border-t py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-24">
           <div className="flex flex-col gap-4">
             <h2 className="type-closing">Make your next hire on Hirevine.</h2>
             <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
@@ -200,7 +201,7 @@ export default function HiringTeamsPage() {
             </p>
           </div>
           <Enquiry />
-        </section>
+        </Arrive>
       </div>
     </>
   );

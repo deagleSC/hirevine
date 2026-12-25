@@ -61,7 +61,7 @@ export function PlanPage() {
         ) : null}
         {u ? (
           <>
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="motion-list grid gap-6 md:grid-cols-2">
               <StatCard
                 label="Listings"
                 icon={BriefcaseBusiness}

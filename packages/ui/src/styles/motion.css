@@ -1,0 +1,160 @@
+/* Every setting for motion, in one place: how long, how it eases, how far, and which transitions run. Set a
+   transition to 0ms to switch it off everywhere. The marketing site uses the same settings.
+
+   How much of it a person sees is on <html data-motion>, set before the first paint (packages/config/theme.js) from
+   their own choice in the user menu, or else from their device:
+     full     everything below
+     reduced  nothing moves or grows; things fade
+     off      changes are instant */
+:root {
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-fast: 120ms; /* hover, press, menus */
+  --motion-base: 200ms; /* open, close, arrive */
+  --motion-slow: 320ms; /* drawers, and things that travel */
+
+  --motion-distance: 8px; /* how far something arrives from */
+  --motion-step: 24ms; /* between one list item and the next */
+
+  --motion-page: var(--motion-base); /* a page's content, under a shell that stays */
+  --motion-tab: var(--motion-base); /* a tab's content, and the line under the current page */
+  --motion-list: var(--motion-base); /* rows and cards, one after another */
+  --motion-panel: var(--motion-slow); /* a panel beside or below the page */
+  --motion-open: var(--motion-base); /* a section that unfolds */
+  --motion-change: var(--motion-base); /* a status or stage that changed while you watched */
+  --motion-stage: var(--motion-slow); /* pipeline stages finding their new places */
+
+  --motion-arrive: 500ms; /* marketing: a headline, a picture, a section */
+  --motion-arrive-step: 80ms;
+}
+
+[data-motion="reduced"] {
+  --motion-distance: 0px;
+  --motion-tab-line: 0ms;
+  --motion-open: 0ms;
+  --motion-stage: 0ms;
+}
+
+/* Until the first click or key press there is nothing to move from, and fading in would only make the first page
+   slower to read. */
+[data-motion-start] {
+  --motion-page: 0ms;
+  --motion-tab: 0ms;
+  --motion-list: 0ms;
+  --motion-step: 0ms;
+  --motion-panel: 0ms;
+}
+
+@keyframes motion-in {
+  from { opacity: 0; transform: translateY(var(--motion-distance)); }
+}
+@keyframes motion-fade {
+  from { opacity: 0; }
+}
+@keyframes motion-line {
+  from { transform: scaleX(0); }
+}
+@keyframes motion-unfold {
+  from { height: 0; overflow: hidden; }
+  to { height: var(--radix-collapsible-content-height); overflow: hidden; }
+}
+@keyframes motion-fold {
+  from { height: var(--radix-collapsible-content-height); overflow: hidden; }
+  to { height: 0; overflow: hidden; }
+}
+
+/* None of these fill forwards: a transform left behind would trap fixed children. */
+@utility motion-page {
+  animation: motion-in var(--motion-page) var(--motion-ease) backwards;
+}
+@utility motion-tab {
+  animation: motion-fade var(--motion-tab) var(--motion-ease) backwards;
+}
+@utility motion-tab-line {
+  animation: motion-line var(--motion-tab-line, var(--motion-tab)) var(--motion-ease) backwards;
+}
+@utility motion-panel {
+  animation: motion-in var(--motion-panel) var(--motion-ease) backwards;
+}
+@utility motion-change {
+  animation: motion-in var(--motion-change) var(--motion-ease) backwards;
+}
+@utility motion-unfold {
+  animation: motion-unfold var(--motion-open) var(--motion-ease);
+}
+@utility motion-fold {
+  animation: motion-fold var(--motion-open) var(--motion-ease);
+}
+/* On the list: its items fade in one after another. After the eighth they come together, so nobody waits for a long
+   list. An item added later fades in on its own. */
+@utility motion-list {
+  & > * {
+    animation: motion-fade var(--motion-list) var(--motion-ease) backwards;
+  }
+  & > :nth-child(2) { animation-delay: var(--motion-step); }
+  & > :nth-child(3) { animation-delay: calc(2 * var(--motion-step)); }
+  & > :nth-child(4) { animation-delay: calc(3 * var(--motion-step)); }
+  & > :nth-child(5) { animation-delay: calc(4 * var(--motion-step)); }
+  & > :nth-child(6) { animation-delay: calc(5 * var(--motion-step)); }
+  & > :nth-child(7) { animation-delay: calc(6 * var(--motion-step)); }
+  & > :nth-child(n + 8) { animation-delay: calc(7 * var(--motion-step)); }
+}
+
+/* The pipeline canvas, once it has settled: stages travel to their new places. The canvas draws the lines again
+   where the stages will be, so those fade in as the stages land. */
+[data-motion-stages="on"] {
+  .react-flow__node {
+    transition: transform var(--motion-stage) var(--motion-ease);
+  }
+  .react-flow__edge {
+    transition: opacity var(--motion-stage) ease-in;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* Dialogs, drawers and menus take their durations and easing from here too. */
+@theme inline {
+  --ease-out: var(--motion-ease);
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: var(--motion-ease);
+  --animate-in: enter var(--tw-animation-duration, var(--tw-duration, var(--motion-fast))) var(--tw-ease, var(--motion-ease)) var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);
+  --animate-out: exit var(--tw-animation-duration, var(--tw-duration, var(--motion-fast))) var(--tw-ease, var(--motion-ease)) var(--tw-animation-delay, 0s) var(--tw-animation-iteration-count, 1) var(--tw-animation-direction, normal) var(--tw-animation-fill-mode, none);
+}
+
+/* `motion-full:` in a class list: only when everything may move. */
+@custom-variant motion-full (&:where([data-motion="full"] *));
+
+[data-motion="reduced"] :is(*, ::before, ::after) {
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  /* Overlays slide or zoom in; here they fade instead. */
+  --tw-enter-translate-x: 0px !important;
+  --tw-enter-translate-y: 0px !important;
+  --tw-enter-scale: 1 !important;
+  --tw-enter-opacity: 0 !important;
+  --tw-exit-translate-x: 0px !important;
+  --tw-exit-translate-y: 0px !important;
+  --tw-exit-scale: 1 !important;
+  --tw-exit-opacity: 0 !important;
+}
+[data-motion="reduced"] :is([class*="animate-spin"], [class*="animate-pulse"], [class*="animate-ping"], [class*="animate-bounce"]) {
+  animation: none !important;
+}
+
+@utility motion-stopped {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+[data-motion="off"] :is(*, ::before, ::after) {
+  @apply motion-stopped;
+}
+/* Before the script, or without JavaScript, the device's setting still counts. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) :is(*, ::before, ::after) {
+    @apply motion-stopped;
+  }
+}

@@ -129,7 +129,7 @@ export function PublicShell({ title, tabTitle, crumbs, children }: { title: stri
           )}
         </div>
       </header>
-      <main className="flex-1 p-4 md:p-8">
+      <main className="motion-page flex-1 p-4 md:p-8">
         <h1 className="sr-only">{title}</h1>
         {children}
       </main>

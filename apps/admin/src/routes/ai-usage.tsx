@@ -61,7 +61,7 @@ function CostPerCandidate({ days }: { days: number }) {
       <QueryState isPending={cost.isPending} error={cost.error} label="cost per candidate" />
       {c ? (
         <>
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="motion-list grid gap-6 md:grid-cols-3">
             <StatCard label="Per candidate" icon={UserRound} value={c.cost_per_candidate_inr == null ? "–" : inr(c.cost_per_candidate_inr)}
               hint={`AI and voice, over ${c.candidates} candidate${c.candidates === 1 ? "" : "s"}`} />
             <StatCard label="AI" icon={Sparkles} value={inr(c.ai_cost_inr)} hint="Priced with the budgets' model prices" />
@@ -148,7 +148,7 @@ export function AiUsagePage() {
         <QueryState isPending={usage.isPending} error={usage.error} label="AI usage" />
         {u ? (
           <>
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="motion-list grid gap-6 md:grid-cols-3">
               <StatCard
                 label="Spent today"
                 icon={Sparkles}

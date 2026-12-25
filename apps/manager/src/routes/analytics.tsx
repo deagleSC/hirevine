@@ -97,7 +97,7 @@ export function AnalyticsPage() {
         ) : null}
         {o && o.listings > 0 ? (
           <>
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <div className="motion-list grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               <StatCard label="Applicants" icon={Users} value={o.applicants} hint={`${o.applicants_in_period} in the last ${o.days} days`} />
               <StatCard label="In your pipelines" icon={Inbox} value={o.in_pipeline} hint={`${o.released} have their outcome`} />
               <StatCard label="AI agreement" icon={Handshake} value={pct(o.agreement.rate)}
@@ -106,7 +106,7 @@ export function AnalyticsPage() {
                 value={o.median_days_to_release == null ? "–" : `${o.median_days_to_release} days`}
                 hint={`Median over ${o.listings} listing${o.listings === 1 ? "" : "s"}, ${o.live} live`} />
             </div>
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="motion-list grid gap-6 xl:grid-cols-2">
               <ChartCard title="Applications" description={`Across every listing, last ${o.days} days (IST).`}>
                 <VolumeChart days={o.applications_per_day} />
               </ChartCard>
@@ -191,7 +191,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
         ) : null}
         {r && r.applicants > 0 ? (
           <>
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <div className="motion-list grid gap-6 md:grid-cols-2 xl:grid-cols-4">
               <StatCard label="Applicants" icon={Users} value={r.applicants}
                 meter={cap ? { used: r.applicants, limit: cap, unit: "applicants", label: "Applicants against the cap" } : undefined}
                 hint={r.withdrawn ? `${r.withdrawn} withdrew` : undefined} />
@@ -203,7 +203,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
               <StatCard label="Time to decide" icon={Clock} value={duration(r.nodes[0]?.median_hours_in_node)}
                 hint="Median from applying to your resume decision" />
             </div>
-            <div className="grid gap-6 xl:grid-cols-3">
+            <div className="motion-list grid gap-6 xl:grid-cols-3">
               <ChartCard title="Funnel" className="xl:col-span-2" description="Applied, then reached and completed each stage, then shortlisted.">
                 <FunnelChart steps={r.funnel} />
               </ChartCard>
@@ -211,7 +211,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
                 <AgreementRadial rate={r.agreement.rate} agreed={r.agreement.agreed} decisions={r.agreement.team_decisions} />
               </ChartCard>
             </div>
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="motion-list grid gap-6 xl:grid-cols-2">
               <ChartCard title="Applications" description="Per day since publishing (IST).">
                 <VolumeChart days={r.applications_per_day} />
               </ChartCard>

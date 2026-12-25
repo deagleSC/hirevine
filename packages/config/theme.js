@@ -3,6 +3,8 @@
 //
 // Each app has its own address and so its own storage. A choice made on one is carried to the next in ?theme=
 // (packages/ui/src/hooks/use-carry-theme.ts): it is kept here unless that app already has a choice, then taken off the address.
+//
+// How much moves is settled here too, so nothing moves before the app has loaded for someone who turned it off.
 
 /** The page background in each theme (--background in globals.css), for the browser's own bars. */
 export const THEME_COLOR = { dark: "#1A1A1A", light: "#E8EBED" };
@@ -37,7 +39,20 @@ function applyTheme(colors) {
   bars.content = colors[now];
 }
 
-export const THEME_SCRIPT = `(${applyTheme})(${JSON.stringify(THEME_COLOR)})`;
+/** This browser's choice, or the device's setting. packages/ui/src/lib/motion.ts takes over from there. */
+function applyMotion() {
+  let level = null;
+  try {
+    level = localStorage.getItem("motion");
+  } catch {
+    // Storage is blocked: the device decides.
+  }
+  if (!/^(full|reduced|off)$/.test(level)) level = matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full";
+  document.documentElement.dataset.motion = level;
+  document.documentElement.dataset.motionStart = "";
+}
+
+export const THEME_SCRIPT = `(${applyTheme})(${JSON.stringify(THEME_COLOR)});(${applyMotion})()`;
 
 /** Vite plugin: puts the script in the page's head, after the tags it reads. */
 export function themeBeforePaint() {

@@ -22,6 +22,7 @@ import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
 import { Spinner } from "@hirevine/ui/components/spinner";
+import { motionDuration } from "@hirevine/ui/lib/motion";
 import { cn } from "@hirevine/ui/lib/utils";
 
 /** One stage of a hiring pipeline as the canvas shows it. */
@@ -53,7 +54,7 @@ export type PipelineCanvasProps = {
   drawIn?: boolean;
 };
 
-type StageData = PipelineStage & { drawIn?: number; selected: boolean; onSelect?: (id: string) => void };
+type StageData = PipelineStage & { drawIn?: number; settled: boolean; selected: boolean; onSelect?: (id: string) => void };
 type EndData = { label: string; tone: "start" | "pass" | "fail" };
 
 const NODE_WIDTH = 264;
@@ -63,6 +64,8 @@ const ROW_Y = 260;
 
 function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
   const Icon = data.icon;
+  // Added to a pipeline that was already on screen.
+  const [added] = useState(data.settled);
   return (
     <>
       <Handle id="top" type="target" position={Position.Top} isConnectable={false} className="opacity-0" />
@@ -72,7 +75,8 @@ function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
           "relative w-[264px] gap-2 py-4 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring/60",
           data.selected && "ring-2 ring-ring",
           data.highlighted && "ring-2 ring-violet-foreground",
-          data.drawIn !== undefined && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-4 motion-safe:fill-mode-backwards motion-safe:duration-320",
+          data.drawIn !== undefined && "motion-full:animate-in motion-full:fade-in motion-full:slide-in-from-top-4 motion-full:fill-mode-backwards motion-full:duration-(--motion-slow)",
+          added && "motion-change",
         )}
         style={data.drawIn !== undefined ? { animationDelay: `${data.drawIn * 140}ms` } : undefined}
       >
@@ -151,7 +155,7 @@ function useColorMode(): ColorMode {
 /** Lays the stages out left to right, wrapping to a new row when `columns` are used; one column is the vertical
  *  layout phones get. "Applications open" sits above the first stage, the two outcomes below the last. */
 function layout(stages: PipelineStage[], selectedId: string | null | undefined, branches: [string, string],
-                columns: number, onSelect?: (id: string) => void, drawIn = false) {
+                columns: number, onSelect?: (id: string) => void, drawIn = false, settled = false) {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
   const cols = Math.max(1, Math.min(columns, stages.length || 1));
@@ -161,7 +165,7 @@ function layout(stages: PipelineStage[], selectedId: string | null | undefined, 
                data: { label: "Applications open", tone: "start" }, selectable: false });
   let prev = "__start";
   stages.forEach((s, i) => {
-    nodes.push({ id: s.id, type: "stage", position: at(i), data: { ...s, selected: s.id === selectedId, onSelect, drawIn: drawIn ? i : undefined },
+    nodes.push({ id: s.id, type: "stage", position: at(i), data: { ...s, selected: s.id === selectedId, onSelect, settled, drawIn: drawIn ? i : undefined },
                  selectable: false });
     const sameRow = i > 0 && i % cols !== 0;
     edges.push({ id: `${prev}-${s.id}`, source: prev, target: s.id, type: "smoothstep",
@@ -204,18 +208,25 @@ function Canvas({ stages, selectedId, onSelect, branches, columns, drawIn, overv
   Pick<PipelineCanvasProps, "selectedId" | "onSelect" | "drawIn"> & { columns: number; overview: boolean }) {
   const colorMode = useColorMode();
   const flow = useReactFlow();
+  // Nothing travels while the canvas finds its first size.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSettled(true), 600);
+    return () => window.clearTimeout(t);
+  }, []);
   const { nodes, edges } = useMemo(
     () => layout(stages, selectedId, branches, columns,
-                 onSelect ? (id) => onSelect(id === selectedId ? null : id) : undefined, drawIn),
-    [stages, selectedId, branches, columns, onSelect, drawIn],
+                 onSelect ? (id) => onSelect(id === selectedId ? null : id) : undefined, drawIn, settled),
+    [stages, selectedId, branches, columns, onSelect, drawIn, settled],
   );
 
   // Centre the selected stage; fit the whole pipeline when nothing is selected.
   useEffect(() => {
     const t = window.setTimeout(() => {
+      const duration = motionDuration("stage");
       const node = selectedId ? flow.getNode(selectedId) : undefined;
-      if (node) void flow.setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + 60, { zoom: 0.9, duration: 250 });
-      else void flow.fitView({ padding: 0.15, duration: 250 });
+      if (node) void flow.setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + 60, { zoom: 0.9, duration });
+      else void flow.fitView({ padding: 0.15, duration });
     }, 300);
     return () => window.clearTimeout(t);
   }, [selectedId, flow, stages.length, columns]);
@@ -240,6 +251,7 @@ function Canvas({ stages, selectedId, onSelect, branches, columns, drawIn, overv
         if (node.type === "stage") (node.data as StageData).onSelect?.(node.id);
       }}
       onPaneClick={() => onSelect?.(null)}
+      data-motion-stages={settled ? "on" : undefined}
       proOptions={{ hideAttribution: false }}
       className="bg-transparent"
     >
@@ -282,7 +294,7 @@ export function PipelineCanvas({
           <>
             <ResizableHandle withHandle aria-label="Resize the stage settings" />
             <ResizablePanel id="config" order={2} defaultSize={50} minSize={20}>
-              <div className="flex h-full min-h-0 flex-col">{children}</div>
+              <div className="motion-panel flex h-full min-h-0 flex-col">{children}</div>
             </ResizablePanel>
           </>
         ) : null}

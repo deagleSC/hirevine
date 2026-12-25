@@ -6,7 +6,10 @@ import { withThemeByClassName } from "@storybook/addon-themes";
 import type { Preview } from "@storybook/react-vite";
 import { themes } from "storybook/theming";
 
+import { followMotion } from "@hirevine/ui/lib/motion";
 import { TooltipProvider } from "@hirevine/ui/components/tooltip";
+
+followMotion();
 
 const preview: Preview = {
   parameters: {
