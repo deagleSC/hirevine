@@ -41,7 +41,7 @@ function PlatformBudget({ current }: { current: number }) {
       <Field>
         <FieldLabel htmlFor={id}>Rupees per day</FieldLabel>
         <Input id={id} type="number" min={0} max={1_000_000} step={10} value={limit} onChange={(e) => setLimit(e.target.value)} />
-        <FieldDescription>Each workspace also has its own daily budget.</FieldDescription>
+        <FieldDescription>Each organisation also has its own daily budget.</FieldDescription>
       </Field>
     </ReasonDialog>
   );
@@ -92,7 +92,7 @@ function CostPerCandidate({ days }: { days: number }) {
                           {l.listing_id ? (titles[l.listing_id] ?? "Listing") : <span className="text-muted-foreground">Not tied to a listing</span>}
                           {l.workspace_id ? (
                             <Link to="/workspaces/$workspaceId" params={{ workspaceId: l.workspace_id }} className="ml-2 text-sm text-link hover:opacity-80">
-                              Workspace
+                              Organisation
                             </Link>
                           ) : null}
                         </TableCell>
@@ -156,7 +156,7 @@ export function AiUsagePage() {
                 meter={{ used: u.today.platform_spent_inr, limit: u.today.platform_limit_inr, unit: "rupees", format: inr }}
               />
               <StatCard label={`Spent in ${days === "1" ? "the last day" : `the last ${days} days`}`} icon={Coins} value={inr(total)} />
-              <StatCard label="Per workspace, per day" icon={Building2} value={inr(u.workspace_default_limit_inr)} hint="Default; a workspace's page can change its own." />
+              <StatCard label="Per organisation, per day" icon={Building2} value={inr(u.workspace_default_limit_inr)} hint="Default; an organisation's page can change its own." />
             </div>
             <Tabs value={days} onValueChange={(v) => setDays(v as typeof days)}>
               <Card>
@@ -227,7 +227,7 @@ export function AiUsagePage() {
                           <TableCell>
                             {b.workspace_id ? (
                               <Link to="/workspaces/$workspaceId" params={{ workspaceId: b.workspace_id }} className="text-link hover:opacity-80">
-                                Workspace
+                                Organisation
                               </Link>
                             ) : (
                               "All of Hirevine"

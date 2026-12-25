@@ -9,12 +9,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from hirevine_core.auth import Principal
-from hirevine_core.db import Database
+from hirevine_core.db import Database, Tx
 from hirevine_core.errors import Problem
 from hirevine_events import EventBus
 
 from app.config import Settings
-from app.domain import passwords
+from app.domain import passwords, teams
 from app.domain.tokens import Signer, hash_refresh_token, new_refresh_token
 from app.repo import accounts
 
@@ -45,9 +45,31 @@ class AuthService:
         session = Session(principal, self.signer.access_token(principal), token, expires, email, name)
         return session, token_id
 
-    async def sign_up(self, *, email: str, password: str, display_name: str,
-                      role: Literal["manager", "candidate", "admin"], workspace_name: str | None,
-                      user_agent: str | None) -> Session:
+    async def sign_up(self, *, email: str, password: str, display_name: str, role: Literal["manager", "candidate"],
+                      invite_code: str | None, user_agent: str | None) -> Session:
+        """Candidates open their own accounts. A hiring account opens only from an invite, which also says which
+        organisation it belongs to and what the person may do there."""
+        _check_password(password)
+        if role == "candidate":
+            return await self.create_account(email=email, password=password, display_name=display_name, role=role,
+                                             organisation=None, user_agent=user_agent)
+        if not invite_code:
+            raise Problem(403, "invite_required", "Hiring accounts open from an invite",
+                          detail="Contact us to bring your team on, or ask an admin of your organisation for a link.")
+        async with self.db.transaction() as tx:
+            await teams.open_invite(tx, invite_code)
+        # Hashed outside the transaction (argon2 is deliberately slow), and only for a real invite.
+        password_hash = passwords.hash_password(password)
+        async with self.db.transaction() as tx:
+            user_id, workspace_id = await teams.accept(tx, self.bus, code=invite_code, email=email,
+                                                       password_hash=password_hash, display_name=display_name)
+            session, _ = await self._issue(tx, Principal(user_id, role, workspace_id), email, display_name, user_agent)
+        return session
+
+    async def create_account(self, *, email: str, password: str, display_name: str,
+                             role: Literal["manager", "candidate", "admin"], organisation: str | None,
+                             user_agent: str | None) -> Session:
+        """An account with no invite: candidates, and the command line's admins and test accounts."""
         _check_password(password)
         password_hash = passwords.hash_password(password)
         async with self.db.transaction() as tx:
@@ -56,10 +78,8 @@ class AuthService:
                 raise Problem(409, "email_taken", "An account with this email already exists")
             workspace_id = None
             if role == "manager":
-                workspace_id = await accounts.create_workspace(tx, user_id, workspace_name or f"{display_name}'s team")
-                await self.bus.publish(tx, self.bus.event(
-                    "workspace.created", subject=workspace_id, workspace_id=workspace_id,
-                    data={"workspace_id": workspace_id, "owner_id": user_id}))
+                workspace_id = await teams.create_organisation(tx, self.bus, user_id,
+                                                               organisation or f"{display_name}'s team")
             session, _ = await self._issue(tx, Principal(user_id, role, workspace_id), email, display_name, user_agent)
         return session
 
@@ -84,6 +104,9 @@ class AuthService:
         if user["status"] != "active":
             raise Problem(403, "account_disabled", "This account is suspended",
                           detail="Contact Hirevine support if you think this is a mistake.")
+        if user["role"] == "manager" and user["workspace_id"] is None:
+            raise Problem(403, "no_organisation", "You're no longer part of an organisation on Hirevine",
+                          detail="Ask an admin there for a new invite if you should be.")
         async with self.db.transaction() as tx:
             rehash = passwords.hash_password(password) if passwords.needs_rehash(user["password_hash"]) else None
             await accounts.record_successful_login(tx, user["id"], rehash)
@@ -104,7 +127,8 @@ class AuthService:
                 await accounts.revoke_family(tx, row["family_id"])
             elif row is not None and row["expires_at"] > datetime.now(UTC):
                 user = await accounts.find_user(tx, row["user_id"])
-                if user is None or user["status"] != "active":
+                left = user is not None and user["role"] == "manager" and user["workspace_id"] is None
+                if user is None or user["status"] != "active" or left:
                     await accounts.revoke_family(tx, row["family_id"])
                 else:
                     principal = Principal(user["id"], user["role"], user["workspace_id"])
@@ -125,17 +149,20 @@ class AuthService:
 
     async def create_password_reset(self, user_id: uuid.UUID) -> tuple[str, datetime]:
         """A link token for one account. A new one replaces any earlier one."""
+        async with self.db.transaction() as tx:
+            return await self.password_reset_in(tx, user_id)
+
+    async def password_reset_in(self, tx: Tx, user_id: uuid.UUID) -> tuple[str, datetime]:
         token, token_hash = new_refresh_token()
         expires = datetime.now(UTC) + timedelta(hours=self.settings.password_reset_ttl_hours)
-        async with self.db.transaction() as tx:
-            user = await accounts.find_user(tx, user_id)
-            if user is None:
-                raise Problem(404, "not_found", "No such user")
-            if user["role"] == "admin":
-                raise Problem(409, "admin_account", "Admin passwords can't be reset here")
-            if user["status"] != "active":
-                raise Problem(409, "account_disabled", "This account is suspended. Reinstate it first")
-            await accounts.insert_password_reset(tx, user_id, token_hash, expires)
+        user = await accounts.find_user(tx, user_id)
+        if user is None:
+            raise Problem(404, "not_found", "No such user")
+        if user["role"] == "admin":
+            raise Problem(409, "admin_account", "Admin passwords can't be reset here")
+        if user["status"] != "active":
+            raise Problem(409, "account_disabled", "This account is suspended. Reinstate it first")
+        await accounts.insert_password_reset(tx, user_id, token_hash, expires)
         return token, expires
 
     async def reset_password(self, token: str, password: str) -> None:

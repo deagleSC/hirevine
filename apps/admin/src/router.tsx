@@ -6,6 +6,8 @@ import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 import { APP_URLS } from "./env";
 import { AiUsagePage } from "./routes/ai-usage";
 import { AuditPage } from "./routes/audit";
+import { EnquiriesPage, type EnquiryFilter } from "./routes/enquiries";
+import { EnquiryPage } from "./routes/enquiry";
 import { HomePage } from "./routes/home";
 import { InvitesPage } from "./routes/invites";
 import { JobsPage } from "./routes/jobs";
@@ -99,10 +101,39 @@ const supportRequestRoute = createRoute({
   },
 });
 
+const ENQUIRY_FILTERS: EnquiryFilter[] = ["contacted", "invited", "closed", "all"];
+
+const enquiriesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/enquiries",
+  validateSearch: (s: Record<string, unknown>): { show?: EnquiryFilter } =>
+    ENQUIRY_FILTERS.includes(s.show as never) ? { show: s.show as EnquiryFilter } : {},
+  component: function EnquiriesRoute() {
+    const { show } = enquiriesRoute.useSearch();
+    const navigate = useNavigate();
+    return (
+      <Protected>
+        <EnquiriesPage show={show ?? "new"} onShow={(f) => void navigate({ to: "/enquiries", search: f === "new" ? {} : { show: f } })} />
+      </Protected>
+    );
+  },
+});
+
+const enquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/enquiries/$enquiryId",
+  component: function EnquiryRoute() {
+    const { enquiryId } = enquiryRoute.useParams();
+    return <Protected><EnquiryPage key={enquiryId} enquiryId={enquiryId} /></Protected>;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   page("/", HomePage),
   supportRoute,
   supportRequestRoute,
+  enquiriesRoute,
+  enquiryRoute,
   page("/users", UsersPage),
   page("/workspaces", WorkspacesPage),
   workspaceRoute,

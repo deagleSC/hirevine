@@ -33,17 +33,18 @@ a change that adds a service.
 
 ## Test accounts and demo data
 
-- `pnpm seed` makes `manager@example.com` (workspace "Acme"), `candidate@example.com` and `admin@example.com`, all with
+- `pnpm seed` makes `manager@example.com` (admin of the organisation "Acme"), `candidate@example.com` and `admin@example.com`, all with
   the password `Hirevine!234`. It's safe to run again, and refuses to run unless `APP_ENV` is `local` or `test`.
-- `pnpm seed:demo` makes the "Northwind Pay" workspace with candidates at every stage and prints its sign-in. Add
+- `pnpm seed:demo` makes the "Northwind Pay" organisation with candidates at every stage and prints its sign-in. Run
+  `pnpm seed` first: hiring accounts open only from an invite, and the script makes one as `admin@example.com`. Add
   `-- --fresh` for a new account. For a hosted stack, see [Demo readiness](demo-readiness.md#seed-production).
 - `pnpm create-admin` makes an admin account of your own.
 
 ## Screens on the marketing site
 
 The product screens in `apps/marketing/public/screens` are taken from the running apps. Retake them after a change that
-shows: start the backend, the web apps and Storybook, then run `pnpm screens:marketing`. It seeds a new demo workspace
-and takes each screen in both themes. Add a group name (`seeded`, `builder`, `interview` or `share`) to retake one part.
+shows: start the backend, the web apps and Storybook, then run `pnpm screens:marketing`. It seeds a new demo
+organisation (run `pnpm seed` first) and takes each screen in both themes. Add a group name (`seeded`, `interview` or `share`) to retake one part.
 
 `share` takes the pictures that shared links show (`apps/marketing/public/share`) and needs only the marketing site.
 Retake them after a change to a page's heading or its product screen.

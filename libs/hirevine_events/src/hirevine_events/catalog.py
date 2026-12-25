@@ -8,7 +8,7 @@ extension event. Phase 6 adds the AI interview as a producer of the stage events
 closing a listing, settling its applications and the outcome service's drafting and release events. Phase 8 adds
 the analytics service as a consumer of the hiring events (no new types), the AI recommendation on stage decisions
 and the interview mode on stage.started, both optional so older events still validate. Phase 9 adds the reply to a
-support request.
+support request. The road to the MVP adds the change to an organisation's people.
 """
 
 from __future__ import annotations
@@ -28,6 +28,19 @@ class _Data(BaseModel):
 class WorkspaceCreatedV1(_Data):
     workspace_id: uuid.UUID
     owner_id: uuid.UUID
+    #: What the invite allows in all, and the Hirevine admin who set it. Without them, the free plan's listings.
+    listings: int | None = None
+    granted_by: uuid.UUID | None = None
+
+
+class OrganisationChangedV1(_Data):
+    """Something an organisation's admin did, or someone joining it. IDs only: the audit log looks up the rest."""
+
+    action: Literal["invited", "invite_cancelled", "joined", "role_changed", "removed", "password_link", "renamed"]
+    actor_id: uuid.UUID
+    target_type: Literal["user", "invite", "workspace"]
+    target_id: uuid.UUID
+    role: Literal["admin", "member"] | None = None
 
 
 class UserDeletedV1(_Data):
@@ -271,10 +284,12 @@ CATALOG: dict[str, EventSpec] = {
     s.type: s
     for s in (
         EventSpec("workspace.created", 1, WorkspaceCreatedV1, "identity", ("plan",),
-                  "A new workspace exists, and plan adds the free plan grant"),
+                  "A new workspace exists, and plan adds its listings"),
+        EventSpec("organisation.changed", 1, OrganisationChangedV1, "identity", ("admin",),
+                  "An organisation's people, roles or name changed, and the audit log records it"),
         EventSpec("user.deleted", 1, UserDeletedV1, "identity",
                   ("application", "screening", "assessment", "interview", "outcome", "notification", "analytics",
-                   "admin", "plan"),
+                   "admin"),
                   "A user deleted their account, and every service erases or anonymises their data"),
         EventSpec("pipeline.patch.approved", 1, PipelinePatchApprovedV1, "builder", ("listing",),
                   "The manager approved a pipeline change proposed in chat"),

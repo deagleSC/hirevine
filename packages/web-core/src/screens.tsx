@@ -38,8 +38,9 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
     setError(null);
     try {
       if (mode === "sign-up") {
-        if (role === "admin") throw new Error("Admins can't sign up");
-        await auth.signUp({ email: v.email, password: v.password, displayName: v.displayName, role, workspaceName: v.workspaceName });
+        // Hiring accounts open from an invite (the manager app's own page), and admins from the command line.
+        if (role !== "candidate") throw new Error("Only candidates sign themselves up");
+        await auth.signUp({ email: v.email, password: v.password, displayName: v.displayName, role });
       } else {
         await auth.signIn(v.email, v.password);
       }
@@ -67,7 +68,7 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
 
   return (
     <AuthLayout tagline={tagline} homeHref={marketingUrl}>
-      <AuthForm mode={mode} withWorkspace={role === "manager"} title={title} description={description} error={error} onSubmit={submit} footer={footer} />
+      <AuthForm mode={mode} title={title} description={description} error={error} onSubmit={submit} footer={footer} />
     </AuthLayout>
   );
 }

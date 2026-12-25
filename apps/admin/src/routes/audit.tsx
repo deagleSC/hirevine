@@ -22,6 +22,15 @@ const ACTIONS = [
   ["user.password_reset_link", "Password reset links"],
   ["invite.created", "Invites made"],
   ["invite.cancelled", "Invites cancelled"],
+  ["enquiry.status_changed", "Enquiries moved on"],
+  ["enquiry.note_added", "Enquiry notes"],
+  ["team.joined", "People who joined a team"],
+  ["team.invited", "Team invites made"],
+  ["team.invite_cancelled", "Team invites cancelled"],
+  ["team.role_changed", "Team roles changed"],
+  ["team.removed", "People removed from a team"],
+  ["team.password_link", "Team password links"],
+  ["team.renamed", "Organisations renamed"],
   ["support.replied", "Support replies"],
   ["support.note_added", "Support notes"],
   ["support.resolved", "Support requests resolved"],
@@ -63,7 +72,7 @@ export function AuditPage({ action, onAction }: { action: string; onAction: (a: 
             </Select>
           }
         >
-          Every admin action and the system events that matter, newest first. Entries can't be changed or deleted.
+          What admins, organisations' own admins and the system did, newest first. Entries can't be changed or deleted.
         </PageIntro>
         <QueryState isPending={log.isPending} error={log.error} label="audit log" />
         {log.isSuccess && items.length === 0 ? <Nothing icon={ScrollText} title="Nothing logged yet" description="Admin actions show here with who made them and why." /> : null}

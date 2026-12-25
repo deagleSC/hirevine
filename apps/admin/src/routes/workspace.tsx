@@ -14,9 +14,10 @@ import { StatCard } from "@hirevine/ui/blocks/stat-card";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
+import { ResetPassword } from "../components/reset-password";
 import { AdminShell, PageIntro } from "../components/shell";
 import { QueryState } from "../components/states";
-import { dateTime, inr } from "../lib/format";
+import { dateTime, inr, shortDate } from "../lib/format";
 import { done, unwrap } from "../lib/http";
 
 const SOURCE = { free_plan: "Free plan", admin: "Admin grant", invite_link: "Invite link", purchase: "Purchase" } as const;
@@ -66,7 +67,7 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
       <ReasonDialog
         trigger={<Button size="sm">Grant listings</Button>}
         title="Grant listings"
-        description="Adds to this workspace's listing quota straight away. Use a negative number to correct a mistake."
+        description="Adds to this organisation's listing quota straight away. Use a negative number to correct a mistake."
         confirmLabel={grantOk && Number(listings) < 0 ? `Remove ${-Number(listings)}` : `Grant ${grantOk ? listings : ""}`.trim()}
         disabled={!grantOk}
         onConfirm={(r) => grant.mutateAsync(r)}
@@ -76,7 +77,7 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
       <ReasonDialog
         trigger={<Button size="sm" variant="outline">Change applicant cap</Button>}
         title="Change the applicant cap"
-        description="The most applicants each of this workspace's listings takes. Listings that were full reopen if the new cap is higher."
+        description="The most applicants each of this organisation's listings takes. Listings that were full reopen if the new cap is higher."
         confirmLabel="Save cap"
         disabled={!inRange(newCap, 1, 100000)}
         onConfirm={(r) => setCap.mutateAsync(r)}
@@ -86,12 +87,12 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
       <ReasonDialog
         trigger={<Button size="sm" variant="outline">Change AI budget</Button>}
         title="Change the daily AI budget"
-        description="What this workspace's AI work may cost each day, in rupees. It resets at midnight IST."
+        description="What this organisation's AI work may cost each day, in rupees. It resets at midnight IST."
         confirmLabel="Save budget"
         disabled={!inRange(limit, 0, 1_000_000, false)}
         onConfirm={(r) => setBudget.mutateAsync(r)}
       >
-        <NumberField label="Rupees per day" hint="0 pauses AI work for this workspace." value={limit} onChange={setLimit} min={0} max={1_000_000} step={0.5} />
+        <NumberField label="Rupees per day" hint="0 pauses AI work for this organisation." value={limit} onChange={setLimit} min={0} max={1_000_000} step={0.5} />
       </ReasonDialog>
     </div>
   );
@@ -105,9 +106,9 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
   const d = detail.data;
   const titles = Object.fromEntries((d?.listings ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
   return (
-    <AdminShell title={d?.workspace.name ?? "Workspace"} crumbs={[{ title: "Workspaces", href: "/workspaces" }]}>
+    <AdminShell title={d?.workspace.name ?? "Organisation"} crumbs={[{ title: "Organisations", href: "/workspaces" }]}>
       <div className="flex flex-col gap-8">
-        <QueryState isPending={detail.isPending} error={detail.error} label="workspace" />
+        <QueryState isPending={detail.isPending} error={detail.error} label="organisation" />
         {d ? (
           <>
             <PageIntro
@@ -120,8 +121,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 />
               }
             >
-              {d.workspace.owner_name} · {d.workspace.owner_email}
-              {d.workspace.owner_status === "disabled" ? <Badge variant="warning" className="ml-2">Owner suspended</Badge> : null}
+              {d.members.length === 1 ? "1 person" : `${d.members.length} people`}, here since {shortDate(d.workspace.created_at)}.
             </PageIntro>
             <div className="grid gap-6 md:grid-cols-3">
               <StatCard
@@ -146,9 +146,49 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
             </div>
             {!d.plan.budget.allowed ? (
               <Note tone="warning" title="AI work is paused for today">
-                {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget is spent." : "This workspace's daily AI budget is spent."} It resets at midnight IST.
+                {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget is spent." : "This organisation's daily AI budget is spent."} It resets at midnight IST.
               </Note>
             ) : null}
+            <Card>
+              <CardHeader>
+                <CardTitle>People</CardTitle>
+                <CardDescription>Its admins invite and remove people themselves. Reset a password here when none of them can sign in.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead className="hidden sm:table-cell">Joined</TableHead>
+                      <TableHead>
+                        <span className="sr-only">Actions</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {d.members.map((m) => (
+                      <TableRow key={m.id}>
+                        <TableCell className="max-w-40 sm:max-w-80">
+                          <div className="truncate font-medium">{m.display_name}</div>
+                          <div className="truncate text-xs text-muted-foreground" title={m.email}>{m.email}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Badge variant={m.role === "admin" ? "info" : "outline"}>{m.role === "admin" ? "Admin" : "Member"}</Badge>
+                            {m.status === "disabled" ? <Badge variant="warning">Suspended</Badge> : null}
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden text-muted-foreground sm:table-cell">{shortDate(m.joined_at)}</TableCell>
+                        <TableCell className="text-right">
+                          <ResetPassword user={{ ...m, role: "manager" }} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Quota history</CardTitle>

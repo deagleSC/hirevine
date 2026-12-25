@@ -12,13 +12,13 @@ from hirevine_core.db import Tx
 async def find_user_by_email(tx: Tx, email: str) -> dict[str, Any] | None:
     return await tx.fetch_one(
         "select u.id, u.email, u.password_hash, u.status, u.failed_logins, u.locked_until, p.role, p.display_name, "
-        "m.workspace_id from users u join profiles p on p.id = u.id "
+        "m.workspace_id, m.role as workspace_role from users u join profiles p on p.id = u.id "
         "left join workspace_members m on m.profile_id = p.id where u.email = :e", {"e": email})
 
 
 async def find_user(tx: Tx, user_id: uuid.UUID) -> dict[str, Any] | None:
     return await tx.fetch_one(
-        "select u.id, u.email, u.status, p.role, p.display_name, m.workspace_id from users u "
+        "select u.id, u.email, u.status, p.role, p.display_name, m.workspace_id, m.role as workspace_role from users u "
         "join profiles p on p.id = u.id left join workspace_members m on m.profile_id = p.id where u.id = :id",
         {"id": user_id})
 
@@ -34,11 +34,9 @@ async def create_user(tx: Tx, email: str, password_hash: str, role: str, display
     return row["id"]
 
 
-async def create_workspace(tx: Tx, owner_id: uuid.UUID, name: str) -> uuid.UUID:
+async def create_workspace(tx: Tx, name: str) -> uuid.UUID:
     row = await tx.fetch_one("insert into workspaces (name) values (:n) returning id", {"n": name})
     assert row is not None
-    await tx.execute("insert into workspace_members (workspace_id, profile_id, role) values (:w, :p, 'owner')",
-                     {"w": row["id"], "p": owner_id})
     return row["id"]
 
 
@@ -150,6 +148,10 @@ async def use_password_reset(tx: Tx, token_hash: str) -> uuid.UUID | None:
     return row["user_id"] if row else None
 
 
+async def set_display_name(tx: Tx, user_id: uuid.UUID, name: str) -> None:
+    await tx.execute("update profiles set display_name = :n where id = :id", {"n": name, "id": user_id})
+
+
 async def set_password(tx: Tx, user_id: uuid.UUID, password_hash: str) -> None:
     """The new password, with any lockout lifted and every session signed out."""
     await tx.execute("update users set password_hash = :h, failed_logins = 0, locked_until = null, "
@@ -187,15 +189,19 @@ async def set_status(tx: Tx, user_id: uuid.UUID, status: str) -> None:
 
 
 _ADMIN_WORKSPACE = (
-    "select w.id, w.name, w.created_at, u.id as owner_id, u.email as owner_email, p.display_name as owner_name, "
-    "u.status as owner_status from workspaces w "
-    "left join workspace_members m on m.workspace_id = w.id and m.role = 'owner' "
-    "left join profiles p on p.id = m.profile_id left join users u on u.id = m.profile_id "
+    "select w.id, w.name, w.created_at, a.id as admin_id, a.email as admin_email, a.display_name as admin_name, "
+    "a.status as admin_status, (select count(*) from workspace_members c where c.workspace_id = w.id) as people "
+    # Whoever has been an admin the longest stands for the organisation in a list.
+    "from workspaces w left join lateral (select u.id, u.email, u.status, p.display_name from workspace_members m "
+    "join users u on u.id = m.profile_id join profiles p on p.id = m.profile_id "
+    "where m.workspace_id = w.id and m.role = 'admin' order by m.created_at, u.id limit 1) a on true "
 )
 
 
 async def search_workspaces(tx: Tx, q: str, limit: int) -> list[dict[str, Any]]:
-    return await tx.fetch_all(f"{_ADMIN_WORKSPACE} where w.name ilike :q or u.email::text ilike :q "
+    return await tx.fetch_all(f"{_ADMIN_WORKSPACE} where w.name ilike :q or exists (select 1 from "
+                              "workspace_members m join users u on u.id = m.profile_id "
+                              "where m.workspace_id = w.id and u.email::text ilike :q) "
                               "order by w.created_at desc limit :n", {"q": f"%{q}%", "n": limit})
 
 

@@ -21,9 +21,35 @@ def email() -> str:
     return f"user-{uuid.uuid4().hex[:10]}@example.com"
 
 
-async def sign_up(client: AsyncClient, role: str = "manager", addr: str | None = None, **extra) -> dict:
-    r = await client.post("/v1/identity/sign-up", json={"email": addr or email(), "password": PASSWORD,
-                                                        "display_name": "Asha Rao", "role": role, **extra})
+async def sign_up(client: AsyncClient, role: str = "manager", addr: str | None = None,
+                  organisation: str = "Acme") -> dict:
+    addr = addr or email()
+    body = {"email": addr, "password": PASSWORD, "display_name": "Asha Rao", "role": role}
+    if role == "manager":
+        body["invite_code"] = (await invite(client, addr, organisation))["code"]
+    r = await client.post("/v1/identity/sign-up", json=body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+async def hirevine_admin() -> uuid.UUID:
+    from app import cli
+
+    addr = email()
+    await cli.create_admin(addr, "Ops", PASSWORD)
+    async with Database(URLS["identity"]).transaction() as tx:
+        row = await tx.fetch_one("select id from users where email = :e", {"e": addr})
+    assert row
+    return row["id"]
+
+
+async def invite(client: AsyncClient, addr: str, organisation: str = "Acme", listings: int = 2) -> dict:
+    """Hirevine's invite to a new organisation's first admin."""
+    from tests.conftest import ADMIN_SVC
+
+    r = await client.post("/internal/admin/invites", headers=service_auth(Settings(), "admin", ADMIN_SVC), json={
+        "organisation": organisation, "email": addr, "listings": listings, "expires_in_days": 14,
+        "actor_id": str(await hirevine_admin())})
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -35,13 +61,14 @@ def test_every_table_has_rls_and_a_policy() -> None:
 async def test_manager_sign_up_creates_a_workspace_and_announces_it(
     client: AsyncClient, dispatcher: RecordingDispatcher, settings: Settings
 ) -> None:
+    made = await invite(client, "founder@example.com", listings=5)
     r = await client.post("/v1/identity/sign-up", json={"email": "Founder@Example.com", "password": PASSWORD,
                                                         "display_name": "Asha", "role": "manager",
-                                                        "workspace_name": "Acme"})
+                                                        "invite_code": made["code"]})
     assert r.status_code == 201
     body = r.json()
     assert body["user"]["role"] == "manager" and body["user"]["email"] == "founder@example.com"
-    assert body["user"]["workspace"]["name"] == "Acme"
+    assert (body["user"]["workspace"]["name"], body["user"]["workspace"]["role"]) == ("Acme", "admin")
     cookie = r.headers["set-cookie"]
     assert "hv_refresh=" in cookie and "HttpOnly" in cookie and "Path=/v1/identity" in cookie
     assert "samesite=lax" in cookie.lower()
@@ -51,9 +78,12 @@ async def test_manager_sign_up_creates_a_workspace_and_announces_it(
     p = await AccessTokenVerifier(settings, JwksCache(inline=json.dumps(jwks))).verify(body["access_token"])
     assert p.role == "manager" and str(p.workspace_id) == body["user"]["workspace"]["id"]
 
-    [event] = dispatcher.sent
-    assert event.type == "workspace.created" and event.source == "identity"
-    assert event.data == {"workspace_id": body["user"]["workspace"]["id"], "owner_id": body["user"]["id"]}
+    created, joined = dispatcher.sent
+    assert created.type == "workspace.created" and created.source == "identity"
+    assert created.data["workspace_id"] == body["user"]["workspace"]["id"]
+    assert created.data["owner_id"] == body["user"]["id"]
+    assert created.data["listings"] == 5 and created.data["granted_by"]
+    assert (joined.type, joined.data["action"]) == ("organisation.changed", "joined")
 
 
 async def test_candidate_sign_up_has_no_workspace(client: AsyncClient, dispatcher: RecordingDispatcher) -> None:
@@ -70,7 +100,7 @@ async def test_admin_cannot_sign_up_through_the_api(client: AsyncClient) -> None
 
 async def test_duplicate_email_and_weak_password(client: AsyncClient) -> None:
     addr = email()
-    await sign_up(client, addr=addr)
+    await sign_up(client, "candidate", addr)
     r = await client.post("/v1/identity/sign-up", json={"email": addr.upper(), "password": PASSWORD,
                                                         "display_name": "X", "role": "candidate"})
     assert r.status_code == 409 and r.json()["code"] == "email_taken"
@@ -241,7 +271,7 @@ def service_auth(settings: Settings, name: str, key) -> dict[str, str]:
 async def test_internal_user_and_workspace_are_for_named_services(client: AsyncClient, settings: Settings) -> None:
     from tests.conftest import APPLICATION_SVC, LISTING_SVC
 
-    manager = await sign_up(client, "manager", workspace_name="Acme Labs")
+    manager = await sign_up(client, "manager", organisation="Acme Labs")
     user_id, ws_id = manager["user"]["id"], manager["user"]["workspace"]["id"]
     r = await client.get(f"/internal/users/{user_id}", headers=service_auth(settings, "application", APPLICATION_SVC))
     assert r.status_code == 200 and r.json()["display_name"] == manager["user"]["display_name"]
@@ -259,13 +289,13 @@ async def test_admin_finds_suspends_and_reinstates_an_account(client: AsyncClien
 
     admin = service_auth(settings, "admin", ADMIN_SVC)
     addr = email()
-    manager = await sign_up(client, "manager", addr=addr, workspace_name="Suspendable Ltd")
+    manager = await sign_up(client, "manager", addr=addr, organisation="Suspendable Ltd")
     user_id, ws_id = manager["user"]["id"], manager["user"]["workspace"]["id"]
 
     found = (await client.get(f"/internal/admin/users?q={addr[:12]}", headers=admin)).json()
     assert [u["id"] for u in found] == [user_id] and found[0]["workspace_name"] == "Suspendable Ltd"
     ws = (await client.get("/internal/admin/workspaces?q=Suspendable", headers=admin)).json()
-    assert ws[0]["id"] == ws_id and ws[0]["owner_email"] == addr
+    assert ws[0]["id"] == ws_id and ws[0]["admin_email"] == addr and ws[0]["people"] == 1
 
     r = await client.post(f"/internal/admin/users/{user_id}/status", headers=admin, json={"status": "disabled"})
     assert r.status_code == 200 and r.json()["status"] == "disabled"

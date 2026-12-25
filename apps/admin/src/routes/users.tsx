@@ -82,7 +82,7 @@ export function UsersPage() {
                 <TableHead>Name</TableHead>
                 <TableHead className="hidden sm:table-cell">Role</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="hidden lg:table-cell">Workspace</TableHead>
+                <TableHead className="hidden lg:table-cell">Organisation</TableHead>
                 <TableHead className="hidden md:table-cell">Joined</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>

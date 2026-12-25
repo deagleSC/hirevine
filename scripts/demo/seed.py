@@ -1,4 +1,4 @@
-"""Seed a demo workspace through the API: one open listing with candidates at every stage, and one closed listing
+"""Seed a demo organisation through the API: one open listing with candidates at every stage, and one closed listing
 whose outcomes are released, so every screen (board, candidate reports, outcome, analytics) has something to show.
 
     pnpm seed:demo                          # against the local gateway (http://localhost:8080)
@@ -7,7 +7,10 @@ whose outcomes are released, so every screen (board, candidate reports, outcome,
 Everything goes through the public API, as the apps do, so the events fire and the analytics read models fill in.
 It needs the backend and the Inngest dev server running (`pnpm dev:services` or `pnpm backend:up`) and works with
 MODEL_PROVIDER=fake (seconds) or a real model (a few minutes, and it spends AI budget). The manager's email is
-fixed, so a second run signs in and adds two more listings only if the plan allows; use --fresh for a new workspace.
+fixed, so a second run signs in and adds two more listings only if the plan allows; use --fresh for a new organisation.
+
+Hiring accounts open only from an invite, so a Hirevine admin makes one first: the local one from `pnpm seed`, or
+ADMIN_EMAIL and ADMIN_PASSWORD on a hosted stack.
 
 A hosted stack needs DEMO_PASSWORD, because the default is public. Deadlines run from the seed: the take-home closes
 after 5 days and the interview after 7, so seed at most a day or two before a demo.
@@ -352,7 +355,7 @@ async def seed(gateway: str, fresh: bool, hold_outcomes: bool = False) -> None:
     tag = uuid.uuid4().hex[:6]
     async with httpx.AsyncClient(base_url=gateway, timeout=60) as http:
         email = f"demo-{tag}@northwind.example" if fresh else "demo@northwind.example"
-        m = await api.sign_up(http, "manager", "Priya Raman", email=email, workspace="Northwind Pay")
+        m = await api.sign_up(http, "manager", "Priya Raman", email=email, organisation="Northwind Pay")
         print(f"manager {email} signed in")
 
         backend = await api.create_listing(m, "Senior Backend Engineer, Payments", BACKEND_JD,
@@ -394,7 +397,7 @@ async def seed(gateway: str, fresh: bool, hold_outcomes: bool = False) -> None:
             await api.release_when_ready(m, design["id"], design["title"], timeout=STAGE_TIMEOUT)
             print(f"closed and released {design['title']}")
     secret = f"the password '{api.PASSWORD}'" if api.PASSWORD == api.DEFAULT_PASSWORD else "your DEMO_PASSWORD"
-    print(f"\nDemo workspace ready in {time.monotonic() - started:.0f} s. Every account uses {secret}.")
+    print(f"\nDemo organisation ready in {time.monotonic() - started:.0f} s. Every account uses {secret}.")
     print(f"  Manager app    {email}")
     for name, why in SHOW.items():
         print(f"  Candidate app  {email_for(name, tag)}  ({why})")
@@ -403,7 +406,7 @@ async def seed(gateway: str, fresh: bool, hold_outcomes: bool = False) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--gateway", default="http://localhost:8080")
-    p.add_argument("--fresh", action="store_true", help="a new manager and workspace instead of demo@northwind.example")
+    p.add_argument("--fresh", action="store_true", help="a new manager and organisation, not demo@northwind.example")
     p.add_argument("--hold-outcomes", action="store_true", help="leave the second listing's outcomes unreleased")
     args = p.parse_args([a for a in sys.argv[1:] if a != "--"])  # pnpm passes the -- through
     if not is_local(args.gateway) and api.PASSWORD == api.DEFAULT_PASSWORD:

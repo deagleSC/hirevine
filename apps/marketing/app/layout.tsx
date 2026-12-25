@@ -36,7 +36,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Skip to content
           </a>
           <SiteHeader />
-          <main id="main" className="flex-1">{children}</main>
+          {/* A column, so a page can fill what the header and footer leave of the window. */}
+          <main id="main" className="flex flex-1 flex-col">{children}</main>
           <SiteFooter />
         </UiProvider>
       </body>

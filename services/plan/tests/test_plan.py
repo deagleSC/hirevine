@@ -14,7 +14,7 @@ from hirevine_events.consumers import handle
 from hirevine_events.dispatcher import RecordingDispatcher
 from hirevine_testing import rls_gaps
 
-from app.events.consumers import grant_free_plan, record_ai_usage, user_deleted
+from app.events.consumers import grant_free_plan, record_ai_usage
 from tests.conftest import URLS, auth, svc
 
 
@@ -226,73 +226,14 @@ async def test_summary_and_workspace_plan_for_admin(client: AsyncClient) -> None
     assert full["listings_used"] == 1 and full["budget"]["workspace_limit_inr"] == 5.0
 
 
-# ---- invite links --------------------------------------------------------------------------------
-
-
-async def invite(client: AsyncClient, email: str = "founder@acme.in", listings: int = 5) -> tuple[dict, str]:
-    r = await client.post("/internal/invites", headers=svc("admin"), json={
-        "email": email, "listings": listings, "expires_in_days": 14, "actor_id": str(uuid.uuid4()), "reason": "Pilot"})
-    assert r.status_code == 201, r.text
-    return r.json()["invite"], r.json()["code"]
-
-
-async def redeem(client: AsyncClient, code: str, ws: uuid.UUID, email: str = "founder@acme.in",
-                 user: uuid.UUID | None = None):
-    return await client.post("/internal/invites/redeem", headers=svc("admin"), json={
-        "code": code, "email": email, "user_id": str(user or uuid.uuid4()), "workspace_id": str(ws)})
-
-
-async def test_an_invite_grants_once_under_concurrency(client: AsyncClient, db: Database,
-                                                       dispatcher: RecordingDispatcher) -> None:
-    ws = uuid.uuid4()
-    made, code = await invite(client)
-    assert made["status"] == "open"
-    async with db.transaction() as tx:  # the code itself is never stored
-        row = await tx.fetch_one("select * from invite_links where id = :id", {"id": made["id"]})
-    assert code not in str(row)
-    offer = await client.post("/internal/invites/check", headers=svc("admin"), json={"code": code})
-    assert (offer.json()["email"], offer.json()["listings"]) == ("founder@acme.in", 5)
-
-    results = await asyncio.gather(*(redeem(client, code, ws) for _ in range(4)))
-    assert sorted(r.status_code for r in results) == [200, 409, 409, 409]
-    assert next(r for r in results if r.status_code == 200).json() == {"listings": 5, "listings_quota": 7}
-    usage = (await client.get("/v1/plan/usage", headers=auth("manager", ws))).json()
-    assert sorted((g["source"], g["listings"]) for g in usage["grants"]) == [("free_plan", 2), ("invite_link", 5)]
-    assert [e.data["source"] for e in dispatcher.sent if e.type == "quota.granted"] == ["free_plan", "invite_link"]
-    r = await client.post("/internal/invites/check", headers=svc("admin"), json={"code": code})
-    assert r.status_code == 409 and r.json()["code"] == "invite_used"
-    r = await client.post(f"/internal/invites/{made['id']}/revoke", headers=svc("admin"))
-    assert r.status_code == 409
-
-
-async def test_an_invite_refuses_others_and_dead_links(client: AsyncClient, db: Database) -> None:
-    ws = uuid.uuid4()
-    _, code = await invite(client)
-    r = await redeem(client, code, ws, email="someone@else.in")
-    assert r.status_code == 403 and r.json()["code"] == "invite_other_email"
-    assert (await redeem(client, code, ws, email="Founder@Acme.in")).status_code == 200  # and it wasn't used up
-
-    cancelled, code = await invite(client)
-    assert (await client.post(f"/internal/invites/{cancelled['id']}/revoke", headers=svc("admin"))
-            ).json()["status"] == "revoked"
-    assert (await redeem(client, code, ws)).json()["code"] == "invite_revoked"
-
-    old, code = await invite(client)
-    async with db.transaction() as tx:
-        await tx.execute("update invite_links set expires_at = now() where id = :id", {"id": old["id"]})
-    assert (await redeem(client, code, ws)).json()["code"] == "invite_expired"
-    assert (await redeem(client, "made-up", ws)).status_code == 404
-    statuses = {i["id"]: i["status"] for i in (await client.get("/internal/invites", headers=svc("admin"))).json()}
-    assert (statuses[cancelled["id"]], statuses[old["id"]]) == ("revoked", "expired")
-    assert (await client.get("/internal/invites", headers=svc("listing"))).status_code == 403
-
-
-async def test_a_deleted_user_leaves_no_address_behind(client: AsyncClient, db: Database) -> None:
-    ws, user = uuid.uuid4(), uuid.uuid4()
-    made, code = await invite(client)
-    assert (await redeem(client, code, ws, user=user)).status_code == 200
-    e = Envelope.new(type="user.deleted", source="identity", subject=user, workspace_id=None, data={"user_id": user})
-    await handle(db, user_deleted, e)
-    ids = [i["id"] for i in (await client.get("/internal/invites", headers=svc("admin"))).json()]
-    assert made["id"] not in ids
-    assert (await client.get("/v1/plan/usage", headers=auth("manager", ws))).json()["listings_quota"] == 7
+async def test_an_invited_organisation_starts_with_its_own_allowance(client: AsyncClient, db: Database) -> None:
+    for listings, grants in ((5, [("admin", 3), ("free_plan", 2)]), (2, [("free_plan", 2)]),
+                             (1, [("admin", -1), ("free_plan", 2)])):
+        ws = uuid.uuid4()
+        await client.get("/v1/plan/usage", headers=auth("manager", ws))  # reading the plan first changes nothing
+        e = Envelope.new(type="workspace.created", source="identity", subject=ws, workspace_id=ws, data={
+            "workspace_id": ws, "owner_id": uuid.uuid4(), "listings": listings, "granted_by": uuid.uuid4()})
+        assert await handle(db, grant_free_plan, e) and not await handle(db, grant_free_plan, e)
+        usage = (await client.get("/v1/plan/usage", headers=auth("manager", ws))).json()
+        assert usage["listings_quota"] == listings
+        assert sorted((g["source"], g["listings"]) for g in usage["grants"]) == grants

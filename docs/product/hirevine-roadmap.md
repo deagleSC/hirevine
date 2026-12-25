@@ -29,7 +29,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 | --- | --- |
 | Hiring managers | Job description to a published pipeline through chat, candidates board, evidence-quoted scores, “Ask about candidates”, outcomes released together, analytics |
 | Candidates | Job board, apply, take-home, timed assessment, spoken AI interview, outcome letter with feedback |
-| Admin | Overview, support inbox, users, workspaces, invites, listings, AI usage and cost, failed jobs, audit log |
+| Admin | Overview, support inbox, enquiries, users, organisations, invites, listings, AI usage and cost, failed jobs, audit log |
 | Marketing site | Landing page, hiring teams and jobseekers pages, responsible AI, contact, search and link previews |
 | Limits | Free plan with 2 listings and 200 applicants a listing; notifications in the app only; password resets sent by an admin |
 
@@ -45,21 +45,21 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 ### Gaps the MVP closes
 
-- **Landing page:** it scrolls by 17 px on ordinary desktop windows. The page leaves 124 px for the header and footer, and they take 141 px.
-- **Hiring teams page:** the headline stops short of the right half, which is empty until the product screenshot below.
 - **Motion:** the apps have three durations and one easing, but no transitions between pages. The marketing site animates its landing card, charts and scroll scenes, with little on first load elsewhere.
 - **Admin app:** no place for docs, vendor health or the roadmap. The overview shows whether services answer, failed jobs and AI spend, but nothing about vendors or deployments.
 - **Site analytics:** none. The privacy page says the site uses no cookies, analytics or tracking.
-- **Speed:** there is no regular benchmark. The candidate app sends 588 KB of compressed JavaScript in one file, the manager app 454 KB and the admin app 237 KB.
+- **Speed:** the [first baseline](../engineering/performance.md) is in. Every page meets its target on a mid-range phone, but the first request after a quiet spell takes 3 to 8 seconds, and the candidate and manager apps download too much at first.
 
 **Left before a demo**
 
 - [ ] One full voice interview in desktop Chrome, with a spare candidate
-- [ ] A click through the admin app’s support inbox, invite links and password reset
+- [ ] A click through the admin app’s support inbox, enquiries, invites and password reset
 
 ## Now to MVP
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
+
+**Built, in the first MVP pull request (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13. **Next:** motion (items 1 and 2).
 
 ### Suggested order
 
@@ -76,8 +76,8 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 | --- | --- | --- |
 | 1. Motion in the platform apps | Transitions between pages, tabs, panels, lists and pipeline stages, added to the design system. **Configurable** in two places: one settings file for speed, easing and which transitions run, and a Full, Reduced or Off choice for each user that starts from their device’s setting | Every transition uses the shared settings and has a Storybook example; Off removes all of them; no page feels slower |
 | 2. Load animations on the marketing site | Headlines, screenshots and sections arrive in a short sequence on every page, using the same settings. Each plays once and nothing loops, as the design system asks | All pages have one; text is readable straight away; reduced motion shows still pages |
-| 3. Landing page without scroll on desktop | Size the page to its real header and footer (141 px, not 124), and tighten the content so it also fits a 720 px high window | No scroll from 1280 × 720 to 1920 × 1080. Shorter windows and enlarged text can still scroll, so nothing is cut off |
-| 4. Hiring teams hero | Fill the empty right half with a small animated scene: a job description turning into a five-stage pipeline. It shows what the page sells and doesn’t repeat the landing page’s candidate card | Two balanced columns on desktop, one on phones; the product screenshot still shows below |
+| 3. Landing page without scroll on desktop (built) | Size the page to its real header and footer (141 px, not 124), and tighten the content so it also fits a 720 px high window | No scroll from 1280 × 720 to 1920 × 1080. Shorter windows and enlarged text can still scroll, so nothing is cut off |
+| 4. Hiring teams hero (built) | Fill the empty right half with a small animated scene: a job description turning into a five-stage pipeline. It shows what the page sells and doesn’t repeat the landing page’s candidate card | Two balanced columns on desktop, one on phones; the product screenshot still shows below |
 
 ### Run
 
@@ -104,20 +104,20 @@ The privacy page must change in the same release, because it says the site has n
 
 #### 7. Performance benchmarks and improvements
 
-Measure first, fix the worst, then keep a budget so it stays fixed. Today’s figures come from four desktop loads of each sign-in page on a fast connection, so phones will be slower.
+Measure first, fix the worst, then keep a budget so it stays fixed. Today’s figures are the baseline from Dec 25, 2026 (`pnpm speed`).
 
 | Part | Today | Target |
 | --- | --- | --- |
-| Main content shown, sign-in pages | 0.8 to 1.5 s on desktop; phones not measured | Under 2.5 s on a mid-range phone over 4G |
-| First JavaScript download | Candidate 588 KB, manager 454 KB, admin 237 KB | Under 250 KB each, by loading heavy screens only when opened |
+| Main content shown on a mid-range phone over 4G | 0.6 to 1.4 s; the job board 2.3 s | Under 2.5 s |
+| First JavaScript download | Candidate 571 KB, manager 441 KB, admin 232 KB | Under 250 KB each, by loading heavy screens only when opened |
 | Applying to a job | 2.35 s at p95, local stack | Under 3 s at p95 in production |
 | Interviewer’s reply | Not measured on the real model | Under 8 s at p95 for a typed turn; set the voice target from the first measurement |
-| Slow requests and database queries | Not measured | Baseline every service, then fix the ten slowest |
-| First request after a quiet spell | About 3 s | Measure per service, then set a target |
+| Requests once warm | 272 to 308 ms at the median in production; 3 to 20 ms locally | Find and fix the ten slowest queries under real data |
+| First request after a quiet spell | About 3 s for most services; 7 to 8 s for assessment, builder and screening | Under 3 s for every service |
 
 **Done when** a scheduled benchmark reports to the observability page, and a pull request that breaks a page’s budget fails its checks.
 
-#### 13. Organisations and invite-only access
+#### 13. Organisations and invite-only access (built)
 
 Hiring teams join by invitation, as an organisation. We invite its first admin, who then adds and manages the team. Candidates still sign up themselves.
 

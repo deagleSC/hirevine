@@ -8,6 +8,10 @@ that an admin starts and the person finishes.
 manager reads the answer from the notification; a visitor who can't sign in writes from the public site. `e2e/tests/invites.spec.ts`: an invite adds its listings
 once, for its own address, and someone who forgot their password gets back in with a link from an admin.
 
+> **Changed Dec 25, 2026:** the invite links described here only added listings. They were replaced by invites that start
+> an organisation or join one, and are the only way to a hiring account. See
+> [Organisations and invite-only access](mvp-organisations.md).
+
 ## What shipped
 
 | Where | What people get |

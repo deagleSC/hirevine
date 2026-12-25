@@ -1,27 +1,12 @@
-import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
 
-import { expect, test, type Page } from "@playwright/test";
+import { ADMIN, adminAccount, CANDIDATE, candidateSignUp, MANAGER, PASSWORD, signUp } from "./helpers";
 
-const MANAGER = "http://localhost:5173";
-const CANDIDATE = "http://localhost:5174";
-const ADMIN = "http://localhost:5175";
-const PASSWORD = "correct horse battery";
-const unique = (role: string) => `${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-
-async function signUp(page: Page, base: string, email: string, name: string, workspace?: string) {
-  await page.goto(`${base}/sign-up`);
-  await page.getByLabel("Your name").fill(name);
-  if (workspace) await page.getByLabel("Company or team").fill(workspace);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-}
-
-test("a manager signs up, lands on the hiring app, stays signed in and sends a test event", async ({ page }) => {
+test("an invited manager signs up, lands on the hiring app, stays signed in and sends a test event", async ({ page }) => {
   await page.goto(MANAGER);
   await expect(page).toHaveURL(`${MANAGER}/sign-in`);
 
-  await signUp(page, MANAGER, unique("manager"), "Asha Rao", "Acme Hiring");
+  await signUp(page, "Acme Hiring");
   await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
   await expect(page.getByTestId("workspace-name")).toHaveText("Acme Hiring");
 
@@ -43,8 +28,7 @@ test("a manager signs up, lands on the hiring app, stays signed in and sends a t
 });
 
 test("a manager returns to the page they asked for, and several tabs keep one session", async ({ page, context }) => {
-  const email = unique("manager");
-  await signUp(page, MANAGER, email, "Asha Rao", "Acme Hiring");
+  const email = await signUp(page, "Acme Hiring");
   await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
 
   // Tabs restored together each refresh the session with the same cookie: none may be signed out.
@@ -66,14 +50,14 @@ test("a manager returns to the page they asked for, and several tabs keep one se
 });
 
 test("a candidate signs up and lands on the candidate app", async ({ page }) => {
-  await signUp(page, CANDIDATE, unique("candidate"), "Vikram Iyer");
+  await candidateSignUp(page, "Vikram Iyer");
   await expect(page.getByRole("heading", { level: 1, name: "My applications" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Vikram Iyer/ })).toBeVisible();
   await expect(page.getByText("No applications yet")).toBeVisible();
 });
 
 test("an admin signs in and lands on the admin app; admins cannot sign up", async ({ page }) => {
-  const admin = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
+  const admin = adminAccount();
   await page.goto(`${ADMIN}/sign-in`);
   await expect(page.getByRole("link", { name: /create an account/i })).toHaveCount(0);
   await page.getByLabel("Email").fill(admin.email);
@@ -83,8 +67,7 @@ test("an admin signs in and lands on the admin app; admins cannot sign up", asyn
 });
 
 test("signing in to another role's app sends you to your own app", async ({ page }) => {
-  const email = unique("candidate");
-  await signUp(page, CANDIDATE, email, "Neha Kapoor");
+  await candidateSignUp(page, "Neha Kapoor");
   await expect(page.getByRole("button", { name: /Neha Kapoor/ })).toBeVisible();
   // The manager app on the same site sees the candidate's session.
   await page.goto(MANAGER);
@@ -93,8 +76,7 @@ test("signing in to another role's app sends you to your own app", async ({ page
 });
 
 test("a wrong password shows the error from the identity service", async ({ page }) => {
-  const email = unique("manager");
-  await signUp(page, MANAGER, email, "Ravi Menon");
+  const email = await signUp(page, "Acme Hiring", "Ravi Menon");
   await expect(page.getByRole("heading", { name: "Welcome, Ravi Menon" })).toBeVisible();
   await page.context().clearCookies();
   await page.goto(`${MANAGER}/sign-in`);

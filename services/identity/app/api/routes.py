@@ -10,18 +10,21 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr, Field
 
 from hirevine_core.auth import CurrentPrincipal, Principal, require_role, require_service
 from hirevine_core.errors import Problem
 
+from app.api import schemas
 from app.api.schemas import PasswordReset, SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
 from app.config import Settings
+from app.domain import teams as domain
 from app.domain.auth import AuthService, Session
-from app.repo import accounts
+from app.repo import accounts, teams
 
 router = APIRouter(prefix="/v1/identity", tags=["identity"])
 COOKIE_PATH = "/v1/identity"
+Manager = require_role("manager")
 
 
 def _auth(request: Request) -> AuthService:
@@ -54,9 +57,10 @@ def _clear_cookie(response: Response, settings: Settings) -> None:
 async def _workspace(request: Request, principal: Principal) -> Workspace | None:
     if principal.workspace_id is None:
         return None
-    async with request.app.state.db.transaction(principal.claims()) as tx:
+    async with request.app.state.db.transaction() as tx:
         row = await accounts.get_workspace(tx, principal.workspace_id)
-    return Workspace(**row) if row else None
+        role = await teams.role_of(tx, principal.workspace_id, principal.user_id)
+    return Workspace(**row, role=role) if row and role else None
 
 
 async def _token_response(request: Request, response: Response, session: Session) -> TokenResponse:
@@ -74,10 +78,11 @@ async def _token_response(request: Request, response: Response, session: Session
 @router.post("/sign-up", response_model=TokenResponse, status_code=status.HTTP_201_CREATED,
              operation_id="identity_sign_up")
 async def sign_up(body: SignUp, request: Request, response: Response) -> TokenResponse:
-    """Managers get a workspace; candidates don't. Admin accounts are created with the CLI only."""
+    """Candidates sign themselves up. Managers need an invite's code, which puts them in its organisation. Admin
+    accounts are created with the CLI only."""
     session = await _auth(request).sign_up(
-        email=body.email, password=body.password, display_name=body.display_name.strip(), role=body.role,
-        workspace_name=(body.workspace_name or "").strip() or None, user_agent=request.headers.get("user-agent"))
+        email=body.email, password=body.password, display_name=body.display_name, role=body.role,
+        invite_code=body.invite_code, user_agent=request.headers.get("user-agent"))
     return await _token_response(request, response, session)
 
 
@@ -137,14 +142,85 @@ async def me(request: Request, principal: CurrentPrincipal) -> User:
 
 @router.patch("/workspace", response_model=Workspace, operation_id="identity_update_workspace")
 async def update_workspace(body: WorkspaceUpdate, request: Request,
-                           principal: Principal = require_role("manager")) -> Workspace:
-    if principal.workspace_id is None:
-        raise Problem(409, "no_workspace", "This account has no workspace")
-    async with request.app.state.db.transaction(principal.claims()) as tx:
-        row = await accounts.rename_workspace(tx, principal.workspace_id, body.name.strip())
-    if row is None:
-        raise Problem(404, "not_found", "Workspace not found")
-    return Workspace(**row)
+                           principal: Principal = Manager) -> Workspace:
+    """Rename the organisation. Its admins only."""
+    async with request.app.state.db.transaction() as tx:
+        workspace_id = await domain.require_admin(tx, principal)
+        row = await accounts.rename_workspace(tx, workspace_id, body.name)
+        assert row is not None
+        await domain.publish(tx, request.app.state.bus, "renamed", workspace_id=workspace_id,
+                             actor_id=principal.user_id, target_type="workspace", target_id=workspace_id)
+    return Workspace(**row, role="admin")
+
+
+# ---- organisations: invites and people ------------------------------------------------------------
+
+
+@router.post("/invites/check", response_model=schemas.InviteOffer, operation_id="identity_check_invite")
+async def check_invite(body: schemas.InviteCode, request: Request) -> schemas.InviteOffer:
+    """What an invite link is for, or why it can't be used. The sign-up page for hiring teams opens with this."""
+    async with request.app.state.db.transaction() as tx:
+        row = await domain.open_invite(tx, body.code)
+    return schemas.InviteOffer(**{k: row[k] for k in ("email", "organisation", "role", "listings", "expires_at")},
+                               new_organisation=row["organisation_name"] is not None)
+
+
+@router.get("/team", response_model=schemas.Team, operation_id="identity_team")
+async def team(request: Request, principal: Principal = Manager) -> schemas.Team:
+    """The organisation's people and open invites. Its admins only, like everything under /team."""
+    async with request.app.state.db.transaction() as tx:
+        workspace_id = await domain.require_admin(tx, principal)
+        return schemas.Team(
+            members=[schemas.TeamMember(**m) for m in await teams.members(tx, workspace_id)],
+            invites=[_team_invite(i) for i in await teams.open_invites(tx, workspace_id)])
+
+
+def _team_invite(row: dict[str, Any]) -> schemas.TeamInvite:
+    return schemas.TeamInvite(**{k: row[k] for k in schemas.TeamInvite.model_fields})
+
+
+@router.post("/team/invites", response_model=schemas.NewTeamInvite, status_code=201,
+             operation_id="identity_invite_person")
+async def invite_person(body: schemas.CreateTeamInvite, request: Request, response: Response,
+                        principal: Principal = Manager) -> schemas.NewTeamInvite:
+    """A single-use link for one address. Its code is returned once, and never logged."""
+    async with request.app.state.db.transaction() as tx:
+        row, code = await domain.invite_person(tx, request.app.state.bus, principal, email=body.email, role=body.role)
+    response.headers["cache-control"] = "no-store"
+    return schemas.NewTeamInvite(invite=_team_invite(row), code=code)
+
+
+@router.post("/team/invites/{invite_id}/cancel", status_code=204, operation_id="identity_cancel_invite")
+async def cancel_invite(invite_id: uuid.UUID, request: Request, principal: Principal = Manager) -> None:
+    async with request.app.state.db.transaction() as tx:
+        await domain.cancel_person(tx, request.app.state.bus, principal, invite_id)
+
+
+@router.patch("/team/members/{user_id}", status_code=204, operation_id="identity_change_role")
+async def change_role(user_id: uuid.UUID, body: schemas.ChangeRole, request: Request,
+                      principal: Principal = Manager) -> None:
+    async with request.app.state.db.transaction() as tx:
+        await domain.change_role(tx, request.app.state.bus, principal, user_id, body.role)
+
+
+@router.delete("/team/members/{user_id}", status_code=204, operation_id="identity_remove_member")
+async def remove_member(user_id: uuid.UUID, request: Request, principal: Principal = Manager) -> None:
+    """They lose access within 15 minutes, when the last access token they could hold ends."""
+    async with request.app.state.db.transaction() as tx:
+        await domain.remove(tx, request.app.state.bus, principal, user_id)
+
+
+@router.post("/team/members/{user_id}/password-reset", response_model=schemas.TeamPasswordLink, status_code=201,
+             operation_id="identity_team_password_link")
+async def team_password_link(user_id: uuid.UUID, request: Request, response: Response,
+                             principal: Principal = Manager) -> schemas.TeamPasswordLink:
+    """A one-time link for a colleague who can't sign in. They choose the password; the admin never sees it."""
+    auth = _auth(request)
+    async with request.app.state.db.transaction() as tx:
+        person = await domain.password_link(tx, request.app.state.bus, principal, user_id)
+        token, expires_at = await auth.password_reset_in(tx, user_id)
+    response.headers["cache-control"] = "no-store"
+    return schemas.TeamPasswordLink(email=person["email"], token=token, expires_at=expires_at)
 
 
 @router.get("/jwks.json", operation_id="identity_jwks", include_in_schema=False)
@@ -199,10 +275,11 @@ class AdminWorkspace(BaseModel):
     id: uuid.UUID
     name: str
     created_at: datetime
-    owner_id: uuid.UUID | None
-    owner_email: str | None
-    owner_name: str | None
-    owner_status: str | None
+    admin_id: uuid.UUID | None
+    admin_email: str | None
+    admin_name: str | None
+    admin_status: str | None
+    people: int
 
 
 class StatusChange(BaseModel):
@@ -272,3 +349,63 @@ async def admin_workspace(workspace_id: uuid.UUID, request: Request,
     if row is None:
         raise Problem(404, "not_found", "No such workspace")
     return AdminWorkspace(**row)
+
+
+@internal.get("/admin/workspaces/{workspace_id}/members", response_model=list[schemas.TeamMember])
+async def admin_members(workspace_id: uuid.UUID, request: Request,
+                        caller: str = require_service("admin")) -> list[schemas.TeamMember]:
+    async with request.app.state.db.transaction() as tx:
+        return [schemas.TeamMember(**m) for m in await teams.members(tx, workspace_id)]
+
+
+class OrganisationInvite(schemas.TeamInvite):
+    organisation: str
+    listings: int
+    accepted_at: datetime | None
+    workspace_id: uuid.UUID | None
+
+
+class CreateOrganisationInvite(BaseModel):
+    organisation: schemas.Name
+    email: EmailStr
+    listings: int = Field(ge=1, le=50)
+    expires_in_days: int = Field(ge=1, le=90)
+    actor_id: uuid.UUID
+
+
+class NewOrganisationInvite(BaseModel):
+    invite: OrganisationInvite
+    code: str
+
+
+def _organisation_invite(row: dict[str, Any]) -> OrganisationInvite:
+    return OrganisationInvite(**{k: v for k, v in row.items() if k in OrganisationInvite.model_fields},
+                              organisation=row["organisation_name"])
+
+
+@internal.get("/admin/invites", response_model=list[OrganisationInvite])
+async def admin_invites(request: Request, limit: int = Query(200, ge=1, le=200),
+                        caller: str = require_service("admin")) -> list[OrganisationInvite]:
+    async with request.app.state.db.transaction() as tx:
+        return [_organisation_invite(r) for r in await teams.organisation_invites(tx, limit)]
+
+
+@internal.post("/admin/invites", response_model=NewOrganisationInvite, status_code=201)
+async def admin_create_invite(body: CreateOrganisationInvite, request: Request,
+                              caller: str = require_service("admin")) -> NewOrganisationInvite:
+    """Invite a new organisation's first admin. Accepting it makes the organisation."""
+    async with request.app.state.db.transaction() as tx:
+        row, code = await domain.invite_organisation(tx, name=body.organisation, email=body.email.lower(),
+                                                     listings=body.listings, days=body.expires_in_days,
+                                                     actor_id=body.actor_id)
+    return NewOrganisationInvite(invite=_organisation_invite(row), code=code)
+
+
+@internal.post("/admin/invites/{invite_id}/cancel", response_model=OrganisationInvite)
+async def admin_cancel_invite(invite_id: uuid.UUID, request: Request,
+                              caller: str = require_service("admin")) -> OrganisationInvite:
+    async with request.app.state.db.transaction() as tx:
+        row = await teams.get_invite(tx, invite_id)
+        if row and row["organisation_name"] is None:
+            row = None  # an organisation's own invite is its admins' to cancel
+        return _organisation_invite(await domain.cancel(tx, row))

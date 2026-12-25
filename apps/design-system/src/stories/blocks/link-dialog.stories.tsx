@@ -3,7 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { LinkDialog } from "@hirevine/ui/blocks/link-dialog";
 
-const url = "https://hirevine-manager.vercel.app/invite#Yx3kP0aQ7vN2";
+const url = "https://hirevine-manager.vercel.app/sign-up#Yx3kP0aQ7vN2";
 
 const meta = {
   title: "Blocks/Link dialog",

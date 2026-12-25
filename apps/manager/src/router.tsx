@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
 import { Skeleton } from "@hirevine/ui/components/skeleton";
@@ -10,12 +10,12 @@ import { APP_URLS } from "./env";
 import { ListingEditorPage, NewListingPage } from "./lib/pages";
 import { SORTS, STAGE_ORDER, type Filter, type Sort } from "./lib/queue";
 import type { CandidatesSearch } from "./routes/candidates";
-import { InvitePage } from "./routes/invite";
 import { ListingsPage } from "./routes/listings";
 import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
 import { PlatformPage } from "./routes/platform";
 import { ManagerShell } from "./routes/shell";
+import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
 
 const TAGLINE = "Hiring that shows its work.";
@@ -36,28 +36,7 @@ function SignIn() {
       onDone={() => history.push(safeRedirect(search.redirect))}
       switchLink={
         <>
-          New to Hirevine? <Link to="/sign-up" search={search} className="text-link hover:opacity-80">Create an account</Link>
-        </>
-      }
-    />
-  );
-}
-
-function SignUp() {
-  const { history } = useRouter();
-  const search = signUpRoute.useSearch();
-  return (
-    <AuthPage
-      mode="sign-up"
-      role="manager"
-      tagline={TAGLINE}
-      title="Create your hiring account"
-      description="Free for 2 listings. No card needed."
-      marketingUrl={APP_URLS.marketing}
-      onDone={() => history.push(safeRedirect(search.redirect))}
-      switchLink={
-        <>
-          Already have an account? <Link to="/sign-in" search={search} className="text-link hover:opacity-80">Sign in</Link>
+          New to Hirevine? <a href={`${APP_URLS.marketing}/hiring-teams#contact`} className="text-link hover:opacity-80">Contact us</a>
         </>
       }
     />
@@ -177,7 +156,15 @@ const listingAnalyticsRoute = createRoute({
 });
 
 const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
-const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp, validateSearch: validateAuthSearch });
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sign-up",
+  component: function SignUp() {
+    const navigate = useNavigate();
+    return <SignUpPage tagline={TAGLINE} onDone={() => void navigate({ to: "/" })} />;
+  },
+});
+const TeamPage = lazy(() => import("./routes/team").then((m) => ({ default: m.TeamPage })));
 
 const supportRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -224,7 +211,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
   supportRoute,
   supportRequestRoute,
-  createRoute({ getParentRoute: () => rootRoute, path: "/invite", component: () => <InvitePage tagline={TAGLINE} /> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/team", component: () => <Protected><TeamPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <ResetPasswordPage tagline={TAGLINE} marketingUrl={APP_URLS.marketing} /> }),
   signInRoute,
   signUpRoute,

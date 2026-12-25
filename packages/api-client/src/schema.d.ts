@@ -70,11 +70,102 @@ export interface paths {
         };
         /**
          * Audit Log
-         * @description Admin and system actions, newest first. Read-only: nothing here can change an entry.
+         * @description What admins, organisations' own admins and the system did, newest first. Nothing here can change an entry.
          */
         get: operations["admin_audit"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Page */
+        get: operations["admin_enquiries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/enquiries/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description How many nobody has followed up, for the count beside Enquiries in the sidebar.
+         */
+        get: operations["admin_enquiries_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/enquiries/{enquiry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One */
+        get: operations["admin_enquiry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/enquiries/{enquiry_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Note */
+        post: operations["admin_enquiry_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/enquiries/{enquiry_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Status
+         * @description Say where it stands. "Invited" is set by making the invite, not here.
+         */
+        post: operations["admin_enquiry_status"];
         delete?: never;
         options?: never;
         head?: never;
@@ -96,7 +187,8 @@ export interface paths {
         put?: never;
         /**
          * Create
-         * @description A single-use link for one address. Its code is returned once, and never logged.
+         * @description A single-use link for a new organisation's first admin. Its code is returned once, and never logged. Made
+         *     from an enquiry, it marks the enquiry as invited.
          */
         post: operations["admin_create_invite"];
         delete?: never;
@@ -1189,6 +1281,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create
+         * @description A hiring team asks to come on board. No account needed, and what they typed isn't checked.
+         */
+        post: operations["enquiry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/identity/invites/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Invite
+         * @description What an invite link is for, or why it can't be used. The sign-up page for hiring teams opens with this.
+         */
+        post: operations["identity_check_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/identity/me": {
         parameters: {
             query?: never;
@@ -1292,9 +1424,108 @@ export interface paths {
         put?: never;
         /**
          * Sign Up
-         * @description Managers get a workspace; candidates don't. Admin accounts are created with the CLI only.
+         * @description Candidates sign themselves up. Managers need an invite's code, which puts them in its organisation. Admin
+         *     accounts are created with the CLI only.
          */
         post: operations["identity_sign_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/identity/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team
+         * @description The organisation's people and open invites. Its admins only, like everything under /team.
+         */
+        get: operations["identity_team"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/identity/team/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite Person
+         * @description A single-use link for one address. Its code is returned once, and never logged.
+         */
+        post: operations["identity_invite_person"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/identity/team/invites/{invite_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Invite */
+        post: operations["identity_cancel_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/identity/team/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description They lose access within 15 minutes, when the last access token they could hold ends.
+         */
+        delete: operations["identity_remove_member"];
+        options?: never;
+        head?: never;
+        /** Change Role */
+        patch: operations["identity_change_role"];
+        trace?: never;
+    };
+    "/v1/identity/team/members/{user_id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Team Password Link
+         * @description A one-time link for a colleague who can't sign in. They choose the password; the admin never sees it.
+         */
+        post: operations["identity_team_password_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1314,7 +1545,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Workspace */
+        /**
+         * Update Workspace
+         * @description Rename the organisation. Its admins only.
+         */
         patch: operations["identity_update_workspace"];
         trace?: never;
     };
@@ -1438,46 +1672,6 @@ export interface paths {
          *     pauses. In voice mode the answer carries a LiveKit join token: joining the room brings the AI interviewer.
          */
         post: operations["interview_start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/invites/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Check
-         * @description What an invite link gives and to which address, or why it can't be used.
-         */
-        post: operations["invite_check"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/invites/redeem": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Redeem
-         * @description Add the invite's listings to your workspace. Works once, for the address it was made for.
-         */
-        post: operations["invite_redeem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2135,9 +2329,10 @@ export interface components {
             actor_id: string | null;
             /**
              * Actor Kind
+             * @description manager: an organisation's own people
              * @enum {string}
              */
-            actor_kind: "admin" | "system";
+            actor_kind: "admin" | "system" | "manager";
             /**
              * At
              * Format: date-time
@@ -2232,20 +2427,143 @@ export interface components {
              */
             email: string;
             /**
+             * Enquiry Id
+             * @description The enquiry it answers, which becomes invited
+             */
+            enquiry_id?: string | null;
+            /**
              * Expires In Days
              * @default 14
              */
             expires_in_days: number;
             /**
              * Listings
-             * @description Listings added on top of the free plan's
+             * @description How many listings it can publish in all
+             * @default 2
              */
             listings: number;
+            /** Organisation */
+            organisation: string;
             /**
              * Reason
              * @description Why: kept in the audit log
              */
             reason: string;
+        };
+        /** AdminEnquiry */
+        AdminEnquiry: {
+            /** Company */
+            company: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invite Id */
+            invite_id: string | null;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "contacted" | "invited" | "closed";
+            /**
+             * Team Size
+             * @enum {string}
+             */
+            team_size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AdminEnquiryDetail */
+        AdminEnquiryDetail: {
+            /** Company */
+            company: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invite Id */
+            invite_id: string | null;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: components["schemas"]["AdminEnquiryNote"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "contacted" | "invited" | "closed";
+            /**
+             * Team Size
+             * @enum {string}
+             */
+            team_size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AdminEnquiryNote */
+        AdminEnquiryNote: {
+            /** Author Email */
+            author_email: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** AdminEnquiryPage */
+        AdminEnquiryPage: {
+            /** Items */
+            items: components["schemas"]["AdminEnquiry"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** AdminEnquirySetStatus */
+        AdminEnquirySetStatus: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "contacted" | "closed";
+        };
+        /** AdminEnquirySummary */
+        AdminEnquirySummary: {
+            /** New */
+            new: number;
         };
         /** AdminFailure */
         AdminFailure: {
@@ -2301,8 +2619,13 @@ export interface components {
              */
             source: "free_plan" | "admin" | "invite_link" | "purchase";
         };
-        /** AdminInvite */
+        /**
+         * AdminInvite
+         * @description An invite for a new organisation's first admin.
+         */
         AdminInvite: {
+            /** Accepted At */
+            accepted_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2322,15 +2645,13 @@ export interface components {
             id: string;
             /** Listings */
             listings: number;
-            /** Reason */
-            reason: string;
-            /** Redeemed At */
-            redeemed_at: string | null;
+            /** Organisation */
+            organisation: string;
             /**
              * Status
              * @enum {string}
              */
-            status: "open" | "redeemed" | "revoked" | "expired";
+            status: "open" | "accepted" | "cancelled" | "expired";
             /** Workspace Id */
             workspace_id: string | null;
         };
@@ -2694,8 +3015,37 @@ export interface components {
         AdminWorkspaceDetail: {
             /** Listings */
             listings: components["schemas"]["AdminListing"][];
+            /** Members */
+            members: components["schemas"]["AdminWorkspaceMember"][];
             plan: components["schemas"]["AdminWorkspacePlan"];
             workspace: components["schemas"]["AdminWorkspaceRow"];
+        };
+        /** AdminWorkspaceMember */
+        AdminWorkspaceMember: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "disabled";
         };
         /** AdminWorkspacePlan */
         AdminWorkspacePlan: {
@@ -2721,6 +3071,14 @@ export interface components {
         };
         /** AdminWorkspaceRow */
         AdminWorkspaceRow: {
+            /** Admin Email */
+            admin_email: string | null;
+            /** Admin Id */
+            admin_id: string | null;
+            /** Admin Name */
+            admin_name: string | null;
+            /** Admin Status */
+            admin_status: string | null;
             /** Ai Spent Today Inr */
             ai_spent_today_inr?: number | null;
             /** Applicant Cap */
@@ -2741,14 +3099,8 @@ export interface components {
             listings_used?: number | null;
             /** Name */
             name: string;
-            /** Owner Email */
-            owner_email: string | null;
-            /** Owner Id */
-            owner_id: string | null;
-            /** Owner Name */
-            owner_name: string | null;
-            /** Owner Status */
-            owner_status: string | null;
+            /** People */
+            people: number;
         };
         /** AiAgreement */
         AiAgreement: {
@@ -3164,6 +3516,14 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ChangeRole */
+        ChangeRole: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+        };
         /** Citation */
         Citation: {
             /** Name */
@@ -3270,6 +3630,20 @@ export interface components {
              * @description The version of the notice the candidate was shown
              */
             version: string;
+        };
+        /** CreateTeamInvite */
+        CreateTeamInvite: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Role
+             * @default member
+             * @enum {string}
+             */
+            role: "admin" | "member";
         };
         /**
          * Criterion
@@ -3901,7 +4275,7 @@ export interface components {
         };
         /**
          * InviteOffer
-         * @description What an invite gives, for whoever holds its link.
+         * @description What an invite is for, shown to whoever holds its link.
          */
         InviteOffer: {
             /** Email */
@@ -3911,15 +4285,23 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
-            /** Listings */
-            listings: number;
-        };
-        /** InviteRedeemed */
-        InviteRedeemed: {
-            /** Listings */
-            listings: number;
-            /** Listings Quota */
-            listings_quota: number;
+            /**
+             * Listings
+             * @description How many listings a new organisation can publish
+             */
+            listings: number | null;
+            /**
+             * New Organisation
+             * @description Accepting it starts the organisation
+             */
+            new_organisation: boolean;
+            /** Organisation */
+            organisation: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
         };
         /** Listing */
         Listing: {
@@ -4263,6 +4645,25 @@ export interface components {
             size_bytes: number;
         };
         /**
+         * NewEnquiry
+         * @description A hiring team asking to come on board, from the public site.
+         */
+        NewEnquiry: {
+            /** Company */
+            company: string;
+            /** Email */
+            email: string;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /**
+             * Team Size
+             * @enum {string}
+             */
+            team_size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
+        };
+        /**
          * NewListing
          * @description A listing started from the form instead of the chat: details plus the five default steps.
          */
@@ -4301,6 +4702,15 @@ export interface components {
             filename: string;
             /** Size Bytes */
             size_bytes: number;
+        };
+        /** NewTeamInvite */
+        NewTeamInvite: {
+            /**
+             * Code
+             * @description For the link to the sign-up page. Shown once
+             */
+            code: string;
+            invite: components["schemas"]["TeamInvite"];
         };
         /** NewThread */
         NewThread: {
@@ -5479,6 +5889,11 @@ export interface components {
              * Format: email
              */
             email: string;
+            /**
+             * Invite Code
+             * @description Managers only, who need one
+             */
+            invite_code?: string | null;
             /** Password */
             password: string;
             /**
@@ -5486,8 +5901,6 @@ export interface components {
              * @enum {string}
              */
             role: "manager" | "candidate";
-            /** Workspace Name */
-            workspace_name?: string | null;
         };
         /** Skipped */
         Skipped: {
@@ -5927,6 +6340,88 @@ export interface components {
             status: "invited" | "submitted" | "reviewed" | "needs_review" | "missed" | "closed";
             submission: components["schemas"]["Submission"] | null;
         };
+        /** Team */
+        Team: {
+            /**
+             * Invites
+             * @description The ones nobody has used yet
+             */
+            invites: components["schemas"]["TeamInvite"][];
+            /** Members */
+            members: components["schemas"]["TeamMember"][];
+        };
+        /** TeamInvite */
+        TeamInvite: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "accepted" | "cancelled" | "expired";
+        };
+        /** TeamMember */
+        TeamMember: {
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "disabled";
+        };
+        /** TeamPasswordLink */
+        TeamPasswordLink: {
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Token
+             * @description For the link to choose a new password. Shown once
+             */
+            token: string;
+        };
         /** Thread */
         Thread: {
             /** Busy */
@@ -6068,7 +6563,10 @@ export interface components {
             /** Workspace Id */
             workspace_id: string | null;
         };
-        /** Workspace */
+        /**
+         * Workspace
+         * @description A manager's organisation, and what they may do there.
+         */
         Workspace: {
             /**
              * Id
@@ -6077,6 +6575,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
         };
         /** WorkspaceUpdate */
         WorkspaceUpdate: {
@@ -6209,6 +6712,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminAuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_enquiries: {
+        parameters: {
+            query?: {
+                status?: ("new" | "contacted" | "invited" | "closed") | null;
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEnquiryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_enquiries_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEnquirySummary"];
+                };
+            };
+        };
+    };
+    admin_enquiry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEnquiryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_enquiry_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportMessageBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEnquiryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_enquiry_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enquiry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminEnquirySetStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEnquiryDetail"];
                 };
             };
             /** @description Validation Error */
@@ -8059,6 +8717,70 @@ export interface operations {
             };
         };
     };
+    enquiry_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEnquiry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    identity_check_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOffer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     identity_me: {
         parameters: {
             query?: never;
@@ -8201,6 +8923,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    identity_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Team"];
+                };
+            };
+        };
+    };
+    identity_invite_person: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTeamInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewTeamInvite"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    identity_cancel_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    identity_remove_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    identity_change_role: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRole"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    identity_team_password_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPasswordLink"];
                 };
             };
             /** @description Validation Error */
@@ -8432,72 +9329,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewSession"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    invite_check: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InviteCode"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InviteOffer"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    invite_redeem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InviteCode"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InviteRedeemed"];
                 };
             };
             /** @description Validation Error */

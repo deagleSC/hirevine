@@ -70,7 +70,7 @@ ATS products (Zoho Recruit, Keka, Darwinbox, Manatal) and enterprise suites (Hir
 
 ## Users and roles
 
-Three roles exist at MVP, each with its own app. In the demo, every manager signs up into a workspace of one. In the MVP, hiring teams join by invitation as organisations with their own admin, members and roles (decided Dec 25, 2026), and each workspace becomes an organisation without moving data.
+Three roles exist at MVP, each with its own app. Hiring teams join by invitation, as an organisation with its own admins and members (built Dec 25, 2026). An admin does everything a member does, and also invites and removes people, changes roles and renames the organisation. Candidates sign up themselves. Elsewhere in this spec, a workspace is an organisation.
 
 | Role | Who | Can do | Pays |
 | --- | --- | --- | --- |
@@ -95,7 +95,7 @@ The first customers are expected to be Indian startups and SMEs, so the MVP is b
 
 ## In scope for MVP
 
-The demo covers the full loop from JD to outcome for one manager, plus the free plan's limits, admin, in-app notifications, contact support and invite links. The MVP adds the items under **MVP additions** below.
+The demo covers the full loop from JD to outcome for one manager, plus the free plan's limits, admin, in-app notifications, contact support and invites. The MVP adds the items under **MVP additions** below.
 
 **Hiring manager app**
 
@@ -109,7 +109,8 @@ The demo covers the full loop from JD to outcome for one manager, plus the free 
 - "Ask about candidates": a read-only chat, available beside the listing, the board and each candidate's page, that answers questions about the listing's pipeline (who is waiting on the manager, who scored highest, a summary). Names and contact details are replaced before the model sees them and linked back in the answer.
 - Outcome step: AI-drafted shortlist message and rejection feedback per candidate, edited and approved by the manager, released at once.
 - Analytics per listing and across the manager's listings, drawn with shadcn charts.
-- Plan page: listings used out of 2, and applicants per listing against the cap.
+- Plan page: listings used out of the allowance, and applicants per listing against the cap.
+- Team page, for the organisation's admins: invite people, change roles, send password links, remove people, rename the organisation.
 - In-app notification centre: the bell shows the latest two, with a notifications page for the rest.
 
 **Candidate app**
@@ -125,16 +126,16 @@ The demo covers the full loop from JD to outcome for one manager, plus the free 
 
 **Admin app**
 
-- Users and workspaces, listing quota overrides, listing moderation, AI usage and cost, failed jobs with retry, audit log.
+- Users and organisations, enquiries from hiring teams, listing quota overrides, listing moderation, AI usage and cost, failed jobs with retry, audit log.
 
 **Marketing site**
 
-- Landing, pricing (the free plan, with paid plans marked as coming), privacy notice, AI use notice, terms.
+- Landing, a contact form for hiring teams, pricing (the free plan, with paid plans marked as coming), privacy notice, AI use notice, terms.
 
 **Support and onboarding (in the demo since Dec 24, 2026)**
 
 - **Contact support** from the manager and candidate apps and the public site, with an inbox in the admin app for replies, notes and status. Replies show in the app; visitors get one by email, sent by hand until there is a domain.
-- **Admin invite links** that grant listings to one email address, used to onboard pilot customers (see Plans and usage limits).
+- **Invites**, the only way to a hiring account. We invite an organisation's first admin, who invites the rest (see Plans and usage limits).
 - **Password reset by an admin**, who sends a one-time link to the account's own address.
 
 **MVP additions**
@@ -212,7 +213,7 @@ The MVP has one plan, free, which allows 2 job listings per workspace. There are
 
 - **Paid plans** with more listings, higher caps and possibly team features. Payment provider to be chosen then (Razorpay is the likely choice for India).
 
-**Invite links from the admin panel (built).** An admin creates a single-use link for one email address that grants a set number of listings. The recipient signs up through it and the listings are added to their workspace. Used to onboard pilot customers and for outreach.
+**Invites from the admin panel (built).** An admin names an organisation, sets how many listings it may publish, and makes a single-use link for one email address. That person signs up through it as the organisation's first admin. An invite can start from an enquiry sent through the marketing site.
 
 Listing allowances are recorded as entries in a grants history (free plan, admin override, invite link, later a purchase), so both features add a new source of grants rather than a new system.
 
@@ -222,7 +223,8 @@ Listing allowances are recorded as entries in a grants history (free plan, admin
 
 | Area | Admin can |
 | --- | --- |
-| Users and workspaces | Search, view, suspend and reinstate; see plan usage and listings |
+| Users and organisations | Search, view, suspend and reinstate; see an organisation's people, plan usage and listings |
+| Enquiries | Read messages from hiring teams, kept apart from support; add notes, set a status, and invite them |
 | Plan limits | Raise a workspace's listing quota or applicant cap with a reason; see its grants history |
 | Listings | Unpublish or remove listings that break the content policy (scams, discriminatory requirements) |
 | AI usage | Model calls, tokens, voice minutes and cost per day, per workspace and per node type; daily budgets |
@@ -230,7 +232,7 @@ Listing allowances are recorded as entries in a grants history (free plan, admin
 | Audit log | Read-only list of admin and system actions |
 | Support | Read and answer requests from managers, candidates and visitors; add notes, resolve and open again |
 | Password reset | Make a one-time link, with a reason, for someone who can't sign in; the admin sends it to the account's own address |
-| Invite links | Create single-use signup links for one email that grant a set number of listings |
+| Invites | Create a single-use link that starts an organisation with a set number of listings; see which were used; cancel one |
 
 Admins cannot read candidates' resumes or answers by default. Opening one requires a stated reason and is logged.
 
@@ -334,7 +336,7 @@ Cases that send an email apply once there is a domain, beyond MVP.
 | Password reset completed | Other sessions are signed out; the user gets an email saying the password changed |
 | User doesn’t verify their email | They can sign in and finish what they started; a banner asks them to verify, and publishing a listing or applying waits until they do |
 | Notification email bounces | Recorded against the address; the in-app notification still shows, and the user sees a banner to fix their email |
-| Invite link opened a second time, after expiry, or by a different email | Refused with the reason; listings are granted once only |
+| Invite link opened a second time, after expiry, or by a different email | Refused with the reason; the email can't be changed, and an organisation is started once only |
 
 ## Fairness, privacy and compliance
 
@@ -374,7 +376,7 @@ Each question has a default this spec already assumes; change the default and th
 | Applicant cap per free listing | 200 |
 | Can admins raise a workspace's quota by hand? | Yes, with a reason |
 | How do candidates learn of a new stage or deadline? | In-app in the demo and the MVP; email beyond MVP; bring the domain and email forward if completion stays low |
-| How many pilot customers at first? | 3 to 5 startups, onboarded by invite link |
+| How many pilot customers at first? | 3 to 5 startups, onboarded by invite |
 | Is take-home review done by AI, by the manager, or both? | AI drafts a score with quotes; manager can override |
 | Is the AI interview real-time conversation or turn-based? | Real-time voice on LiveKit |
 | Interview length options | 15, 20 or 30 minutes |

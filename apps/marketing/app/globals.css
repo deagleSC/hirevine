@@ -111,12 +111,19 @@ html:not(.dark) .on-dark {
 @keyframes mk-tilt {
   from { transform: perspective(1600px) rotateX(18deg) translateY(40px); }
 }
+@keyframes mk-flow {
+  from { transform: scaleY(0); }
+}
 .fill {
   transform-origin: left;
+}
+.flow {
+  transform-origin: top;
 }
 @media (prefers-reduced-motion: no-preference) {
   .rise { animation: mk-rise 600ms var(--ease-out) var(--at, 0ms) both; }
   .fill { animation: mk-fill 1000ms var(--ease-out) var(--at, 0ms) both; }
+  .flow { animation: mk-flow 900ms var(--ease-out) var(--at, 0ms) both; }
   .orbit { animation: mk-turn 2400ms var(--ease-out) both; }
   .caret { animation: mk-blink 1s steps(1) 3; }
 }

@@ -31,8 +31,8 @@ async def create_admin(email: str, name: str, password: str) -> None:
     db = Database(settings.database_url)
     try:
         auth = AuthService(settings, db, EventBus(settings, db), Signer(settings))
-        session = await auth.sign_up(email=email.strip().lower(), password=password, display_name=name,
-                                     role="admin", workspace_name=None, user_agent="cli")
+        session = await auth.create_account(email=email.strip().lower(), password=password, display_name=name,
+                                            role="admin", organisation=None, user_agent="cli")
         print(f"admin created: {session.email} ({session.principal.user_id})")
     except Problem as exc:
         sys.exit(f"{exc.code}: {exc.title}")
@@ -58,8 +58,8 @@ async def seed() -> None:
         auth = AuthService(settings, db, EventBus(settings, db), Signer(settings))
         for email, name, role, workspace in SEED_ACCOUNTS:
             try:
-                await auth.sign_up(email=email, password=SEED_PASSWORD, display_name=name, role=role,
-                                   workspace_name=workspace, user_agent="seed")
+                await auth.create_account(email=email, password=SEED_PASSWORD, display_name=name, role=role,
+                                          organisation=workspace, user_agent="seed")
                 print(f"created   {role:<9} {email}")
             except Problem as exc:
                 if exc.code != "email_taken":

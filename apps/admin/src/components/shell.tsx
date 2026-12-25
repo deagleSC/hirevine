@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, Building2, Gauge, LifeBuoy, ScrollText, Sparkles, Ticket, Users, Workflow } from "lucide-react";
+import { BriefcaseBusiness, Building2, Gauge, Inbox, LifeBuoy, ScrollText, Sparkles, Ticket, Users, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
@@ -22,8 +22,9 @@ const Link: LinkComponent = ({ href, children, ...rest }) => {
 const NAV = [
   { title: "Overview", href: "/", icon: Gauge },
   { title: "Support", href: "/support", icon: LifeBuoy },
+  { title: "Enquiries", href: "/enquiries", icon: Inbox },
   { title: "Users", href: "/users", icon: Users },
-  { title: "Workspaces", href: "/workspaces", icon: Building2 },
+  { title: "Organisations", href: "/workspaces", icon: Building2 },
   { title: "Invites", href: "/invites", icon: Ticket },
   { title: "Listings", href: "/listings", icon: BriefcaseBusiness },
   { title: "AI usage", href: "/ai-usage", icon: Sparkles },
@@ -43,11 +44,26 @@ export function useSupportWaiting() {
   return summary.data?.open ?? 0;
 }
 
+/** How many enquiries from hiring teams nobody has followed up yet. */
+function useNewEnquiries() {
+  const state = useAuth();
+  const summary = useQuery({
+    queryKey: ["enquiries", "summary"],
+    queryFn: () => unwrap(api.GET("/v1/admin/enquiries/summary")),
+    refetchInterval: 60_000,
+    enabled: state.status === "signed-in",
+  });
+  return summary.data?.new ?? 0;
+}
+
 /** The admin app's shell: one sidebar entry per area, the user menu and a top bar. */
 export function AdminShell({ title, crumbs, actions, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; children: ReactNode }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const waiting = useSupportWaiting();
+  const counts: Record<string, { count: number; countLabel: string }> = {
+    "/support": { count: useSupportWaiting(), countLabel: "waiting on us" },
+    "/enquiries": { count: useNewEnquiries(), countLabel: "new" },
+  };
   if (state.status !== "signed-in") return null;
   const { user } = state;
   return (
@@ -57,7 +73,7 @@ export function AdminShell({ title, crumbs, actions, children }: { title: string
       crumbs={crumbs}
       actions={actions}
       Link={Link}
-      nav={NAV.map((n) => ({ ...n, active: n.href === "/" ? path === "/" : path.startsWith(n.href), ...(n.href === "/support" ? { count: waiting, countLabel: "waiting on us" } : {}) }))}
+      nav={NAV.map((n) => ({ ...n, active: n.href === "/" ? path === "/" : path.startsWith(n.href), ...counts[n.href] }))}
       user={{ name: user.display_name, email: user.email, subtitle: "Admin" }}
       onSignOut={() => void auth.signOut()}
     >

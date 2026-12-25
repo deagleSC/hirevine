@@ -98,15 +98,42 @@ class Session:
         return resp.json() if resp.content else None
 
 
+def admin_account() -> dict[str, str]:
+    """The Hirevine admin who invites the organisations a script makes: ADMIN_EMAIL and ADMIN_PASSWORD, or the local
+    one from `pnpm seed`."""
+    return {"email": os.environ.get("ADMIN_EMAIL") or "admin@example.com",
+            "password": os.environ.get("ADMIN_PASSWORD") or "Hirevine!234"}
+
+
+async def invite_organisation(http: httpx.AsyncClient, organisation: str, email: str) -> str:
+    """Hiring accounts open only from an invite. Returns the code for a new organisation's first admin."""
+    r = await http.post("/v1/identity/sign-in", json=admin_account())
+    if r.status_code != 200:
+        raise RuntimeError("An admin has to invite the new organisation, and couldn't sign in. Run `pnpm seed` for the "
+                           f"local one, or set ADMIN_EMAIL and ADMIN_PASSWORD. ({r.status_code}: {r.text[:200]})")
+    r = await http.post("/v1/admin/invites", json={
+        "organisation": organisation, "email": email, "listings": 2, "expires_in_days": 7, "reason": "Demo data",
+    }, headers={"authorization": f"Bearer {r.json()['access_token']}", "idempotency-key": str(uuid.uuid4())})
+    if r.status_code != 201:
+        raise ApiError("POST", "/v1/admin/invites", r)
+    return str(r.json()["code"])
+
+
 async def sign_up(http: httpx.AsyncClient, role: str, name: str, email: str | None = None,
-                  workspace: str | None = None, timing: Timing | None = None) -> Session:
+                  organisation: str | None = None, timing: Timing | None = None) -> Session:
+    """A candidate, or an organisation's first admin (`organisation`), who is invited first."""
+    known = email is not None
     email = email or f"{role}-{uuid.uuid4().hex[:10]}@example.com"
     body: dict[str, Any] = {"email": email, "password": PASSWORD, "display_name": name, "role": role}
-    if workspace:
-        body["workspace_name"] = workspace
+    if organisation:
+        if known:  # already there (a second seed run)
+            r = await http.post("/v1/identity/sign-in", json={"email": email, "password": PASSWORD})
+            if r.status_code == 200:
+                return Session(http, r.json()["access_token"], r.json()["user"], timing, email)
+        body["invite_code"] = await invite_organisation(http, organisation, email)
     started = time.perf_counter()
     r = await http.post("/v1/identity/sign-up", json=body)
-    if r.status_code == 409:  # already there (a second seed run): sign in instead
+    if r.status_code == 409:
         r = await http.post("/v1/identity/sign-in", json={"email": email, "password": PASSWORD})
     if timing is not None:
         timing.add("sign up", time.perf_counter() - started, r.status_code in (200, 201))

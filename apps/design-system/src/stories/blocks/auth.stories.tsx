@@ -19,8 +19,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SignIn: Story = {};
-export const ManagerSignUp: Story = {
-  args: { mode: "sign-up", withWorkspace: true, title: "Create your hiring account", description: "Free for 2 listings." },
+export const CandidateSignUp: Story = {
+  args: { mode: "sign-up", title: "Create your candidate account", description: "Apply once and see every step." },
 };
 export const WithError: Story = { args: { error: "The email or password is not right" } };
 export const Validation: Story = {
@@ -36,7 +36,7 @@ export const Validation: Story = {
 };
 /** From an invite: the account can only use the address the invite was sent to. */
 export const Invited: Story = {
-  args: { mode: "sign-up", withWorkspace: true, email: "founder@acme.in", title: "You're invited to Hirevine", description: "Create your hiring account and get 5 listings on top of the free plan's." },
+  args: { mode: "sign-up", email: "founder@acme.in", title: "Bring Acme to Hirevine", description: "You'll be its first admin, with 5 listings to publish." },
 };
 export const NewPassword: Story = {
   render: () => (

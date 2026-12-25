@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, ChartColumn, Gauge } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, Gauge, Users } from "lucide-react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
@@ -54,7 +54,7 @@ function Bell() {
   );
 }
 
-/** The manager app's shell: sidebar with Listings, Analytics and Plan, the user menu and a top bar.
+/** The manager app's shell: sidebar with Listings, Analytics, Plan and an admin's Team, the user menu and a top bar.
  *  `assistant` is a listing: its candidate chat opens from the corner, beside the page.
  *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
 export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinActions, fill, assistant, children }: {
@@ -88,6 +88,7 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinA
         { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") },
         { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" },
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
+        ...(user.workspace?.role === "admin" ? [{ title: "Team", href: "/team", icon: Users, active: path === "/team" }] : []),
       ]}
       user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}
       support={{ href: "/support", active: path.startsWith("/support") }}

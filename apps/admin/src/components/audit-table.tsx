@@ -16,17 +16,24 @@ function Target({ e }: { e: Entry }) {
       </Link>
     );
   }
-  if (e.target_type === "invite") {
+  if (e.target_type === "enquiry") {
+    return (
+      <Link to="/enquiries/$enquiryId" params={{ enquiryId: e.target_id }} className="text-link hover:opacity-80">
+        Enquiry
+      </Link>
+    );
+  }
+  if (e.target_type === "invite" && e.actor_kind === "admin") {
     return (
       <Link to="/invites" className="text-link hover:opacity-80">
         Invite
       </Link>
     );
   }
-  if (e.target_type === "workspace" || (e.workspace_id && e.target_type !== "user")) {
+  if (e.target_type === "workspace" || (e.workspace_id && (e.target_type !== "user" || e.actor_kind === "manager"))) {
     return (
       <Link to="/workspaces/$workspaceId" params={{ workspaceId: e.workspace_id ?? e.target_id }} className="text-link hover:opacity-80">
-        {e.target_type === "workspace" ? "Workspace" : `${e.target_type[0]?.toUpperCase()}${e.target_type.slice(1)}`}
+        {e.target_type === "workspace" ? "Organisation" : `${e.target_type[0]?.toUpperCase()}${e.target_type.slice(1)}`}
       </Link>
     );
   }
@@ -52,7 +59,7 @@ export function AuditTable({ items, compact }: { items: Entry[]; compact?: boole
             <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(e.at)}</TableCell>
             <TableCell className="font-medium">{actionLabel(e.action)}</TableCell>
             <TableCell className="hidden md:table-cell">
-              {e.actor_kind === "system" ? <Badge variant="secondary">System</Badge> : (e.actor_email ?? "Admin")}
+              {e.actor_kind === "system" ? <Badge variant="secondary">System</Badge> : (e.actor_email ?? (e.actor_kind === "manager" ? "Hiring team" : "Admin"))}
             </TableCell>
             <TableCell className="hidden sm:table-cell">
               <Target e={e} />

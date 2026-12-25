@@ -19,15 +19,12 @@ const signInSchema = z.object({
 const signUpSchema = signInSchema.extend({
   displayName: z.string().trim().min(1, "Enter your name").max(120),
   password: z.string().min(8, "Use at least 8 characters").max(128, "Use at most 128 characters"),
-  workspaceName: z.string().trim().max(120).optional(),
 });
 
 export type AuthValues = z.infer<typeof signUpSchema>;
 
 export interface AuthFormProps {
   mode: AuthMode;
-  /** Ask for a workspace (team) name on sign-up: managers only. */
-  withWorkspace?: boolean;
   title: string;
   description?: string;
   /** The only address this form can use, such as the one an invite was sent to. */
@@ -39,11 +36,11 @@ export interface AuthFormProps {
 }
 
 /** Email and password only (no social buttons, no password reset until there is a domain to send email from). */
-export function AuthForm({ mode, withWorkspace = false, title, description, email = "", error, onSubmit, footer }: AuthFormProps) {
+export function AuthForm({ mode, title, description, email = "", error, onSubmit, footer }: AuthFormProps) {
   const signUp = mode === "sign-up";
   const form = useForm<AuthValues>({
     resolver: zodResolver(signUp ? signUpSchema : signInSchema) as never,
-    defaultValues: { email, password: "", displayName: "", workspaceName: "" },
+    defaultValues: { email, password: "", displayName: "" },
   });
   const { register, handleSubmit, formState } = form;
   const errors = formState.errors;
@@ -61,13 +58,6 @@ export function AuthForm({ mode, withWorkspace = false, title, description, emai
             <FieldLabel htmlFor="displayName">Your name</FieldLabel>
             <Input id="displayName" autoComplete="name" aria-invalid={!!errors.displayName} {...register("displayName")} />
             <FieldError errors={[errors.displayName]} />
-          </Field>
-        ) : null}
-        {signUp && withWorkspace ? (
-          <Field>
-            <FieldLabel htmlFor="workspaceName">Company or team</FieldLabel>
-            <Input id="workspaceName" autoComplete="organization" {...register("workspaceName")} />
-            <FieldDescription>You can change this later.</FieldDescription>
           </Field>
         ) : null}
         <Field data-invalid={!!errors.email}>
