@@ -31,7 +31,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 API = "https://api.vercel.com"
 TEAM_ID = os.environ.get("VERCEL_TEAM_ID") or "team_POS8E6TthpQoIWBN4USXpkGw"
-# apps/design-system has no Vercel project.
 APPS = {
     "apps/manager": "hirevine-manager",
     "apps/candidate": "hirevine-candidate",
@@ -41,6 +40,9 @@ APPS = {
 WEB_SHARED = ("pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json")
 # Files that never reach a deployment.
 NOT_DEPLOYED = re.compile(r"(^|/)(tests|migrations)/|(^|/)(Dockerfile|README\.md)$|\.(test|stories)\.[a-z]+$")
+# The admin app shows these, so a change to one deploys it although it would deploy nothing else: the documents, and
+# the component library (apps/design-system has no Vercel project of its own).
+SHOWN_IN = {"apps/admin": r"^(docs/.*\.md|services/voice-agent/README\.md|apps/design-system/.*)$"}
 BUILD_TIMEOUT_S = 45 * 60
 
 
@@ -51,6 +53,8 @@ class Project:
     # The package's name in uv.lock, for Python services.
     python_package: str | None = None
     service: str | None = None
+    # Files outside `paths` that it shows, as a pattern. NOT_DEPLOYED doesn't apply to them.
+    shows: str | None = None
 
 
 def python_dependencies(root: Path, folder: str) -> list[str]:
@@ -93,7 +97,8 @@ def load_projects(root: Path = ROOT) -> list[Project]:
         projects.append(Project(name, paths, python_package=name, service=service))
     projects.append(Project("hirevine-gateway", ["gateway"]))
     for folder, name in APPS.items():
-        projects.append(Project(name, [folder, *web_dependencies(root, folder), *WEB_SHARED]))
+        paths = [folder, *web_dependencies(root, folder), *WEB_SHARED]
+        projects.append(Project(name, paths, shows=SHOWN_IN.get(folder)))
     return projects
 
 
@@ -119,6 +124,8 @@ def locked_packages(lock: str, package: str) -> dict[str, list]:
 def reason_to_deploy(project: Project, changed: list[str], old_lock: str, new_lock: str) -> str | None:
     """Why the project needs a deploy, given the files changed since its last one. None if it doesn't."""
     for file in changed:
+        if project.shows and re.match(project.shows, file):
+            return file
         if NOT_DEPLOYED.search(file):
             continue
         if any(file == path or file.startswith(f"{path}/") for path in project.paths):

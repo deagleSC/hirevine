@@ -23,6 +23,20 @@ function Target({ e }: { e: Entry }) {
       </Link>
     );
   }
+  if (e.target_type === "roadmap_card") {
+    return (
+      <Link to="/engineering/roadmap" className="text-link hover:opacity-80">
+        {typeof e.detail.title === "string" ? e.detail.title : "Roadmap card"}
+      </Link>
+    );
+  }
+  if (e.target_type === "vendor") {
+    return (
+      <Link to="/engineering/observability" className="text-link capitalize hover:opacity-80">
+        {e.target_id}
+      </Link>
+    );
+  }
   if (e.target_type === "invite" && e.actor_kind === "admin") {
     return (
       <Link to="/invites" className="text-link hover:opacity-80">

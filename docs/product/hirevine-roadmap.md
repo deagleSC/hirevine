@@ -29,7 +29,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 | --- | --- |
 | Hiring managers | Job description to a published pipeline through chat, candidates board, evidence-quoted scores, “Ask about candidates”, outcomes released together, analytics |
 | Candidates | Job board, apply, take-home, timed assessment, spoken AI interview, outcome letter with feedback |
-| Admin | Overview, support inbox, enquiries, users, organisations, invites, listings, AI usage and cost, failed jobs, audit log |
+| Admin | Overview, support inbox, enquiries, users, organisations, invites, listings, AI usage and cost, failed jobs, audit log, and an Engineering section with the roadmap board, docs and observability |
 | Marketing site | Landing page, hiring teams and jobseekers pages, responsible AI, contact, search and link previews |
 | Limits | Free plan with 2 listings and 200 applicants a listing; notifications in the app only; password resets sent by an admin |
 
@@ -46,7 +46,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 ### Gaps the MVP closes
 
 - **Motion:** pages, tabs, lists, panels and pipeline stages move in the apps, from one settings file, and each person can choose Full, Reduced or Off. Every marketing page has a load animation.
-- **Admin app:** no place for docs, vendor health or the roadmap. The overview shows whether services answer, failed jobs and AI spend, but nothing about vendors or deployments.
+- **Admin app:** has a roadmap board, the docs, and vendor health and limits. Live Vercel, Inngest and Sentry figures wait for their keys, and nothing alerts us yet (item 11).
 - **Site analytics:** none. The privacy page says the site uses no cookies, analytics or tracking.
 - **Speed:** the [first baseline](../engineering/performance.md) is in. Every page meets its target on a mid-range phone, but the first request after a quiet spell takes 3 to 8 seconds, and the candidate and manager apps download too much at first.
 
@@ -59,14 +59,14 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
 
-**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second. **Next:** the admin app section (item 5).
+**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third. **Next:** site analytics (item 6).
 
 ### Suggested order
 
 1. **Speed baseline** (part of item 7), so new animation can be measured against it.
 2. **Landing page fit and the hiring teams hero** (items 3 and 4), the two visible faults. Then **organisations and invite-only access** (item 13), because the trials and the pilot depend on it.
 3. **Motion** in the apps and on the marketing site (items 1 and 2).
-4. **Admin app section** (item 5), roadmap board first, then docs, then observability.
+4. **Admin app section** (item 5): roadmap board, docs and observability.
 5. **Site analytics** (item 6), then the remaining speed fixes (item 7).
 6. **Trials, compliance and the pilot** (items 8 to 12). The real-model check can run alongside the steps above.
 
@@ -81,7 +81,7 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 
 ### Run
 
-#### 5. A new Engineering section in the admin app
+#### 5. A new Engineering section in the admin app (built)
 
 | Page | What it holds | Done when |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 | Observability | One row per vendor (Vercel, Supabase, Inngest, OpenRouter, LiveKit, Langfuse, Sentry, GitHub Actions) with health, usage against its limit and a **link to its dashboard**; recent deployments; service health, speed and errors; failed jobs and event backlogs | A limit shows at 80%, before a candidate hits it; a failed deployment shows without opening Vercel |
 | Roadmap board | A simple board with Later, Next, Doing and Done. Cards have a title, track, notes and a link to the issue or PR; they move by drag or keyboard. It starts filled with this document’s items | We plan from it, and each move is in the audit log |
 
-Vendors without a usage API get a figure typed in by hand. Observability needs a read-only key from each vendor, kept on the server. This document explains **why** and in what order; the board tracks **status**.
+Vendors without a usage API get a figure typed in by hand. Three vendors need a key for live figures, kept on the server; [how it works](../engineering/observability.md) lists them. This document explains **why** and in what order; the board tracks **status**.
 
 #### 6. Analytics on the marketing site
 

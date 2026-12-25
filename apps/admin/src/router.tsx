@@ -1,8 +1,10 @@
 import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
 import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
+import { AdminShell } from "./components/shell";
+import { QueryState } from "./components/states";
 import { APP_URLS } from "./env";
 import { AiUsagePage } from "./routes/ai-usage";
 import { AuditPage } from "./routes/audit";
@@ -17,6 +19,16 @@ import { SupportRequestPage } from "./routes/support-request";
 import { UsersPage } from "./routes/users";
 import { WorkspacePage } from "./routes/workspace";
 import { WorkspacesPage } from "./routes/workspaces";
+
+// The Engineering section loads when it's opened: most visits to this app never need it.
+const RoadmapPage = lazy(() => import("./routes/roadmap").then((m) => ({ default: m.RoadmapPage })));
+const ObservabilityPage = lazy(() => import("./routes/observability").then((m) => ({ default: m.ObservabilityPage })));
+const DocsPage = lazy(() => import("./routes/docs").then((m) => ({ default: m.DocsPage })));
+const DocPage = lazy(() => import("./routes/doc").then((m) => ({ default: m.DocPage })));
+
+const Heavy = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={<AdminShell title="Engineering"><QueryState isPending error={null} label="this page" /></AdminShell>}>{children}</Suspense>
+);
 
 const TAGLINE = "Operations for Hirevine.";
 
@@ -128,6 +140,32 @@ const enquiryRoute = createRoute({
   },
 });
 
+const docRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/engineering/docs/read/$",
+  component: function DocRoute() {
+    const { _splat } = docRoute.useParams();
+    return <Protected><Heavy><DocPage key={_splat} path={_splat ?? ""} /></Heavy></Protected>;
+  },
+});
+
+const docsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/engineering/docs",
+  validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s.q === "string" && s.q ? { q: s.q } : {}),
+  component: function DocsRoute() {
+    const { q } = docsRoute.useSearch();
+    const navigate = useNavigate();
+    return (
+      <Protected>
+        <Heavy>
+          <DocsPage q={q ?? ""} onSearch={(next) => void navigate({ to: "/engineering/docs", search: next ? { q: next } : {}, replace: true })} />
+        </Heavy>
+      </Protected>
+    );
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   page("/", HomePage),
   supportRoute,
@@ -142,6 +180,10 @@ const routeTree = rootRoute.addChildren([
   page("/ai-usage", AiUsagePage),
   page("/jobs", JobsPage),
   auditRoute,
+  page("/engineering/roadmap", () => <Heavy><RoadmapPage /></Heavy>),
+  docsRoute,
+  docRoute,
+  page("/engineering/observability", () => <Heavy><ObservabilityPage /></Heavy>),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
 ]);
 

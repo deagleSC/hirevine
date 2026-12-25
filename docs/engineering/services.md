@@ -17,7 +17,7 @@ development and come from [`gateway/routes.json`](../../gateway/routes.json).
 | [`screening`](../../services/screening) | 8006 | Resumes | Upload, parsing, redaction, the `resume_analysis` graph with verified quotes, and hybrid resume search for the interview |
 | [`notification`](../../services/notification) | 8007 | In-app notifications | A live stream (server-sent events) for managers and candidates |
 | [`plan`](../../services/plan) | 8008 | Limits | Listing quota and grants, applicant caps, and AI usage priced in rupees with daily budgets |
-| [`admin`](../../services/admin) | 8009 | The admin API, support requests and enquiries | Calls identity, listing and plan, and keeps the append-only audit log. Also serves `/v1/support`, where people contact us, and `/v1/enquiries`, where hiring teams ask to join |
+| [`admin`](../../services/admin) | 8009 | The admin API, support requests and enquiries | Calls identity, listing and plan, and keeps the append-only audit log. Also serves `/v1/support`, where people contact us, and `/v1/enquiries`, where hiring teams ask to join, and the [Engineering section](observability.md) |
 | [`assessment`](../../services/assessment) | 8010 | Online assessments and take-homes | Question pools, timed attempts with a server deadline and autosave, grading; GitHub or document hand-ins and their review |
 | [`interview`](../../services/interview) | 8011 | AI interviews | A plan per candidate, sessions on a server clock, the `interviewer` graph shared by voice and typing, and scoring |
 | [`outcome`](../../services/outcome) | 8012 | Outcomes | Scores frozen when a listing closes, drafted messages, manager edits, and one release to everyone |

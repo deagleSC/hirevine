@@ -51,6 +51,9 @@ importers:
       '@hirevine/config':
         specifier: workspace:^
         version: link:../../packages/config
+      '@hirevine/design-system':
+        specifier: workspace:^
+        version: link:../design-system
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0))

@@ -8,6 +8,6 @@
   "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }],
   "rewrites": [
     { "source": "/v1/:path*", "destination": "https://hirevine-gateway.vercel.app/v1/:path*" },
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|storybook/).*)", "destination": "/index.html" }
   ]
 }

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, Building2, Gauge, Inbox, LifeBuoy, ScrollText, Sparkles, Ticket, Users, Workflow } from "lucide-react";
+import { Activity, BookOpen, BriefcaseBusiness, Building2, Gauge, Inbox, KanbanSquare, LifeBuoy, ScrollText, Sparkles, Ticket, Users, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
@@ -30,6 +30,9 @@ const NAV = [
   { title: "AI usage", href: "/ai-usage", icon: Sparkles },
   { title: "Jobs", href: "/jobs", icon: Workflow },
   { title: "Audit log", href: "/audit", icon: ScrollText },
+  { title: "Roadmap", href: "/engineering/roadmap", icon: KanbanSquare, group: "Engineering" },
+  { title: "Docs", href: "/engineering/docs", icon: BookOpen, group: "Engineering" },
+  { title: "Observability", href: "/engineering/observability", icon: Activity, group: "Engineering" },
 ] as const;
 
 /** How many support requests wait on us, kept fresh on every admin page. */
@@ -56,6 +59,19 @@ function useNewEnquiries() {
   return summary.data?.new ?? 0;
 }
 
+/** Vendor health and limits, recent deployments and workflow runs. The server keeps each vendor's answer for five
+ *  minutes, so asking from every page costs little, and a limit shows in the sidebar wherever an admin is. */
+export function useObservability() {
+  const state = useAuth();
+  return useQuery({
+    queryKey: ["observability"],
+    queryFn: () => unwrap(api.GET("/v1/admin/observability")),
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    enabled: state.status === "signed-in",
+  });
+}
+
 /** The admin app's shell: one sidebar entry per area, the user menu and a top bar. */
 export function AdminShell({ title, crumbs, actions, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; children: ReactNode }) {
   const state = useAuth();
@@ -63,6 +79,7 @@ export function AdminShell({ title, crumbs, actions, children }: { title: string
   const counts: Record<string, { count: number; countLabel: string }> = {
     "/support": { count: useSupportWaiting(), countLabel: "waiting on us" },
     "/enquiries": { count: useNewEnquiries(), countLabel: "new" },
+    "/engineering/observability": { count: useObservability().data?.problems.length ?? 0, countLabel: "need a look" },
   };
   if (state.status !== "signed-in") return null;
   const { user } = state;

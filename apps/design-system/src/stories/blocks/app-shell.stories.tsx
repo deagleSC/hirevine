@@ -37,6 +37,18 @@ type Story = StoryObj<typeof meta>;
 export const Desktop: Story = {};
 export const Collapsed: Story = { args: { defaultOpen: false } };
 
+/** Items with a `group` sit in their own section of the sidebar. */
+export const Sections: Story = {
+  args: {
+    product: "Admin",
+    nav: [
+      { title: "Overview", href: "#home", icon: House, active: true },
+      { title: "Listings", href: "#listings", icon: ListChecks },
+      { title: "Observability", href: "#observability", icon: BarChart3, group: "Engineering", count: 2, countLabel: "need a look" },
+    ],
+  },
+};
+
 /** A page with nothing to show yet: the empty state sits under the heading, where the list will be. */
 export const EmptyPage: Story = {
   name: "Empty page",
