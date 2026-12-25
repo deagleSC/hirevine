@@ -51,7 +51,6 @@ Use three browser profiles (manager, candidate, admin), all signed in.
   third ends the call. Share the whole screen before you start, and keep notes on another device.
 - **Don't go quiet for 30 seconds** in the interview while you explain something. It closes after 30 more.
 - **Advance, Stop, Close and Release can't be undone.** Rehearse on a second seeded workspace.
-- **Don't demo the voice interview on a phone.** Android over 4G and mobile Safari are unchecked.
 - **Don't promise email or password reset.** Notifications are in the app only.
 
 ## Rough edges

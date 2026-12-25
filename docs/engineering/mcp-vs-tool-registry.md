@@ -140,7 +140,7 @@ The graphs call tool functions in process; each function calls the owning servic
 
 ## Sources
 
-- Hirevine: [roadmap and fresh-repo evaluation](../product/hirevine-roadmap.md); engineering design on `refactor/mvp`; [PR 44](https://github.com/deagleSC/hirevine/pull/44) (MCP server and tool registry decision log)
+- Hirevine: [build record and repo decision](../product/build-record.md); engineering design on `refactor/mvp`; [PR 44](https://github.com/deagleSC/hirevine/pull/44) (MCP server and tool registry decision log)
 - [Evil Martians: Most MCP servers don’t need to exist](https://evilmartians.com/chronicles/most-mcp-servers-dont-need-to-exist-your-case-might-be-an-exception)
 - [The New Stack: When is MCP actually worth it?](https://thenewstack.io/when-is-mcp-actually-worth-it/) (Sept 2025)
 - [Uber: Designing MCP Gateway](https://www.uber.com/blog/designing-mcp-gateway/) (Oct 2026)

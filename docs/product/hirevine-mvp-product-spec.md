@@ -70,7 +70,7 @@ ATS products (Zoho Recruit, Keka, Darwinbox, Manatal) and enterprise suites (Hir
 
 ## Users and roles
 
-Three roles exist at MVP, each with its own app. Every manager signs up into an account of one (a personal workspace), so teams can be added later without moving data.
+Three roles exist at MVP, each with its own app. In the demo, every manager signs up into a workspace of one. In the MVP, hiring teams join by invitation as organisations with their own admin, members and roles (decided Dec 25, 2026), and each workspace becomes an organisation without moving data.
 
 | Role | Who | Can do | Pays |
 | --- | --- | --- | --- |
@@ -261,7 +261,7 @@ These are deliberately left out of the demo and the MVP, and come beyond MVP; th
 | WhatsApp notifications | Later | In-app notifications |
 | Phone-number sign-in | Later | Email and password sign-in |
 | Google sign-in, MFA and SSO | With the move to AWS (Cognito) | Email and password; a user who forgets their password contacts support and gets a reset link |
-| Organisations: onboarding, members, roles, org analytics | Later | Every manager has a workspace of one |
+| Custom roles, one person in several organisations, org analytics | Later | Fixed roles; one organisation per person |
 | Candidate analytics, preparation, paid candidate plan | Later | Candidates use everything free |
 | OA proctoring | Later | Server timer, question pools, moderate weight |
 | Other take-home types (live coding, file bundles, private repos) | Later | Public GitHub link or a document |
@@ -338,7 +338,7 @@ Cases that send an email apply once there is a domain, beyond MVP.
 
 ## Fairness, privacy and compliance
 
-India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice. The closed pilot runs on plain-language notices built to these rules; a freelance lawyer familiar with the DPDP Act should review the notices and consent texts once before the public launch, which is beyond MVP ([roadmap](hirevine-roadmap.md#beyond-mvp)).
+India's Digital Personal Data Protection Act is the law the MVP must meet first; its main obligations apply from about May 2027, and building to them now avoids a retrofit. The fairness rules below go further than Indian law requires, because they are also what US and EU customers will need later. This is product guidance, not legal advice. The closed pilot runs on plain-language notices built to these rules; a freelance lawyer familiar with the DPDP Act should review the notices and consent texts once before the public launch, which is beyond MVP ([roadmap](hirevine-roadmap.md#mvp-to-beyond)).
 
 **Product requirements**
 
