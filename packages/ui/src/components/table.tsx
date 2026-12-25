@@ -7,15 +7,21 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   const container = React.useRef<HTMLDivElement>(null)
   // A table too wide for its place is a tab stop, so the keyboard can scroll it. One that fits isn't.
   const [scrolls, setScrolls] = React.useState(false)
+  const measure = React.useCallback(() => {
+    const box = container.current
+    if (box) setScrolls(box.scrollWidth > box.clientWidth)
+  }, [])
+  // Measured before the paint, so new rows are never on screen without their tab stop. The observer covers the rest:
+  // the window's width, and fonts arriving.
+  React.useLayoutEffect(measure)
   React.useEffect(() => {
     const box = container.current
     if (!box) return
-    const measure = () => setScrolls(box.scrollWidth > box.clientWidth)
     const watch = new ResizeObserver(measure)
     watch.observe(box)
     if (box.firstElementChild) watch.observe(box.firstElementChild)
     return () => watch.disconnect()
-  }, [])
+  }, [measure])
   return (
     <div
       ref={container}
