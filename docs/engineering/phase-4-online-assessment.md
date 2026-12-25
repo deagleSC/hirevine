@@ -59,10 +59,10 @@ survives a dropped connection, and hands itself in when the time is up.
   "In progress" and lets the application service tell a missed invite from a running attempt.
 - **Missed invites are the application service's job.** It owns the stage run and already runs crons; the assessment
   service also settles a missed attempt lazily when it's read.
-- **No proctoring.** (The AI interview has its own rules since Dec 23, 2026; the assessment still has none.) Tab switches, copy-paste and webcams are Beyond MVP (Depth and teams). The report shows what a
+- **No proctoring.** (The AI interview has its own rules since Dec 23, 2026; the assessment still has none.) Tab switches, copy-paste and webcams are beyond MVP. The report shows what a
   manager can act on: time used, reconnects, and flags such as instructions found in an answer.
 - **No question bank yet.** Pools are generated per listing version. A company bank and knowledge-based questions come
-  with the knowledge base (Phase 11); `source` on each question is ready for them.
+  with the knowledge base (beyond MVP); `source` on each question is ready for them.
 - **A failed pool is a manual score, not a blocked candidate.** If too few questions pass the key check, attempts
   go to `needs_review` with "no_questions", and the manager scores by hand.
 

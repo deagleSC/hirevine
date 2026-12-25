@@ -39,7 +39,7 @@ resolved request opens it again. Writing again on an open one doesn't lose its p
 - **The public form** posts to the site's own address, and `next.config.ts` passes it to the gateway. `GATEWAY_URL`
   changes where; it isn't needed in production.
 - **Erasure:** `user.deleted` deletes the person's requests and messages. A visitor's message has no account, so
-  delete it by hand when they ask, until the retention purge in Phase 10.
+  delete it by hand when they ask, until the MVP's retention purge.
 
 ## Replying to visitors
 

@@ -25,11 +25,11 @@ without a person deciding.
 
 | | |
 | --- | --- |
-| Built | Phases 0 to 8, the demo phase: the full loop from job description to outcome |
+| Now | The demo: the full loop from job description to outcome, with contact support and invite links |
 | Live | In production on Vercel, Supabase (Mumbai) and Inngest |
 | Still open | Voice interviews are live and checked on desktop; Android over 4G and mobile Safari are still to check |
-| In review | Phase 9: contact support, admin invite links and password resets |
-| Next | Phase 10, pilot readiness. Email waits for a domain |
+| Next | MVP: a closed pilot with real managers and candidates |
+| Later | Beyond MVP: a domain and email, public launch, paid plans, AWS |
 
 The [roadmap](docs/product/hirevine-roadmap.md) has the full plan.
 

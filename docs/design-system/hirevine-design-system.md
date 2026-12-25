@@ -525,7 +525,7 @@ The confirm dialog for every admin action that is written to the audit log: susp
 - Title names the action and the record ("Hide Senior Backend Engineer?"); the description says what happens and who is told.
 - Extra fields (listings to grant, the new cap) sit above the **Reason** textarea, whose description reads "Kept in the audit log with your name." Confirm stays disabled until the reason has three characters and the extra fields are valid.
 - Destructive actions (suspend, hide) use the `destructive` button. A refused action keeps the dialog open with the service's message as a `FieldError`.
-- Stays a dialog on mobile for now; bottom drawers come after the demo phase.
+- Opens as a bottom drawer on phones, like every dialog.
 - Consumer provides: trigger, title, description, confirm label, destructive, extra fields, `disabled`, `onConfirm(reason)`.
 
 ### Admin app

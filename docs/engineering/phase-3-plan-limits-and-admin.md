@@ -63,7 +63,7 @@ admin did and why.
   never cached.
 - **Admin is its own service.** It holds no plan or listing data, only the audit log and a moderation record, and
   calls the owning services, so each service keeps its RLS and its own rules.
-- **Admin dialogs stay dialogs on mobile.** Bottom drawers for mobile come after the demo phase.
+- **Admin dialogs stay dialogs on mobile.** The UX audit later moved every dialog to a bottom drawer on phones.
 
 ## Configuration
 

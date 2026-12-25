@@ -1,12 +1,12 @@
 # Hirevine MVP engineering design
 
-Last updated Dec 22, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
+Last updated Dec 24, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
 **Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [Beyond MVP](#beyond-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
 ## How to use this doc
 
-This doc covers **the MVP only**: what we build first, how it fits together, and why. Delivery runs in two phases before anything beyond MVP: the **demo phase** (Phases 0 to 8), which runs the full loop from JD to outcome end to end for demos, and the **MVP phase** (Phases 9 and 10), which adds what real pilot customers and their candidates need: account recovery, email, invite links, compliance and operations. Everything planned for beyond MVP is in the "Beyond MVP (out of scope)" section near the end, and nowhere else. If a section doesn't mention a later change, that change isn't part of the MVP. The product behaviour behind this design is in the [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md).
+This doc covers **the MVP only**: what we build first, how it fits together, and why. Delivery starts with the **demo** (Phases 0 to 9), which is built and live and runs the full loop from JD to outcome. The **MVP** follows it: a closed pilot with real managers and candidates, adding compliance, operations and pilot feedback. Email needs a domain, so it comes beyond MVP. The order of work is in the [roadmap](../product/hirevine-roadmap.md). Everything planned for beyond MVP is in the "Beyond MVP (out of scope)" section near the end, and nowhere else. If a section doesn't mention a later change, that change isn't part of the MVP. The product behaviour behind this design is in the [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md).
 
 **New to the project? Read in this order:**
 
@@ -31,9 +31,9 @@ This doc covers **the MVP only**: what we build first, how it fits together, and
 | Read model | A table that one service builds from another service's events, so it can answer queries without calling that service. |
 | Graph | A LangGraph workflow: one AI task split into typed steps that can each be retried. |
 | Evidence | The exact quote from a candidate's material that a score relies on. Code checks that it really exists. |
-| Demo phase | Phases 0 to 8: the full loop from JD to outcome, ready to demo and to show design partners. Not yet for real candidates. |
-| MVP phase | Phases 9 and 10: the demo phase plus what real pilot customers and their candidates need. This is the MVP the success metrics are measured on. |
-| Beyond MVP | Phase 11 onwards: everything after the MVP phase (knowledge base, MCP server, AWS move, documentation app and the roadmap's later stages). Not built until the MVP phase ships. |
+| Demo | Phases 0 to 9: the full loop from JD to outcome, with contact support and invite links. Built and live, but not yet for real candidates. |
+| MVP | The closed pilot after the demo: trials with real people, compliance basics, monitoring and pilot feedback. The success metrics are measured on it. |
+| Beyond MVP | Everything after the MVP: domain and email, public launch, paid plans, knowledge base, MCP server, AWS move, documentation app. Not built until the MVP is done. |
 | Tool registry | The list of typed functions that Hirevine's AI agents can call, defined once in `hirevine_ai` and ready to be exposed over MCP later. |
 
 ## Summary
@@ -48,8 +48,8 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 | AI | LangChain + LangGraph; the model provider is an env setting (OpenRouter today) |
 | Voice interview | LiveKit Cloud agent with built-in speech to text and text to speech |
 | Database and files | Supabase Postgres and Storage (Mumbai), one schema per service |
-| Auth | Own email and password auth in the identity service; password reset and email verification in the MVP phase |
-| Email | Transactional email behind an adapter in `libs/`, from the MVP phase |
+| Auth | Own email and password auth in the identity service; an admin sends password reset links; emailed resets and verification come beyond MVP |
+| Email | None until there is a domain, beyond MVP; then transactional email behind an adapter in `libs/` |
 | UI | shadcn components and blocks, with a Storybook design system |
 
 ### **Key decisions**
@@ -63,7 +63,7 @@ Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React 
 7. **Vendor code behind adapters**, so the AWS move is configuration, not a rewrite.
 8. **Free plan only:** 2 listings per workspace, no payments at MVP.
 9. **Data in India** (Mumbai region) wherever the vendor offers it.
-10. **Two phases:** a demo phase that proves the loop, then an MVP phase with what real customers need.
+10. **Demo, then MVP:** a demo that proves the loop, then an MVP with what a closed pilot needs.
 11. **Agent tools as typed functions in one in-process registry**, written so they can be exposed over MCP later without a rewrite.
 
 ## Engineering principles
@@ -304,7 +304,7 @@ hirevine/
     hirevine_events/         event envelope, outbox, inbox, dispatcher interface (Inngest now, SQS later)
     hirevine_ai/             LangChain model factory, fallbacks, structured output, evidence checks,
                              injection scan, redaction, Langfuse callback, budget check, tool registry
-    hirevine_email/          email interface and templates (MVP phase, once there's a domain)
+    hirevine_email/          email interface and templates (beyond MVP, once there's a domain)
     hirevine_storage/        storage interface (Supabase now, S3 later)
     hirevine_testing/        fake model, fixtures, contract test helpers
   packages/                  shared TypeScript
@@ -492,7 +492,7 @@ The controls below are built in their phase, not added at the end; each has a te
 - Access JWT (signed by the identity service, checked against its JWKS) verified on every request; role and workspace come from the token and the database, never from client input.
 - Passwords hashed with argon2id; sign-in rate limited per email and IP, with a short lockout.
 - Refresh tokens stored hashed, rotated on every use and revoked on sign-out; reusing an old one revokes the whole session.
-- Password reset and email verification are out of scope for the MVP (owner's direction) and arrive with Cognito on AWS, together with Google sign-in, MFA and SSO. Known effects: a user who forgets their password needs a one-time reset link from an admin (since Phase 9), and an email address is not proven to belong to the person who signed up. Both are acceptable while all notifications are in-app and users are few.
+- Emailed password reset and email verification are out of scope for the MVP (owner's direction) and arrive once there is a domain, beyond MVP. Google sign-in, MFA and SSO arrive with Cognito on AWS. Known effects: a user who forgets their password needs a one-time reset link from an admin (since Phase 9), and an email address is not proven to belong to the person who signed up. Both are acceptable while all notifications are in-app and users are few.
 - RLS on every table, with tests that each role sees only its rows and that candidates see outcomes only after release.
 - Admin endpoints need the admin role and write to `admin_audit_log`; opening candidate content needs a reason.
 - Uploads: type and size checked, parsed in a sandboxed worker step, stored in private buckets, served by signed URLs that expire in minutes.
@@ -556,7 +556,7 @@ The MVP runs entirely on Vercel and managed vendors, in the Mumbai region wherev
 
 ## Implementation plan
 
-Eleven phases in two groups, each phase ending in something demoable on preview deploys. Phases 0 to 8 make the **demo phase**; Phases 9 and 10 make the **MVP phase**, the first release real customers and candidates use. Phase 0 is the largest, because the shared libraries, service template and event plumbing must exist before the first business service. From Phase 1 on, every new UI component or pattern lands in `packages/ui` with a Storybook story before an app uses it. Work beyond MVP is listed in **Beyond MVP**.
+The demo was built in ten numbered phases, 0 to 9, each ending in something demoable. The MVP follows as one phase, the first that real customers and candidates use, and its steps are named rather than numbered. Phase 0 is the largest, because the shared libraries, service template and event plumbing must exist before the first business service. From Phase 1 on, every new UI component or pattern lands in `packages/ui` with a Storybook story before an app uses it. Work beyond MVP is listed in **Beyond MVP**.
 
 | Phase | Builds | Exit criteria |
 | --- | --- | --- |
@@ -570,8 +570,8 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
 | 9. Pilot accounts and support | admin service: support requests from both apps and the public site, with an inbox in the admin app; plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand; identity: password reset links made by an admin. Built Dec 24, 2026 ([Phase 9](phase-9-contact-support.md)) | A request is answered in the app; an invite link grants its listings once and refuses reuse |
-| 10. Pilot readiness | Plain-language privacy notice, AI use notice and consent texts (legal review comes later, before a wider launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page | Pilot launch checklist passes: **pilot MVP** |
-| Email (deferred until there's a domain, decided Dec 23, 2026) | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox |
+| MVP | Plain-language privacy notice, AI use notice and consent texts (legal review comes beyond MVP, before the public launch); retention purge with 48 hours' notice and processing logs kept 1 year; grievance contact with a request queue in the admin app; breach runbook; engineering observability dashboard (below); backup restore test, alerts and runbooks; in-app feedback for managers and a one-question candidate survey after release; success metrics on an admin page. Before those: the builder eval on the real model, voice checks on phones, and trials with five managers and five candidates | Pilot launch checklist passes, then 3 to 5 pilot companies each finish a real hire |
+| Email (beyond MVP, with a domain; decided Dec 24, 2026) | identity: password reset by emailed link (single use, 30 minutes, signs out other sessions) and email verification at sign-up; `hirevine_email` adapter; notification service emails candidate stage invites, deadline reminders and outcome releases, and managers' new applications and results ready for review, recording `emailed_at` and bounces | A forgotten password is reset without support; every candidate event in the notification table reaches the inbox |
 
 ### **Demo checklist (end of Phase 8)**
 
@@ -581,17 +581,19 @@ Eleven phases in two groups, each phase ending in something demoable on preview 
 - [x] Demo workspace seeded with listings and candidates at every stage (`pnpm seed:demo`)
 - [x] Cutover steps below rehearsed on a copy (`scripts/cutover.sh`: `main` fast-forwards, since `refactor/mvp` was never made an orphan; the replace-tree merge also rehearsed)
 
-### **Pilot launch checklist (end of Phase 10)**
+### **Pilot launch checklist (MVP, before pilots start)**
 
 - [ ] Demo checklist still green on the pilot build
-- [ ] Privacy notice, AI use notice and consent texts written in plain language and checked against the product spec's DPDP requirements; grievance contact named. A one-off review by a freelance lawyer familiar with the DPDP Act is required before any wider launch, not before the closed pilot
-- [ ] Once there's a domain: password reset, email verification and every notification email tested on Gmail and Outlook; bounces recorded. Doesn't hold up a pilot
+- [ ] Builder eval at 90% or more on the real model, with the current builder
+- [ ] Voice interview checked on Android over 4G and mobile Safari
+- [ ] Five managers and five candidates have each tried a full journey, and what stopped them is fixed
+- [ ] Privacy notice, AI use notice and consent texts written in plain language and checked against the product spec's DPDP requirements; grievance contact named. A one-off review by a freelance lawyer familiar with the DPDP Act is required before the public launch, which is beyond MVP, not before the closed pilot
 - [ ] Retention purge and data export run on a copy, with the 48-hour notice sent
 - [ ] Backup restored on a copy; Sentry alerts, vendor limit alerts and runbooks in place
 - [ ] Vercel plan checked against pilot use (Hobby covers non-commercial use only)
 - [ ] Pilot workspaces onboarded by invite link
 
-### **Engineering observability dashboard (Phase 10)**
+### **Engineering observability dashboard (MVP)**
 
 An "Engineering" area in the admin app shows every third-party dependency, its health, and usage against plan limits and cost, so the team sees a limit coming before pilot candidates hit it. Telemetry from Phase 0 already collects what it needs.
 
@@ -625,7 +627,7 @@ The rebuild was built on `refactor/mvp` and moved to `main` on Dec 22, 2026. The
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
 | Rebuild takes longer than planned | High | Medium | Accepted; strict phase exits, and proven v1 ideas (evidence checks, evals, fake model) are ported |
-| MVP phase scope grows before the first pilot | Medium | Medium | Only Phases 9 and 10 gate pilots; new asks go to the stages beyond MVP unless a pilot can't start without them |
+| MVP scope grows before the first pilot | Medium | Medium | Only the pilot launch checklist gates pilots; new asks go beyond MVP unless a pilot can't start without them |
 | Vercel Hobby terms cover non-commercial use only | Medium | Medium | Check pilot use against the terms before the pilot launch; move to Pro if needed |
 | Microservices slow a small team down (12 deploys, partial failures, harder debugging) | High | Medium | Shared libraries and template, docker compose, contract tests, one trace ID across services, outbox and inbox everywhere |
 | Vercel function limits or cold starts hurt streams and jobs | Medium | Medium | Long work as Inngest steps; SSE under 300 s with heartbeats; Pro plan (800 s) if 300 s is not enough; containers ready for AWS |
@@ -642,18 +644,19 @@ The rebuild was built on `refactor/mvp` and moved to `main` on Dec 22, 2026. The
 
 ## Beyond MVP (out of scope)
 
-Nothing in this section is built in the demo phase or the MVP phase. The MVP keeps the seams these changes need (adapters, grant sources, versioned events), so each one can be added later without reworking MVP code.
+Nothing in this section is built in the demo or the MVP. The MVP keeps the seams these changes need (adapters, grant sources, versioned events), so each one can be added later without reworking MVP code.
 
 ### Summary of later changes
 
 | Area | Change beyond MVP | Seam ready in the MVP |
 | --- | --- | --- |
+| Email | A domain, then emailed password reset, email verification and notification emails | One-time reset tokens in `identity` (Phase 9); the notification table |
 | Hosting | Move to AWS in Mumbai: ECS, RDS, S3, CloudFront | Dockerfiles, adapters, plain Postgres |
 | Events and jobs | Inngest to SNS + SQS, EventBridge Scheduler, Step Functions | `hirevine_events` dispatcher interface |
-| Auth | Cognito, adding Google sign-in, MFA and SSO | Our own user IDs; standard password hashes; reset and verification flows from the MVP phase |
+| Auth | Cognito, adding Google sign-in, MFA and SSO | Our own user IDs; standard password hashes |
 | Models | Paid models, then AWS Bedrock | `hirevine_ai` model config |
 | Voice | LiveKit paid plan, or self-hosted LiveKit | Agent code unchanged |
-| Messaging | WhatsApp notifications | Notification channels and `emailed_at` from the MVP phase |
+| Messaging | WhatsApp notifications | Notification channels, once email adds them |
 | Plans and billing | Paid plans and Razorpay payments | Grant source `purchase` |
 | Teams | Organisations, invites and roles inside a workspace | `workspace_members` |
 | Candidates | Candidate freemium plans | Plan service |
@@ -663,14 +666,16 @@ Nothing in this section is built in the demo phase or the MVP phase. The MVP kee
 | AI assistants | MCP server so managers' own AI assistants (Claude, ChatGPT and others) can read and draft in Hirevine | Agent tools as typed functions in the `hirevine_ai` registry |
 | Company knowledge base | Companies upload question banks, policies and other resources; generation graphs retrieve from them (agentic RAG) | hirevine\_storage, embeddings and PGVector retriever in hirevine\_ai, one tool registry per graph, origin field on generated items |
 
-### Later phases
+### Later work
 
-| Phase | Builds | Exit criteria |
+These aren't numbered phases. The [roadmap](../product/hirevine-roadmap.md#beyond-mvp) says what triggers each one.
+
+| Item | Builds | Exit criteria |
 | --- | --- | --- |
-| 11. Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
-| 12. MCP server for AI assistants | `apps/mcp` serving a curated set of registry tools; OAuth 2.1 in the identity service; Connected AI apps page | Claude and one other MCP client connect, list candidates and draft a listing; tokens for another workspace are refused; a planted resume instruction changes no candidate's status |
-| 13. AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
-| 14. Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
+| Company knowledge base | knowledge service (upload, parse, scan, chunk, embed, versions, delete); search\_company\_knowledge tool in hirevine\_ai; citations in builder, OA, take-home, interview plan and outcome drafts; manager UI to manage documents | A pipeline built from an uploaded question bank and policy cites its sources; retrieval never crosses workspaces; injection evals pass on uploaded documents |
+| MCP server for AI assistants | `apps/mcp` serving a curated set of registry tools; OAuth 2.1 in the identity service; Connected AI apps page | Claude and one other MCP client connect, list candidates and draft a listing; tokens for another workspace are refused; a planted resume instruction changes no candidate's status |
+| AWS migration | Terraform, RDS, S3, ECS, SNS + SQS, CloudFront, CloudWatch, Cognito, in the order below | Production on AWS with no code changes beyond adapters and config |
+| Documentation app | `apps/docs`: one site for engineering details (HLD, LLD, data model, ADRs, runbooks, event catalog, API references), the product docs, the design system and the UI designs | All docs readable in one place and in sync with the repo |
 
 ### AWS migration
 
@@ -703,7 +708,7 @@ Nothing in this section is built in the demo phase or the MVP phase. The MVP kee
 
 ### Auth on Cognito
 
-Users move to Cognito the first time they sign in after the switch: a Migrate User Lambda checks their password against our argon2id hashes. Nobody has to reset their password, and user IDs stay the same in every service. Google sign-in, MFA and SSO arrive with Cognito, and Cognito takes over the password reset and email verification flows the MVP phase builds in the identity service. If the MCP server exists by then, keep its OAuth endpoints in the identity service until Cognito supports the client registration MCP clients use.
+Users move to Cognito the first time they sign in after the switch: a Migrate User Lambda checks their password against our argon2id hashes. Nobody has to reset their password, and user IDs stay the same in every service. Google sign-in, MFA and SSO arrive with Cognito, and Cognito takes over password reset and email verification from the identity service. If the MCP server exists by then, keep its OAuth endpoints in the identity service until Cognito supports the client registration MCP clients use.
 
 ### Company knowledge base (agentic RAG)
 
@@ -745,11 +750,13 @@ Managers may want to work with Hirevine from the AI assistant they already use (
 
 ### Mobile dialogs as bottom drawers
 
-After the demo phase, every modal on phone widths opens as a shadcn `Drawer` from the bottom of the screen instead of a centred `Dialog` (publish, advance and stop confirmations, keep-with-a-reason, withdraw, score override). One responsive wrapper in `packages/ui` picks `Dialog` at `md` and up and `Drawer` below, so screens change their import, not their markup. Noted Dec 17, 2026.
+Built early, in the UX audit (Dec 23, 2026): every dialog opens from the bottom of the screen on phone widths. The change is in the shared dialog in `packages/ui`, so screens didn't need new markup.
 
 ### Data model additions
 
-**Built in the MVP phase:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, revoked\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` and `email_verifications` in `identity`; `email_deliveries` in `notification`.
+**Built in Phase 9:** `invite_links` in `plan` (email, listings, code\_hash, expires\_at, redeemed\_at, revoked\_at, created\_by) writing `quota_grants` with source `invite_link`; `password_reset_tokens` in `identity`.
+
+**Added with email:** `email_verifications` in `identity`; `email_deliveries` in `notification`.
 
 **Ready for later:** a `purchase` grant source with Razorpay; organisation invites and roles in `workspace_members`; `candidate_plans` for candidate freemium.
 
@@ -776,7 +783,7 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | --- | --- | --- | --- |
 | Supabase for Postgres and Storage only, used as plain Postgres (no Supabase Auth) | Managed, has a Mumbai region, includes RLS and pgvector, and v1 already runs on it; using it as plain Postgres means the move to RDS is a dump and restore | RDS + Cognito + S3 now (more setup before any product exists) | AWS move |
 | Row-level security as a backstop behind service checks | A forgotten filter in one route cannot leak another workspace's data, because the database refuses (proven in v1) | Application checks only | Never |
-| Own email and password auth in the identity service for the MVP, moving to Cognito on AWS (owner's direction) | No lock-in to an auth vendor we plan to leave; we own the user IDs, so nothing changes in other services when we move. One login system and one token format for every app and service; role and workspace claims let services authorise without a lookup on every request. Password hashes in a standard format let Cognito take users over on first sign-in without a forced reset | Supabase Auth (two migrations: off Supabase, then to Cognito); Cognito from day one (more AWS setup before the product exists); Better Auth (a TypeScript library, our services are Python); Google sign-in at MVP | AWS move (phase 13), or customers ask for Google sign-in, MFA or SSO |
+| Own email and password auth in the identity service for the MVP, moving to Cognito on AWS (owner's direction) | No lock-in to an auth vendor we plan to leave; we own the user IDs, so nothing changes in other services when we move. One login system and one token format for every app and service; role and workspace claims let services authorise without a lookup on every request. Password hashes in a standard format let Cognito take users over on first sign-in without a forced reset | Supabase Auth (two migrations: off Supabase, then to Cognito); Cognito from day one (more AWS setup before the product exists); Better Auth (a TypeScript library, our services are Python); Google sign-in at MVP | AWS move, or customers ask for Google sign-in, MFA or SSO |
 | `workspace_id` on every business row | Teams and organisations later become a membership change, not a data migration | User-owned data | Never |
 | Data hosted in India (Mumbai) | First customers are Indian; the DPDP Act favours keeping data local; lower latency for Indian users | Default US regions | Serving other markets |
 | Redact names, contacts and identity signals before any model call | Removes the main sources of bias and limits what personal data reaches model providers | Sending raw resumes | Never |
@@ -827,14 +834,14 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 | Vendor code only behind adapters (jobs, storage, auth, models) | The AWS move becomes configuration and infrastructure work instead of a rewrite | Calling vendor SDKs directly | Never |
 | AWS later (owner's direction) | Consolidated infrastructure and cost control at scale, and what larger customers expect; Mumbai region keeps data in India | Staying on vendors | Vendor costs stay low and nothing requires the move |
 | OpenTelemetry, Langfuse and Sentry | One trace ID across 12 services and every AI run is the only practical way to debug a distributed request | Logs only | Never |
-| Observability dashboard in the MVP phase; documentation app later | Pilots run real candidates on free vendor plans, so the team must see a limit coming before candidates hit it; the docs app isn't needed to run pilots | Dashboard beyond MVP; docs app in the MVP | Never for the dashboard; the docs app comes forward when docs outgrow the repo |
+| Observability dashboard in the MVP; documentation app later | Pilots run real candidates on free vendor plans, so the team must see a limit coming before candidates hit it; the docs app isn't needed to run pilots | Dashboard beyond MVP; docs app in the MVP | Never for the dashboard; the docs app comes forward when docs outgrow the repo |
 
 ### **Plans and delivery**
 
 | Decision | Why | Alternatives not taken | Revisit when |
 | --- | --- | --- | --- |
-| Two phases: a demo phase, then an MVP phase (owner's direction) | The full loop has to work end to end before anything else, but real customers also need account recovery, email, invite links and DPDP readiness; splitting them lets the loop be demoed weeks before pilots start | One MVP release with everything | A pilot can't start without something not in Phases 9 and 10 |
-| Password reset and email verification in our identity service for the MVP phase | Real users forget passwords, and support resets don't scale past a few pilots; the AWS move is too far off to wait for Cognito | Waiting for Cognito; support-only resets | The Cognito move takes the flows over |
+| Demo, then MVP, then Beyond MVP (owner's direction, Dec 24, 2026) | The full loop has to work end to end before anything else; a closed pilot then proves it with real people on what is already hosted. Email needs a domain and AWS isn't needed for a few pilots, so both come beyond MVP | One MVP release with everything; email in the MVP (the plan until Dec 24, 2026) | A pilot can't start without something that is beyond MVP |
+| Emailed password reset and email verification in our identity service, beyond MVP once there's a domain | Real users forget passwords, and links sent by an admin don't scale past a few pilots; the AWS move is too far off to wait for Cognito | Waiting for Cognito; admin-sent links only (what the MVP uses) | The Cognito move takes the flows over |
 | Free plan with 2 listings, no payments (owner's direction) | Adoption first with Indian startups; prices come later from measured cost per candidate | Credits or paid plans at launch | Pilot customers ask to pay for more |
 | Listing quota as a history of grants | Admin overrides, invite links and purchases all become new grant sources, with an audit trail, instead of new systems | A single quota number per workspace | Never |
 | Applicant caps and daily AI budgets | Bound the cost of free usage on free models | Unlimited usage | Paid plans ship |

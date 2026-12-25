@@ -89,7 +89,7 @@ resume screens or about 40 candidates through every typed stage, so the 200-appl
 the platform's ₹2,000 a day covers 20 busy workspaces. Voice is the cost: about ₹62 per 20-minute interview, and
 LiveKit's free Build plan includes 1,000 agent minutes a month (about 50 interviews) and 5 at once. Voice minutes
 are not counted against the AI budget today; the caps stay as they are for the demo and pilot, and the admin page
-now shows the measured figure so paid plans can be priced from real data (Monetise stage). Before interviews
+now shows the measured figure so paid plans can be priced from real data (beyond MVP). Before interviews
 overlap past 5, move LiveKit to Ship.
 
 ## Cutover rehearsal
