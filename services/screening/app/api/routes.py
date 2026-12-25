@@ -7,8 +7,10 @@ import uuid
 from datetime import timedelta
 from pathlib import PurePath
 
+import httpx
 from fastapi import APIRouter, Request, Response, status
 
+from hirevine_ai.models import account
 from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
@@ -146,6 +148,15 @@ async def report(application_id: uuid.UUID, request: Request, principal: Princip
 
 
 # ---- internal ------------------------------------------------------------------------------------
+
+
+@internal.get("/ai-account")
+async def ai_account(caller: str = require_service("admin")) -> dict[str, float | None]:
+    """What the shared model key has spent and its limit, for the admin app's Observability page."""
+    try:
+        return await account()
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        raise Problem(503, "model_provider_unavailable", "The model provider didn't answer") from None
 
 
 @internal.get("/resumes/{resume_id}", response_model=schemas.InternalResume)

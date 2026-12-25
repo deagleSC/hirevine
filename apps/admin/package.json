@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@hirevine/config": "workspace:^",
+    "@hirevine/design-system": "workspace:^",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "19",
     "@types/react-dom": "19",

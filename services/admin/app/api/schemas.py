@@ -436,3 +436,110 @@ class AdminEnquirySummary(BaseModel):
 
 class AdminEnquirySetStatus(BaseModel):
     status: Literal["new", "contacted", "closed"]
+
+
+# ---- roadmap board -------------------------------------------------------------------------------
+
+RoadmapStatus = Literal["later", "next", "doing", "done"]
+RoadmapTrack = Literal["polish", "run", "prove", "beyond"]
+CardLink = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500, pattern=r"^https://[^\s]+$")]
+
+
+class AdminRoadmapEdit(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    track: RoadmapTrack
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] = ""
+    link: CardLink | None = Field(default=None, description="The issue or pull request")
+
+
+class AdminRoadmapNew(AdminRoadmapEdit):
+    status: RoadmapStatus = "later"
+
+
+class AdminRoadmapMove(BaseModel):
+    status: RoadmapStatus
+    before: uuid.UUID | None = Field(default=None, description="The card it goes above. Left out, it goes last")
+
+
+class AdminRoadmapCard(BaseModel):
+    id: uuid.UUID
+    title: str
+    track: RoadmapTrack
+    status: RoadmapStatus
+    notes: str
+    link: str | None
+    updated_at: datetime
+
+
+# ---- observability -------------------------------------------------------------------------------
+
+
+class AdminVendorFigure(BaseModel):
+    key: str
+    label: str
+    unit: str
+    note: str
+    value: float | None
+    limit: float | None
+    own_limit: float | None = Field(description="The limit an admin set, when it isn't the free plan's")
+    source: Literal["live", "typed", "none"]
+    level: Literal["ok", "warning", "over", "unknown"] = Field(description="Warning from 80% of the limit")
+    at: datetime | None
+    old: bool = Field(description="Typed in more than two weeks ago, or last month for a monthly figure")
+    error: str | None = Field(description="Why the last live check failed; the value is then the one before it")
+
+
+class AdminVendor(BaseModel):
+    key: str
+    name: str
+    purpose: str
+    dashboard_url: str
+    status_url: str
+    note: str
+    health: Literal["ok", "degraded", "down", "unknown"]
+    health_text: str
+    missing_setting: str | None = Field(description="The server setting that would make its figures live")
+    figures: list[AdminVendorFigure]
+
+
+class AdminDeployment(BaseModel):
+    project: str
+    state: Literal["live", "failed", "cancelled", "building"]
+    production: bool
+    at: datetime
+    commit: str | None
+    message: str
+    url: str | None
+
+
+class AdminWorkflowRun(BaseModel):
+    name: str
+    result: str
+    at: datetime
+    commit: str
+    url: str
+
+
+class AdminObservability(BaseModel):
+    problems: list[str] = Field(description="What needs a look now, in words")
+    vendors: list[AdminVendor]
+    deployments: list[AdminDeployment]
+    deployments_connected: bool
+    deployments_error: str | None
+    workflows: list[AdminWorkflowRun]
+    workflows_error: str | None
+    checked_at: datetime | None
+
+
+class AdminServiceHealth(BaseModel):
+    service: str
+    state: Literal["ok", "slow", "down"]
+    ms: int | None
+    failures: int
+    outbox_unsent: int
+    outbox_oldest: datetime | None
+
+
+class AdminSetVendorFigure(BaseModel):
+    value: float | None = Field(default=None, ge=0, le=1e12)
+    limit: float | None = Field(default=None, gt=0, le=1e12)

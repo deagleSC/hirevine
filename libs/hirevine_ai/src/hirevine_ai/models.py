@@ -16,6 +16,7 @@ import asyncio
 from functools import lru_cache
 from typing import Any
 
+import httpx
 from langchain_core.language_models import BaseChatModel
 from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel
@@ -91,6 +92,23 @@ def check(s: AISettings) -> str | None:
     if p == "openai" and not s.model_base_url and not s.model_api_key:
         return "set MODEL_API_KEY (and MODEL_BASE_URL for a non-OpenAI endpoint)"
     return None
+
+
+async def account(settings: AISettings | None = None) -> dict[str, float | None]:
+    """What this service's OpenRouter key has spent, in US dollars, and its limit when it has one. Empty for any
+    other provider. The key itself never leaves the service that uses it."""
+    s = settings or ai_settings()
+    if s.model_provider != "openrouter" or not s.openrouter_api_key:
+        return {}
+    async with httpx.AsyncClient(timeout=8) as client:
+        resp = await client.get(f"{s.openrouter_base_url}/key",
+                                headers={"authorization": f"Bearer {s.openrouter_api_key}"})
+    resp.raise_for_status()
+    key = resp.json()["data"]
+    if key.get("limit") is None:
+        return {"used": key["usage_monthly"], "limit": None}
+    # A limit may start again every day, week or month: what is left says how much of it is used.
+    return {"used": round(key["limit"] - key["limit_remaining"], 4), "limit": key["limit"]}
 
 
 def _provider(s: AISettings) -> dict[str, object]:

@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Query, Request
+from pydantic import AwareDatetime
 
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
@@ -150,6 +151,14 @@ async def ai_cost(request: Request, days: int = Query(30, ge=1, le=365), workspa
         candidates = await facts.candidates_by_listing(tx, ids)
         minutes = await facts.voice_minutes_by_listing(tx, ids)
     return schemas.AiCost(**cost_report(rows, candidates, minutes, settings.voice_price_inr_per_minute, days))
+
+
+@internal.get("/voice-minutes")
+async def voice_minutes(request: Request, since: AwareDatetime,
+                        caller: str = require_service("admin")) -> dict[str, float]:
+    """Minutes of voice interviews started since then, for the admin app's Observability page."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        return {"minutes": round(await facts.voice_minutes_since(tx, since), 1)}
 
 
 def cost_report(rows: list[dict[str, Any]], candidates: dict[uuid.UUID, int], minutes: dict[uuid.UUID, float],

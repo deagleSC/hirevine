@@ -73,6 +73,10 @@ const REQUIRED = [
   ["OPENROUTER_API_KEY", "openrouter.ai → Keys"],
 ];
 
+// Optional, for the admin service only: what its Observability page reads the vendors with.
+const VENDOR_KEYS = ["ADMIN_VENDOR_VERCEL_TOKEN", "ADMIN_VENDOR_INNGEST_API_KEY", "ADMIN_VENDOR_SENTRY_TOKEN",
+  "ADMIN_VENDOR_SENTRY_ORG", "ADMIN_VENDOR_GITHUB_TOKEN"];
+
 function parse(text) {
   const out = {};
   for (const line of text.split("\n")) {
@@ -94,6 +98,8 @@ if (missing.length) {
       "MODEL_DEFAULT=openai/gpt-oss-120b,openai/gpt-oss-20b", "STORAGE_BUCKET=hirevine-files",
       "# LIVEKIT_URL=wss://your-project.livekit.cloud", "# LIVEKIT_API_KEY=", "# LIVEKIT_API_SECRET=",
       "# ASSESSMENT_GITHUB_TOKEN=", "# SENTRY_DSN=",
+      "# For live figures on the admin app's Observability page (docs/engineering/observability.md)",
+      ...VENDOR_KEYS.map((k) => `# ${k}=`),
       "# Rupees per million tokens, for budgets and cost per candidate: {\"openai/gpt-oss-120b\": [14, 34]}",
       "# MODEL_PRICES=", "# MODEL_PRICE_DEFAULT=10,40", ""].join("\n");
     writeFileSync(inputPath, template, { mode: 0o600 });
@@ -171,6 +177,7 @@ for (const s of SERVICES) {
   if (s === "admin") {
     v.ADMIN_JOB_SERVICES = SERVICES.filter((x) => !["admin", "template"].includes(x)).map((x) => `${x}=${url(x)}`).join(",");
   }
+  if (s === "admin") for (const k of VENDOR_KEYS) if (input[k]) v[k] = input[k];
   if (s === "interview") {
     v.INTERVIEW_AGENT_API_URL = GATEWAY;
     v.INTERVIEW_AGENT_TOKEN_SECRET = agentSecret;

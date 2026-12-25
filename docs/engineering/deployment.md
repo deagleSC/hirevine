@@ -32,7 +32,8 @@ Merge to the production branch. The rest is automatic:
 Migrations and deploys start at the same time, so write migrations that the old code can run with.
 
 **What counts as changed.** A project deploys when its own folder changed, or a shared library, package or dependency it
-uses. Docs, tests, migrations and workflows deploy nothing. Each project is compared with its last successful production
+uses. Tests, migrations and workflows deploy nothing. The Markdown files in `docs/` and the design system's Storybook deploy
+the admin app, which [shows them](observability.md#docs). Each project is compared with its last successful production
 deployment, so a deploy that failed is picked up by the next merge.
 
 **Deploying by hand.** After changing a variable, run `deploy-production` from the repository's Actions tab and name the
@@ -129,7 +130,7 @@ public keys of the services allowed to call it.
 | screening | listing, identity, plan | Model and storage settings |
 | notification | listing | |
 | plan | | Optional `PLAN_AI_BUDGET_*`, `PLAN_MODEL_PRICES`, `PLAN_MODEL_PRICE_DEFAULT` |
-| admin | identity, listing, plan | `ADMIN_JOB_SERVICES`: `name=url` pairs for the Jobs page |
+| admin | identity, listing, plan | `ADMIN_JOB_SERVICES`: `name=url` pairs for the Jobs page; optional [vendor keys](observability.md#keys) |
 | assessment | listing, plan | Model and storage settings; optional `ASSESSMENT_GITHUB_TOKEN` for GitHub's higher rate limit |
 | interview | listing, screening, plan | Model settings, `INTERVIEW_AGENT_API_URL` (the public gateway), `INTERVIEW_AGENT_TOKEN_SECRET`; `LIVEKIT_*` for voice |
 | outcome | listing, application, screening, assessment, interview, plan | Model settings |

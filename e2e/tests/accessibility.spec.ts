@@ -131,5 +131,7 @@ test("the admin app", async ({ page }) => {
   const request = page.getByRole("row", { name: new RegExp(reference) }).getByRole("link");
   await expect(request).toHaveCount(1);
   const support = (await request.getAttribute("href"))!;
-  await audit(page, ["/", "/support", support, "/enquiries", enquired, "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit"].map((p) => ADMIN + p));
+  await audit(page, ["/", "/support", support, "/enquiries", enquired, "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit",
+    "/engineering/roadmap", "/engineering/docs", "/engineering/docs/read/engineering/deployment.md",
+    "/engineering/docs/read/engineering/local-development.md", "/engineering/observability"].map((p) => ADMIN + p));
 });

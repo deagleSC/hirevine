@@ -305,6 +305,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/observability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Observability */
+        get: operations["admin_observability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/observability/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Services
+         * @description Ask every service for its failed jobs and time the answer, which includes waking it and its database.
+         */
+        get: operations["admin_service_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/observability/vendors/{vendor}/figures/{figure}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Figure
+         * @description Type in a figure from the vendor's dashboard, or our own limit. Leaving one out clears it.
+         */
+        put: operations["admin_set_vendor_figure"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -316,6 +373,68 @@ export interface paths {
         get: operations["admin_overview"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roadmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Board
+         * @description Every card. Within a column they come in board order.
+         */
+        get: operations["admin_roadmap"];
+        put?: never;
+        /**
+         * Add
+         * @description Add a card at the top of a column. Returns the whole board.
+         */
+        post: operations["admin_roadmap_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roadmap/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit */
+        put: operations["admin_roadmap_edit"];
+        post?: never;
+        /** Remove */
+        delete: operations["admin_roadmap_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/roadmap/{card_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move
+         * @description Put a card in a column, above `before`, or at the end without it (or when that card has since left).
+         */
+        post: operations["admin_roadmap_move"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2450,6 +2569,29 @@ export interface components {
              */
             reason: string;
         };
+        /** AdminDeployment */
+        AdminDeployment: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Commit */
+            commit: string | null;
+            /** Message */
+            message: string;
+            /** Production */
+            production: boolean;
+            /** Project */
+            project: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "live" | "failed" | "cancelled" | "building";
+            /** Url */
+            url: string | null;
+        };
         /** AdminEnquiry */
         AdminEnquiry: {
             /** Company */
@@ -2742,6 +2884,28 @@ export interface components {
             code: string;
             invite: components["schemas"]["AdminInvite"];
         };
+        /** AdminObservability */
+        AdminObservability: {
+            /** Checked At */
+            checked_at: string | null;
+            /** Deployments */
+            deployments: components["schemas"]["AdminDeployment"][];
+            /** Deployments Connected */
+            deployments_connected: boolean;
+            /** Deployments Error */
+            deployments_error: string | null;
+            /**
+             * Problems
+             * @description What needs a look now, in words
+             */
+            problems: string[];
+            /** Vendors */
+            vendors: components["schemas"]["AdminVendor"][];
+            /** Workflows */
+            workflows: components["schemas"]["AdminWorkflowRun"][];
+            /** Workflows Error */
+            workflows_error: string | null;
+        };
         /** AdminOverview */
         AdminOverview: {
             ai_today: components["schemas"]["AdminBudgetToday"];
@@ -2782,6 +2946,112 @@ export interface components {
              * @enum {string}
              */
             status: "resolved" | "already_handled" | "failed";
+        };
+        /** AdminRoadmapCard */
+        AdminRoadmapCard: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string | null;
+            /** Notes */
+            notes: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "later" | "next" | "doing" | "done";
+            /** Title */
+            title: string;
+            /**
+             * Track
+             * @enum {string}
+             */
+            track: "polish" | "run" | "prove" | "beyond";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AdminRoadmapEdit */
+        AdminRoadmapEdit: {
+            /**
+             * Link
+             * @description The issue or pull request
+             */
+            link?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Title */
+            title: string;
+            /**
+             * Track
+             * @enum {string}
+             */
+            track: "polish" | "run" | "prove" | "beyond";
+        };
+        /** AdminRoadmapMove */
+        AdminRoadmapMove: {
+            /**
+             * Before
+             * @description The card it goes above. Left out, it goes last
+             */
+            before?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "later" | "next" | "doing" | "done";
+        };
+        /** AdminRoadmapNew */
+        AdminRoadmapNew: {
+            /**
+             * Link
+             * @description The issue or pull request
+             */
+            link?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Status
+             * @default later
+             * @enum {string}
+             */
+            status: "later" | "next" | "doing" | "done";
+            /** Title */
+            title: string;
+            /**
+             * Track
+             * @enum {string}
+             */
+            track: "polish" | "run" | "prove" | "beyond";
+        };
+        /** AdminServiceHealth */
+        AdminServiceHealth: {
+            /** Failures */
+            failures: number;
+            /** Ms */
+            ms: number | null;
+            /** Outbox Oldest */
+            outbox_oldest: string | null;
+            /** Outbox Unsent */
+            outbox_unsent: number;
+            /** Service */
+            service: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "slow" | "down";
         };
         /** AdminServiceJobs */
         AdminServiceJobs: {
@@ -2826,6 +3096,13 @@ export interface components {
              * @description Why: kept in the audit log
              */
             reason: string;
+        };
+        /** AdminSetVendorFigure */
+        AdminSetVendorFigure: {
+            /** Limit */
+            limit?: number | null;
+            /** Value */
+            value?: number | null;
         };
         /** AdminSupportDetail */
         AdminSupportDetail: {
@@ -3003,6 +3280,78 @@ export interface components {
             /** Workspace Name */
             workspace_name: string | null;
         };
+        /** AdminVendor */
+        AdminVendor: {
+            /** Dashboard Url */
+            dashboard_url: string;
+            /** Figures */
+            figures: components["schemas"]["AdminVendorFigure"][];
+            /**
+             * Health
+             * @enum {string}
+             */
+            health: "ok" | "degraded" | "down" | "unknown";
+            /** Health Text */
+            health_text: string;
+            /** Key */
+            key: string;
+            /**
+             * Missing Setting
+             * @description The server setting that would make its figures live
+             */
+            missing_setting: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Purpose */
+            purpose: string;
+            /** Status Url */
+            status_url: string;
+        };
+        /** AdminVendorFigure */
+        AdminVendorFigure: {
+            /** At */
+            at: string | null;
+            /**
+             * Error
+             * @description Why the last live check failed; the value is then the one before it
+             */
+            error: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Level
+             * @description Warning from 80% of the limit
+             * @enum {string}
+             */
+            level: "ok" | "warning" | "over" | "unknown";
+            /** Limit */
+            limit: number | null;
+            /** Note */
+            note: string;
+            /**
+             * Old
+             * @description Typed in more than two weeks ago, or last month for a monthly figure
+             */
+            old: boolean;
+            /**
+             * Own Limit
+             * @description The limit an admin set, when it isn't the free plan's
+             */
+            own_limit: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "live" | "typed" | "none";
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
         /** AdminWithReason */
         AdminWithReason: {
             /**
@@ -3010,6 +3359,22 @@ export interface components {
              * @description Why: kept in the audit log
              */
             reason: string;
+        };
+        /** AdminWorkflowRun */
+        AdminWorkflowRun: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Commit */
+            commit: string;
+            /** Name */
+            name: string;
+            /** Result */
+            result: string;
+            /** Url */
+            url: string;
         };
         /** AdminWorkspaceDetail */
         AdminWorkspaceDetail: {
@@ -7122,6 +7487,94 @@ export interface operations {
             };
         };
     };
+    admin_observability: {
+        parameters: {
+            query?: {
+                /** @description Ask the vendors now */
+                again?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminObservability"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_service_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceHealth"][];
+                };
+            };
+        };
+    };
+    admin_set_vendor_figure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vendor: string;
+                figure: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSetVendorFigure"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminObservability"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_overview: {
         parameters: {
             query?: never;
@@ -7138,6 +7591,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+        };
+    };
+    admin_roadmap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                };
+            };
+        };
+    };
+    admin_roadmap_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRoadmapNew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_roadmap_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRoadmapEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_roadmap_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_roadmap_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRoadmapMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

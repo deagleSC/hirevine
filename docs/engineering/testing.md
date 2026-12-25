@@ -30,6 +30,7 @@ Install Chromium once with `pnpm --filter @hirevine/design-system exec playwrigh
 | `outcome` | Closing freezes scores; one release reaches every candidate |
 | `journey` | The whole loop, from job description to released outcome and analytics |
 | `support` | A manager and a visitor contact support; an admin answers; the manager reads the reply |
+| `engineering` | A roadmap card moves by drag and keyboard; every document in the docs index opens; a vendor's figure at 80% warns |
 | `invites` | A hiring team writes to us, is invited and starts its organisation; its admin manages the team; a reset link lets someone back in |
 | `theme` | Every site is dark until someone chooses light; the choice survives a reload without a flash and goes along to the other sites |
 | `metadata` | Every marketing page has its own title, description, address and share picture; each site's icons, manifest and `robots.txt` are there |

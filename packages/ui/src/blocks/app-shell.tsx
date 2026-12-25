@@ -50,6 +50,8 @@ export interface NavItem {
   count?: number;
   /** What the count is, for screen readers. "unread" when it isn't given. */
   countLabel?: string;
+  /** The sidebar section it sits in. Items without one come first, under the app's own name. */
+  group?: string;
   /** Only in the phone's tab bar, for what the top bar holds on wider screens. */
   phoneOnly?: boolean;
 }
@@ -249,6 +251,17 @@ function Crumbs({ crumbs, Link }: { crumbs: Crumb[]; Link: LinkComponent }) {
   );
 }
 
+/** The sidebar's sections, in the order their first items come. */
+function navGroups(nav: NavItem[], product: string) {
+  const groups = new Map<string, NavItem[]>([[product, []]]);
+  for (const item of nav) {
+    if (item.phoneOnly) continue;
+    const name = item.group ?? product;
+    groups.set(name, [...(groups.get(name) ?? []), item]);
+  }
+  return [...groups].filter(([, items]) => items.length);
+}
+
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
  *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
 export function AppShell({ product, nav, user, onSignOut, support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false, phoneNav = "menu" }: AppShellProps) {
@@ -276,27 +289,29 @@ export function AppShell({ product, nav, user, onSignOut, support, title, tabTit
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>{product}</SidebarGroupLabel>
-            <SidebarMenu>
-              {nav.filter((item) => !item.phoneOnly).map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={item.active} tooltip={item.title}>
-                    <Link href={item.href}>
-                      <item.icon aria-hidden />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                  {item.count ? (
-                    <SidebarMenuBadge>
-                      {item.count > 99 ? "99+" : item.count}
-                      <span className="sr-only"> {item.countLabel ?? "unread"}</span>
-                    </SidebarMenuBadge>
-                  ) : null}
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
+          {navGroups(nav, product).map(([group, items]) => (
+            <SidebarGroup key={group}>
+              <SidebarGroupLabel>{group}</SidebarGroupLabel>
+              <SidebarMenu>
+                {items.map((item) => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={item.active} tooltip={item.title}>
+                      <Link href={item.href}>
+                        <item.icon aria-hidden />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                    {item.count ? (
+                      <SidebarMenuBadge>
+                        {item.count > 99 ? "99+" : item.count}
+                        <span className="sr-only"> {item.countLabel ?? "unread"}</span>
+                      </SidebarMenuBadge>
+                    ) : null}
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
         <SidebarFooter>
           {support ? (

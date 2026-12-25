@@ -225,6 +225,14 @@ async def test_admin_sees_ai_and_voice_cost_per_candidate(client: AsyncClient, d
     assert (row["voice_minutes"], row["voice_cost_inr"]) == (20.0, 40.0)
     assert row["cost_per_candidate_inr"] == 8.06
     assert body["cost_per_candidate_inr"] == 8.06 and body["voice_price_inr_per_minute"] == 2.0
+    # Voice minutes since a day, to set against the vendor's monthly limit.
+    async def voice(since: datetime) -> float:
+        r = await client.get("/internal/voice-minutes", params={"since": since.isoformat()},
+                             headers=admin_service(settings))
+        return r.json()["minutes"]
+
+    assert await voice(now - timedelta(days=400)) >= 20 and await voice(now + timedelta(days=1)) == 0
+    assert (await client.get("/internal/voice-minutes", params={"since": now.isoformat()})).status_code == 401
     # Managers never see cost.
     assert (await client.get("/internal/ai-cost", headers=auth("manager", listing.ws))).status_code in (401, 403)
 
