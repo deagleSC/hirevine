@@ -22,20 +22,20 @@ desk = APIRouter(prefix="/v1/admin/site", tags=["admin"])
 INDIA = timezone(timedelta(hours=5, minutes=30))
 FRESH = timedelta(hours=6)
 AFTER_AN_ERROR = timedelta(minutes=5)
-# The first read goes back this far. Later ones start a few days before the last, because Google corrects recent days.
+# The first read goes back this far. Later ones start a few days before the last, because late visits still arrive.
 FIRST_READ = timedelta(days=90)
 CORRECTED = timedelta(days=3)
 
 
 async def _refresh(request: Request, principal: Principal) -> dict:
-    """Read Google again if our copy is old. A failed read keeps the copy and says why."""
+    """Read PostHog again if our copy is old. A failed read keeps the copy and says why."""
     visits: SiteVisits = request.app.state.site_visits
     db, now = _db(request), datetime.now(UTC)
     async with db.transaction(principal.claims()) as tx:
         last = (await readings.readings(tx)).get("site") or {}
     if visits.missing or (last and now - last["checked_at"] < (AFTER_AN_ERROR if last["error"] else FRESH)):
         return last
-    since = (last["read_at"] - CORRECTED if last.get("read_at") else now - FIRST_READ).date()
+    since = (last["read_at"] - CORRECTED if last.get("read_at") else now - FIRST_READ).astimezone(INDIA).date()
     _, counts, error = await attempt("site", visits.read(since))
     async with db.transaction(principal.claims()) as tx:
         if counts is not None:

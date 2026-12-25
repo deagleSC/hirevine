@@ -20,17 +20,18 @@ export default function PrivacyPage() {
           your browser stores that choice, and links to our apps pass it on. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
           times, to operate and secure the service.
         </p>
-        <h2 id="cookies" className="scroll-mt-20">Cookies and Google Analytics</h2>
+        <h2 id="cookies" className="scroll-mt-20">Cookies and counting visits</h2>
         <p>
-          We ask before counting visits with Google Analytics. If you decline, or don&apos;t answer, nothing is loaded from
-          Google and no cookie is set. If you accept, Google sets cookies that last up to two years and tells us which pages
-          are visited, how people found the site, their approximate location and type of device, and clicks on
-          &ldquo;Contact us&rdquo; and &ldquo;Sign in&rdquo;. Google may process this outside India. We don&apos;t use it
-          for advertising, and we never send Google what you type in a form.
+          We ask before counting visits with PostHog, an analytics company. If you decline, or don&apos;t answer, nothing is
+          sent and nothing is stored. If you accept, PostHog&apos;s code sets a cookie that lasts up to a year and stores
+          an ID in your browser. PostHog then tells us which pages are visited, how people found the site, their
+          approximate location and type of device, and clicks on &ldquo;Contact us&rdquo; and &ldquo;Sign in&rdquo;. It keeps this on
+          servers in the European Union. We don&apos;t use it for advertising, we don&apos;t record your screen, and we
+          never send it what you type in a form.
         </p>
         <p>
           You can change your answer with &ldquo;Cookie choices&rdquo; at the foot of every page. Declining there stops the
-          counting and removes the cookies. The Hirevine apps don&apos;t use Google Analytics.
+          counting and removes the cookie and the ID. The Hirevine apps don&apos;t count visits this way.
         </p>
         <h2>The Hirevine apps</h2>
         <p>

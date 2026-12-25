@@ -68,7 +68,7 @@ function Days({ week }: { week: Week }) {
     <Card>
       <CardHeader>
         <CardTitle>Day by day</CardTitle>
-        <CardDescription>Google can take a day or two to settle on a day&apos;s visits.</CardDescription>
+        <CardDescription>Days run midnight to midnight in India.</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
@@ -100,7 +100,7 @@ function Body({ week }: { week: Week }) {
   const { total, before } = week;
   const was = (n: number) => `${count(n)} the week before`;
   const connected = !week.missing_setting;
-  const none = connected ? "No visits counted this week." : "They show here once Google Analytics is connected.";
+  const none = connected ? "No visits counted this week." : "They show here once PostHog is connected.";
   return (
     <>
       {week.missing_setting ? (
@@ -109,7 +109,7 @@ function Body({ week }: { week: Week }) {
           <Link to="/engineering/docs/read/$" params={{ _splat: "engineering/site-analytics.md" }} className="font-medium text-link hover:opacity-80">How to connect them</Link>
         </Note>
       ) : week.error ? (
-        <Note tone="warning" title="Google didn't tell us about newer visits">
+        <Note tone="warning" title="PostHog didn't tell us about newer visits">
           {week.error}. {week.read_at ? <>These are from <TimeAgo at={week.read_at} />.</> : null}
         </Note>
       ) : null}
@@ -121,13 +121,13 @@ function Body({ week }: { week: Week }) {
       </div>
       <Days week={week} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Counts title="Where visits came from" about="Google's groups, most visits first." heading="Source" unit="Visits" rows={week.sources} empty={none} />
+        <Counts title="Where visits came from" about="PostHog's groups, most visits first." heading="Source" unit="Visits" rows={week.sources} empty={none} />
         <Counts title="Pages" about="The ten seen most." heading="Page" unit="Views" rows={week.pages} empty={none} />
       </div>
       {connected ? (
         <p className="text-sm text-muted-foreground">
           Clicks this week: {count(week.contact_clicks)} on “Contact us” and {count(week.sign_in_clicks)} on “Sign in”.
-          {week.read_at && !week.error ? <> Read from Google <TimeAgo at={week.read_at} />.</> : null}
+          {week.read_at && !week.error ? <> Read from PostHog <TimeAgo at={week.read_at} />.</> : null}
         </p>
       ) : null}
     </>
@@ -149,8 +149,8 @@ export function SitePage({ week, onWeek }: { week?: string; onWeek: (week?: stri
       title="Site visits"
       actions={
         <Button asChild variant="outline" size="sm">
-          <a href="https://analytics.google.com" target="_blank" rel="noreferrer">
-            Google Analytics <ExternalLink aria-hidden /><span className="sr-only"> (opens in a new tab)</span>
+          <a href="https://eu.posthog.com" target="_blank" rel="noreferrer">
+            PostHog <ExternalLink aria-hidden /><span className="sr-only"> (opens in a new tab)</span>
           </a>
         </Button>
       }

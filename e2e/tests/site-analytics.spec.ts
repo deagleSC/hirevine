@@ -1,24 +1,43 @@
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
-// The marketing site counts a visit only after a yes. Google's script is replaced here, so nothing leaves the machine.
+// The marketing site counts a visit only after a yes. PostHog's servers are answered for here, so nothing leaves the
+// machine, but its real code runs.
 const SITE = "http://localhost:3002";
 const banner = (page: Page) => page.getByRole("region", { name: "Cookies" });
+type Sent = { event: string; properties: Record<string, unknown> };
 
-/** Every request to Google, answered with an empty script. */
-async function google(page: Page) {
-  const asked: string[] = [];
-  await page.route(/google(tagmanager|-analytics)\.com/, (route) => {
-    asked.push(route.request().url());
-    return route.fulfill({ contentType: "text/javascript", body: "" });
-  });
-  return asked;
+function eventsIn(request: Request): Sent[] {
+  const body = request.postDataBuffer();
+  if (!body) return [];
+  const text = (body[0] === 0x1f && body[1] === 0x8b ? gunzipSync(body) : body).toString("utf8");
+  const json = JSON.parse(text.startsWith("data=") ? Buffer.from(decodeURIComponent(text.slice(5)), "base64").toString("utf8") : text) as Sent | Sent[] | { batch: Sent[] };
+  return Array.isArray(json) ? json : "batch" in json ? json.batch : [json];
 }
-const sent = (page: Page) => page.evaluate(() => ((window as unknown as { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []).map((a) => [...Array.from(a)].slice(0, 3)));
 
-test("nothing loads from Google before a yes, or after a no", async ({ page }) => {
-  const asked = await google(page);
+/** Everything sent to PostHog, and every address asked. */
+async function posthog(page: Page) {
+  const sent: Sent[] = [];
+  const asked: string[] = [];
+  // PostHog leaves out browsers that are run by a script, which is right for the real site.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "webdriver", { get: () => false });
+    Object.defineProperty(navigator, "userAgentData", { get: () => undefined });
+  });
+  await page.route(/posthog\.com/, (route) => {
+    asked.push(route.request().url());
+    sent.push(...eventsIn(route.request()));
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "{}" });
+  });
+  return { sent, asked };
+}
+const stored = (page: Page) => page.evaluate(() => [...document.cookie.split("; ").map((c) => c.split("=")[0]!), ...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((n) => /ph_/.test(n)));
+const names = (sent: Sent[]) => sent.map((e) => (e.event === "$pageview" ? String(e.properties.$pathname) : e.event));
+
+test("nothing is sent or stored before a yes, or after a no", async ({ page }) => {
+  const { asked } = await posthog(page);
   await page.goto(SITE);
   await expect(banner(page)).toBeVisible();
   await page.getByRole("button", { name: "Decline" }).click();
@@ -27,37 +46,47 @@ test("nothing loads from Google before a yes, or after a no", async ({ page }) =
   await expect(page.getByRole("button", { name: "Cookie choices" })).toBeVisible();
   await expect(banner(page)).toBeHidden();
   expect(asked).toEqual([]);
-  expect(await sent(page)).toEqual([]);
+  expect(await stored(page)).toEqual([]);
 });
 
-test("a yes counts the visit and the two clicks, and can be taken back", async ({ page, context }) => {
-  const asked = await google(page);
-  await page.goto(`${SITE}/hiring-teams`);
-  await page.getByRole("button", { name: "Accept" }).click();
-  await expect.poll(() => asked).toEqual(["https://www.googletagmanager.com/gtag/js?id=G-TEST"]);
-  await page.getByRole("banner").getByRole("link", { name: "Contact us" }).click();
-  // Stay here, so what was sent can be read.
-  await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault(), { once: true }));
-  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
-  const all = await sent(page);
-  expect(all[0]).toEqual(["consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" }]);
-  expect(all.filter((a) => a[0] === "event").map((a) => a[1])).toEqual(["contact_us_click", "sign_in_click"]);
-
-  // The next page counts without asking again.
+test("a yes counts pages and the two clicks, and can be taken back", async ({ page }) => {
+  const { sent, asked } = await posthog(page);
   await page.goto(`${SITE}/about`);
-  await expect.poll(() => asked.length).toBe(2);
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect.poll(() => names(sent)).toEqual(["/about"]);
+  await page.getByRole("banner").getByRole("link", { name: "For hiring teams" }).click();
+  await expect.poll(() => names(sent)).toEqual(["/about", "/hiring-teams"]);
+  // Stay here for the two links, so what they send can be read.
+  await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
+  await page.getByRole("banner").getByRole("link", { name: "Contact us" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  await expect.poll(() => names(sent)).toEqual(["/about", "/hiring-teams", "contact_us_click", "sign_in_click"]);
+  expect(sent.every((e) => e.properties.$process_person_profile === false)).toBe(true);
+  // Only events are sent: no settings, recordings or scripts are asked for.
+  expect(asked.every((u) => /^https:\/\/eu\.i\.posthog\.com\/(i\/v\d\/)?(e|batch)\//.test(u)), asked.join(" ")).toBe(true);
+  expect(await stored(page)).not.toEqual([]);
+
+  // The next visit counts without asking again.
+  await page.goto(`${SITE}/privacy`);
+  await expect.poll(() => names(sent)).toContain("/privacy");
   await expect(banner(page)).toBeHidden();
 
-  await context.addCookies([{ name: "_ga", value: "x", url: SITE }, { name: "_ga_TEST", value: "x", url: SITE }]);
   await page.getByRole("button", { name: "Cookie choices" }).click();
   await page.getByRole("button", { name: "Decline" }).click();
-  expect((await context.cookies(SITE)).map((c) => c.name).filter((n) => n.startsWith("_ga"))).toEqual([]);
+  await expect(banner(page)).toBeHidden();
+  expect(await stored(page)).toEqual([]);
+  const before = sent.length;
   await page.getByRole("banner").getByRole("link", { name: "For hiring teams" }).click();
-  await page.getByRole("banner").getByRole("link", { name: "Contact us" }).click();
-  expect((await sent(page)).filter((a) => a[0] === "event")).toEqual([]);
+  await expect(page).toHaveURL(`${SITE}/hiring-teams`);
   await page.goto(SITE);
   await expect(page.getByRole("button", { name: "Cookie choices" })).toBeVisible();
-  expect(asked).toHaveLength(2);
+  expect(names(sent.slice(before))).toEqual([]);
+  expect(await stored(page)).toEqual([]);
+
+  // And a second yes starts it again.
+  await page.getByRole("button", { name: "Cookie choices" }).click();
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect.poll(() => names(sent.slice(before))).toEqual(["/"]);
 });
 
 test("the admin app shows a week of enquiries and sign-ups, and says that visits aren't connected", async ({ page, request }) => {

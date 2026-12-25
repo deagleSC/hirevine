@@ -1,5 +1,8 @@
-/** Google Analytics, only after a visitor says yes. Until then nothing is fetched from Google and no cookie is set.
- *  Moves between pages are counted by the property's own "Page changes based on browser history events" setting. */
+/** PostHog, only after a visitor says yes. Until then its code isn't fetched, nothing is sent and nothing is stored.
+ *  The code is part of this site's build, without the parts that record screens, ask questions or load more scripts. */
+import type { PostHog } from "posthog-js";
+
+import { POSTHOG_HOST, POSTHOG_KEY } from "@/lib/site";
 
 export type Choice = "yes" | "no";
 
@@ -7,9 +10,8 @@ const KEY = "hirevine-analytics";
 /** Fired by "Cookie choices" in the footer, so the banner opens again. */
 export const ASK_AGAIN = "hirevine:cookie-choices";
 
-type Gtag = (...args: unknown[]) => void;
-type AnalyticsWindow = Window & { dataLayer?: unknown[]; gtag?: Gtag } & Record<`ga-disable-${string}`, boolean | undefined>;
-const win = () => window as unknown as AnalyticsWindow;
+let client: PostHog | null = null;
+let wanted = false;
 
 export function savedChoice(): Choice | null {
   try {
@@ -28,40 +30,54 @@ export function saveChoice(choice: Choice) {
   }
 }
 
-export function start(id: string) {
-  const w = win();
-  w[`ga-disable-${id}`] = false;
-  if (w.gtag) return;
-  w.dataLayer = [];
-  // Google's script reads the `arguments` object itself; it ignores an array.
-  w.gtag = function () {
-    // eslint-disable-next-line prefer-rest-params
-    w.dataLayer!.push(arguments);
-  };
-  // The visitor agreed to counting visits, and to nothing about advertising.
-  w.gtag("consent", "default", {
-    analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+/** Resolves to whether counting is on, because a visitor can change their mind while the code loads. */
+export async function start(): Promise<boolean> {
+  wanted = true;
+  const { posthog } = await import("posthog-js/dist/module.slim.no-external");
+  if (!wanted) return false;
+  if (client) {
+    client.set_config({ disable_persistence: false });
+    client.opt_in_capturing({ captureEventName: false });
+    return true;
+  }
+  posthog.init(POSTHOG_KEY, {
+    api_host: POSTHOG_HOST,
+    // We count pages and two links ourselves, and nothing else.
+    autocapture: false,
+    capture_pageview: false,
+    capture_pageleave: true,
+    rageclick: false,
+    capture_dead_clicks: false,
+    capture_heatmaps: false,
+    capture_exceptions: false,
+    capture_performance: false,
+    disable_session_recording: true,
+    disable_surveys: true,
+    advanced_disable_flags: true,
+    disable_external_dependency_loading: true,
+    person_profiles: "never",
+    cross_subdomain_cookie: false,
   });
-  w.gtag("js", new Date());
-  w.gtag("config", id, { allow_google_signals: false, allow_ad_personalization_signals: false });
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
-  document.head.append(script);
+  client = posthog as unknown as PostHog;
+  return true;
 }
 
-/** Stops counting, and removes the cookies that Google Analytics set. */
-export function stop(id: string) {
-  win()[`ga-disable-${id}`] = true;
-  const labels = location.hostname.split(".");
-  const domains = ["", ...labels.slice(0, -1).map((_, i) => `; domain=.${labels.slice(i).join(".")}`)];
-  for (const name of document.cookie.split("; ").map((c) => c.split("=")[0]!).filter((n) => /^_ga(_|$)/.test(n))) {
-    for (const domain of domains) document.cookie = `${name}=; path=/; max-age=0${domain}`;
+/** Stops counting, and removes what PostHog stored. */
+export function stop() {
+  wanted = false;
+  client?.opt_out_capturing();
+  client?.set_config({ disable_persistence: true });
+  const ours = (name: string) => /^(__)?ph_/.test(name);
+  for (const name of document.cookie.split("; ").map((c) => c.split("=")[0]!).filter(ours)) {
+    document.cookie = `${name}=; path=/; max-age=0`;
+  }
+  for (const store of [localStorage, sessionStorage]) {
+    for (const name of Object.keys(store).filter(ours)) store.removeItem(name);
   }
 }
 
-/** Counts something a visitor did. It does nothing unless counting is on. */
-export function count(id: string, event: string, detail: Record<string, string>) {
-  const w = win();
-  if (w.gtag && !w[`ga-disable-${id}`]) w.gtag("event", event, detail);
-}
+export const countPage = () => void client?.capture("$pageview");
+
+/** Counts a click on a link. It is sent at once, because the link may lead away from the site. */
+export const countClick = (event: string, link: string) =>
+  void client?.capture(event, { link_url: link }, { send_instantly: true, transport: "sendBeacon" });

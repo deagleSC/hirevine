@@ -31,9 +31,10 @@ class Settings(ServiceSettings):
     vendor_github_token: str = ""
     github_repo: str = "deagleSC/hirevine"
 
-    # The marketing site's Google Analytics property (a number), and the JSON key of a service account that may view it.
-    ga_property_id: str = ""
-    ga_credentials: str = ""
+    # The marketing site's PostHog project (a number), and a personal API key that may only run queries on it.
+    posthog_url: str = "https://eu.posthog.com"
+    posthog_project_id: str = ""
+    posthog_api_key: str = ""
 
     @cached_property
     def job_service_urls(self) -> dict[str, str]:

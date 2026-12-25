@@ -21,9 +21,11 @@ export const MANAGER_URL = url("NEXT_PUBLIC_MANAGER_URL", dev ? "http://localhos
 export const CANDIDATE_URL = url("NEXT_PUBLIC_CANDIDATE_URL", dev ? "http://localhost:5174" : "https://hirevine-candidate.vercel.app");
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "supratik.deagle@gmail.com";
 
-/** The Google Analytics measurement ID, which is public. Empty, as in development, means the site counts nobody and
- *  asks nothing. */
-export const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || (dev ? "" : "G-9HF7B6DHPZ");
+/** PostHog's project key ("phc_…"), which is public. Empty, as in development, means the site counts nobody and asks
+ *  nothing. */
+export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || (dev ? "" : "");
+/** Where visits are sent: PostHog's servers in the EU. */
+export const POSTHOG_HOST = "https://eu.i.posthog.com";
 
 export const LINKS = {
   /** Hiring teams come on by invite, so their first step is to write to us. */

@@ -1,5 +1,5 @@
--- Our own copy of the marketing site's Google Analytics figures, one row per day and thing counted. The Site visits
--- page reads this, so it stays fast and keeps the days that Google later drops.
+-- Our own copy of the marketing site's PostHog figures, one row per day and thing counted. The Site visits
+-- page reads this, so it stays fast and keeps the days that PostHog later drops.
 create table site_counts (
   day   date not null,
   kind  text not null check (kind in ('visits', 'source', 'page', 'click')),

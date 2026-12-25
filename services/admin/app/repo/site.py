@@ -7,11 +7,11 @@ from typing import Any
 
 from hirevine_core.db import Tx
 
-ZONE = "Asia/Kolkata"
+from app.domain.site import ZONE
 
 
 async def replace(tx: Tx, since: date, counts: dict[tuple[date, str, str], int]) -> None:
-    """Google keeps correcting the last few days, so every day from `since` is written again."""
+    """Late visits still arrive for the last few days, so every day from `since` is written again."""
     await tx.execute("select pg_advisory_xact_lock(hashtext('site_counts'))")
     await tx.execute("delete from site_counts where day >= :d", {"d": since})
     rows = [(d, k, n, c) for (d, k, n), c in counts.items() if d >= since]

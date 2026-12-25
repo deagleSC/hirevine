@@ -26,5 +26,5 @@ export default defineConfig({
     // A fake microphone (a beeping tone) for the interview's device check; permission is still granted per test.
     launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
-  webServer: [app("manager", 5173), app("candidate", 5174), app("admin", 5175), app("marketing", 3002, { NEXT_PUBLIC_GA_ID: "G-TEST" })],
+  webServer: [app("manager", 5173), app("candidate", 5174), app("admin", 5175), app("marketing", 3002, { NEXT_PUBLIC_POSTHOG_KEY: "phc_test" })],
 });
