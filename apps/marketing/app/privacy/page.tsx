@@ -14,11 +14,23 @@ export default function PrivacyPage() {
       <Prose>
         <h2>This website</h2>
         <p>
-          This marketing site does not use cookies, analytics or tracking. Its contact form sends us
+          This site&apos;s contact form sends us
           your name, email address and message, and the form for hiring teams also your company and its size. We keep
           them to answer you. If you choose the light or dark theme,
           your browser stores that choice, and links to our apps pass it on. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
           times, to operate and secure the service.
+        </p>
+        <h2 id="cookies" className="scroll-mt-20">Cookies and Google Analytics</h2>
+        <p>
+          We ask before counting visits with Google Analytics. If you decline, or don&apos;t answer, nothing is loaded from
+          Google and no cookie is set. If you accept, Google sets cookies that last up to two years and tells us which pages
+          are visited, how people found the site, their approximate location and type of device, and clicks on
+          &ldquo;Contact us&rdquo; and &ldquo;Sign in&rdquo;. Google may process this outside India. We don&apos;t use it
+          for advertising, and we never send Google what you type in a form.
+        </p>
+        <p>
+          You can change your answer with &ldquo;Cookie choices&rdquo; at the foot of every page. Declining there stops the
+          counting and removes the cookies. The Hirevine apps don&apos;t use Google Analytics.
         </p>
         <h2>The Hirevine apps</h2>
         <p>
