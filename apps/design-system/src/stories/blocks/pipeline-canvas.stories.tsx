@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bot, ClipboardCheck, FileCode2, FileSearch, Trophy } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PipelineCanvas, PipelineStageConfig, type PipelineStage } from "@hirevine/ui/blocks/pipeline-canvas";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
@@ -70,7 +70,8 @@ export const StageSelected: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const input = await canvas.findByLabelText("Time limit");
-    await expect(canvas.getByRole("button", { name: "Remove stage" })).toBeVisible();
+    // The panel fades in, and a button at opacity 0 does not count as visible.
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Remove stage" })).toBeVisible());
     await userEvent.clear(input);
     await userEvent.type(input, "45");
     await expect(canvas.getByRole("button", { name: "Discard" })).toBeVisible();
