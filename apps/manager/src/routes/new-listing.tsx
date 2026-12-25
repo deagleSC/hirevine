@@ -20,12 +20,12 @@ const STAGES = Object.entries(NODE_LABELS) as [NodeType, string][];
 function Drafting({ steps }: { steps: Step[] }) {
   const named = steps.some((s) => s.node === "draft_pipeline" && s.status === "done");
   return (
-    <section aria-label="Pipeline" className="hidden min-h-0 flex-[3] flex-col items-center justify-center gap-6 overflow-hidden border-l p-6 motion-safe:animate-in motion-safe:fade-in lg:flex">
+    <section aria-label="Pipeline" className="hidden min-h-0 flex-[3] flex-col items-center justify-center gap-6 overflow-hidden border-l p-6 motion-full:animate-in motion-full:fade-in lg:flex">
       <div className="flex w-66 flex-col gap-6" aria-hidden>
         {STAGES.map(([type, label], i) => (
           <Card key={type} className={cn("gap-2 border px-4 py-4 shadow-none", !named && "border-dashed bg-transparent")}>
             {named ? (
-              <span className="text-sm font-semibold motion-safe:animate-in motion-safe:fade-in motion-safe:fill-mode-backwards" style={{ animationDelay: `${i * 90}ms` }}>
+              <span className="text-sm font-semibold motion-full:animate-in motion-full:fade-in motion-full:fill-mode-backwards" style={{ animationDelay: `${i * 90}ms` }}>
                 {label}
               </span>
             ) : (

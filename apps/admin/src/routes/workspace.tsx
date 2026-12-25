@@ -123,7 +123,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
             >
               {d.members.length === 1 ? "1 person" : `${d.members.length} people`}, here since {shortDate(d.workspace.created_at)}.
             </PageIntro>
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="motion-list grid gap-6 md:grid-cols-3">
               <StatCard
                 label="Listings"
                 icon={BriefcaseBusiness}

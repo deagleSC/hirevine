@@ -4,15 +4,16 @@ import { ArrowRight, Check, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Arrive } from "@/components/arrive";
 import { CONTAINER } from "@/lib/site";
 
 /** A plain row: its label on the left, its content on the right. */
 export function Row({ id, label, children }: { id?: string; label: string; children: ReactNode }) {
   return (
-    <section id={id} className="grid scroll-mt-16 gap-5 border-t py-12 lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:gap-12 lg:py-16">
+    <Arrive as="section" id={id} className="grid scroll-mt-16 gap-5 border-t py-12 lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:gap-12 lg:py-16">
       <h2 className="font-heading text-sm font-semibold text-muted-foreground">{label}</h2>
       <div>{children}</div>
-    </section>
+    </Arrive>
   );
 }
 
@@ -26,7 +27,7 @@ export function Feature({ eyebrow, title, body, points, flip, children }: {
   children: ReactNode;
 }) {
   return (
-    <section className={cn("grid items-center gap-7 border-t py-14 lg:gap-14 lg:py-18", flip ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
+    <Arrive as="section" className={cn("grid items-center gap-7 border-t py-14 lg:gap-14 lg:py-18", flip ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
       <div className={cn("flex flex-col gap-3.5", flip && "lg:order-2")}>
         <p className="font-heading text-sm font-semibold text-link">{eyebrow}</p>
         <h2 className="type-feature">{title}</h2>
@@ -41,7 +42,7 @@ export function Feature({ eyebrow, title, body, points, flip, children }: {
         </ul>
       </div>
       <div className="relative min-w-0">{children}</div>
-    </section>
+    </Arrive>
   );
 }
 
@@ -76,10 +77,10 @@ export function BigButton({ href, children }: { href: string; children: ReactNod
 export function Closing({ title, action }: { title: string; action: { label: string; href: string } }) {
   return (
     <section className="border-t">
-      <div className={`${CONTAINER} flex flex-wrap items-end justify-between gap-8 py-16 lg:py-24`}>
+      <Arrive className={`${CONTAINER} flex flex-wrap items-end justify-between gap-8 py-16 lg:py-24`}>
         <h2 className="type-closing max-w-3xl">{title}</h2>
         <BigButton href={action.href}>{action.label}</BigButton>
-      </div>
+      </Arrive>
     </section>
   );
 }

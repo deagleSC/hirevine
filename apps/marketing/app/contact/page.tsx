@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 
 import { ContactForm } from "@/components/contact-form";
 import { PageHeading } from "@/components/page-parts";
@@ -17,7 +17,7 @@ export default function ContactPage() {
   return (
     <>
       <PageHeading title="Contact support" intro="A person reads every message, and we reply by email." />
-      <div className={`${CONTAINER} pb-16 lg:pb-24`}>
+      <div className={`${CONTAINER} arrive pb-16 lg:pb-24`} style={{ "--at": "calc(2 * var(--motion-arrive-step))" } as CSSProperties}>
         <div className="grid gap-12 border-t pt-10 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-24">
           <Suspense>
             <ContactForm />

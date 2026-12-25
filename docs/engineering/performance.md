@@ -33,6 +33,23 @@ Largest contentful paint on a mid-range phone over 4G: Chromium with the CPU slo
 
 Every page meets the target. The job board is closest to it.
 
+### With motion in the apps and on the site
+
+The same local run after the MVP's animation was added, on Dec 25, 2026
+([results](benchmarks/2026-12-25-local-motion.json)). No page is slower beyond the difference between runs, and the first
+JavaScript grew by 1 KB at most. A first attempt faded in the first page too and cost about 190 ms on sign-in and the job
+board, so pages now start to move only after the first click or key press.
+
+| Page | Before | With motion |
+| --- | --- | --- |
+| Marketing home | 472 | 480 |
+| For hiring teams | 536 | 552 |
+| For jobseekers | 984 | 1,016 |
+| Manager sign-in | 1,124 | 1,116 |
+| Candidate sign-in | 1,248 | 1,240 |
+| Job board | 1,696 | 1,656 |
+| Admin sign-in | 828 | 840 |
+
 ### First JavaScript download
 
 Compressed, from the local build. The target is under 250 KB.

@@ -7,11 +7,13 @@ import { useEffect, type ComponentProps } from "react";
 import { Toaster } from "@hirevine/ui/components/sonner";
 import { TooltipProvider } from "@hirevine/ui/components/tooltip";
 import { useCarryTheme } from "@hirevine/ui/hooks/use-carry-theme";
+import { followMotion } from "@hirevine/ui/lib/motion";
 
-/** Keeps the browser's own bars in the page's theme, and takes the choice along to Hirevine's other sites. */
+/** Keeps the browser's own bars in the page's theme and the motion setting up to date, and takes the choice along to Hirevine's other sites. */
 function ThemeEffects({ sites }: { sites: string[] }) {
   const { resolvedTheme } = useTheme();
   useCarryTheme(sites);
+  useEffect(followMotion, []);
   useEffect(() => {
     if (!resolvedTheme) return;
     const color = resolvedTheme === "light" ? THEME_COLOR.light : THEME_COLOR.dark;

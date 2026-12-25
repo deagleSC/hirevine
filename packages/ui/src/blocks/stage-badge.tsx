@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@hirevine/ui/components/badge";
+import { useChanged } from "@hirevine/ui/hooks/use-motion";
+import { cn } from "@hirevine/ui/lib/utils";
 
 export type StageType = "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
 export type StageStatus =
@@ -52,11 +54,12 @@ const STATUSES: Record<StageStatus, { label: string; variant: Variant; icon: Luc
   withdrawn: { label: "Withdrawn", variant: "secondary", icon: LogOut },
 };
 
-/** The stage a candidate is at. */
+/** The stage a candidate is at. When they move on, the new stage arrives in its place. */
 export function StageBadge({ type, short = false }: { type: StageType; short?: boolean }) {
   const s = STAGES[type];
+  const changed = useChanged(type);
   return (
-    <Badge variant="ghost" className="px-0">
+    <Badge key={type} variant="ghost" className={cn("px-0", changed && "motion-change")}>
       <s.icon className="text-muted-foreground" aria-hidden />
       {short ? s.short : s.label}
     </Badge>
@@ -66,8 +69,9 @@ export function StageBadge({ type, short = false }: { type: StageType; short?: b
 /** Where a stage run stands: an icon and one or two words. */
 export function StageStatusBadge({ status }: { status: StageStatus }) {
   const s = STATUSES[status];
+  const changed = useChanged(status);
   return (
-    <Badge variant={s.variant}>
+    <Badge key={status} variant={s.variant} className={changed ? "motion-change" : undefined}>
       <s.icon aria-hidden />
       {s.label}
     </Badge>

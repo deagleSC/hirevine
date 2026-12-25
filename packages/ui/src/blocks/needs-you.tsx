@@ -29,7 +29,7 @@ export function NeedsYou({ items, Link, empty = NOTHING }: { items: NeedsYouItem
     );
   }
   return (
-    <ul className="divide-y rounded-lg border bg-card">
+    <ul className="motion-list divide-y rounded-lg border bg-card">
       {items.map((i, n) => (
         <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
           <i.icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />

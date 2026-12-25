@@ -33,11 +33,12 @@ export function PageTabs({ label, tabs, end, Link }: {
             href={t.href}
             aria-current={t.active ? "page" : undefined}
             className={cn(
-              "flex h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium outline-none",
+              "relative flex h-11 shrink-0 items-center gap-1.5 px-3 text-sm font-medium outline-none",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
-              t.active ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              t.active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
+            {t.active ? <span aria-hidden className="motion-tab-line absolute inset-x-0 bottom-0 h-0.5 bg-foreground" /> : null}
             {t.title}
             {t.count ? (
               <>

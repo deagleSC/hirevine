@@ -2,6 +2,7 @@
    Dark is the default theme. Generated from the colour token table in hirevine-design-system.md. */
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./motion.css";
 
 /* Scan shared components; each app adds its own @source for app code. */
 @source "../**/*.{ts,tsx}";
@@ -66,10 +67,6 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --shadow-card: var(--shadow-card);
-  /* One easing for all motion. Durations: 120 ms (hover, press), 200 ms (open, close), 320 ms (drawers). */
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
-  --default-transition-duration: 120ms;
-  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Type roles for app screens. Pick a role, not a size. */
@@ -235,15 +232,15 @@
     --tw-exit-translate-x: 0;
     --tw-exit-translate-y: 100%;
     --tw-exit-scale: 1;
-    --tw-animation-duration: 320ms;
-    animation-duration: 320ms;
+    --tw-animation-duration: var(--motion-slow);
+    animation-duration: var(--motion-slow);
   }
   /* A drawer holding a whole screen, such as a chat: it doesn't grow with its content, which scrolls inside. */
   [data-drawer="tall"] {
     height: calc(90dvh - var(--keyboard, 0px));
   }
   [data-drawer][data-state="closed"] {
-    animation-duration: 200ms;
+    animation-duration: var(--motion-base);
   }
 
   /* Popovers, menus and pickers are placed by a wrapper; pin that to the bottom instead. */
@@ -272,15 +269,5 @@
     background: inherit;
     background-color: var(--background);
     padding-block: 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }

@@ -91,7 +91,7 @@ export function HomePage() {
     <CandidateShell title="My applications">
       <div className="flex flex-col gap-8">
         {apps.isPending ? (
-          <div className="grid gap-4">
+          <div className="motion-list grid gap-4">
             <Skeleton className="h-36" />
             <Skeleton className="h-36" />
           </div>

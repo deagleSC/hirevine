@@ -164,8 +164,22 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 - Minimal and clean, without losing function. Remove panels and decoration before removing information.
 - **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). It fits the window without scrolling on a desktop. The hiring teams page opens with the headline beside a job description that turns into a five-stage pipeline (`apps/marketing/components/pipeline-scene.tsx`), then the product screenshot. It leads, right after that, with a "Grounded in known data" section that follows one resume line through six steps, from application to outcome, plus a violet note listing what is removed before a model reads a resume. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, still chips and phone mockups.
 - **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
-- **App motion has three durations and one easing:** 120 ms (hover, press), 200 ms (open, close), 320 ms (drawers), all `cubic-bezier(0.2, 0, 0, 1)`. It only shows what changed. Reduced motion stops all of it.
-- Marketing motion plays once or follows the scroll, and nothing loops. The landing card fills its scores and rests, the hiring teams scene draws its pipeline once, eval charts draw once, and each audience page has one scroll scene: a resume line travelling from application to outcome, and a phone that changes with the four steps. On phones, with reduced motion, or in a browser without scroll-driven animation, every step is a still panel (`apps/marketing/app/globals.css`).
+- **App motion has three durations and one easing:** 120 ms (hover, press), 200 ms (open, close, arrive), 320 ms (drawers, things that travel), all `cubic-bezier(0.2, 0, 0, 1)`. It only shows what changed.
+- **One file sets all of it:** `packages/ui/src/styles/motion.css` holds the durations, the easing, the distance, and one line for each transition. Set a transition to `0ms` to switch it off everywhere. A script that draws movement asks `motionDuration()` instead of writing a number.
+
+  | Class | Where | Built into |
+  | --- | --- | --- |
+  | `motion-page` | A page's content, under a shell that stays | `AppShell`, `AuthLayout`, the public job board |
+  | `motion-tab`, `motion-tab-line` | A tab's content; the line under the current page | `Tabs`, `PageTabs`, the phone's tab bar |
+  | `motion-list` | Rows and cards, one after another up to the eighth | `Table`, `NeedsYou`; add it to a grid of cards |
+  | `motion-panel` | A panel beside or below the page | The pipeline canvas's stage settings |
+  | `motion-unfold`, `motion-fold` | A section that opens and closes | `Collapsible` |
+  | `motion-change` | A stage or status that changed while you watched | `StageBadge`, `StageStatusBadge`, a stage added to the canvas |
+
+  Pipeline stages also travel to their new places on the canvas. Storybook's Foundations/Motion shows each one.
+- **Each person picks how much moves** in the user menu, and starts from their device's setting. **Full** is everything. **Reduced** moves nothing: things fade. **Off** makes every change instant. The choice is `data-motion` on `<html>`, set before the first paint; `motion-full:` in a class list applies only at Full.
+- **The first page is simply there.** Pages start to arrive after the first click or key press, so motion never delays what someone came to read.
+- Marketing motion plays once or follows the scroll, and nothing loops. It uses the same settings file and follows the device. On load, headlines, words and pictures rise into place without starting hidden (`arrive`, `arrive-each`); sections further down fade in as they are reached (`apps/marketing/components/arrive.tsx`). The landing card fills its scores and rests, the hiring teams scene draws its pipeline once, eval charts draw once, and each audience page has one scroll scene: a resume line travelling from application to outcome, and a phone that changes with the four steps. On phones, with reduced motion, or in a browser without scroll-driven animation, every step is a still panel (`apps/marketing/app/globals.css`).
 - Marketing type has its own roles: `type-tagline`, `type-display`, `type-headline`, `type-feature`, `type-closing`, `type-lead` and `type-number`. They scale with the window.
 - Cards have no borders; use space and the card shadow to group things.
 

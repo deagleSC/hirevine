@@ -114,6 +114,10 @@ html:not(.dark) .on-dark {
 @keyframes mk-flow {
   from { transform: scaleY(0); }
 }
+/* On load, words and pictures only move, so they can be read from the first frame. */
+@keyframes mk-arrive {
+  from { transform: translateY(16px); }
+}
 .fill {
   transform-origin: left;
 }
@@ -126,7 +130,18 @@ html:not(.dark) .on-dark {
   .flow { animation: mk-flow 900ms var(--ease-out) var(--at, 0ms) both; }
   .orbit { animation: mk-turn 2400ms var(--ease-out) both; }
   .caret { animation: mk-blink 1s steps(1) 3; }
+
+  /* What is in view when a page opens: one thing, or the things in a column one after another. */
+  .arrive, .arrive-each > * { animation: mk-arrive var(--motion-arrive) var(--motion-ease) var(--at, 0ms) backwards; }
+  .arrive-each > :nth-child(2) { --at: var(--motion-arrive-step); }
+  .arrive-each > :nth-child(3) { --at: calc(2 * var(--motion-arrive-step)); }
+  .arrive-each > :nth-child(n + 4) { --at: calc(3 * var(--motion-arrive-step)); }
 }
+/* What is further down (components/arrive.tsx). */
+[data-arrive="waiting"] > * { opacity: 0; }
+[data-arrive="arrived"] > * { animation: mk-rise var(--motion-arrive) var(--motion-ease) backwards; }
+[data-arrive="arrived"] > :nth-child(2) { animation-delay: var(--motion-arrive-step); }
+[data-arrive="arrived"] > :nth-child(n + 3) { animation-delay: calc(2 * var(--motion-arrive-step)); }
 
 /* The product screen under the hiring headline leans back, as in the design. */
 @media (min-width: 40rem) {

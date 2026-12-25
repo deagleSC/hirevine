@@ -63,7 +63,7 @@ export default function JobseekersPage() {
       <StructuredData data={faqSchema(FAQ)} />
       <div className={CONTAINER}>
         <section className="grid items-center gap-10 pt-12 pb-14 lg:grid-cols-2 lg:gap-12 lg:pt-18">
-          <div className="flex flex-col items-start gap-6">
+          <div className="arrive-each flex flex-col items-start gap-6">
             <h1 className="type-display">
               Apply once.
               <br />
@@ -77,7 +77,7 @@ export default function JobseekersPage() {
               <ArrowLink href={LINKS.candidateSignUp}>Create an account</ArrowLink>
             </div>
           </div>
-          <div className="relative mx-auto h-130 w-full max-w-lg sm:h-165 lg:max-w-xl">
+          <div className="relative mx-auto arrive-each h-130 w-full max-w-lg sm:h-165 lg:max-w-xl">
             <Phone name="phone-application" alt="An application with its steps and what to do next" className="absolute top-0 left-0 sm:left-[2%]" />
             <Phone name="phone-interview" alt="A spoken interview with the AI interviewer" className="absolute top-14 right-0" />
             <Chip icon={Clock} className="absolute bottom-[18%] -left-4 hidden sm:flex">Interview due in 7 days</Chip>

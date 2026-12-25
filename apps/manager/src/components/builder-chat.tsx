@@ -34,6 +34,7 @@ import {
   ReplyAnnouncer,
   TryAgain,
 } from "@hirevine/ui/blocks/chat";
+import { motionDuration } from "@hirevine/ui/lib/motion";
 import { authFetch, errorMessage } from "@hirevine/web-core";
 
 import { api, auth } from "../api";
@@ -100,10 +101,11 @@ function useGlide<T extends HTMLElement>(key: unknown) {
     if (!el) return;
     const box = el.getBoundingClientRect();
     const from = last.current;
-    if (from && from.key !== key && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const duration = motionDuration("slow");
+    if (from && from.key !== key && duration) {
       el.animate(
         [{ transform: `translate(${from.box.left - box.left}px, ${from.box.top - box.top}px)` }, { transform: "none" }],
-        { duration: 320, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+        { duration, easing: "cubic-bezier(0.2, 0, 0, 1)" },
       );
     }
     last.current = { key, box };

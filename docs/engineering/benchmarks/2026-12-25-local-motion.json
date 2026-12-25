@@ -1,0 +1,186 @@
+{
+  "target": "local",
+  "at": "2026-12-25T14:54:14.981Z",
+  "api": {
+    "signed_in": true,
+    "requests": [
+      {
+        "name": "identity",
+        "status": 200,
+        "first_ms": 7,
+        "p50_ms": 6,
+        "p95_ms": 10
+      },
+      {
+        "name": "listing",
+        "status": 200,
+        "first_ms": 5,
+        "p50_ms": 3,
+        "p95_ms": 5
+      },
+      {
+        "name": "listing, public board",
+        "status": 200,
+        "first_ms": 4,
+        "p50_ms": 3,
+        "p95_ms": 4
+      },
+      {
+        "name": "application, candidates board",
+        "status": 200,
+        "first_ms": 9,
+        "p50_ms": 6,
+        "p95_ms": 7
+      },
+      {
+        "name": "application, overview",
+        "status": 200,
+        "first_ms": 4,
+        "p50_ms": 4,
+        "p95_ms": 4
+      },
+      {
+        "name": "notification",
+        "status": 200,
+        "first_ms": 6,
+        "p50_ms": 5,
+        "p95_ms": 6
+      },
+      {
+        "name": "plan",
+        "status": 200,
+        "first_ms": 8,
+        "p50_ms": 7,
+        "p95_ms": 8
+      },
+      {
+        "name": "admin, support",
+        "status": 200,
+        "first_ms": 5,
+        "p50_ms": 3,
+        "p95_ms": 4
+      },
+      {
+        "name": "assessment",
+        "status": 200,
+        "first_ms": 5,
+        "p50_ms": 3,
+        "p95_ms": 5
+      },
+      {
+        "name": "outcome",
+        "status": 200,
+        "first_ms": 6,
+        "p50_ms": 4,
+        "p95_ms": 5
+      },
+      {
+        "name": "analytics",
+        "status": 200,
+        "first_ms": 21,
+        "p50_ms": 21,
+        "p95_ms": 34
+      },
+      {
+        "name": "builder",
+        "status": 404,
+        "first_ms": 5,
+        "p50_ms": 3,
+        "p95_ms": 4
+      },
+      {
+        "name": "screening",
+        "status": 404,
+        "first_ms": 5,
+        "p50_ms": 3,
+        "p95_ms": 4
+      },
+      {
+        "name": "interview",
+        "status": 404,
+        "first_ms": 17,
+        "p50_ms": 3,
+        "p95_ms": 4
+      }
+    ]
+  },
+  "script": {
+    "manager": {
+      "first": 442,
+      "all": 881
+    },
+    "candidate": {
+      "first": 572,
+      "all": 723
+    },
+    "admin": {
+      "first": 232,
+      "all": 383
+    }
+  },
+  "pages": [
+    {
+      "name": "Marketing home",
+      "lcp_ms": 480,
+      "runs": [
+        508,
+        480,
+        480
+      ]
+    },
+    {
+      "name": "For hiring teams",
+      "lcp_ms": 552,
+      "runs": [
+        552,
+        560,
+        504
+      ]
+    },
+    {
+      "name": "For jobseekers",
+      "lcp_ms": 1016,
+      "runs": [
+        1016,
+        1024,
+        824
+      ]
+    },
+    {
+      "name": "Manager sign-in",
+      "lcp_ms": 1116,
+      "runs": [
+        1112,
+        1116,
+        1120
+      ]
+    },
+    {
+      "name": "Candidate sign-in",
+      "lcp_ms": 1240,
+      "runs": [
+        1240,
+        1228,
+        1248
+      ]
+    },
+    {
+      "name": "Job board",
+      "lcp_ms": 1656,
+      "runs": [
+        1656,
+        1648,
+        1660
+      ]
+    },
+    {
+      "name": "Admin sign-in",
+      "lcp_ms": 840,
+      "runs": [
+        832,
+        852,
+        840
+      ]
+    }
+  ]
+}
