@@ -58,7 +58,7 @@ insert into roadmap_cards (title, track, status, position, notes, link) values
   ('Speed baseline', 'run', 'done', 5, 'The first figures for item 7. Measure again with pnpm speed.',
    'https://github.com/deagleSC/hirevine/pull/102'),
   ('Engineering section in the admin app', 'run', 'doing', 0,
-   'This board, the docs and observability.', null),
+   'This board, the docs and observability.', 'https://github.com/deagleSC/hirevine/pull/104'),
   ('Google Analytics on the marketing site', 'run', 'next', 0,
    'Consent banner first, then a page here that shows visits beside enquiries and sign-ups. The privacy page changes in '
    'the same release.', null),
