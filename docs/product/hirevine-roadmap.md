@@ -68,7 +68,7 @@ The MVP has three tracks: **polish** the product, **run** it with our own tools,
 3. **Motion** in the apps and on the marketing site (items 1 and 2).
 4. **Admin app section** (item 5), roadmap board first, then docs, then observability.
 5. **Site analytics** (item 6), then the remaining speed fixes (item 7).
-6. **Trials, compliance and the pilot** (items 8 to 12). The real-model and phone checks can run alongside the steps above.
+6. **Trials, compliance and the pilot** (items 8 to 12). The real-model check can run alongside the steps above.
 
 ### Polish
 
@@ -121,7 +121,7 @@ Measure first, fix the worst, then keep a budget so it stays fixed. Today’s fi
 
 | Item | What it covers | Done when |
 | --- | --- | --- |
-| 8. AI and voice checks | Listing builder eval on the real model; voice interviews on Android over 4G and mobile Safari | Builder scores 90% or more; a 20-minute interview completes on both phones, or candidates are told to use a laptop |
+| 8. AI and voice checks | Listing builder eval on the real model. Voice interviews on phones are marked done (Dec 25, 2026) | Builder scores 90% or more |
 | 9. Trials | Five managers and five candidates each try one full journey | All ten finish without help, or what stopped them is fixed |
 | 10. Compliance basics | Privacy and AI notices, consent, retention purge, data export and deletion, grievance contact, breach runbook | Notices match the product spec; purge and export work on a copy |
 | 11. Ready to operate | Alerts and runbooks on top of the observability page, a tested backup restore, a check of Vercel’s non-commercial terms | An alert reaches us; a backup restores |
@@ -142,13 +142,13 @@ Beyond MVP opens Hirevine to everyone. The order is a suggestion, and each group
 
 ## Risks and open decisions
 
-| Risk | What we do |
+| Risk | Decision (Dec 25, 2026) |
 | --- | --- |
-| Polish and internal tools delay the pilot | Items 8 and 10 run alongside them. If time is short, ship the roadmap board and vendor links first and cut the rest of item 5 back |
-| New animation slows the apps | Take the speed baseline first; the budget check covers motion too |
-| Candidates miss a stage because nothing is emailed | Pilot managers message them; if fewer than 70% of started stages are finished, bring the domain and email forward |
-| Free limits run out during the pilot | The observability page warns at 80%; pay for one vendor early if needed |
-| Voice interviews fail on phones | Test early (item 8); ask candidates to use a laptop if they do |
+| Polish and internal tools delay the pilot | Accepted: the pilot can wait, so item 5 is built in full |
+| New animation slows the apps | Agreed: take the speed baseline first; the budget check covers motion too |
+| Candidates miss a stage because nothing is emailed | Accepted for now: pilot managers message them. Email stays beyond MVP |
+| Free limits run out during the pilot | Accepted for now: stay on the free plans, then check usage and upgrade in the vendors’ dashboards later |
+| Voice interviews fail on phones | Closed: the phone check is marked done |
 
 **Decided:** Google Analytics for the marketing site, over PostHog and Vercel Web Analytics (Dec 25, 2026).
 

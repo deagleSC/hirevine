@@ -1,6 +1,7 @@
 # Phase 6: AI interview
 
-**Done Dec 19, 2026** in [PR 62](https://github.com/deagleSC/hirevine/pull/62), except for voice on real devices. The exit criteria:
+**Done Dec 19, 2026** in [PR 62](https://github.com/deagleSC/hirevine/pull/62), except for voice on real devices, which was
+marked done on Dec 25, 2026. The exit criteria, as they stood when the phase shipped:
 
 - **A 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari: met for
   typing, open for voice.** The typed interview runs end to end in the e2e journey (desktop Chromium): device check,
