@@ -28,15 +28,12 @@ Real visits are higher than the page shows, because visitors who decline aren't 
 
 ## Connecting it
 
-1. [Sign up to PostHog](https://eu.posthog.com/signup) in the **EU** region, and create a project for the marketing site. In
-   the project's settings, set the time zone to Asia/Kolkata, so PostHog's own pages show the same days.
+1. The PostHog project is [418095](https://eu.posthog.com/project/418095), in the **EU** region. In its settings, set the
+   time zone to Asia/Kolkata, so PostHog's own pages show the same days.
 2. Put the project's key (`phc_…`) in `apps/marketing/lib/site.ts`. It is public.
 3. Create a [personal API key](https://eu.posthog.com/settings/user-api-keys) for this project only, with one scope:
    **Query, Read**. This one is secret.
-4. Add two sensitive Production variables to the `hirevine-admin` project in Vercel, then run `deploy-production` by hand
-   for `hirevine-admin`.
+4. Add it to the `hirevine-admin` project in Vercel as `ADMIN_POSTHOG_API_KEY`, a sensitive Production variable. Then run
+   `deploy-production` by hand for `hirevine-admin`.
 
-| Setting | Value |
-| --- | --- |
-| `ADMIN_POSTHOG_PROJECT_ID` | The project's number, from its settings |
-| `ADMIN_POSTHOG_API_KEY` | The personal API key (`phx_…`) |
+The project's number is `posthog_project_id` in the admin service's `config.py`. `ADMIN_POSTHOG_PROJECT_ID` overrides it.

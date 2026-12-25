@@ -119,5 +119,5 @@ async def test_without_a_key_our_own_figures_still_show(
         client: AsyncClient, down: FakeDownstream, web: FakeWeb) -> None:
     down.on("identity", "GET", "/internal/admin/sign-ups", [{"day": MONDAY.isoformat(), "role": "manager", "n": 1}])
     body = (await client.get(PATH, headers=auth())).json()
-    assert body["missing_setting"] == "ADMIN_POSTHOG_PROJECT_ID" and body["total"]["hiring_sign_ups"] == 1
+    assert body["missing_setting"] == "ADMIN_POSTHOG_API_KEY" and body["total"]["hiring_sign_ups"] == 1
     assert web.calls == []

@@ -77,7 +77,7 @@ const REQUIRED = [
 const VENDOR_KEYS = ["ADMIN_VENDOR_VERCEL_TOKEN", "ADMIN_VENDOR_INNGEST_API_KEY", "ADMIN_VENDOR_SENTRY_TOKEN",
   "ADMIN_VENDOR_SENTRY_ORG", "ADMIN_VENDOR_GITHUB_TOKEN"];
 // Optional, for the admin service only: the marketing site's PostHog figures.
-const SITE_KEYS = ["ADMIN_POSTHOG_PROJECT_ID", "ADMIN_POSTHOG_API_KEY"];
+const SITE_KEYS = ["ADMIN_POSTHOG_API_KEY"];
 
 function parse(text) {
   const out = {};

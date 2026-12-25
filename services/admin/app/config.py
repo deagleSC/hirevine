@@ -33,7 +33,7 @@ class Settings(ServiceSettings):
 
     # The marketing site's PostHog project (a number), and a personal API key that may only run queries on it.
     posthog_url: str = "https://eu.posthog.com"
-    posthog_project_id: str = ""
+    posthog_project_id: str = "418095"
     posthog_api_key: str = ""
 
     @cached_property
