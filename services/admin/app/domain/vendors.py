@@ -94,8 +94,9 @@ BY_KEY = {v.key: v for v in VENDORS}
 
 INDICATORS: dict[str, Health] = {"none": "ok", "minor": "degraded", "maintenance": "degraded", "major": "down",
                                  "critical": "down"}
-STATES: dict[str, Health] = {"operational": "ok", "degraded": "degraded", "maintenance": "degraded",
-                             "downtime": "down"}
+# How each part of a Datadog status page is doing, from best to worst.
+PARTS: dict[str, Health] = {"operational": "ok", "maintenance": "degraded", "degraded": "degraded",
+                            "partial_outage": "degraded", "major_outage": "down"}
 # Build states, in the words the page uses.
 BUILD = {"READY": "live", "ERROR": "failed", "CANCELED": "cancelled", "BLOCKED": "failed"}
 
@@ -129,14 +130,21 @@ class Vendors:
                       "github": self._github}[source]()
 
     async def _status(self, vendor: Vendor) -> dict[str, Any]:
-        """Most status pages answer Statuspage's JSON; Better Stack's pages answer their own."""
+        """Most status pages answer Statuspage's JSON. OpenRouter's is a Datadog page, which only has the file its own
+        page reads: a list of parts, some in groups, and the incidents."""
         try:
             data = (await self._get(f"{vendor.status_page}/api/v2/status.json"))["status"]
             return {"health": INDICATORS.get(data["indicator"], "unknown"), "text": str(data["description"])[:200]}
         except (httpx.HTTPStatusError, ValueError, KeyError, TypeError):
-            data = (await self._get(f"{vendor.status_page}/index.json"))["data"]["attributes"]
-            state = str(data["aggregate_state"])
-            return {"health": STATES.get(state, "unknown"), "text": state.capitalize()}
+            data = await self._get(f"{vendor.status_page}/config.json")
+        states = [p["status"] for c in data["components"] for p in c.get("components") or [c]]
+        if not states or any(s not in PARTS for s in states):
+            raise ValueError("a status we don't know")
+        worst = max(states, key=list(PARTS).index)
+        # An incident with one model can be open while every part still counts as working.
+        incident = next((i["title"] for i in data.get("incidents") or [] if not i.get("resolved")), None)
+        text = incident or ("All systems operational" if PARTS[worst] == "ok" else worst.replace("_", " ").capitalize())
+        return {"health": PARTS[worst], "text": str(text)[:200]}
 
     async def _vercel(self) -> dict[str, Any]:
         data = await self._get("https://api.vercel.com/v6/deployments", self.s.vendor_vercel_token,

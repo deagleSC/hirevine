@@ -28,7 +28,7 @@ repository is public. Never put anything private in `docs/`.
 
 | Part | Where it comes from |
 | --- | --- |
-| Is a vendor up? | Its public status page |
+| Is a vendor up? | Its public status page: `/api/v2/status.json`, or `/config.json` for OpenRouter, whose page is Datadog's |
 | Usage against a limit | Read live where we can, and typed in by an admin where we can't |
 | Recent deployments | Vercel, with a token |
 | Checks and releases | GitHub's public list of workflow runs on `main` |

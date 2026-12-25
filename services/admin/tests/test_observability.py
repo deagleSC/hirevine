@@ -11,6 +11,8 @@ from httpx import AsyncClient
 
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 
+from app.config import Settings
+from app.domain.vendors import Vendors, attempt
 from tests.conftest import FakeDownstream, FakeWeb, auth
 
 PATH = "/v1/admin/observability"
@@ -55,9 +57,7 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
     web.answers = {
         "https://www.vercel-status.com/api/v2/status.json": {"status": {"indicator": "none", "description": "Fine"}},
         "https://status.supabase.com/api/v2/status.json": {"status": {"indicator": "major", "description": "Outage"}},
-        # A Better Stack page has no Statuspage answer.
-        "https://status.langfuse.com/api/v2": 404,
-        "https://status.langfuse.com/index.json": {"data": {"attributes": {"aggregate_state": "operational"}}},
+        "https://status.langfuse.com/api/v2/status.json": {"status": {"indicator": "none", "description": "Fine"}},
         "https://api.inngest.com/v2/account/usage": {"data": {"executions": "43515", "executionsLimit": "50000"}},
         "https://api.vercel.com/v6/deployments": {"deployments": [
             deployment("hirevine-plan", "READY", 5), deployment("hirevine-admin", "ERROR", 9),
@@ -90,6 +90,27 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
     assert {h: a for h, a in sent.items() if a} == {
         "api.vercel.com": "Bearer vercel-key", "api.inngest.com": "Bearer inngest-key"}
     assert "vercel-key" not in str(body)
+
+
+@pytest.mark.parametrize(("chat", "resolved", "health", "text"), [
+    ("operational", True, "ok", "All systems operational"),
+    ("operational", False, "ok", "Errors on one model"),
+    ("partial_outage", True, "degraded", "Partial outage"),
+    ("major_outage", False, "down", "Errors on one model"),
+    ("something_new", True, None, "It answered in a way we don't understand"),
+])
+async def test_openrouters_datadog_status_page(
+        settings: Settings, web: FakeWeb, chat: str, resolved: bool, health: str | None, text: str) -> None:
+    web.answers = {
+        "https://status.openrouter.ai/api/v2": 403,
+        "https://status.openrouter.ai/config.json": {
+            "components": [
+                {"name": "API", "type": "ComponentGroup", "components": [{"name": "Chat", "status": chat}]},
+                {"name": "Web", "type": "Component", "status": "operational"}],
+            "incidents": [{"title": "Errors on one model", "resolved": resolved}]},
+    }
+    _, value, error = await attempt("status:openrouter", Vendors(settings, web).fetch("status:openrouter"))
+    assert (value, error) == (({"health": health, "text": text}, None) if health else (None, text))
 
 
 async def test_answers_are_kept_and_a_failed_check_keeps_the_last_good_one(
