@@ -8,7 +8,10 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from hirevine_core.telemetry import current_trace_id
 
 log = logging.getLogger("hirevine.errors")
 
@@ -32,11 +35,53 @@ class Problem(Exception):
             body["detail"] = self.detail
         if instance:
             body["instance"] = instance
+        if trace_id := current_trace_id():
+            body["trace_id"] = trace_id
         body.update(self.extra)
         return body
 
 
+class ProblemDocument(BaseModel):
+    """What every error looks like, for the API document. A code can add its own facts beside these."""
+
+    model_config = ConfigDict(extra="allow", title="Problem")
+
+    type: str
+    status: int
+    code: str = Field(description="Stable, and safe to branch on")
+    title: str = Field(description="Safe to show to a person")
+    detail: str | None = None
+    instance: str | None = Field(None, description="The path that was called")
+    trace_id: str | None = Field(None, description="Finds this request in the logs")
+
+
+def document_errors(app: FastAPI) -> None:
+    """Describe every operation's errors as a problem document, in place of FastAPI's own validation error."""
+    generate = app.openapi
+    schema = ProblemDocument.model_json_schema()
+    ref = {"$ref": "#/components/schemas/Problem"}
+    response = {"description": "An error", "content": {PROBLEM_JSON: {"schema": ref}}}
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            doc = generate()
+            for item in doc.get("paths", {}).values():
+                for operation in item.values():
+                    operation["responses"].pop("422", None)
+                    operation["responses"]["default"] = response
+            schemas = doc.setdefault("components", {}).setdefault("schemas", {})
+            for name in ("HTTPValidationError", "ValidationError"):
+                schemas.pop(name, None)
+            schemas["Problem"] = schema
+        assert app.openapi_schema is not None
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
+
+
 def problem_response(p: Problem, request: Request | None = None, headers: dict[str, str] | None = None) -> JSONResponse:
+    if "retry_after" in p.extra:
+        headers = {**(headers or {}), "retry-after": str(p.extra["retry_after"])}
     return JSONResponse(
         p.to_dict(request.url.path if request else None), status_code=p.status, media_type=PROBLEM_JSON, headers=headers
     )

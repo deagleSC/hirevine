@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from hirevine_core.auth import AccessTokenVerifier
 from hirevine_core.config import ServiceSettings
 from hirevine_core.db import Database
-from hirevine_core.errors import Problem, install_error_handlers
+from hirevine_core.errors import Problem, document_errors, install_error_handlers
 from hirevine_core.idempotency import IdempotencyMiddleware
 from hirevine_core.logging import configure_logging
 from hirevine_core.telemetry import setup_telemetry
@@ -58,6 +58,7 @@ def create_service_app(
     app.state.verifier = verifier or AccessTokenVerifier(settings)
 
     install_error_handlers(app)
+    document_errors(app)
     if database:
         app.add_middleware(IdempotencyMiddleware, db=database, exclude=idempotency_exclude)
     app.add_middleware(
@@ -66,7 +67,7 @@ def create_service_app(
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["authorization", "content-type", "idempotency-key", "traceparent", "tracestate"],
-        expose_headers=["idempotent-replayed"],
+        expose_headers=["idempotent-replayed", "retry-after"],
     )
 
     @app.get("/healthz", include_in_schema=False)

@@ -146,9 +146,9 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
 async def mine(request: Request, principal: Principal = Candidate) -> list[schemas.CandidateApplication]:
     async with _db(request).transaction(principal.claims()) as tx:
         apps = await repo.for_candidate(tx, principal.user_id)
-        runs = await repo.runs_for(tx, [a["id"] for a in apps])
+        runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
         dates = await repo.reply_dates(tx, [(a["workspace_id"], a["job_id"]) for a in apps])
-    return [domain.candidate_view(a, [r for r in runs if r["application_id"] == a["id"]],
+    return [domain.candidate_view(a, runs[a["id"]],
                                   reply_by=dates.get(a["job_id"])) for a in apps]
 
 
@@ -187,12 +187,12 @@ async def board(listing_id: uuid.UUID, request: Request, principal: Principal = 
     """Every candidate for a listing with the stage they're at, their scores and the AI's recommendation."""
     async with _db(request).transaction(principal.claims()) as tx:
         apps = await repo.for_job(tx, listing_id)
-        runs = await repo.runs_for(tx, [a["id"] for a in apps])
+        runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
         closure = await repo.closure(tx, listing_id)
         open_runs = await repo.open_runs(tx, listing_id) if closure else 0
         workspace = principal.workspace_id
         dates = await repo.reply_dates(tx, [(workspace, listing_id)] if workspace else [])
-    rows = [domain.board_row(a, [r for r in runs if r["application_id"] == a["id"]]) for a in apps]
+    rows = [domain.board_row(a, runs[a["id"]]) for a in apps]
     counts: dict[str, int] = {}
     for row in rows:
         key = "withdrawn" if row.status == "withdrawn" else (row.current.node_type if row.current else "none")
@@ -234,10 +234,10 @@ async def snapshot(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: Requ
     claims = {"role": "manager", "workspace_id": str(workspace_id), "sub": None}
     async with _db(request).transaction(claims) as tx:
         apps = await repo.for_job(tx, listing_id)
-        runs = await repo.runs_for(tx, [a["id"] for a in apps])
+        runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
     rows = []
     for a in apps:
-        mine = [r for r in runs if r["application_id"] == a["id"]]
+        mine = runs[a["id"]]
         rows.append(schemas.SnapshotRow(**domain.board_row(a, mine).model_dump(),
                                         stages=[domain.stage_run(a, r) for r in mine]))
     return schemas.PipelineSnapshot(listing_id=listing_id, rows=rows)
@@ -274,8 +274,8 @@ async def decide(listing_id: uuid.UUID, body: schemas.StageDecision, request: Re
     async with _db(request).transaction(principal.claims()) as tx:
         await closures.ensure_open(tx, listing_id)
         apps = {a["id"]: a for a in await repo.for_job(tx, listing_id)}
-        runs = await repo.runs_for(tx, list(apps))
-        current = {aid: domain.current_run([r for r in runs if r["application_id"] == aid]) for aid in apps}
+        runs = await repo.runs_by_application(tx, list(apps))
+        current = {aid: domain.current_run(runs[aid]) for aid in apps}
         if body.all_recommended:
             targets = [aid for aid, r in current.items()
                        if r and r["status"] == "scored" and r["recommendation"] == "advance"

@@ -141,6 +141,14 @@ async def runs_for(tx: Tx, application_ids: list[uuid.UUID]) -> list[dict[str, A
         {"ids": application_ids})
 
 
+async def runs_by_application(tx: Tx, application_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    """Each application's runs in pipeline order; an empty list for one that has none."""
+    grouped: dict[uuid.UUID, list[dict[str, Any]]] = {a: [] for a in application_ids}
+    for r in await runs_for(tx, application_ids):
+        grouped[r["application_id"]].append(r)
+    return grouped
+
+
 async def overdue_invites(tx: Tx, limit: int) -> list[dict[str, Any]]:
     return await tx.fetch_all(
         f"select {_RUN} from stage_runs where status = 'invited' and deadline is not null and deadline < now() "

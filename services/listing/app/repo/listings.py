@@ -43,10 +43,12 @@ async def by_thread(tx: Tx, thread_id: uuid.UUID) -> dict[str, Any] | None:
     return await tx.fetch_one(f"select {_JOB} from jobs where builder_thread_id = :t", {"t": thread_id})
 
 
-async def list_for_workspace(tx: Tx, limit: int, before: datetime | None) -> list[dict[str, Any]]:
-    where = "where created_at < :before " if before else ""
-    return await tx.fetch_all(f"select {_JOB} from jobs {where}order by created_at desc limit :limit",
-                              {"limit": limit, "before": before})
+async def list_for_workspace(tx: Tx, limit: int, before: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
+    where, params = "", {"limit": limit}
+    if before:
+        where = "where (created_at, id) < (:before_at, :before_id) "
+        params |= {"before_at": before[0], "before_id": before[1]}
+    return await tx.fetch_all(f"select {_JOB} from jobs {where}order by created_at desc, id desc limit :limit", params)
 
 
 async def update_fields(tx: Tx, job_id: uuid.UUID, fields: dict[str, Any]) -> None:

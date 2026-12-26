@@ -11,10 +11,11 @@ from fastapi import APIRouter, Query, Request
 
 from hirevine_core.auth import Principal
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 from hirevine_core.ratelimit import Limit, hit
 
 from app.api import schemas
-from app.api.routes import Admin, _client_ip, _cursor, _db, _email
+from app.api.routes import Admin, _client_ip, _db, _email
 from app.repo import audit, enquiries
 
 public = APIRouter(prefix="/v1/enquiries", tags=["enquiries"])
@@ -68,15 +69,15 @@ async def page(
     status: schemas.EnquiryStatus | None = None,
     q: str = Query("", max_length=120),
     cursor: str | None = None,
-    limit: int = Query(50, ge=1, le=200),
+    limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminEnquiryPage:
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await enquiries.page(tx, status=status, q=q.strip(), before=_cursor(cursor), limit=limit + 1)
-    last = rows[limit - 1] if len(rows) > limit else None
+        rows = await enquiries.page(tx, status=status, q=q.strip(), before=decode(cursor), limit=limit + 1)
+    rows, next_cursor = cut(rows, limit, "created_at")
     return schemas.AdminEnquiryPage(
-        items=[schemas.AdminEnquiry(**_row(r)) for r in rows[:limit]],
-        next_cursor=f"{round(last['created_at'].timestamp() * 1_000_000)}_{last['id']}" if last else None,
+        items=[schemas.AdminEnquiry(**_row(r)) for r in rows],
+        next_cursor=next_cursor,
     )
 
 

@@ -13,8 +13,8 @@ export class ApiError extends Error {
 
   static async from(res: Response, traceId?: string): Promise<ApiError> {
     try {
-      const body = (await res.json()) as { code?: string; title?: string; detail?: string };
-      return new ApiError(res.status, body.code ?? "http_error", body.title ?? res.statusText, body.detail, traceId);
+      const body = (await res.json()) as { code?: string; title?: string; detail?: string; trace_id?: string };
+      return new ApiError(res.status, body.code ?? "http_error", body.title ?? res.statusText, body.detail, body.trace_id ?? traceId);
     } catch {
       return new ApiError(res.status, "http_error", res.statusText || "Request failed", undefined, traceId);
     }
