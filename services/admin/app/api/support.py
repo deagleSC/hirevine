@@ -93,10 +93,14 @@ async def create_request(body: schemas.SupportNewRequest, request: Request,
     return await _my_request(request, principal, row["id"])
 
 
-@public.get("/requests", response_model=list[schemas.SupportRequest], operation_id="support_requests")
-async def my_requests(request: Request, principal: Principal = Requester) -> list[schemas.SupportRequest]:
+@public.get("/requests", response_model=schemas.SupportRequestPage, operation_id="support_requests")
+async def my_requests(request: Request, cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+                      principal: Principal = Requester) -> schemas.SupportRequestPage:
+    """The person's own requests, latest activity first."""
     async with _db(request).transaction(principal.claims()) as tx:
-        return [schemas.SupportRequest(**_mine(r)) for r in await support.mine(tx, principal.user_id)]
+        rows = await support.mine(tx, principal.user_id, decode(cursor), limit + 1)
+    rows, next_cursor = cut(rows, limit, "updated_at")
+    return schemas.SupportRequestPage(items=[schemas.SupportRequest(**_mine(r)) for r in rows], next_cursor=next_cursor)
 
 
 @public.get("/requests/{request_id}", response_model=schemas.SupportRequestDetail, operation_id="support_request")

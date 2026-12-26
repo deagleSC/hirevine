@@ -17,10 +17,10 @@ from fastapi import APIRouter, Query, Request, Response
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, cut, decode
 
 from app.api import schemas
-from app.domain.clients import Downstream, items
+from app.domain.clients import Downstream, items, page
 from app.repo import audit
 
 public = APIRouter(prefix="/v1/admin", tags=["admin"])
@@ -81,7 +81,7 @@ async def _audit(
 def _qs(**params: Any) -> str:
     """A query string from the parameters that are set, encoded."""
     clean = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in params.items() if v not in (None, "")}
-    return f"?{urlencode(clean)}" if clean else ""
+    return f"?{urlencode(clean, doseq=True)}" if clean else ""
 
 
 async def _entries(request: Request, rows: list[dict[str, Any]]) -> list[schemas.AdminAuditEntry]:
@@ -113,11 +113,18 @@ async def overview(request: Request, principal: Principal = Admin) -> schemas.Ad
 # ---- users ---------------------------------------------------------------------------------------
 
 
-@public.get("/users", response_model=list[schemas.AdminUser], operation_id="admin_users")
+@public.get("/users", response_model=schemas.AdminUserPage, operation_id="admin_users")
 async def users(
-    request: Request, q: str = Query("", max_length=120), role: str | None = None, principal: Principal = Admin
-) -> list[schemas.AdminUser]:
-    return items(await _down(request).call("identity", "GET", f"/internal/admin/users{_qs(q=q, role=role)}"))
+    request: Request,
+    q: str = Query("", max_length=120),
+    role: str | None = None,
+    cursor: str | None = None,
+    limit: PageLimit = DEFAULT_LIMIT,
+    principal: Principal = Admin,
+) -> schemas.AdminUserPage:
+    """Accounts, newest first."""
+    path = f"/internal/admin/users{_qs(q=q, role=role, cursor=cursor, limit=limit)}"
+    return page(await _down(request).call("identity", "GET", path))
 
 
 @public.get("/users/{user_id}", response_model=schemas.AdminUser, operation_id="admin_user")
@@ -180,14 +187,21 @@ async def reset_password(
 # ---- workspaces and plan limits ------------------------------------------------------------------
 
 
-@public.get("/workspaces", response_model=list[schemas.AdminWorkspaceRow], operation_id="admin_workspaces")
+@public.get("/workspaces", response_model=schemas.AdminWorkspacePage, operation_id="admin_workspaces")
 async def workspaces(
-    request: Request, q: str = Query("", max_length=120), principal: Principal = Admin
-) -> list[schemas.AdminWorkspaceRow]:
+    request: Request,
+    q: str = Query("", max_length=120),
+    cursor: str | None = None,
+    limit: PageLimit = DEFAULT_LIMIT,
+    principal: Principal = Admin,
+) -> schemas.AdminWorkspacePage:
+    """Organisations with their plan figures, newest first."""
     down = _down(request)
-    rows = items(await down.call("identity", "GET", f"/internal/admin/workspaces{_qs(q=q)}"))
+    path = f"/internal/admin/workspaces{_qs(q=q, cursor=cursor, limit=limit)}"
+    found = page(await down.call("identity", "GET", path))
+    rows = found["items"]
     if not rows:
-        return []
+        return schemas.AdminWorkspacePage.whole([])
     try:
         summary = {
             s["workspace_id"]: s
@@ -197,10 +211,13 @@ async def workspaces(
         }
     except Problem:
         summary = {}  # the list still shows without the plan figures
-    return [
-        schemas.AdminWorkspaceRow(**r, **{k: v for k, v in summary.get(r["id"], {}).items() if k != "workspace_id"})
-        for r in rows
-    ]
+    return schemas.AdminWorkspacePage(
+        items=[
+            schemas.AdminWorkspaceRow(**r, **{k: v for k, v in summary.get(r["id"], {}).items() if k != "workspace_id"})
+            for r in rows
+        ],
+        next_cursor=found["next_cursor"],
+    )
 
 
 @public.get("/workspaces/{workspace_id}", response_model=schemas.AdminWorkspaceDetail, operation_id="admin_workspace")
@@ -360,11 +377,19 @@ async def ai_cost(
 # ---- moderation ----------------------------------------------------------------------------------
 
 
-@public.get("/listings", response_model=list[schemas.AdminListing], operation_id="admin_listings")
+@public.get("/listings", response_model=schemas.AdminListingPage, operation_id="admin_listings")
 async def listings(
-    request: Request, q: str = Query("", max_length=100), hidden: bool | None = None, principal: Principal = Admin
-) -> list[schemas.AdminListing]:
-    return items(await _down(request).call("listing", "GET", f"/internal/admin/listings{_qs(q=q, hidden=hidden)}"))
+    request: Request,
+    q: str = Query("", max_length=100),
+    hidden: bool | None = None,
+    ids: Ids = None,
+    cursor: str | None = None,
+    limit: PageLimit = DEFAULT_LIMIT,
+    principal: Principal = Admin,
+) -> schemas.AdminListingPage:
+    """Published and closed listings, newest first. `ids` asks for those alone, drafts included, in one page."""
+    path = f"/internal/admin/listings{_qs(q=q, hidden=hidden, ids=ids, cursor=cursor, limit=limit)}"
+    return page(await _down(request).call("listing", "GET", path))
 
 
 async def _moderate(
@@ -445,10 +470,10 @@ async def _own_jobs(request: Request) -> schemas.AdminServiceJobs:
     return schemas.AdminServiceJobs(reachable=True, **v.model_dump())
 
 
-@public.get("/jobs", response_model=list[schemas.AdminServiceJobs], operation_id="admin_jobs")
-async def jobs(request: Request, principal: Principal = Admin) -> list[schemas.AdminServiceJobs]:
+@public.get("/jobs", response_model=schemas.AdminJobs, operation_id="admin_jobs")
+async def jobs(request: Request, principal: Principal = Admin) -> schemas.AdminJobs:
     """Background work that failed after its retries, and events waiting to be sent, per service."""
-    return await _jobs(request)
+    return schemas.AdminJobs.whole(await _jobs(request))
 
 
 @public.post(

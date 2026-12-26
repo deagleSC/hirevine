@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Ticket } from "lucide-react";
 
@@ -7,7 +7,8 @@ import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { unwrap, unwrapList } from "@hirevine/web-core";
+import { unwrap, unwrapPage } from "@hirevine/web-core";
+import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { InviteOrganisation } from "../components/invite-organisation";
@@ -44,14 +45,14 @@ function Cancel({ invite }: { invite: Invite }) {
 
 /** Invites to start an organisation, and whether they were used. An organisation's own invites are its admins'. */
 export function InvitesPage() {
-  const invites = useQuery({ queryKey: ["invites"], queryFn: () => unwrapList(api.GET("/v1/admin/invites")) });
+  const { list: invites, rows } = usePages(["invites"], (query) => unwrapPage(api.GET("/v1/admin/invites", { params: { query } })));
   return (
     <AdminShell title="Invites" actions={<InviteOrganisation trigger={<Button size="sm">Invite an organisation</Button>} />}>
       <div className="flex flex-col gap-6">
         <PageIntro>Each link starts an organisation and makes one person its first admin. They invite the rest of their team.</PageIntro>
         <QueryState isPending={invites.isPending} error={invites.error} label="invites" />
-        {invites.data?.length === 0 ? <Nothing icon={Ticket} title="No invites yet" description="Make one, then send its link to the person." /> : null}
-        {invites.data?.length ? (
+        {rows?.length === 0 ? <Nothing icon={Ticket} title="No invites yet" description="Make one, then send its link to the person." /> : null}
+        {rows?.length ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -66,7 +67,7 @@ export function InvitesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {invites.data.map((i) => (
+              {rows.map((i) => (
                 <TableRow key={i.id}>
                   <TableCell className="max-w-36 sm:max-w-xs">
                     <div className="truncate font-medium">
@@ -92,6 +93,7 @@ export function InvitesPage() {
             </TableBody>
           </Table>
         ) : null}
+        <ShowMore list={invites} />
       </div>
     </AdminShell>
   );

@@ -219,7 +219,8 @@ async def test_summary_and_workspace_plan_for_admin(client: AsyncClient) -> None
     await reserve(client, ws)
     r = await client.post("/internal/workspaces/summary", headers=svc("admin"),
                           json={"workspace_ids": [str(ws)]})
-    assert r.json()[0] | {"ai_spent_today_inr": 0} == {"workspace_id": str(ws), "listings_used": 1,
+    [row] = r.json()["items"]
+    assert row | {"ai_spent_today_inr": 0} == {"workspace_id": str(ws), "listings_used": 1,
                                                         "listings_quota": 2, "applicant_cap": 200,
                                                         "ai_spent_today_inr": 0}
     full = (await client.get(f"/internal/workspaces/{ws}/plan", headers=svc("admin"))).json()

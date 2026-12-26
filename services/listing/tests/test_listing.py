@@ -79,6 +79,36 @@ async def test_listings_made_at_the_same_moment_are_not_skipped(client: AsyncCli
     assert len(seen) == 3 and set(seen) == ids and cursor is None
 
 
+async def test_listings_can_be_asked_for_by_id(client: AsyncClient, settings: Settings) -> None:
+    headers, others = auth("manager", uuid.uuid4()), auth("manager", uuid.uuid4())
+    mine = [(await new_listing(client, headers, title=f"Role {i}"))["id"] for i in range(3)]
+    theirs = (await new_listing(client, others, title="Elsewhere"))["id"]
+    # All in one page whatever the limit, and only the caller's own.
+    page = (await client.get("/v1/listing/listings", params={"ids": [mine[0], mine[2], theirs], "limit": 1},
+                             headers=headers)).json()
+    assert [i["id"] for i in page["items"]] == [mine[2], mine[0]] and page["next_cursor"] is None
+    admin = builder_token(settings, ADMIN_SVC, "admin")
+    page = (await client.get("/internal/admin/listings", params={"ids": [mine[0], theirs]}, headers=admin)).json()
+    assert {i["id"] for i in page["items"]} == {mine[0], theirs}  # drafts too
+    r = await client.get("/v1/listing/listings", params={"ids": [str(uuid.uuid4())] * 101}, headers=headers)
+    assert r.status_code == 422
+
+
+async def test_admin_pages_through_listings(client: AsyncClient, settings: Settings, db: Database) -> None:
+    ws = uuid.uuid4()
+    headers, admin = auth("manager", ws), builder_token(settings, ADMIN_SVC, "admin")
+    ids = {(await new_listing(client, headers, title=f"Paged {i}"))["id"] for i in range(3)}
+    async with db.transaction() as tx:
+        await tx.execute("update jobs set created_at = now() where workspace_id = :w", {"w": ws})
+    seen, cursor = [], ""
+    for _ in ids:
+        page = (await client.get("/internal/admin/listings", headers=admin,
+                                 params={"workspace_id": str(ws), "limit": 1, "cursor": cursor})).json()
+        seen += [i["id"] for i in page["items"]]
+        cursor = page["next_cursor"]
+    assert len(seen) == 3 and set(seen) == ids and cursor is None
+
+
 async def test_a_page_link_we_did_not_make_is_refused(client: AsyncClient) -> None:
     for path in ("/v1/listing/listings", "/v1/listing/public/listings"):
         r = await client.get(path, params={"cursor": "9" * 30}, headers=auth("manager", uuid.uuid4()))
@@ -169,7 +199,16 @@ async def test_form_save_versions_and_conflicts(client: AsyncClient, dispatcher:
     assert r.status_code == 422
 
     versions = (await client.get(f"/v1/listing/listings/{listing['id']}/versions", headers=headers)).json()
-    assert [(v["version"], v["source"]) for v in versions] == [(2, "form"), (1, "draft")]
+    assert [(v["version"], v["source"]) for v in versions["items"]] == [(2, "form"), (1, "draft")]
+    assert versions["next_cursor"] is None
+    pages = f"/v1/listing/listings/{listing['id']}/versions?limit=1&cursor="
+    page = (await client.get(pages, headers=headers)).json()
+    assert [v["version"] for v in page["items"]] == [2] and page["next_cursor"]
+    page = (await client.get(pages + page["next_cursor"], headers=headers)).json()
+    assert [v["version"] for v in page["items"]] == [1] and page["next_cursor"] is None
+    for cursor in ("abc", "-1", "9" * 30):
+        r = await client.get(pages + cursor, headers=headers)
+        assert (r.status_code, r.json()["code"]) == (400, "bad_cursor")
 
 
 async def test_chat_patch_applies_once_and_checks_the_base_version(client: AsyncClient, settings: Settings) -> None:
@@ -339,7 +378,7 @@ async def test_admin_hides_and_restores_a_listing(client: AsyncClient, settings:
     live = await new_listing(client, headers, title="Scam role quokka")
     await client.post(f"/v1/listing/listings/{live['id']}/publish", headers=headers)
     admin = builder_token(settings, ADMIN_SVC, "admin")
-    found = (await client.get("/internal/admin/listings?q=quokka", headers=admin)).json()
+    found = (await client.get("/internal/admin/listings?q=quokka", headers=admin)).json()["items"]
     assert [f["id"] for f in found] == [live["id"]] and found[0]["hidden"] is False
 
     dispatcher.sent.clear()
@@ -358,7 +397,8 @@ async def test_admin_hides_and_restores_a_listing(client: AsyncClient, settings:
     assert view["hidden"] is True
     mine = (await client.get(f"/v1/listing/listings/{live['id']}", headers=headers)).json()
     assert mine["hidden"] is True and mine["hidden_reason"] == "Asks candidates for a fee"
-    assert (await client.get("/internal/admin/listings?hidden=true&q=quokka", headers=admin)).json()[0]["hidden"]
+    found = (await client.get("/internal/admin/listings?hidden=true&q=quokka", headers=admin)).json()["items"]
+    assert found[0]["hidden"]
 
     r = await client.post(f"/internal/admin/listings/{live['id']}/moderation", headers=admin,
                           json=body | {"action": "restore", "reason": "Fee removed after review"})

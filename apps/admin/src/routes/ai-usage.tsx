@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/component
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { StatCard } from "@hirevine/ui/blocks/stat-card";
 import { done, unwrap, unwrapList } from "@hirevine/web-core";
+import { useTitles } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
@@ -53,9 +54,8 @@ function CostPerCandidate({ days }: { days: number }) {
     queryKey: ["ai-cost", days],
     queryFn: () => unwrap(api.GET("/v1/admin/ai-cost", { params: { query: { days } } })),
   });
-  const listings = useQuery({ queryKey: ["listings", ""], queryFn: () => unwrapList(api.GET("/v1/admin/listings")) });
-  const titles = Object.fromEntries((listings.data ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
   const c = cost.data;
+  const titles = useTitles(c?.listings.flatMap((l) => l.listing_id ?? []), (ids) => unwrapList(api.GET("/v1/admin/listings", { params: { query: { ids } } })));
   return (
     <>
       <QueryState isPending={cost.isPending} error={cost.error} label="cost per candidate" />

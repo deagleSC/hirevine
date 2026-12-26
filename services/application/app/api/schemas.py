@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from hirevine_core.pagination import CursorPage
+
 NodeType = Literal["resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"]
 RunStatus = Literal["invited", "in_progress", "submitted", "scored", "failed", "missed", "advanced", "stopped",
                     "withdrawn"]
@@ -60,6 +62,10 @@ class CandidateApplication(BaseModel):
     existing: bool = Field(False, description="True when the candidate had already applied: this is that application")
     outcome_released: bool = Field(False, description="The listing's outcomes are released: the decision can be read")
     reply_by: date | None = Field(None, description="The day the hiring team said to expect a decision by")
+
+
+class CandidateApplicationPage(CursorPage[CandidateApplication]):
+    pass
 
 
 class IndiaFields(BaseModel):
@@ -143,6 +149,10 @@ class ListingOverview(BaseModel):
     to_release: int = Field(description="Candidates of a finished listing whose outcome isn't released yet")
     cutoff_at: datetime | None = Field(description="Closed with a cut-off: when candidates must finish by")
     closed_at: datetime | None
+
+
+class ListingOverviews(CursorPage[ListingOverview]):
+    pass
 
 
 class SnapshotRow(BoardRow):

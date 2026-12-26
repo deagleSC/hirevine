@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Search } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +5,8 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
-import { unwrapList } from "@hirevine/web-core";
+import { unwrapPage } from "@hirevine/web-core";
+import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
@@ -22,13 +22,11 @@ export function ListingsPage() {
   const [q, setQ] = useState("");
   const [show, setShow] = useState<Show>("all");
   const query = useDebounced(q);
-  const listings = useQuery({
-    queryKey: ["listings", query, show],
-    // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
-    placeholderData: keepPreviousData,
-    queryFn: () =>
-      unwrapList(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}) } } })),
-  });
+  const { list: listings, rows } = usePages(
+    ["listings", query, show],
+    (page) => unwrapPage(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}), ...page } } })),
+    { keepPrevious: true },
+  );
   return (
     <AdminShell title="Listings">
       <Tabs value={show} onValueChange={(v) => setShow(v as Show)} className="gap-6">
@@ -47,10 +45,10 @@ export function ListingsPage() {
         </div>
         <TabsContent value={show} className="flex flex-col gap-6">
           <QueryState isPending={listings.isPending} error={listings.error} label="listings" />
-          {listings.data?.length === 0 ? (
+          {rows?.length === 0 ? (
             <Nothing icon={BriefcaseBusiness} title={show === "hidden" ? "No hidden listings" : "No listings match"} description="Only published and closed listings can be moderated." />
           ) : null}
-          {listings.data?.length ? (
+          {rows?.length ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -64,7 +62,7 @@ export function ListingsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {listings.data.map((l) => (
+                {rows.map((l) => (
                   <TableRow
                     key={l.id}
                     className="cursor-pointer"
@@ -94,6 +92,7 @@ export function ListingsPage() {
               </TableBody>
             </Table>
           ) : null}
+          <ShowMore list={listings} />
         </TabsContent>
       </Tabs>
     </AdminShell>

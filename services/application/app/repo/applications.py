@@ -8,6 +8,7 @@ from datetime import date, datetime
 from typing import Any
 
 from hirevine_core.db import Tx
+from hirevine_core.pagination import Position
 
 _APP = ("id, workspace_id, job_id, candidate_id, resume_id, listing_title, company, candidate_name, candidate_email, "
         "pipeline_version, stages, current_ctc_lpa, expected_ctc_lpa, notice_period_days, current_city, "
@@ -37,9 +38,17 @@ async def by_candidate_and_job(tx: Tx, candidate_id: uuid.UUID, job_id: uuid.UUI
                               {"c": candidate_id, "j": job_id})
 
 
-async def for_candidate(tx: Tx, candidate_id: uuid.UUID) -> list[dict[str, Any]]:
-    return await tx.fetch_all(f"select {_APP} from applications where candidate_id = :c order by created_at desc",
-                              {"c": candidate_id})
+async def for_candidate(tx: Tx, candidate_id: uuid.UUID, *, job_id: uuid.UUID | None, before: Position | None,
+                        limit: int) -> list[dict[str, Any]]:
+    where, params = ["candidate_id = :c"], {"c": candidate_id, "n": limit}
+    if job_id:
+        where.append("job_id = :j")
+        params["j"] = job_id
+    if before:
+        where.append("(created_at, id) < (:at, :id)")
+        params |= {"at": before[0], "id": before[1]}
+    return await tx.fetch_all(f"select {_APP} from applications where {' and '.join(where)} "
+                              "order by created_at desc, id desc limit :n", params)
 
 
 async def for_job(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:

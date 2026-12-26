@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Clock, Handshake, Inbox, Users } from "lucide-react";
 import { useState } from "react";
@@ -27,6 +27,7 @@ import { errorMessage, unwrap } from "@hirevine/web-core";
 import { api } from "../api";
 import { ListingShell } from "../components/listing-shell";
 import { shortDate } from "../lib/format";
+import { useListingTitles } from "../lib/titles";
 import { ManagerShell } from "./shell";
 
 // Manager analytics (Phase 8): across listings at /analytics and per listing at /listings/:id/analytics. The numbers
@@ -35,17 +36,6 @@ import { ManagerShell } from "./shell";
 
 // A stage label inside a sentence: "Take-home" becomes "take-home", "AI interview" keeps its acronym.
 const inSentence = (label: string) => (/^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
-
-function useListingTitles() {
-  const listings = useInfiniteQuery({
-    queryKey: ["listings"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      unwrap(api.GET("/v1/listing/listings", { params: { query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) } } })),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  return Object.fromEntries((listings.data?.pages.flatMap((p) => p.items) ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
-}
 
 function Loading({ label }: { label: string }) {
   return (
@@ -71,8 +61,8 @@ export function AnalyticsPage() {
     queryKey: ["analytics", "overview", days],
     queryFn: () => unwrap(api.GET("/v1/analytics/overview", { params: { query: { days } } })),
   });
-  const titles = useListingTitles();
   const o = overview.data;
+  const titles = useListingTitles(o?.rows.map((r) => r.listing_id));
 
   return (
     <ManagerShell title="Analytics">
