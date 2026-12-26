@@ -51,13 +51,13 @@ async function problems(page: Page, touch: boolean) {
 /** Visit each page in both themes at both widths, and list everything that is wrong at once. */
 async function audit(page: Page, urls: string[], touch = false) {
   const found: Record<string, string[]> = {};
-  for (const url of urls) {
-    for (const theme of THEMES) {
-      for (const size of [DESKTOP, PHONE]) {
-        await page.setViewportSize(size);
+  await page.goto(urls[0]!); // the theme is kept per site, so it can only be set from a page of it
+  for (const theme of THEMES) {
+    await page.evaluate((t) => localStorage.setItem("theme", t), theme);
+    for (const size of [DESKTOP, PHONE]) {
+      await page.setViewportSize(size);
+      for (const url of urls) {
         await page.goto(url);
-        await page.evaluate((t) => localStorage.setItem("theme", t), theme);
-        await page.reload();
         await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
         const wrong = await problems(page, touch && size === PHONE);
         // Signed out, this would pass by checking the sign-in page.

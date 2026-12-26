@@ -37,6 +37,7 @@ jobs:
         with:
           version: "0.11.x"
           enable-cache: true
+          cache-dependency-glob: uv.lock # the default searches node_modules too, for over a minute
       - run: uv sync --all-packages --frozen
       - name: Lint
         run: uv run ruff check libs services e2e scripts
@@ -62,6 +63,7 @@ jobs:
         with:
           version: "0.11.x"
           enable-cache: true
+          cache-dependency-glob: uv.lock # the default searches node_modules too, for over a minute
       - run: uv sync --all-packages --frozen
       - name: API client is up to date with the services
         run: |
@@ -109,10 +111,14 @@ jobs:
 
   e2e:
     # The whole stack in Docker (Postgres, Inngest dev server, migrations, services, gateway), then
-    # the exactly-once delivery check and the three-role Playwright suite.
+    # the exactly-once delivery check and the three-role Playwright suite. Each group of specs
+    # (e2e/playwright.config.ts) has a machine and a stack of its own, so they run side by side.
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [python]
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [pages, stages, tools, rest]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -125,6 +131,7 @@ jobs:
         with:
           version: "0.11.x"
           enable-cache: true
+          cache-dependency-glob: uv.lock # the default searches node_modules too, for over a minute
       - run: uv sync --all-packages --frozen
       - run: pnpm setup:env
       - name: Give the take-home checks a GitHub token (runners share the 60 anonymous requests an hour)
@@ -137,11 +144,14 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://localhost:8080/healthz && break; sleep 2; done
           sleep 10
       - name: Event delivery (outbox → Inngest → consumer, exactly once)
+        if: matrix.group == 'rest'
         run: uv run --env-file .env pytest e2e/platform -v
         env:
           HIREVINE_GATEWAY_URL: http://localhost:8080
       - run: pnpm --filter @hirevine/e2e exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+        env:
+          E2E_GROUP: ${{ matrix.group }}
       - name: Service logs
         if: failure()
         run: docker compose -f infra/docker-compose.yml --env-file .env --profile backend logs --tail 200
