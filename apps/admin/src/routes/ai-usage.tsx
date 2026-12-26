@@ -11,12 +11,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { done, unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { dateTime, inr, tokens } from "../lib/format";
-import { done, unwrap } from "../lib/http";
 
 const DAYS = ["1", "7", "14", "30"] as const;
 
@@ -53,7 +53,7 @@ function CostPerCandidate({ days }: { days: number }) {
     queryKey: ["ai-cost", days],
     queryFn: () => unwrap(api.GET("/v1/admin/ai-cost", { params: { query: { days } } })),
   });
-  const listings = useQuery({ queryKey: ["listings", ""], queryFn: () => unwrap(api.GET("/v1/admin/listings")) });
+  const listings = useQuery({ queryKey: ["listings", ""], queryFn: () => unwrapList(api.GET("/v1/admin/listings")) });
   const titles = Object.fromEntries((listings.data ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
   const c = cost.data;
   return (

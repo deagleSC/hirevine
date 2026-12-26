@@ -15,12 +15,11 @@ import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
-import { ApiError, errorMessage } from "@hirevine/web-core";
+import { ApiError, errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { CONSENT_VERSION, NOTICE } from "../lib/consent";
 import { date } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { CandidateShell } from "./shell";
 
 type Resume = Schemas["Resume"];
@@ -74,7 +73,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
     queryKey: ["board", "job", listingId],
     queryFn: () => unwrap(api.GET("/v1/listing/public/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
   });
-  const previous = useQuery({ queryKey: ["resumes"], queryFn: () => unwrap(api.GET("/v1/screening/resumes/mine")) });
+  const previous = useQuery({ queryKey: ["resumes"], queryFn: () => unwrapList(api.GET("/v1/screening/resumes/mine")) });
   const upload = useMutation({
     mutationFn: uploadResume,
     onSuccess: (r) => {

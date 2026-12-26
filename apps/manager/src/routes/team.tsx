@@ -15,13 +15,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { ApiError, errorMessage } from "@hirevine/web-core";
+import { ApiError, errorMessage, unwrap } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api, auth } from "../api";
 import { APP_URLS } from "../env";
 import { dateTime, shortDate } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
 type Member = Schemas["TeamMember"];

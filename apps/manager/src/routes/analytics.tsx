@@ -22,12 +22,11 @@ import {
 } from "@hirevine/ui/blocks/analytics";
 import { Note } from "@hirevine/ui/blocks/note";
 import { StatCard } from "@hirevine/ui/blocks/stat-card";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ListingShell } from "../components/listing-shell";
 import { shortDate } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
 // Manager analytics (Phase 8): across listings at /analytics and per listing at /listings/:id/analytics. The numbers

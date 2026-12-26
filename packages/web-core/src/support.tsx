@@ -11,17 +11,10 @@ import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 
-import { ApiError, errorMessage } from "./errors";
+import { errorMessage } from "./errors";
+import { unwrap, unwrapList } from "./http";
 
 type Detail = Schemas["SupportRequestDetail"];
-
-async function read<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await p;
-  if (response.ok && data !== undefined) return data;
-  // openapi-fetch has already read the body into `error`.
-  const e = (error ?? {}) as { code?: string; title?: string; detail?: string };
-  throw new ApiError(response.status, e.code ?? "http_error", e.title ?? "Something went wrong. Try again.", e.detail);
-}
 
 function Loading({ label }: { label: string }) {
   return (
@@ -42,9 +35,9 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
   onSent: (id: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const requests = useQuery({ queryKey: ["support"], queryFn: () => read(api.GET("/v1/support/requests")) });
+  const requests = useQuery({ queryKey: ["support"], queryFn: () => unwrapList(api.GET("/v1/support/requests")) });
   const send = useMutation({
-    mutationFn: (body: Schemas["SupportNewRequest"]) => read(api.POST("/v1/support/requests", { body })),
+    mutationFn: (body: Schemas["SupportNewRequest"]) => unwrap(api.POST("/v1/support/requests", { body })),
     onSuccess: (data: Detail) => {
       queryClient.setQueryData(["support", data.id], data);
       void queryClient.invalidateQueries({ queryKey: ["support"], exact: true });
@@ -122,11 +115,11 @@ export function SupportRequestScreen({ api, requestId }: { api: ApiClient; reque
   const queryClient = useQueryClient();
   const request = useQuery({
     queryKey: ["support", requestId],
-    queryFn: () => read(api.GET("/v1/support/requests/{request_id}", { params: { path: { request_id: requestId } } })),
+    queryFn: () => unwrap(api.GET("/v1/support/requests/{request_id}", { params: { path: { request_id: requestId } } })),
   });
   const write = useMutation({
     mutationFn: (message: string) =>
-      read(api.POST("/v1/support/requests/{request_id}/messages", { params: { path: { request_id: requestId } }, body: { message } })),
+      unwrap(api.POST("/v1/support/requests/{request_id}/messages", { params: { path: { request_id: requestId } }, body: { message } })),
     onSuccess: (data) => {
       queryClient.setQueryData(["support", requestId], data);
       void queryClient.invalidateQueries({ queryKey: ["support"], exact: true });

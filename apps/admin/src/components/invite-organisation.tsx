@@ -6,11 +6,11 @@ import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { APP_URLS } from "../env";
 import { dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 
 const DAYS = ["7", "14", "30"];
 

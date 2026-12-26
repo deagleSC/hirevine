@@ -4,9 +4,9 @@ import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { unwrap } from "../lib/http";
 
 type Listing = Schemas["AdminListing"];
 

@@ -41,14 +41,13 @@ import { useSidebar } from "@hirevine/ui/components/sidebar";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { ApiError, errorMessage } from "@hirevine/web-core";
+import { ApiError, errorMessage, isProblem, unwrap } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 import type { components } from "@hirevine/api-client";
 
 import { api } from "../api";
 import { browserName, browserSupportsVoice, measureRoundTrip, playChime, useMicLevel, type DeviceReport } from "../lib/device-check";
 import { dateTime } from "../lib/format";
-import { isProblem, unwrap } from "../lib/http";
 import { useVoiceRoom } from "../lib/interview-room";
 import { useCamera, useFullscreen, useLeaving, type LeftKind } from "../lib/interview-screen";
 import { CandidateShell } from "./shell";

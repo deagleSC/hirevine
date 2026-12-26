@@ -8,11 +8,10 @@ import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
 import { StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
 const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invite link", purchase: "Purchase" } as const;

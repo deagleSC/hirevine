@@ -5,11 +5,11 @@ import type { Schemas } from "@hirevine/api-client";
 import { LinkDialog, type OneTimeLink } from "@hirevine/ui/blocks/link-dialog";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { Button } from "@hirevine/ui/components/button";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { APP_URLS } from "../env";
 import { dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 
 type User = Pick<Schemas["AdminUser"], "id" | "email" | "display_name" | "role" | "status">;
 

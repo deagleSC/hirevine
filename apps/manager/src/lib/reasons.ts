@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { unwrap } from "@hirevine/web-core";
+
 import { api } from "../api";
-import { unwrap } from "./http";
 import type { Row } from "./queue";
 
 export type ReasonStep = "ai_interview" | "take_home" | "resume_analysis";

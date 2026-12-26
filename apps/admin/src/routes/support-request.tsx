@@ -10,14 +10,13 @@ import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ResetPassword } from "../components/reset-password";
 import { AdminShell } from "../components/shell";
 import { QueryState } from "../components/states";
 import { dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { SOURCE } from "../lib/support";
 
 type Detail = Schemas["AdminSupportDetail"];

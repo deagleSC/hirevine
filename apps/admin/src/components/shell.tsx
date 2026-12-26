@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { useAuth } from "@hirevine/web-core/react";
+import { unwrap } from "@hirevine/web-core";
 
 import { api, auth } from "../api";
-import { unwrap } from "../lib/http";
 
 const Link: LinkComponent = ({ href, children, ...rest }) => {
   const [to, query] = href.split("?", 2);

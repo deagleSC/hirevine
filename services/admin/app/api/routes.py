@@ -20,7 +20,7 @@ from hirevine_core.errors import Problem
 from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 
 from app.api import schemas
-from app.domain.clients import Downstream
+from app.domain.clients import Downstream, items
 from app.repo import audit
 
 public = APIRouter(prefix="/v1/admin", tags=["admin"])
@@ -117,7 +117,7 @@ async def overview(request: Request, principal: Principal = Admin) -> schemas.Ad
 async def users(
     request: Request, q: str = Query("", max_length=120), role: str | None = None, principal: Principal = Admin
 ) -> list[schemas.AdminUser]:
-    return await _down(request).call("identity", "GET", f"/internal/admin/users{_qs(q=q, role=role)}")
+    return items(await _down(request).call("identity", "GET", f"/internal/admin/users{_qs(q=q, role=role)}"))
 
 
 @public.get("/users/{user_id}", response_model=schemas.AdminUser, operation_id="admin_user")
@@ -185,15 +185,15 @@ async def workspaces(
     request: Request, q: str = Query("", max_length=120), principal: Principal = Admin
 ) -> list[schemas.AdminWorkspaceRow]:
     down = _down(request)
-    rows = await down.call("identity", "GET", f"/internal/admin/workspaces{_qs(q=q)}")
+    rows = items(await down.call("identity", "GET", f"/internal/admin/workspaces{_qs(q=q)}"))
     if not rows:
         return []
     try:
         summary = {
             s["workspace_id"]: s
-            for s in await down.call(
+            for s in items(await down.call(
                 "plan", "POST", "/internal/workspaces/summary", {"workspace_ids": [r["id"] for r in rows]}
-            )
+            ))
         }
     except Problem:
         summary = {}  # the list still shows without the plan figures
@@ -221,7 +221,7 @@ async def workspace(
         applicant_cap=plan["applicant_cap"],
         ai_spent_today_inr=plan["budget"]["workspace_spent_inr"],
     )
-    return schemas.AdminWorkspaceDetail(workspace=row, members=members, plan=plan, listings=listings)
+    return schemas.AdminWorkspaceDetail(workspace=row, members=items(members), plan=plan, listings=items(listings))
 
 
 async def _workspace_exists(request: Request, workspace_id: uuid.UUID) -> None:
@@ -364,7 +364,7 @@ async def ai_cost(
 async def listings(
     request: Request, q: str = Query("", max_length=100), hidden: bool | None = None, principal: Principal = Admin
 ) -> list[schemas.AdminListing]:
-    return await _down(request).call("listing", "GET", f"/internal/admin/listings{_qs(q=q, hidden=hidden)}")
+    return items(await _down(request).call("listing", "GET", f"/internal/admin/listings{_qs(q=q, hidden=hidden)}"))
 
 
 async def _moderate(

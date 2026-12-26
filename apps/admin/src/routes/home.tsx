@@ -6,13 +6,13 @@ import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Note } from "@hirevine/ui/blocks/note";
 import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AuditTable } from "../components/audit-table";
 import { AdminShell, PageIntro, useSupportWaiting } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr } from "../lib/format";
-import { unwrap } from "../lib/http";
 
 export function HomePage() {
   const overview = useQuery({ queryKey: ["overview"], queryFn: () => unwrap(api.GET("/v1/admin/overview")), refetchInterval: 30_000 });

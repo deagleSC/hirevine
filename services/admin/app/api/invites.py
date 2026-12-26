@@ -12,6 +12,7 @@ from hirevine_core.auth import Principal
 from app.api import schemas
 from app.api.enquiries import missing
 from app.api.routes import Admin, _audit, _db, _down
+from app.domain.clients import items
 from app.repo import enquiries
 
 desk = APIRouter(prefix="/v1/admin/invites", tags=["admin"])
@@ -20,7 +21,7 @@ desk = APIRouter(prefix="/v1/admin/invites", tags=["admin"])
 @desk.get("", response_model=list[schemas.AdminInvite], operation_id="admin_invites")
 async def invites(request: Request, principal: Principal = Admin) -> list[schemas.AdminInvite]:
     """The latest 200 invites, newest first."""
-    return await _down(request).call("identity", "GET", "/internal/admin/invites")
+    return items(await _down(request).call("identity", "GET", "/internal/admin/invites"))
 
 
 @desk.post("", response_model=schemas.AdminNewInvite, status_code=201, operation_id="admin_create_invite")

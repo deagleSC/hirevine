@@ -11,11 +11,11 @@ import { Button } from "@hirevine/ui/components/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
-import { unwrap } from "../lib/http";
 import { SOURCE } from "../lib/support";
 import { useDebounced } from "../lib/use-debounced";
 

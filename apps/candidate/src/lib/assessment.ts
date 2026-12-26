@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SaveState } from "@hirevine/ui/blocks/assessment";
-import { ApiError } from "@hirevine/web-core";
+import { ApiError, unwrap } from "@hirevine/web-core";
 import type { components } from "@hirevine/api-client";
 
 import { api } from "../api";
-import { unwrap } from "./http";
 
 export type Attempt = components["schemas"]["OaCandidateAttempt"];
 export type Question = components["schemas"]["OaCandidateQuestion"];

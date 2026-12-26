@@ -9,7 +9,7 @@ import { StageBadge, StageStatusBadge, STAGES, type StageType } from "@hirevine/
 import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AssessmentStage, DetailsStage, InterviewStage, ResumeStage, TakeHomeStage, type Detail } from "../components/candidate-report";
@@ -17,7 +17,6 @@ import { DecisionDialog, type Decision } from "../components/decision-dialog";
 import { dateTime } from "../lib/format";
 import { useBoard } from "../lib/board";
 import { decidable } from "../lib/decisions";
-import { unwrap } from "../lib/http";
 import { reviewQueue } from "../lib/queue";
 import { ManagerShell, NoteLink } from "./shell";
 

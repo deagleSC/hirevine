@@ -22,12 +22,11 @@ import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group"
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, isProblem, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { answered, useAttempt, type Attempt, type LocalAnswer, type Question } from "../lib/assessment";
 import { dateTime } from "../lib/format";
-import { isProblem, unwrap } from "../lib/http";
 import { CandidateShell } from "./shell";
 
 const MAX_CHARS = 5000;

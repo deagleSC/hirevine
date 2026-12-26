@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 
 from hirevine_core.db import Database
@@ -170,12 +171,14 @@ async def test_audit_log_is_append_only_and_pages(client: AsyncClient, db: Datab
             assert "row-level security" in str(exc)
 
 
-async def test_workspaces_merge_identity_and_plan(client: AsyncClient, down: FakeDownstream) -> None:
+@pytest.mark.parametrize("as_list", [lambda rows: rows, lambda rows: {"items": rows, "next_cursor": None}])
+async def test_workspaces_merge_identity_and_plan(client: AsyncClient, down: FakeDownstream, as_list: Any) -> None:
+    """Whichever shape the other services answer in, since each deploys on its own."""
     ws = uuid.uuid4()
-    down.on("identity", "GET", "/internal/admin/workspaces", [ws_row(ws)])
-    down.on("plan", "POST", "/internal/workspaces/summary", [
+    down.on("identity", "GET", "/internal/admin/workspaces", as_list([ws_row(ws)]))
+    down.on("plan", "POST", "/internal/workspaces/summary", as_list([
         {"workspace_id": str(ws), "listings_used": 2, "listings_quota": 2, "applicant_cap": 200,
-         "ai_spent_today_inr": 3.5}])
+         "ai_spent_today_inr": 3.5}]))
     rows = (await client.get("/v1/admin/workspaces", params={"q": "Acme & Co"}, headers=auth())).json()
     assert rows[0]["listings_used"] == 2 and rows[0]["ai_spent_today_inr"] == 3.5
     assert ("identity", "GET", "/internal/admin/workspaces?q=Acme+%26+Co", None) in down.calls

@@ -17,11 +17,10 @@ import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { ScrollArea } from "@hirevine/ui/components/scroll-area";
 import { Textarea } from "@hirevine/ui/components/textarea";
 import { cn } from "@hirevine/ui/lib/utils";
-import { ApiError, errorMessage } from "@hirevine/web-core";
+import { ApiError, errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { dateTime, lpa, NOTICE } from "../lib/format";
-import { unwrap } from "../lib/http";
 
 export type Detail = Schemas["ApplicationDetail"];
 type Report = Schemas["Report"];

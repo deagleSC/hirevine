@@ -10,13 +10,13 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/compo
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { useAuth } from "@hirevine/web-core/react";
+import { unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ResetPassword } from "../components/reset-password";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { useDebounced } from "../lib/use-debounced";
 
 type User = Schemas["AdminUser"];
@@ -61,7 +61,7 @@ export function UsersPage() {
     queryKey: ["users", query],
     // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
     placeholderData: keepPreviousData,
-    queryFn: () => unwrap(api.GET("/v1/admin/users", { params: { query: { q: query } } })),
+    queryFn: () => unwrapList(api.GET("/v1/admin/users", { params: { query: { q: query } } })),
   });
   return (
     <AdminShell title="Users">
