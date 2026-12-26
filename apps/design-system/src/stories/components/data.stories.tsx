@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { FileText } from "lucide-react";
+
 import { Avatar, AvatarFallback } from "@hirevine/ui/components/avatar";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@hirevine/ui/components/item";
+import { Kbd } from "@hirevine/ui/components/kbd";
 import { ScrollArea } from "@hirevine/ui/components/scroll-area";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 
@@ -37,6 +41,27 @@ export const DataTable: Story = {
     </Table>
   ),
 };
+/** A row or tile that names something and says a little about it, such as a document in the admin app's docs. */
+export const Items: Story = {
+  render: () => (
+    <ul className="grid max-w-2xl gap-3 sm:grid-cols-2">
+      {[["Deployment", "How does it get to production?"], ["Performance", "How fast is it, and how do I measure a change?"]].map(([title, about]) => (
+        <li key={title}>
+          <Item asChild variant="outline" className="h-full items-start bg-card">
+            <a href="#item">
+              <ItemMedia variant="icon"><FileText aria-hidden /></ItemMedia>
+              <ItemContent>
+                <ItemTitle>{title}</ItemTitle>
+                <ItemDescription>{about}</ItemDescription>
+              </ItemContent>
+            </a>
+          </Item>
+        </li>
+      ))}
+    </ul>
+  ),
+};
+export const Shortcut: Story = { render: () => <p className="text-sm">Search the docs <Kbd>⌘K</Kbd></p> };
 export const Avatars: Story = {
   render: () => (
     <div className="flex gap-3">

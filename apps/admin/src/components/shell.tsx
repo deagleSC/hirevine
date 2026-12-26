@@ -74,7 +74,7 @@ export function useObservability() {
 }
 
 /** The admin app's shell: one sidebar entry per area, the user menu and a top bar. */
-export function AdminShell({ title, crumbs, actions, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; children: ReactNode }) {
+export function AdminShell({ title, crumbs, actions, fill, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; fill?: boolean; children: ReactNode }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const counts: Record<string, { count: number; countLabel: string }> = {
@@ -90,6 +90,7 @@ export function AdminShell({ title, crumbs, actions, children }: { title: string
       title={title}
       crumbs={crumbs}
       actions={actions}
+      fill={fill}
       Link={Link}
       nav={NAV.map((n) => ({ ...n, active: n.href === "/" ? path === "/" : path.startsWith(n.href), ...counts[n.href] }))}
       user={{ name: user.display_name, email: user.email, subtitle: "Admin" }}

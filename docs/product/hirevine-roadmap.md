@@ -59,7 +59,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
 
-**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth. **Next:** the remaining speed fixes (item 7).
+**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth; the docs pages rebuilt from shadcn blocks (item 5) in the fifth. **Next:** the remaining speed fixes (item 7).
 
 ### Suggested order
 
