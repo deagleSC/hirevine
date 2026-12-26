@@ -15,16 +15,16 @@ stores its output (app/domain/analysis.py).
 from __future__ import annotations
 
 import re
-from typing import Any, TypedDict
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 from hirevine_ai import injection
 from hirevine_ai.cache import cached
 from hirevine_ai.chunk import chunk_lines
 from hirevine_ai.evidence import locate
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 from hirevine_ai.redact import redact
 
@@ -38,6 +38,9 @@ from app.graphs.schemas import (
     profile_prompt,
     score_prompt,
 )
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 EDUCATION = re.compile(r"\b(?:degree|education|bachelor|master|phd|b\.?tech|m\.?tech|mba|graduate|diploma)\b",
                        re.IGNORECASE)
@@ -114,7 +117,7 @@ async def _typed[T: BaseModel](task: str, schema: type[T], messages: list[Any]) 
 
 async def do_profile(state: State) -> State:
     out: ResumeProfile = await _typed("resume_profile", ResumeProfile,
-                                      [SystemMessage(PROFILE_SYSTEM), HumanMessage(profile_prompt(state["redacted"]))])
+                                      [system(PROFILE_SYSTEM), human(profile_prompt(state["redacted"]))])
     return {"profile": out.model_dump()}
 
 
@@ -129,7 +132,7 @@ def _by_id(out: ResumeScores, criteria: list[dict[str, Any]]) -> dict[str, dict[
 
 async def do_score(state: State) -> State:
     out: ResumeScores = await _typed("resume_score", ResumeScores, [
-        SystemMessage(SCORE_SYSTEM), HumanMessage(score_prompt(state["criteria"], state["redacted"]))])
+        system(SCORE_SYSTEM), human(score_prompt(state["criteria"], state["redacted"]))])
     draft = _by_id(out, state["criteria"])
     claimed = [s for s in draft.values() if s["score"] > 0]
     valid = sum(1 for s in claimed if locate(s["quote"], state["redacted"]) is not None)
@@ -147,7 +150,7 @@ async def do_retry(state: State) -> State:
     wanted = {cid for cid, _ in failed}
     criteria = [c for c in state["criteria"] if c["id"] in wanted]
     out: ResumeScores = await structured("resume_score", ResumeScores).ainvoke(
-        [SystemMessage(SCORE_SYSTEM), HumanMessage(score_prompt(criteria, state["redacted"], failed))])
+        [system(SCORE_SYSTEM), human(score_prompt(criteria, state["redacted"], failed))])
     draft = dict(state["draft"])
     for cid, again in _by_id(out, criteria).items():
         draft[cid] = again
@@ -205,6 +208,8 @@ def do_report(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     g.add_node("redact", do_redact)
     g.add_node("scan", do_scan)
@@ -226,12 +231,15 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 async def analyse(lines: list[str], criteria: list[dict[str, Any]], *, hidden_text: list[str] | None = None,
                   known_names: list[str] | None = None) -> State:
-    return await GRAPH.ainvoke({"lines": lines, "criteria": criteria, "hidden_text": hidden_text or [],
+    return await graph().ainvoke({"lines": lines, "criteria": criteria, "hidden_text": hidden_text or [],
                                 "known_names": known_names or []})
 
 

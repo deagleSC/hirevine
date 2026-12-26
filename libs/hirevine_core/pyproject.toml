@@ -5,7 +5,8 @@ description = "Config, logging, errors, auth, database sessions, telemetry and t
 requires-python = ">=3.13"
 dependencies = [
   "fastapi>=0.168",
-  "uvicorn[standard]>=0.58",
+  # Without [standard]: its event loop is 17 MB (docs/engineering/performance.md). The workspace's dev group has it.
+  "uvicorn>=0.58",
   "pydantic>=2.14",
   "pydantic-settings>=2.12",
   "sqlalchemy[asyncio]>=2.1",

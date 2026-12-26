@@ -4,15 +4,18 @@ wording. Rules and a model each find candidates; only flags whose quote really i
 
 from __future__ import annotations
 
-from typing import TypedDict
-
-from langgraph.graph import END, START, StateGraph
+from functools import lru_cache
+from typing import TYPE_CHECKING, TypedDict
 
 from hirevine_ai.models import structured
 from hirevine_pipeline.policy import PolicyFlag, merge, quote_in, scan
 
 from app.graphs import prompts
 from app.graphs.schemas import PolicyFindings
+
+if TYPE_CHECKING:
+    from langgraph.graph import StateGraph
+    from langgraph.graph.state import CompiledStateGraph
 
 
 class PolicyState(TypedDict, total=False):
@@ -47,6 +50,8 @@ def verify(state: PolicyState) -> PolicyState:
 
 
 def build() -> StateGraph:
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(PolicyState)
     g.add_node("find_by_rules", find_by_rules)
     g.add_node("find_by_model", find_by_model)
@@ -58,9 +63,12 @@ def build() -> StateGraph:
     return g
 
 
-GRAPH = build().compile()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build().compile()
 
 
 async def check(text: str, field: str = "description") -> list[PolicyFlag]:
-    state = await GRAPH.ainvoke({"field": field, "text": text})
+    state = await graph().ainvoke({"field": field, "text": text})
     return list(state["flags"])

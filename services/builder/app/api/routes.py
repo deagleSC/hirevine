@@ -26,7 +26,7 @@ from app.api import schemas
 from app.assistant import answer as assistant
 from app.assistant.snapshot import ApplicationClient, Snapshot
 from app.config import Settings
-from app.graphs.builder_agent import GRAPH, MIN_JD_CHARS, node_label
+from app.graphs.builder_agent import MIN_JD_CHARS, graph, node_label
 from app.repo import threads
 from app.tools import BUILDER_TOOLS, ToolError
 
@@ -239,7 +239,7 @@ class Turn:
     async def _metered(self, inputs: dict[str, Any], meter: Meter) -> AsyncIterator[tuple[str, Any]]:
         """The graph's stream, with every model call it makes counted in `meter`."""
         with metering() as m:
-            async for item in GRAPH.astream(inputs, stream_mode=["tasks", "values"]):
+            async for item in graph().astream(inputs, stream_mode=["tasks", "values"]):
                 yield item
         meter.totals.update(m.totals)
 

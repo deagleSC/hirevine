@@ -19,16 +19,18 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from typing import Any, TypedDict
-
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from hirevine_ai import injection
 from hirevine_ai.evidence import locate
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import PROMPT_VERSIONS, SCORE_SYSTEM, InterviewScores, score_prompt
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger(__name__)
 
@@ -110,8 +112,8 @@ class _Scorer:
         shown = [{"number": a["number"], "question": a["question"], "lines": a["shown"]} for a in self.state["answers"]]
         try:
             out: InterviewScores = await structured("interview_score", InterviewScores).ainvoke([
-                SystemMessage(SCORE_SYSTEM),
-                HumanMessage(score_prompt(title=self.state["title"], themes=self.state["themes"], answers=shown,
+                system(SCORE_SYSTEM),
+                human(score_prompt(title=self.state["title"], themes=self.state["themes"], answers=shown,
                                           only=only))])
         except Exception as e:
             log.warning("interview_score call failed (%s: %.120s)", type(e).__name__, e)
@@ -200,6 +202,8 @@ def do_aggregate(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     for name, fn in (("number", do_number), ("scan", do_scan), ("score", do_score), ("verify", do_verify),
                      ("aggregate", do_aggregate)):
@@ -213,11 +217,14 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 async def score(title: str, themes: list[dict[str, Any]], turns: list[dict[str, Any]]) -> State:
-    return await GRAPH.ainvoke({"title": title, "themes": themes, "turns": turns})
+    return await graph().ainvoke({"title": title, "themes": themes, "turns": turns})
 
 
 def model_label() -> str:

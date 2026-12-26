@@ -24,17 +24,19 @@ import logging
 import math
 import re
 from collections import Counter
-from typing import Any, TypedDict
-
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from hirevine_ai import injection
 from hirevine_ai.chunk import chunk_lines
 from hirevine_ai.evidence import locate
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import LEVEL_WORDS, PROMPT_VERSIONS, REVIEW_SYSTEM, ItemReview, review_prompt
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger(__name__)
 
@@ -244,8 +246,8 @@ class _Reviewer:
             self.calls += 1
             try:
                 return await structured("takehome_review", ItemReview).ainvoke([
-                    SystemMessage(REVIEW_SYSTEM),
-                    HumanMessage(review_prompt(self.state.get("brief") or "", item,
+                    system(REVIEW_SYSTEM),
+                    human(review_prompt(self.state.get("brief") or "", item,
                                                self.state["excerpts"][item["id"]], self.state.get("kind", "github"),
                                                retry))])
             except Exception as e:
@@ -340,6 +342,8 @@ def do_aggregate(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     for name, fn in (("chunk", do_chunk), ("scan", do_scan), ("retrieve", do_retrieve), ("review", do_review),
                      ("verify", do_verify), ("aggregate", do_aggregate)):
@@ -354,7 +358,10 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 def rubric_of(rubric: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
@@ -363,7 +370,7 @@ def rubric_of(rubric: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
 
 async def review(*, brief: str, rubric: list[dict[str, Any]] | None, files: list[dict[str, Any]], kind: str,
                  hidden_text: list[str] | None = None) -> State:
-    return await GRAPH.ainvoke({"brief": brief, "rubric": rubric_of(rubric), "files": files, "kind": kind,
+    return await graph().ainvoke({"brief": brief, "rubric": rubric_of(rubric), "files": files, "kind": kind,
                                 "hidden_text": hidden_text or []})
 
 

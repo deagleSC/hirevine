@@ -16,15 +16,17 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, TypedDict
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
-
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 from hirevine_pipeline.policy import scan as policy_scan
 
 from app.graphs.schemas import PROMPT_VERSIONS, SYSTEM, OutcomeDraft, prompt
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger(__name__)
 
@@ -119,8 +121,8 @@ async def do_draft(state: State) -> State:
     attempts = state.get("attempts", 0) + 1
     try:
         out: OutcomeDraft = await structured("outcome_draft", OutcomeDraft).ainvoke([
-            SystemMessage(SYSTEM),
-            HumanMessage(prompt(title=state["title"], company=state["company"], decision=state["decision"],
+            system(SYSTEM),
+            human(prompt(title=state["title"], company=state["company"], decision=state["decision"],
                                 stages=state["stages"], items=state["items"], issues=state.get("issues") or None))])
     except Exception as e:
         log.warning("outcome_draft call failed (%s: %.120s)", type(e).__name__, e)
@@ -192,6 +194,8 @@ def do_render(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     g.add_node("draft", do_draft)
     g.add_node("check", do_check)
@@ -203,12 +207,15 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 async def draft(*, title: str, company: str, decision: str, first_name: str, stages: list[dict[str, Any]],
                 items: list[dict[str, Any]]) -> State:
-    return await GRAPH.ainvoke({"title": title, "company": company, "decision": decision, "first_name": first_name,
+    return await graph().ainvoke({"title": title, "company": company, "decision": decision, "first_name": first_name,
                                 "stages": stages, "items": items})
 
 

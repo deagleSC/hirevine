@@ -1,6 +1,7 @@
 import pytest
 
-from hirevine_ai.embeddings import FAKE_MODEL, EmbeddingSettings, HashEmbeddings, embedder
+from hirevine_ai.embedding_models import HashEmbeddings
+from hirevine_ai.embeddings import FAKE_MODEL, EmbeddingSettings, embedder
 from hirevine_ai.retrieval import bm25, cosine, hybrid, tokens
 from hirevine_ai.usage import metering
 

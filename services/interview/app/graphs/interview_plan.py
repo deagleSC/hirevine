@@ -16,15 +16,17 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, TypedDict
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
-
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 from hirevine_pipeline.policy import scan
 
 from app.graphs.schemas import PLAN_SYSTEM, PROMPT_VERSIONS, PROTECTED_QUESTION, PlanDraft, plan_prompt
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger(__name__)
 
@@ -78,8 +80,8 @@ async def do_draft(state: State) -> State:
         return {"draft": None}
     try:
         out: PlanDraft = await structured("interview_plan", PlanDraft).ainvoke([
-            SystemMessage(PLAN_SYSTEM),
-            HumanMessage(plan_prompt(title=state["title"], description=state.get("description", ""),
+            system(PLAN_SYSTEM),
+            human(plan_prompt(title=state["title"], description=state.get("description", ""),
                                      focus_areas=state.get("focus_areas", []), context=state["context_clean"],
                                      criteria=state.get("criteria", []),
                                      excerpts=[e["text"] for e in state.get("excerpts", [])][:6],
@@ -128,6 +130,8 @@ def do_check(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     g.add_node("clean_context", do_clean_context)
     g.add_node("draft", do_draft)
@@ -139,11 +143,14 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 async def plan(**inputs: Any) -> State:
-    return await GRAPH.ainvoke(inputs)
+    return await graph().ainvoke(inputs)
 
 
 def model_label() -> str:

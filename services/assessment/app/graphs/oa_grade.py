@@ -20,16 +20,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, TypedDict
-
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from hirevine_ai import injection
 from hirevine_ai.evidence import locate
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import GRADE_SYSTEM, PROMPT_VERSIONS, OpenGrades, grade_prompt
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +100,7 @@ async def _call(item: dict[str, Any], retry: list[tuple[int, int, str]] | None =
     """One grading call for one answer: rubric point -> {met, quote}, plus the feedback under key 0."""
     try:
         out: OpenGrades = await structured("oa_grade", OpenGrades).ainvoke(
-            [SystemMessage(GRADE_SYSTEM), HumanMessage(grade_prompt([item], retry))])
+            [system(GRADE_SYSTEM), human(grade_prompt([item], retry))])
     except Exception as e:  # cut off at the length limit, bad shape, timeout: the model's own retries are spent
         log.warning("oa_grade call failed (%s: %.120s); asking again", type(e).__name__, e)
         return {"points": {}, "feedback": ""}  # counts as a grading with nothing in it; the caller asks again
@@ -250,6 +252,8 @@ def do_aggregate(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     g.add_node("mcq", do_mcq)
     g.add_node("scan", do_scan)
@@ -265,11 +269,14 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 async def grade(questions: list[dict[str, Any]], answers: dict[str, dict[str, Any]]) -> State:
-    return await GRAPH.ainvoke({"questions": questions, "answers": answers})
+    return await graph().ainvoke({"questions": questions, "answers": answers})
 
 
 def model_label() -> str:

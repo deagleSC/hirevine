@@ -19,11 +19,10 @@ from __future__ import annotations
 import asyncio
 import math
 import re
-from typing import Any, TypedDict
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.graph import END, START, StateGraph
-
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import (
@@ -36,6 +35,9 @@ from app.graphs.schemas import (
     check_prompt,
     generate_prompt,
 )
+
+if TYPE_CHECKING:
+    from langgraph.graph.state import CompiledStateGraph
 
 MIXED = {"easy": 0.3, "medium": 0.5, "hard": 0.2}
 BATCH = {"mcq": 8, "open": 4}
@@ -117,7 +119,7 @@ def do_plan(state: State) -> State:
 async def _draft(state: State, batch: dict[str, Any], avoid: list[str]) -> list[dict[str, Any]]:
     kind = batch["kind"]
     schema = McqBatch if kind == "mcq" else OpenBatch
-    msgs = [SystemMessage(GENERATE_SYSTEM), HumanMessage(generate_prompt(
+    msgs = [system(GENERATE_SYSTEM), human(generate_prompt(
         state["title"], state["description"], batch["skills"], kind, batch["difficulty"], batch["n"], avoid))]
     out = await structured("oa_generate", schema).ainvoke(msgs)
     return [{**q.model_dump(), "kind": kind, "difficulty": batch["difficulty"]} for q in out.questions[: batch["n"]]]
@@ -173,7 +175,7 @@ def _skill_of(q: dict[str, Any], skills: list[str]) -> str:
 
 async def _solve(chunk: list[dict[str, Any]]) -> dict[int, int]:
     out = await structured("oa_check", McqSolutions).ainvoke(
-        [SystemMessage(CHECK_SYSTEM), HumanMessage(check_prompt(chunk))])
+        [system(CHECK_SYSTEM), human(check_prompt(chunk))])
     return {a.number: a.answer_index for a in out.answers}
 
 
@@ -231,6 +233,8 @@ def shortfall(state: State) -> dict[str, int]:
 
 
 def after_dedupe(state: State) -> str:
+    from langgraph.graph import END
+
     return "top_up" if shortfall(state) and state["rounds"] < 2 else END
 
 
@@ -241,6 +245,8 @@ def do_top_up(state: State) -> State:
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     g.add_node("plan", do_plan)
     g.add_node("draft", do_draft)
@@ -256,7 +262,10 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 class NotEnoughQuestions(Exception):
@@ -268,7 +277,7 @@ class NotEnoughQuestions(Exception):
 async def generate(*, title: str, description: str, skills: list[str], question_count: int, mcq_share: int,
                    difficulty: str) -> State:
     """The pool, or NotEnoughQuestions when the checks left fewer than one candidate needs."""
-    out: State = await GRAPH.ainvoke({
+    out: State = await graph().ainvoke({
         "title": title, "description": description, "skills": skills[:10], "question_count": question_count,
         "mcq_share": mcq_share, "difficulty": difficulty})
     have = {k: sum(1 for q in out["questions"] if q["kind"] == k) for k in ("mcq", "open")}

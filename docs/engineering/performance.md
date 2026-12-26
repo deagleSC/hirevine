@@ -40,10 +40,25 @@ its panel. Before and after, from local builds ([results](benchmarks/2026-12-26-
 | Job board, main content | 1,656 ms | 1,244 ms |
 | Manager sign-in, main content | 1,116 ms | 832 ms |
 
-**The slowest first requests had the largest packages.** Assessment, builder and screening each carried 427 MB. PyMuPDF 2
-installs a page-layout model we don't use, and Vercel handles a bundle that large differently: its build log says
-"exceeds the standard size; optimizing dependencies". Staying on PyMuPDF 1 brings each to 240 MB. Keep a service's
-packages under 250 MB, and look for that line in the build log after adding a dependency.
+**The slowest first requests were too large to precompile.** Assessment, builder and screening each carried 427 MB,
+because PyMuPDF 2 installs a page-layout model we don't use. Staying on PyMuPDF 1 brought them to 221 MB, but the first
+request still took 7 seconds ([results](benchmarks/2026-12-26-production-after.json)). Vercel compiles a service's Python
+at build time only while the package stays under 220 MB. Above that it says nothing, and every cold start compiles
+hundreds of files again. Two more changes fix it:
+
+- **40 MB less in those three.** We leave out `zstandard` (23 MB), which only compresses LangSmith traces we don't send,
+  and `uvloop` with `httptools` (17 MB), a faster event loop that our database-bound requests don't need. Vercel adds
+  those two back unless `VERCEL_PYTHON_DISABLE_ASGI_ACCELERATORS` is set, which each service's `vercel.json` does.
+- **LangChain and LangGraph load on the first model call**, in all five AI services. They now start in 0.6 seconds
+  locally instead of 1.0, the same as a service without AI. `libs/hirevine_ai/tests/test_startup.py` keeps it that way.
+
+| Built with Vercel's own Python builder | Packages and code | Compiled Python included |
+| --- | --- | --- |
+| Before | 221 MB | None |
+| After | 180 MB | 40 MB |
+
+After adding a dependency to one of these services, look for "Compiling Python bytecode" in its Vercel build log. If it is
+missing, the service is over the limit again.
 
 ## Baseline, Dec 25, 2026
 
@@ -109,10 +124,8 @@ Compressed, from the local build. The target is under 250 KB.
 
 ## What to fix first
 
-1. First requests: measure assessment, builder and screening again now their packages are smaller. If they are still over
-   3 seconds, load LangChain and LangGraph only when a job needs them. They are about a third of the time those services
-   take to start.
-2. Interview and outcome, which take about 4 seconds, in the same way.
+1. Measure first requests again once these changes are live, then lower the nightly limit from 5,000 ms to 3,000 ms.
+2. The slowest queries, once there is real data to find them with.
 
 Applying to a job and interview replies are measured under load by `pnpm load-test`; the last result is in
 [Phase 8](phase-8-analytics-and-demo.md).

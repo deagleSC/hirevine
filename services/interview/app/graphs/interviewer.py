@@ -26,15 +26,17 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Awaitable, Callable
-from typing import Any, TypedDict
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_core.runnables import RunnableConfig
-from langgraph.graph import END, START, StateGraph
-
+from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
 
 from app.graphs.schemas import NEXT_SYSTEM, PROMPT_VERSIONS, PROTECTED_QUESTION, NextQuestion, next_prompt
+
+if TYPE_CHECKING:
+    from langchain_core.runnables import RunnableConfig
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger(__name__)
 
@@ -157,8 +159,8 @@ async def do_ask(state: State) -> State:
     action = "new_theme" if state["action"] == "opening" else state["action"]
     try:
         out: NextQuestion = await structured("interview_next", NextQuestion).ainvoke([
-            SystemMessage(NEXT_SYSTEM),
-            HumanMessage(next_prompt(title=state["title"], theme=state["theme"], action=action, seed=_seed(state),
+            system(NEXT_SYSTEM),
+            human(next_prompt(title=state["title"], theme=state["theme"], action=action, seed=_seed(state),
                                      context=state.get("context", ""), transcript=state.get("turns", []),
                                      excerpts=[e["text"] for e in state.get("excerpts", [])],
                                      minutes_left=minutes_left, current=current_question(state)))])
@@ -278,6 +280,8 @@ def advance(progress: dict[str, Any], out: State, elapsed_s: float) -> dict[str,
 
 
 def build_graph():  # type: ignore[no-untyped-def]
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(State)
     g.add_node("choose", do_choose)
     g.add_node("closing", do_closing)
@@ -293,11 +297,14 @@ def build_graph():  # type: ignore[no-untyped-def]
     return g.compile()
 
 
-GRAPH = build_graph()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build_graph()
 
 
 async def next_turn(inputs: State, retrieve: Retriever | None = None) -> State:
-    out: State = await GRAPH.ainvoke(inputs, config={"configurable": {"retrieve": retrieve}})
+    out: State = await graph().ainvoke(inputs, config={"configurable": {"retrieve": retrieve}})
     out["themes"] = inputs["themes"]
     return out
 
