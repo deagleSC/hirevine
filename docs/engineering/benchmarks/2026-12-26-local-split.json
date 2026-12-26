@@ -1,0 +1,74 @@
+{
+  "target": "local",
+  "at": "2026-12-26T07:03:31.394Z",
+  "api": {
+    "signed_in": false,
+    "requests": []
+  },
+  "script": {},
+  "pages": [
+    {
+      "name": "Marketing home",
+      "lcp_ms": 480,
+      "runs": [
+        488,
+        472,
+        480
+      ]
+    },
+    {
+      "name": "For hiring teams",
+      "lcp_ms": 524,
+      "runs": [
+        516,
+        524,
+        528
+      ]
+    },
+    {
+      "name": "For jobseekers",
+      "lcp_ms": 984,
+      "runs": [
+        984,
+        980,
+        984
+      ]
+    },
+    {
+      "name": "Manager sign-in",
+      "lcp_ms": 832,
+      "runs": [
+        832,
+        832,
+        844
+      ]
+    },
+    {
+      "name": "Candidate sign-in",
+      "lcp_ms": 824,
+      "runs": [
+        824,
+        828,
+        820
+      ]
+    },
+    {
+      "name": "Job board",
+      "lcp_ms": 1244,
+      "runs": [
+        1256,
+        1244,
+        1232
+      ]
+    },
+    {
+      "name": "Admin sign-in",
+      "lcp_ms": 824,
+      "runs": [
+        824,
+        832,
+        824
+      ]
+    }
+  ]
+}

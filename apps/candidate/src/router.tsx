@@ -1,20 +1,24 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useCallback, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
+import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
 import { AuthPage, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
-import { ApplyPage } from "./routes/apply";
-import { AssessmentPage } from "./routes/assessment";
 import { HomePage } from "./routes/home";
-import { InterviewPage } from "./routes/interview";
 import { JobBoardPage, JobPage } from "./routes/jobs";
 import { NotificationsPage } from "./routes/notifications";
+import { CandidateShell } from "./routes/shell";
 import { SupportPage, SupportRequestPage } from "./routes/support";
-import { TakeHomePage } from "./routes/takehome";
+
+// Each task downloads when it's opened: the interview alone carries a voice library larger than the rest of the app.
+const ApplyPage = lazy(() => import("./routes/apply").then((m) => ({ default: m.ApplyPage })));
+const AssessmentPage = lazy(() => import("./routes/assessment").then((m) => ({ default: m.AssessmentPage })));
+const InterviewPage = lazy(() => import("./routes/interview").then((m) => ({ default: m.InterviewPage })));
+const TakeHomePage = lazy(() => import("./routes/takehome").then((m) => ({ default: m.TakeHomePage })));
 
 const TAGLINE = "Apply once, see every step, and get feedback that cites your own work.";
 
@@ -68,6 +72,18 @@ function SignUp() {
   );
 }
 
+/** While a page's code downloads: the shell stays, so nothing flashes to an empty screen. */
+function Loading() {
+  return (
+    <CandidateShell title="Loading">
+      <div className="flex flex-col gap-3" role="status" aria-label="Loading the page">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40" />
+      </div>
+    </CandidateShell>
+  );
+}
+
 function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const toSignIn = useCallback(
@@ -76,7 +92,7 @@ function Protected({ children }: { children: ReactNode }) {
   );
   return (
     <RoleGate role="candidate" urls={APP_URLS} onSignedOut={toSignIn}>
-      {children}
+      <Suspense fallback={<Loading />}>{children}</Suspense>
     </RoleGate>
   );
 }

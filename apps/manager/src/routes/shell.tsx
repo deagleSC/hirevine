@@ -12,8 +12,9 @@ import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications"
 import { useAuth } from "@hirevine/web-core/react";
 
 import { auth } from "../api";
-import { AssistantDock, forgetChats } from "../components/pipeline-assistant";
+import { AssistantDock } from "../components/pipeline-assistant";
 import { API_URL } from "../env";
+import { forgetChats } from "../lib/chats";
 
 export const fetcher = authFetch(auth);
 

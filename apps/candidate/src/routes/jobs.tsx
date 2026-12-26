@@ -1,9 +1,8 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, MapPin, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
-import { Markdown } from "@hirevine/ui/blocks/markdown";
 import { Note } from "@hirevine/ui/blocks/note";
 import { StageBadge, type StageType } from "@hirevine/ui/blocks/stage-badge";
 import { Badge } from "@hirevine/ui/components/badge";
@@ -20,6 +19,11 @@ import { api } from "../api";
 import { date, SENIORITY } from "../lib/format";
 import { unwrap } from "../lib/http";
 import { PublicShell } from "./shell";
+
+// The Markdown renderer is larger than the rest of this page, so it comes with the first job someone opens. The import
+// starts with the page, beside the request for the job.
+const loadMarkdown = () => import("@hirevine/ui/blocks/markdown");
+const Markdown = lazy(() => loadMarkdown().then((m) => ({ default: m.Markdown })));
 
 function useDebounced<T>(value: T, ms = 300) {
   const [v, setV] = useState(value);
@@ -128,6 +132,7 @@ export function JobBoardPage() {
 
 /** One job's public page: what the role is and what each step of the process asks of you. */
 export function JobPage({ listingId }: { listingId: string }) {
+  useEffect(() => void loadMarkdown().catch(() => undefined), []);
   const state = useAuth();
   const navigate = useNavigate();
   const signedIn = state.status === "signed-in" && state.user.role === "candidate";
@@ -202,7 +207,7 @@ export function JobPage({ listingId }: { listingId: string }) {
             </section>
             <section className="flex flex-col gap-3">
               <h3 className="font-heading text-xl font-semibold">About the role</h3>
-              <Markdown>{j.description}</Markdown>
+              <Suspense fallback={<Skeleton className="h-60" />}><Markdown>{j.description}</Markdown></Suspense>
             </section>
             {/* On a phone the title scrolls away and the action stays by the thumb. */}
             {existing || j.open ? (

@@ -88,6 +88,8 @@ jobs:
           INTERVIEW_URL: https://interview.example.com
           OUTCOME_URL: https://outcome.example.com
           ANALYTICS_URL: https://analytics.example.com
+      - name: First downloads are within their limits
+        run: pnpm speed -- --only script --check
 
   docker:
     runs-on: ubuntu-latest
