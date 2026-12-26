@@ -23,7 +23,7 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "s
 
 /** PostHog's project key ("phc_…"), which is public. Empty, as in development, means the site counts nobody and asks
  *  nothing. */
-export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || (dev ? "" : "");
+export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY?.trim() || (dev ? "" : "phc_qtuDJtzZo6zRatHD6FwpWM32PmCcECkr8z8ZfESUbWUk");
 /** Where visits are sent: PostHog's servers in the EU. */
 export const POSTHOG_HOST = "https://eu.i.posthog.com";
 

@@ -30,7 +30,7 @@ Real visits are higher than the page shows, because visitors who decline aren't 
 
 1. The PostHog project is [418095](https://eu.posthog.com/project/418095), in the **EU** region. In its settings, set the
    time zone to Asia/Kolkata, so PostHog's own pages show the same days.
-2. Put the project's key (`phc_…`) in `apps/marketing/lib/site.ts`. It is public.
+2. The project's key (`phc_…`) is in `apps/marketing/lib/site.ts`. It is public.
 3. Create a [personal API key](https://eu.posthog.com/settings/user-api-keys) for this project only, with one scope:
    **Query, Read**. This one is secret.
 4. Add it to the `hirevine-admin` project in Vercel as `ADMIN_POSTHOG_API_KEY`, a sensitive Production variable. Then run
