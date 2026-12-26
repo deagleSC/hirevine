@@ -11,8 +11,20 @@ const app = (name: string, port: number, env: Record<string, string> = {}) => ({
   cwd: "..",
 });
 
+// CI runs each group on a machine of its own (E2E_GROUP); without one, everything runs. The groups take about as long
+// as each other. A spec that isn't named here is in "rest", so a new one always runs.
+const GROUPS: Record<string, string[]> = {
+  pages: ["accessibility", "motion", "theme"],
+  stages: ["assessment", "builder", "interview"],
+  tools: ["apply", "engineering", "metadata", "site-analytics", "takehome"],
+};
+const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`);
+const group = process.env.E2E_GROUP;
+if (group && group !== "rest" && !GROUPS[group]) throw new Error(`E2E_GROUP is "${group}", not one of ${Object.keys(GROUPS).join(", ")}, rest`);
+
 export default defineConfig({
   testDir: "tests",
+  ...(group === "rest" ? { testIgnore: files(Object.values(GROUPS).flat()) } : group ? { testMatch: files(GROUPS[group]!) } : {}),
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
