@@ -150,7 +150,7 @@ async def with_retries(fn: Any, pacer: Pacer) -> Any:
 
 
 async def run_edit(case: dict[str, Any], base: PipelineDefinition) -> dict[str, Any]:
-    state = await builder_agent.GRAPH.ainvoke({
+    state = await builder_agent.graph().ainvoke({
         "thread_id": uuid.uuid4(), "workspace_id": uuid.uuid4(), "actor_id": uuid.uuid4(),
         "listing_id": uuid.uuid4(), "message": case["request"], "history": []})
     got = state.get("operations") or []
