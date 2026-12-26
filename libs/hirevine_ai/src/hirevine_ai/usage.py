@@ -14,10 +14,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from langchain_core.callbacks import AsyncCallbackHandler
-from langchain_core.outputs import LLMResult
+if TYPE_CHECKING:
+    from langchain_core.outputs import LLMResult
 
 CHARS_PER_TOKEN = 4
 
@@ -89,15 +89,3 @@ def tokens_of(result: LLMResult) -> tuple[int, int]:
     if not found:
         out = sum(estimate_tokens(getattr(g, "text", "") or "") for gens in result.generations for g in gens)
     return inp, out
-
-
-class UsageCallback(AsyncCallbackHandler):
-    """Attached to every model the factory builds: adds each finished call to the current meter."""
-
-    def __init__(self, task: str, model: str) -> None:
-        self.task = task
-        self.model = model
-
-    async def on_llm_end(self, response: LLMResult, **kwargs: Any) -> None:
-        inp, out = tokens_of(response)
-        record(self.task, self.model, inp, out)

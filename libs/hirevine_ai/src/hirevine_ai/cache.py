@@ -14,13 +14,15 @@ import logging
 from collections.abc import Awaitable, Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
 
 from hirevine_ai.models import AISettings, ai_settings, models_for
 from hirevine_core.db import Database
+
+if TYPE_CHECKING:
+    from langchain_core.messages import BaseMessage
 
 log = logging.getLogger("hirevine.ai.cache")
 

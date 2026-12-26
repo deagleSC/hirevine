@@ -14,15 +14,15 @@ from __future__ import annotations
 
 import asyncio
 from functools import lru_cache
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
-from langchain_core.language_models import BaseChatModel
-from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hirevine_ai.usage import UsageCallback
+if TYPE_CHECKING:
+    from langchain_core.language_models import BaseChatModel
+    from langchain_core.runnables import Runnable
 
 # LangChain integration package for each provider, named in the error when it isn't installed.
 PROVIDER_PACKAGES = {
@@ -122,6 +122,8 @@ def _provider(s: AISettings) -> dict[str, object]:
 
 def _build(model: str, s: AISettings, task: str = "") -> BaseChatModel:
     """One chat model. Its callback meters every call for the daily budgets (hirevine_ai.usage)."""
+    from hirevine_ai.usage_callback import UsageCallback
+
     p = s.model_provider
     callbacks = [UsageCallback(task, model)]
     if p in OPENAI_COMPATIBLE:
@@ -172,6 +174,8 @@ def _typed(model: BaseChatModel, schema: type[BaseModel], s: AISettings) -> Runn
 
 def _with_deadline(run: Runnable, seconds: float) -> Runnable:
     """`run`, failing with TimeoutError when one attempt takes longer than `seconds` from start to finish."""
+    from langchain_core.runnables import RunnableLambda
+
     async def attempt(messages: Any) -> Any:
         async with asyncio.timeout(seconds):
             return await run.ainvoke(messages)

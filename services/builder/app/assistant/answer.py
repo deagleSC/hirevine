@@ -5,13 +5,17 @@ on the board instead. Candidates reach the model as ids (C1, C2, ...), never by 
 from __future__ import annotations
 
 import json
+from typing import TYPE_CHECKING
 
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
+from hirevine_ai.messages import assistant, human, system
 from hirevine_ai.models import structured
 
 from app.assistant.snapshot import STAGE_NAMES, Snapshot, today
+
+if TYPE_CHECKING:
+    from langchain_core.messages import BaseMessage
 
 PROMPT_VERSION = "pipeline_answer v1"
 
@@ -52,11 +56,11 @@ def messages(snap: Snapshot, question: str, history: list[tuple[str, str]]) -> l
     data = (f"<listing>{snap.title}. Steps in order: {steps}. Today is {today()}.</listing>\n"
             f"<counts>{json.dumps(snap.counts(), separators=(',', ':'))}</counts>\n"
             f"<pipeline>{json.dumps(snap.rows(), separators=(',', ':'), default=str)}</pipeline>")
-    out: list[BaseMessage] = [SystemMessage(SYSTEM), HumanMessage(data),
-                              AIMessage("Understood. What would you like to know?")]
+    out: list[BaseMessage] = [system(SYSTEM), human(data),
+                              assistant("Understood. What would you like to know?")]
     for role, text in history[-10:]:
-        out.append(HumanMessage(text) if role == "user" else AIMessage(text))
-    out.append(HumanMessage(f"<question>{question}</question>"))
+        out.append(human(text) if role == "user" else assistant(text))
+    out.append(human(f"<question>{question}</question>"))
     return out
 
 

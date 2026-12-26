@@ -16,9 +16,9 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from typing import Any, TypedDict
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from langgraph.graph import END, START, StateGraph
 from pydantic import TypeAdapter
 
 from hirevine_ai.models import structured
@@ -37,6 +37,10 @@ from hirevine_pipeline.patches import Operation
 from app.graphs import policy_check, prompts
 from app.graphs.schemas import CriterionDraft, InputKind, ListingDraft, PatchProposal
 from app.tools import BUILDER_TOOLS
+
+if TYPE_CHECKING:
+    from langgraph.graph import StateGraph
+    from langgraph.graph.state import CompiledStateGraph
 
 log = logging.getLogger("hirevine.builder")
 
@@ -320,10 +324,14 @@ def start(state: TurnState) -> str:
 
 
 def after_classify(state: TurnState) -> str:
+    from langgraph.graph import END
+
     return "draft_listing" if state.get("kind") == "job_description" else END
 
 
 def build() -> StateGraph:
+    from langgraph.graph import END, START, StateGraph
+
     g = StateGraph(TurnState)
     g.add_node("classify_input", classify_input)
     g.add_node("draft_listing", draft_listing)
@@ -347,7 +355,10 @@ def build() -> StateGraph:
     return g
 
 
-GRAPH = build().compile()
+@lru_cache(maxsize=1)
+def graph() -> CompiledStateGraph:
+    """Built on the first run, so a service can start without LangGraph."""
+    return build().compile()
 
 
 def node_label(node: str) -> str:

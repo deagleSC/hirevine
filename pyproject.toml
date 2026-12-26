@@ -10,6 +10,10 @@ dependencies = []
 [tool.uv]
 package = false
 
+# langsmith asks for zstandard only to compress LangSmith traces, which we don't send, and works without it. It is
+# 23 MB, and Vercel precompiles a service's Python only while the package has room (docs/engineering/performance.md).
+override-dependencies = ["zstandard; python_version < '3'"]
+
 [tool.uv.workspace]
 members = ["libs/*", "services/*"]
 # The voice agent runs on LiveKit Cloud with its own dependencies (LiveKit Agents, Silero) and lock file.
@@ -29,6 +33,7 @@ dev = [
   "pytest-asyncio>=1.5",
   "ruff>=0.17",
   "mypy>=1.19",
+  "uvicorn[standard]>=0.58",  # quick reloads in pnpm dev:services
   "hirevine-testing",
 ]
 
