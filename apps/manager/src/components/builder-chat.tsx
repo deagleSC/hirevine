@@ -35,14 +35,13 @@ import {
   TryAgain,
 } from "@hirevine/ui/blocks/chat";
 import { motionDuration } from "@hirevine/ui/lib/motion";
-import { authFetch, errorMessage } from "@hirevine/web-core";
+import { authFetch, errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api, auth } from "../api";
 import { API_URL } from "../env";
 import { changeGroups, type DiffEntry } from "../lib/changes";
 import { EXAMPLES } from "../lib/examples";
 import { builderFollowUps } from "../lib/follow-ups";
-import { unwrap } from "../lib/http";
 import type { Listing, NodeType } from "../lib/pipeline";
 import { FlaggedLines, PublishCard, type FixTarget } from "./listing-checks";
 

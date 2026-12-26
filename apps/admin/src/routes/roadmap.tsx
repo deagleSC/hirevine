@@ -15,13 +15,12 @@ import {
   DropdownMenuTrigger,
 } from "@hirevine/ui/components/dropdown-menu";
 import { cn } from "@hirevine/ui/lib/utils";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { CardDialog, RemoveCardDialog } from "../components/roadmap-dialogs";
 import { AdminShell, PageIntro } from "../components/shell";
 import { QueryState } from "../components/states";
-import { unwrap } from "../lib/http";
 import { COLUMNS, columnTitle, inColumn, linkLabel, moved, TRACKS, type Card, type Status } from "../lib/roadmap";
 
 const KEY = ["roadmap"];
@@ -30,11 +29,11 @@ type Place = { status: Status; before: string | null };
 
 function useBoard() {
   const queryClient = useQueryClient();
-  const board = useQuery({ queryKey: KEY, queryFn: () => unwrap(api.GET("/v1/admin/roadmap")) });
+  const board = useQuery({ queryKey: KEY, queryFn: () => unwrapList(api.GET("/v1/admin/roadmap")) });
   const onSuccess = (cards: Card[]) => queryClient.setQueryData(KEY, cards);
   const move = useMutation({
     mutationKey: KEY,
-    mutationFn: ({ id, status, before }: Move) => unwrap(api.POST("/v1/admin/roadmap/{card_id}/move", { params: { path: { card_id: id } }, body: { status, before } })),
+    mutationFn: ({ id, status, before }: Move) => unwrapList(api.POST("/v1/admin/roadmap/{card_id}/move", { params: { path: { card_id: id } }, body: { status, before } })),
     // The card lands at once. If the server says no, the board goes back to what the server has.
     onMutate: async ({ id, status, before }: Move) => {
       await queryClient.cancelQueries({ queryKey: KEY });
@@ -46,13 +45,13 @@ function useBoard() {
     },
     onError: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
-  const add = useMutation({ mutationFn: (body: Omit<Card, "id" | "updated_at">) => unwrap(api.POST("/v1/admin/roadmap", { body })), onSuccess });
+  const add = useMutation({ mutationFn: (body: Omit<Card, "id" | "updated_at">) => unwrapList(api.POST("/v1/admin/roadmap", { body })), onSuccess });
   const edit = useMutation({
-    mutationFn: ({ id, ...body }: Pick<Card, "id" | "title" | "track" | "notes" | "link">) => unwrap(api.PUT("/v1/admin/roadmap/{card_id}", { params: { path: { card_id: id } }, body })),
+    mutationFn: ({ id, ...body }: Pick<Card, "id" | "title" | "track" | "notes" | "link">) => unwrapList(api.PUT("/v1/admin/roadmap/{card_id}", { params: { path: { card_id: id } }, body })),
     onSuccess,
   });
   const remove = useMutation({
-    mutationFn: (id: string) => unwrap(api.DELETE("/v1/admin/roadmap/{card_id}", { params: { path: { card_id: id } } })),
+    mutationFn: (id: string) => unwrapList(api.DELETE("/v1/admin/roadmap/{card_id}", { params: { path: { card_id: id } } })),
     onSuccess,
   });
   return { board, move, add, edit, remove };

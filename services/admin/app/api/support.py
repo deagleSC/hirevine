@@ -21,6 +21,7 @@ from hirevine_core.ratelimit import Limit, hit
 
 from app.api import schemas
 from app.api.routes import Admin, _client_ip, _db, _down, _email, _qs
+from app.domain.clients import items
 from app.repo import audit, support
 
 public = APIRouter(prefix="/v1/support", tags=["support"])
@@ -138,7 +139,7 @@ async def _account(request: Request, row: dict[str, Any]) -> schemas.AdminUser |
         found = await _down(request).call("identity", "GET", f"/internal/admin/users{_qs(q=row['email'])}")
     except Problem:
         return None
-    return next((schemas.AdminUser(**u) for u in found if u["email"].lower() == row["email"].lower()), None)
+    return next((schemas.AdminUser(**u) for u in items(found) if u["email"].lower() == row["email"].lower()), None)
 
 
 async def _detail(request: Request, principal: Principal, request_id: uuid.UUID) -> schemas.AdminSupportDetail:

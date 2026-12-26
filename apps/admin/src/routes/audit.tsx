@@ -3,12 +3,12 @@ import { ScrollText } from "lucide-react";
 
 import { Button } from "@hirevine/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AuditTable } from "../components/audit-table";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
-import { unwrap } from "../lib/http";
 
 const ACTIONS = [
   ["all", "Every action"],

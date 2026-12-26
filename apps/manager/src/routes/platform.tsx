@@ -5,10 +5,9 @@ import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Note } from "@hirevine/ui/blocks/note";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { unwrap } from "../lib/http";
 import { ManagerShell } from "./shell";
 
 /** Sends a platform.pinged event through the outbox, Inngest and the template's consumer, and shows

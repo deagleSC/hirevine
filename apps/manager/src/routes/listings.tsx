@@ -12,11 +12,10 @@ import { Progress } from "@hirevine/ui/components/progress";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
-import { unwrap } from "../lib/http";
 import { useOverview } from "../lib/overview";
 import { ManagerShell, NoteLink } from "./shell";
 

@@ -15,6 +15,12 @@ from app.config import Settings
 log = logging.getLogger("hirevine.admin")
 
 
+def items(body: Any) -> list[Any]:
+    """The rows of another service's list. Services are moving from a bare array to `{"items": [...]}` and deploy one at
+    a time, so this reads both. Once every list has `items`, read that directly."""
+    return body["items"] if isinstance(body, dict) else body
+
+
 class Downstream:
     def __init__(self, settings: Settings) -> None:
         self.s = settings

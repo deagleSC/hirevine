@@ -5,11 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@hirevine/ui/components/card";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { cn } from "@hirevine/ui/lib/utils";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { BuilderChat, type Step } from "../components/builder-chat";
 import { justDrafted } from "../lib/just-drafted";
-import { unwrap } from "../lib/http";
 import { ListingEditorPage } from "../lib/pages";
 import { NODE_LABELS, type NodeType } from "../lib/pipeline";
 import { ManagerShell } from "./shell";

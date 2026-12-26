@@ -11,11 +11,11 @@ import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { fullDate, shortDate } from "@hirevine/ui/lib/format";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { QueryState } from "../components/states";
-import { unwrap } from "../lib/http";
 
 type Week = Schemas["AdminSiteWeek"];
 

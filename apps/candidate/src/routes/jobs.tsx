@@ -12,12 +12,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@h
 import { Input } from "@hirevine/ui/components/input";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { cn } from "@hirevine/ui/lib/utils";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
 import { date, SENIORITY } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { PublicShell } from "./shell";
 
 // The Markdown renderer is larger than the rest of this page, so it comes with the first job someone opens. The import
@@ -142,7 +141,7 @@ export function JobPage({ listingId }: { listingId: string }) {
   });
   const mine = useQuery({
     queryKey: ["applications"],
-    queryFn: () => unwrap(api.GET("/v1/application/applications/mine")),
+    queryFn: () => unwrapList(api.GET("/v1/application/applications/mine")),
     enabled: signedIn,
   });
   const existing = mine.data?.find((a) => a.listing_id === listingId);

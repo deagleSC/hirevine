@@ -10,13 +10,12 @@ import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AdminShell, PageIntro, useObservability } from "../components/shell";
 import { QueryState } from "../components/states";
 import { VendorFigure } from "../components/vendor-figure";
-import { unwrap } from "../lib/http";
 
 type Page = Schemas["AdminObservability"];
 type Vendor = Schemas["AdminVendor"];
@@ -178,7 +177,7 @@ function Workflows({ page }: { page: Page }) {
 const seconds = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
 
 function Services() {
-  const services = useQuery({ queryKey: ["observability", "services"], queryFn: () => unwrap(api.GET("/v1/admin/observability/services")), staleTime: 60_000 });
+  const services = useQuery({ queryKey: ["observability", "services"], queryFn: () => unwrapList(api.GET("/v1/admin/observability/services")), staleTime: 60_000 });
   return (
     <Card>
       <CardHeader>

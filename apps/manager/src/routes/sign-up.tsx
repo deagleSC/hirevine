@@ -6,13 +6,12 @@ import { AuthForm, type AuthValues } from "@hirevine/ui/blocks/auth-form";
 import { AuthLayout } from "@hirevine/ui/blocks/auth-layout";
 import { Button } from "@hirevine/ui/components/button";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
-import { ApiError, errorMessage, linkCode } from "@hirevine/web-core";
+import { ApiError, errorMessage, linkCode, unwrap } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 import { FullScreenSpinner } from "@hirevine/web-core/screens";
 
 import { api, auth } from "../api";
 import { APP_URLS } from "../env";
-import { unwrap } from "../lib/http";
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (

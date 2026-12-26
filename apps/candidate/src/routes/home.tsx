@@ -10,12 +10,11 @@ import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrapList } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
 import { date } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { finished, running, shortExpect, TASKS, yourTurn, type Application } from "../lib/next";
 import { StateBadge } from "./application";
 import { CandidateShell, Link as ShellLink } from "./shell";
@@ -84,7 +83,7 @@ function List({ title, apps }: { title: string; apps: Application[] }) {
 /** My applications: what waits on the candidate and by when, then every application, open ones first. */
 export function HomePage() {
   const state = useAuth();
-  const apps = useQuery({ queryKey: ["applications"], queryFn: () => unwrap(api.GET("/v1/application/applications/mine")) });
+  const apps = useQuery({ queryKey: ["applications"], queryFn: () => unwrapList(api.GET("/v1/application/applications/mine")) });
   const name = state.status === "signed-in" ? state.user.display_name.split(" ")[0] : "";
   const todo = yourTurn(apps.data ?? []);
   return (

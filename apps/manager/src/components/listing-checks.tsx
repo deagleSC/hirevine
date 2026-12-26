@@ -20,10 +20,9 @@ import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/fie
 import { toast } from "@hirevine/ui/components/sonner";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, isProblem, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { isProblem, unwrap } from "../lib/http";
 import type { Listing } from "../lib/pipeline";
 
 type Flag = Schemas["FlagOut"];

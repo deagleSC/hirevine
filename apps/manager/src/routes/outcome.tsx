@@ -35,13 +35,12 @@ import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { toast } from "@hirevine/ui/components/sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
 import { ListingShell } from "../components/listing-shell";
 import { dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { useListing } from "../lib/listing";
 import { ManagerShell, NoteLink } from "./shell";
 

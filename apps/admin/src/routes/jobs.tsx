@@ -7,13 +7,12 @@ import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 
 type Failure = Schemas["AdminFailure"];
 
@@ -115,7 +114,7 @@ function ServiceCard({ jobs }: { jobs: Schemas["AdminServiceJobs"] }) {
 }
 
 export function JobsPage() {
-  const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => unwrap(api.GET("/v1/admin/jobs")), refetchInterval: 30_000 });
+  const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => unwrapList(api.GET("/v1/admin/jobs")), refetchInterval: 30_000 });
   const failed = jobs.data?.reduce((n, s) => n + s.failures.length, 0) ?? 0;
   return (
     <AdminShell title="Jobs and events">

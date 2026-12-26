@@ -7,10 +7,9 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@hirevine/ui/co
 import { Input } from "@hirevine/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { unwrap } from "../lib/http";
 import { SENIORITY, type Listing } from "../lib/pipeline";
 import { FlaggedLines, FlagsHeading, type FixTarget } from "./listing-checks";
 

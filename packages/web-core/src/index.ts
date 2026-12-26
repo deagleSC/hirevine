@@ -1,5 +1,6 @@
 export { AuthClient, type AuthState, type Role, type SignUpInput } from "./auth";
 export { ApiError, errorMessage } from "./errors";
+export { done, isProblem, unwrap, unwrapList } from "./http";
 export { authFetch } from "./fetcher";
 export { safeRedirect, validateAuthSearch, type AuthSearch } from "./redirect";
 export { appFor, ROLE_LABEL, type AppUrls } from "./apps";

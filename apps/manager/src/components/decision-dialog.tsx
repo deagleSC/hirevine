@@ -18,11 +18,10 @@ import {
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
 import { toast } from "@hirevine/ui/components/sonner";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { MIN_NOTE } from "../lib/decisions";
-import { unwrap } from "../lib/http";
 import { useListing } from "../lib/listing";
 import type { Row } from "../lib/queue";
 import { scoredStep, suggestReasons, useReasons } from "../lib/reasons";

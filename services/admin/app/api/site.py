@@ -11,6 +11,7 @@ from hirevine_core.auth import Principal
 
 from app.api import schemas
 from app.api.routes import Admin, _db, _down
+from app.domain.clients import items
 from app.domain.site import SiteVisits
 from app.domain.vendors import attempt
 from app.repo import site as repo
@@ -53,7 +54,7 @@ async def site_week(request: Request, week: date | None = Query(None, descriptio
     monday = day - timedelta(days=day.weekday())
     sunday, before = monday + timedelta(days=6), monday - timedelta(days=7)
     joined = await _down(request).call("identity", "GET", f"/internal/admin/sign-ups?first={before}&last={sunday}")
-    signed_up = {(date.fromisoformat(r["day"]), r["role"]): r["n"] for r in joined}
+    signed_up = {(date.fromisoformat(r["day"]), r["role"]): r["n"] for r in items(joined)}
     async with _db(request).transaction(principal.claims()) as tx:
         visits = await repo.by_day(tx, before, sunday)
         enquiries = await repo.enquiries_by_day(tx, before, sunday)

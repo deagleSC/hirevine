@@ -5,10 +5,9 @@ import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { unwrap } from "../lib/http";
 
 type PoolQuestion = Schemas["OaPoolQuestion"];
 

@@ -11,10 +11,9 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@hirevine/ui/co
 import { Input } from "@hirevine/ui/components/input";
 import { Progress } from "@hirevine/ui/components/progress";
 import { cn } from "@hirevine/ui/lib/utils";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { unwrap } from "../lib/http";
 
 type Vendor = Schemas["AdminVendor"];
 type Figure = Schemas["AdminVendorFigure"];

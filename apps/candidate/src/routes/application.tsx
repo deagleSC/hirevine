@@ -22,11 +22,10 @@ import {
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { duration } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { date, dateTime } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { running, TASKS, whatNow, type Application, type Stage } from "../lib/next";
 import { CandidateShell } from "./shell";
 

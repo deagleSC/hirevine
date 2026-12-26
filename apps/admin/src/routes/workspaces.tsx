@@ -6,12 +6,12 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { UsageMeter } from "@hirevine/ui/blocks/stat-card";
+import { unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr, shortDate } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { useDebounced } from "../lib/use-debounced";
 
 export function WorkspacesPage() {
@@ -22,7 +22,7 @@ export function WorkspacesPage() {
     queryKey: ["workspaces", query],
     // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
     placeholderData: keepPreviousData,
-    queryFn: () => unwrap(api.GET("/v1/admin/workspaces", { params: { query: { q: query } } })),
+    queryFn: () => unwrapList(api.GET("/v1/admin/workspaces", { params: { query: { q: query } } })),
   });
   return (
     <AdminShell title="Organisations">

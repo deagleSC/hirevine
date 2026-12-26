@@ -6,13 +6,13 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
+import { unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
-import { unwrap } from "../lib/http";
 import { useDebounced } from "../lib/use-debounced";
 
 type Show = "all" | "hidden";
@@ -27,7 +27,7 @@ export function ListingsPage() {
     // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
     placeholderData: keepPreviousData,
     queryFn: () =>
-      unwrap(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}) } } })),
+      unwrapList(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}) } } })),
   });
   return (
     <AdminShell title="Listings">

@@ -29,7 +29,7 @@ import {
 } from "@hirevine/ui/components/dropdown-menu";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
-import { errorMessage } from "@hirevine/web-core";
+import { errorMessage, isProblem, unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { BuilderChat } from "../components/builder-chat";
@@ -40,7 +40,6 @@ import { ListingShell } from "../components/listing-shell";
 import { QuestionPool } from "../components/question-pool";
 import { StageFields, tidy } from "../components/stage-fields";
 import { dateTime, shortDate } from "../lib/format";
-import { isProblem, unwrap } from "../lib/http";
 import { justDrafted } from "../lib/just-drafted";
 import { useListing } from "../lib/listing";
 import {
@@ -226,7 +225,7 @@ function PipelinePane({ listing, view }: { listing: Listing; view: PipelineView 
 function VersionsPane({ listingId }: { listingId: string }) {
   const versions = useQuery({
     queryKey: ["versions", listingId],
-    queryFn: () => unwrap(api.GET("/v1/listing/listings/{listing_id}/versions", { params: { path: { listing_id: listingId } } })),
+    queryFn: () => unwrapList(api.GET("/v1/listing/listings/{listing_id}/versions", { params: { path: { listing_id: listingId } } })),
   });
   const SOURCE: Record<Schemas["VersionSummary"]["source"], string> = { draft: "Drafted by the assistant", chat: "Changed in chat", form: "Edited by hand" };
   return (
