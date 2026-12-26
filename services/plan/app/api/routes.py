@@ -12,6 +12,7 @@ from fastapi import APIRouter, Query, Request
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database, Tx
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import CursorPage
 from hirevine_events import EventBus
 
 from app.api import schemas
@@ -143,9 +144,9 @@ async def workspace_plan(workspace_id: uuid.UUID, request: Request,
     return schemas.WorkspacePlan(**u.model_dump(), budget=b)
 
 
-@internal.post("/workspaces/summary", response_model=list[schemas.WorkspaceSummary])
+@internal.post("/workspaces/summary", response_model=CursorPage[schemas.WorkspaceSummary])
 async def workspaces_summary(body: schemas.WorkspaceIds, request: Request,
-                             caller: str = require_service("admin")) -> list[schemas.WorkspaceSummary]:
+                             caller: str = require_service("admin")) -> CursorPage[schemas.WorkspaceSummary]:
     out = []
     async with _db(request).transaction() as tx:
         for w in body.workspace_ids:
@@ -154,7 +155,7 @@ async def workspaces_summary(body: schemas.WorkspaceIds, request: Request,
                 listings_quota=await plan.quota(tx, w) or (await plan.free_plan(tx))["listing_grant"],
                 applicant_cap=await plan.applicant_cap(tx, w),
                 ai_spent_today_inr=round(await plan.spent(tx, plan.today_ist(), w), 2)))
-    return out
+    return CursorPage.whole(out)
 
 
 @internal.post("/grants", response_model=schemas.Grant)

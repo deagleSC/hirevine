@@ -115,7 +115,7 @@ async def test_jobs_page_lists_every_service_and_says_which_is_down(client: Asyn
     down.on("listing", "GET", "/internal/jobs", {"service": "listing", "failures": [failure], "outbox_unsent": 2,
                                                  "outbox_oldest": NOW, "outbox_last_error": "bus outage"})
     # plan is not faked: it is "down"
-    jobs = {j["service"]: j for j in (await client.get("/v1/admin/jobs", headers=auth())).json()}
+    jobs = {j["service"]: j for j in (await client.get("/v1/admin/jobs", headers=auth())).json()["items"]}
     assert set(jobs) == {"listing", "plan", "admin"}
     assert jobs["listing"]["reachable"] and jobs["listing"]["failures"][0]["consumer"] == "notify-stage-scored"
     assert jobs["plan"]["reachable"] is False and jobs["admin"]["reachable"] is True
@@ -179,9 +179,28 @@ async def test_workspaces_merge_identity_and_plan(client: AsyncClient, down: Fak
     down.on("plan", "POST", "/internal/workspaces/summary", as_list([
         {"workspace_id": str(ws), "listings_used": 2, "listings_quota": 2, "applicant_cap": 200,
          "ai_spent_today_inr": 3.5}]))
-    rows = (await client.get("/v1/admin/workspaces", params={"q": "Acme & Co"}, headers=auth())).json()
+    rows = (await client.get("/v1/admin/workspaces", params={"q": "Acme & Co"}, headers=auth())).json()["items"]
     assert rows[0]["listings_used"] == 2 and rows[0]["ai_spent_today_inr"] == 3.5
-    assert ("identity", "GET", "/internal/admin/workspaces?q=Acme+%26+Co", None) in down.calls
+    assert ("identity", "GET", "/internal/admin/workspaces?q=Acme+%26+Co&limit=25", None) in down.calls
+
+
+async def test_lists_pass_the_page_on_to_the_service_that_has_it(client: AsyncClient, down: FakeDownstream) -> None:
+    a, b = uuid.uuid4(), uuid.uuid4()
+    for service, path, public, row in (("identity", "users", "users", user_row(a)),
+                                       ("identity", "workspaces", "workspaces", ws_row(a))):
+        down.on(service, "GET", f"/internal/admin/{path}", {"items": [row], "next_cursor": "next"})
+        page = (await client.get(f"/v1/admin/{public}", params={"cursor": "1_x", "limit": 1}, headers=auth())).json()
+        assert [r["id"] for r in page["items"]] == [str(a)] and page["next_cursor"] == "next"
+        assert (service, "GET", f"/internal/admin/{path}?cursor=1_x&limit=1", None) in down.calls
+    down.on("identity", "GET", "/internal/admin/invites", {"items": [], "next_cursor": "next"})
+    assert (await client.get("/v1/admin/invites", headers=auth())).json() == {"items": [], "next_cursor": "next"}
+    down.on("listing", "GET", "/internal/admin/listings", {"items": [], "next_cursor": None})
+    await client.get("/v1/admin/listings", params={"ids": [str(a), str(b)]}, headers=auth())
+    assert ("listing", "GET", f"/internal/admin/listings?ids={a}&ids={b}&limit=25", None) in down.calls
+    # A service that hasn't been deployed yet still sends a bare array.
+    down.on("identity", "GET", "/internal/admin/users", [user_row(a)])
+    page = (await client.get("/v1/admin/users", headers=auth())).json()
+    assert len(page["items"]) == 1 and page["next_cursor"] is None
 
 
 async def test_ai_cost_per_candidate_comes_from_analytics(client: AsyncClient, down: FakeDownstream) -> None:

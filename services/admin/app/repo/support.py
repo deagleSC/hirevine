@@ -50,9 +50,14 @@ async def set_status(tx: Tx, request_id: uuid.UUID, status: str) -> None:
         "where id = :id", {"s": status, "id": request_id})
 
 
-async def mine(tx: Tx, user_id: uuid.UUID) -> list[dict[str, Any]]:
-    return await tx.fetch_all(f"select r.*, {_PREVIEW} from support_requests r where r.user_id = :u "
-                              "order by r.updated_at desc limit 100", {"u": user_id})
+async def mine(tx: Tx, user_id: uuid.UUID, before: tuple[datetime, uuid.UUID] | None,
+               limit: int) -> list[dict[str, Any]]:
+    where, params = "r.user_id = :u", {"u": user_id, "n": limit}
+    if before:
+        where += " and (r.updated_at, r.id) < (:at, :id)"
+        params |= {"at": before[0], "id": before[1]}
+    return await tx.fetch_all(f"select r.*, {_PREVIEW} from support_requests r where {where} "
+                              "order by r.updated_at desc, r.id desc limit :n", params)
 
 
 async def page(tx: Tx, *, status: str | None, source: str | None, topic: str | None, q: str,

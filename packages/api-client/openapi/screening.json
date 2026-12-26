@@ -392,6 +392,34 @@
         "title": "Resume",
         "type": "object"
       },
+      "ResumeList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Resume"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ResumeList",
+        "type": "object"
+      },
       "ResumeUpload": {
         "properties": {
           "resume": {
@@ -546,11 +574,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Resume"
-                  },
-                  "title": "Response Screening My Resumes",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ResumeList"
                 }
               }
             },

@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
 from fastapi import Query
 from pydantic import BaseModel
@@ -23,12 +23,18 @@ EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 MICROSECOND = timedelta(microseconds=1)
 
 PageLimit = Annotated[int, Query(ge=1, le=MAX_LIMIT)]
+Ids = Annotated[list[uuid.UUID] | None, Query(min_length=1, max_length=MAX_LIMIT)]
 Position = tuple[datetime, uuid.UUID]
 
 
 class CursorPage[T](BaseModel):
     items: list[T]
     next_cursor: str | None
+
+    @classmethod
+    def whole(cls, items: list[T]) -> Self:
+        """A short list sent in one go. It has the same shape, so it can start paging without breaking an app."""
+        return cls(items=items, next_cursor=None)
 
 
 def encode(at: datetime, ident: uuid.UUID) -> str:
@@ -44,6 +50,15 @@ def decode(cursor: str | None) -> Position | None:
         return EPOCH + int(micros) * MICROSECOND, uuid.UUID(ident)
     except (ValueError, OverflowError):
         raise Problem(400, "bad_cursor", "This page link is not valid") from None
+
+
+def decode_number(cursor: str | None) -> int | None:
+    """The same for a list sorted by a number that is unique in it, such as a version: the cursor is that number."""
+    if not cursor:
+        return None
+    if not (cursor.isascii() and cursor.isdigit() and len(cursor) <= 9):
+        raise Problem(400, "bad_cursor", "This page link is not valid")
+    return int(cursor)
 
 
 def cut(rows: Sequence[dict[str, Any]], limit: int, at: str) -> tuple[list[dict[str, Any]], str | None]:

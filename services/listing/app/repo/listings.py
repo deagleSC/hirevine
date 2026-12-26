@@ -43,12 +43,17 @@ async def by_thread(tx: Tx, thread_id: uuid.UUID) -> dict[str, Any] | None:
     return await tx.fetch_one(f"select {_JOB} from jobs where builder_thread_id = :t", {"t": thread_id})
 
 
-async def list_for_workspace(tx: Tx, limit: int, before: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
-    where, params = "", {"limit": limit}
+async def list_for_workspace(tx: Tx, limit: int, before: tuple[datetime, uuid.UUID] | None,
+                             ids: list[uuid.UUID] | None = None) -> list[dict[str, Any]]:
+    where, params = ["true"], {"limit": limit}
+    if ids:
+        where.append("id = any(:ids)")
+        params["ids"] = ids
     if before:
-        where = "where (created_at, id) < (:before_at, :before_id) "
+        where.append("(created_at, id) < (:before_at, :before_id)")
         params |= {"before_at": before[0], "before_id": before[1]}
-    return await tx.fetch_all(f"select {_JOB} from jobs {where}order by created_at desc, id desc limit :limit", params)
+    return await tx.fetch_all(f"select {_JOB} from jobs where {' and '.join(where)} "
+                              "order by created_at desc, id desc limit :limit", params)
 
 
 async def update_fields(tx: Tx, job_id: uuid.UUID, fields: dict[str, Any]) -> None:
@@ -74,10 +79,11 @@ async def version(tx: Tx, job_id: uuid.UUID, version: int) -> dict[str, Any] | N
         "created_at from pipeline_versions where job_id = :j and version = :v", {"j": job_id, "v": version})
 
 
-async def versions(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
+async def versions(tx: Tx, job_id: uuid.UUID, before: int | None, limit: int) -> list[dict[str, Any]]:
     return await tx.fetch_all(
         "select job_id, version, parent_version, schema_version, definition, source, patch_id, changes, created_by, "
-        "created_at from pipeline_versions where job_id = :j order by version desc", {"j": job_id})
+        "created_at from pipeline_versions where job_id = :j and version < coalesce(cast(:before as int), 2147483647) "
+        "order by version desc limit :n", {"j": job_id, "before": before, "n": limit})
 
 
 async def version_for_patch(tx: Tx, patch_id: uuid.UUID) -> dict[str, Any] | None:
@@ -136,7 +142,10 @@ async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.
 
 
 async def admin_search(tx: Tx, *, query: str, status: str | None, hidden: bool | None,
-                       workspace_id: uuid.UUID | None, limit: int) -> list[dict[str, Any]]:
+                       workspace_id: uuid.UUID | None, limit: int, ids: list[uuid.UUID] | None = None,
+                       before: tuple[datetime, uuid.UUID] | None = None) -> list[dict[str, Any]]:
+    """Each row's `sort_at` is when it was published, or created if it never was. Drafts are left out, unless one
+    workspace's listings or listings by ID are asked for."""
     where, params = ["status <> 'draft'"], {"limit": limit, "q": f"%{query}%"}
     if query:
         where.append("(title ilike :q or company ilike :q)")
@@ -145,11 +154,20 @@ async def admin_search(tx: Tx, *, query: str, status: str | None, hidden: bool |
         params["status"] = status
     if hidden is not None:
         where.append("hidden_at is not null" if hidden else "hidden_at is null")
+    if workspace_id or ids:
+        where.remove("status <> 'draft'")
     if workspace_id:
-        where = ["workspace_id = :w"] + [w for w in where if w != "status <> 'draft'"]
+        where.append("workspace_id = :w")
         params["w"] = workspace_id
-    return await tx.fetch_all(f"select {_JOB} from jobs where {' and '.join(where)} "
-                              "order by coalesce(published_at, created_at) desc limit :limit", params)
+    if ids:
+        where.append("id = any(:ids)")
+        params["ids"] = ids
+    if before:
+        where.append("(coalesce(published_at, created_at), id) < (:before_at, :before_id)")
+        params |= {"before_at": before[0], "before_id": before[1]}
+    return await tx.fetch_all(
+        f"select {_JOB}, coalesce(published_at, created_at) as sort_at from jobs where {' and '.join(where) or 'true'} "
+        "order by coalesce(published_at, created_at) desc, id desc limit :limit", params)
 
 
 async def set_hidden(tx: Tx, job_id: uuid.UUID, reason: str | None) -> dict[str, Any] | None:

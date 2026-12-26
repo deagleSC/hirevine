@@ -66,6 +66,20 @@ async def test_a_request_is_answered_and_opens_again_when_the_person_writes(
             )["request"]["status"] == "resolved"
 
 
+async def test_a_persons_requests_page_by_latest_activity(client: AsyncClient) -> None:
+    user = uuid.uuid4()
+    ids = [(await ask(client, user))["id"] for _ in range(3)]
+    await client.post(f"/v1/support/requests/{ids[0]}/messages", headers=auth("candidate", user),
+                      json={"message": "Hi"})
+    seen, cursor = [], ""
+    while cursor is not None:
+        page = (await client.get("/v1/support/requests", params={"limit": 2, "cursor": cursor},
+                                 headers=auth("candidate", user))).json()
+        seen += [r["id"] for r in page["items"]]
+        cursor = page["next_cursor"]
+    assert seen == [ids[0], ids[2], ids[1]]
+
+
 async def test_notes_and_other_peoples_requests_stay_hidden(client: AsyncClient, db: Database,
                                                             dispatcher: RecordingDispatcher) -> None:
     user, other = uuid.uuid4(), uuid.uuid4()
@@ -84,7 +98,7 @@ async def test_notes_and_other_peoples_requests_stay_hidden(client: AsyncClient,
     assert (await client.get(path, headers=auth("manager", other))).status_code == 404
     r = await client.post(f"{path}/messages", headers=auth("manager", other), json={"message": "Hello"})
     assert r.status_code == 404
-    assert (await client.get("/v1/support/requests", headers=auth("manager", other))).json() == []
+    assert (await client.get("/v1/support/requests", headers=auth("manager", other))).json()["items"] == []
     assert (await client.get("/v1/support/requests", headers=auth("admin"))).status_code == 403
     assert (await client.get("/v1/support/requests")).status_code == 401
     for role in ("manager", "candidate"):

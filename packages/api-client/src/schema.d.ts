@@ -181,7 +181,7 @@ export interface paths {
         };
         /**
          * Invites
-         * @description The latest 200 invites, newest first.
+         * @description Newest first.
          */
         get: operations["admin_invites"];
         put?: never;
@@ -258,7 +258,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listings */
+        /**
+         * Listings
+         * @description Published and closed listings, newest first. `ids` asks for those alone, drafts included, in one page.
+         */
         get: operations["admin_listings"];
         put?: never;
         post?: never;
@@ -579,7 +582,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Users */
+        /**
+         * Users
+         * @description Accounts, newest first.
+         */
         get: operations["admin_users"];
         put?: never;
         post?: never;
@@ -670,7 +676,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Workspaces */
+        /**
+         * Workspaces
+         * @description Organisations with their plan figures, newest first.
+         */
         get: operations["admin_workspaces"];
         put?: never;
         post?: never;
@@ -824,7 +833,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mine */
+        /**
+         * Mine
+         * @description The candidate's applications, newest first. `listing_id` finds the one for a job, if they applied.
+         */
         get: operations["application_mine"];
         put?: never;
         post?: never;
@@ -1821,7 +1833,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Listings */
+        /**
+         * List Listings
+         * @description The workspace's listings, newest first. `ids` asks for those listings alone, all in one page, such as for the
+         *     titles of the listings another page shows.
+         */
         get: operations["listing_list"];
         put?: never;
         /**
@@ -2302,7 +2318,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My Requests */
+        /**
+         * My Requests
+         * @description The person's own requests, latest activity first.
+         */
         get: operations["support_requests"];
         put?: never;
         /** Create Request */
@@ -2814,6 +2833,20 @@ export interface components {
             /** Workspace Id */
             workspace_id: string | null;
         };
+        /** AdminInvitePage */
+        AdminInvitePage: {
+            /** Items */
+            items: components["schemas"]["AdminInvite"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** AdminJobs */
+        AdminJobs: {
+            /** Items */
+            items: components["schemas"]["AdminServiceJobs"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** AdminListing */
         AdminListing: {
             /** Company */
@@ -2877,6 +2910,13 @@ export interface components {
             voice_minutes: number;
             /** Workspace Id */
             workspace_id: string | null;
+        };
+        /** AdminListingPage */
+        AdminListingPage: {
+            /** Items */
+            items: components["schemas"]["AdminListing"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** AdminListingUsage */
         AdminListingUsage: {
@@ -2963,6 +3003,13 @@ export interface components {
              * @enum {string}
              */
             status: "resolved" | "already_handled" | "failed";
+        };
+        /** AdminRoadmapBoard */
+        AdminRoadmapBoard: {
+            /** Items */
+            items: components["schemas"]["AdminRoadmapCard"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** AdminRoadmapCard */
         AdminRoadmapCard: {
@@ -3069,6 +3116,13 @@ export interface components {
              * @enum {string}
              */
             state: "ok" | "slow" | "down";
+        };
+        /** AdminServiceHealthList */
+        AdminServiceHealthList: {
+            /** Items */
+            items: components["schemas"]["AdminServiceHealth"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** AdminServiceJobs */
         AdminServiceJobs: {
@@ -3368,6 +3422,13 @@ export interface components {
             /** Workspace Name */
             workspace_name: string | null;
         };
+        /** AdminUserPage */
+        AdminUserPage: {
+            /** Items */
+            items: components["schemas"]["AdminUser"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** AdminVendor */
         AdminVendor: {
             /** Dashboard Url */
@@ -3499,6 +3560,13 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disabled";
+        };
+        /** AdminWorkspacePage */
+        AdminWorkspacePage: {
+            /** Items */
+            items: components["schemas"]["AdminWorkspaceRow"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** AdminWorkspacePlan */
         AdminWorkspacePlan: {
@@ -3853,6 +3921,13 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "withdrawn";
+        };
+        /** CandidateApplicationPage */
+        CandidateApplicationPage: {
+            /** Items */
+            items: components["schemas"]["CandidateApplication"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * CandidateOutcome
@@ -4921,6 +4996,13 @@ export interface components {
              * @description When the longest wait began
              */
             waiting_since: string | null;
+        };
+        /** ListingOverviews */
+        ListingOverviews: {
+            /** Items */
+            items: components["schemas"]["ListingOverview"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** ListingPage */
         ListingPage: {
@@ -6254,6 +6336,13 @@ export interface components {
              */
             weight: number;
         };
+        /** ResumeList */
+        ResumeList: {
+            /** Items */
+            items: components["schemas"]["Resume"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** ResumeUpload */
         ResumeUpload: {
             resume: components["schemas"]["Resume"];
@@ -6658,6 +6747,13 @@ export interface components {
              */
             updated_at: string;
         };
+        /** SupportRequestPage */
+        SupportRequestPage: {
+            /** Items */
+            items: components["schemas"]["SupportRequest"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /**
          * TakeHomeCandidate
          * @description The candidate's take-home: the brief, how it's reviewed, the deadline and what they handed in. Scores
@@ -6996,6 +7092,13 @@ export interface components {
              */
             role: "manager" | "candidate" | "admin";
             workspace?: components["schemas"]["Workspace"] | null;
+        };
+        /** VersionPage */
+        VersionPage: {
+            /** Items */
+            items: components["schemas"]["VersionSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** VersionSummary */
         VersionSummary: {
@@ -7365,7 +7468,10 @@ export interface operations {
     };
     admin_invites: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7378,7 +7484,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminInvite"][];
+                    "application/json": components["schemas"]["AdminInvitePage"];
                 };
             };
             /** @description An error */
@@ -7475,7 +7581,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminServiceJobs"][];
+                    "application/json": components["schemas"]["AdminJobs"];
                 };
             };
             /** @description An error */
@@ -7526,6 +7632,9 @@ export interface operations {
             query?: {
                 q?: string;
                 hidden?: boolean | null;
+                ids?: string[] | null;
+                cursor?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -7539,7 +7648,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminListing"][];
+                    "application/json": components["schemas"]["AdminListingPage"];
                 };
             };
             /** @description An error */
@@ -7670,7 +7779,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminServiceHealth"][];
+                    "application/json": components["schemas"]["AdminServiceHealthList"];
                 };
             };
             /** @description An error */
@@ -7764,7 +7873,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                    "application/json": components["schemas"]["AdminRoadmapBoard"];
                 };
             };
             /** @description An error */
@@ -7797,7 +7906,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                    "application/json": components["schemas"]["AdminRoadmapBoard"];
                 };
             };
             /** @description An error */
@@ -7832,7 +7941,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                    "application/json": components["schemas"]["AdminRoadmapBoard"];
                 };
             };
             /** @description An error */
@@ -7863,7 +7972,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                    "application/json": components["schemas"]["AdminRoadmapBoard"];
                 };
             };
             /** @description An error */
@@ -7898,7 +8007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminRoadmapCard"][];
+                    "application/json": components["schemas"]["AdminRoadmapBoard"];
                 };
             };
             /** @description An error */
@@ -8150,6 +8259,8 @@ export interface operations {
             query?: {
                 q?: string;
                 role?: string | null;
+                cursor?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -8163,7 +8274,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminUser"][];
+                    "application/json": components["schemas"]["AdminUserPage"];
                 };
             };
             /** @description An error */
@@ -8317,6 +8428,8 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                cursor?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -8330,7 +8443,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminWorkspaceRow"][];
+                    "application/json": components["schemas"]["AdminWorkspacePage"];
                 };
             };
             /** @description An error */
@@ -8573,7 +8686,11 @@ export interface operations {
     };
     application_mine: {
         parameters: {
-            query?: never;
+            query?: {
+                listing_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8586,7 +8703,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidateApplication"][];
+                    "application/json": components["schemas"]["CandidateApplicationPage"];
                 };
             };
             /** @description An error */
@@ -8809,7 +8926,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListingOverview"][];
+                    "application/json": components["schemas"]["ListingOverviews"];
                 };
             };
             /** @description An error */
@@ -10221,6 +10338,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string | null;
+                ids?: string[] | null;
             };
             header?: never;
             path?: never;
@@ -10520,7 +10638,10 @@ export interface operations {
     };
     listing_versions: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 listing_id: string;
@@ -10535,7 +10656,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VersionSummary"][];
+                    "application/json": components["schemas"]["VersionPage"];
                 };
             };
             /** @description An error */
@@ -11012,7 +11133,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Resume"][];
+                    "application/json": components["schemas"]["ResumeList"];
                 };
             };
             /** @description An error */
@@ -11092,7 +11213,10 @@ export interface operations {
     };
     support_requests: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11105,7 +11229,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupportRequest"][];
+                    "application/json": components["schemas"]["SupportRequestPage"];
                 };
             };
             /** @description An error */

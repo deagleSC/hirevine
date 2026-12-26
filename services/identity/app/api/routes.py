@@ -14,6 +14,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from hirevine_core.auth import CurrentPrincipal, Principal, require_role, require_service
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, cut, decode
 
 from app.api import schemas
 from app.api.schemas import PasswordReset, SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
@@ -286,12 +287,14 @@ class StatusChange(BaseModel):
     status: Literal["active", "disabled"]
 
 
-@internal.get("/admin/users", response_model=list[AdminUser])
+@internal.get("/admin/users", response_model=CursorPage[AdminUser])
 async def admin_users(request: Request, q: str = Query("", max_length=120), role: str | None = None,
-                      limit: int = Query(50, ge=1, le=200), caller: str = require_service("admin")) -> list[AdminUser]:
+                      cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+                      caller: str = require_service("admin")) -> CursorPage[AdminUser]:
     async with request.app.state.db.transaction() as tx:
-        rows = await accounts.search_users(tx, q.strip(), role, limit)
-    return [AdminUser(**r) for r in rows]
+        rows = await accounts.search_users(tx, q.strip(), role, decode(cursor), limit + 1)
+    rows, next_cursor = cut(rows, limit, "created_at")
+    return CursorPage(items=[AdminUser(**r) for r in rows], next_cursor=next_cursor)
 
 
 @internal.get("/admin/users/{user_id}", response_model=AdminUser)
@@ -335,18 +338,20 @@ async def admin_password_reset(user_id: uuid.UUID, request: Request,
 
 @internal.get("/admin/sign-ups")
 async def admin_sign_ups(request: Request, first: date, last: date,
-                         caller: str = require_service("admin")) -> list[dict[str, Any]]:
+                         caller: str = require_service("admin")) -> CursorPage[dict[str, Any]]:
     """New accounts by day in India and role, for the admin app's Site visits page. Our own admins aren't counted."""
     async with request.app.state.db.transaction() as tx:
-        return await accounts.sign_ups(tx, first, last)
+        return CursorPage.whole(await accounts.sign_ups(tx, first, last))
 
 
-@internal.get("/admin/workspaces", response_model=list[AdminWorkspace])
-async def admin_workspaces(request: Request, q: str = Query("", max_length=120), limit: int = Query(50, ge=1, le=200),
-                           caller: str = require_service("admin")) -> list[AdminWorkspace]:
+@internal.get("/admin/workspaces", response_model=CursorPage[AdminWorkspace])
+async def admin_workspaces(request: Request, q: str = Query("", max_length=120), cursor: str | None = None,
+                           limit: PageLimit = DEFAULT_LIMIT,
+                           caller: str = require_service("admin")) -> CursorPage[AdminWorkspace]:
     async with request.app.state.db.transaction() as tx:
-        rows = await accounts.search_workspaces(tx, q.strip(), limit)
-    return [AdminWorkspace(**r) for r in rows]
+        rows = await accounts.search_workspaces(tx, q.strip(), decode(cursor), limit + 1)
+    rows, next_cursor = cut(rows, limit, "created_at")
+    return CursorPage(items=[AdminWorkspace(**r) for r in rows], next_cursor=next_cursor)
 
 
 @internal.get("/admin/workspaces/{workspace_id}", response_model=AdminWorkspace)
@@ -359,11 +364,11 @@ async def admin_workspace(workspace_id: uuid.UUID, request: Request,
     return AdminWorkspace(**row)
 
 
-@internal.get("/admin/workspaces/{workspace_id}/members", response_model=list[schemas.TeamMember])
+@internal.get("/admin/workspaces/{workspace_id}/members", response_model=CursorPage[schemas.TeamMember])
 async def admin_members(workspace_id: uuid.UUID, request: Request,
-                        caller: str = require_service("admin")) -> list[schemas.TeamMember]:
+                        caller: str = require_service("admin")) -> CursorPage[schemas.TeamMember]:
     async with request.app.state.db.transaction() as tx:
-        return [schemas.TeamMember(**m) for m in await teams.members(tx, workspace_id)]
+        return CursorPage.whole([schemas.TeamMember(**m) for m in await teams.members(tx, workspace_id)])
 
 
 class OrganisationInvite(schemas.TeamInvite):
@@ -391,11 +396,13 @@ def _organisation_invite(row: dict[str, Any]) -> OrganisationInvite:
                               organisation=row["organisation_name"])
 
 
-@internal.get("/admin/invites", response_model=list[OrganisationInvite])
-async def admin_invites(request: Request, limit: int = Query(200, ge=1, le=200),
-                        caller: str = require_service("admin")) -> list[OrganisationInvite]:
+@internal.get("/admin/invites", response_model=CursorPage[OrganisationInvite])
+async def admin_invites(request: Request, cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+                        caller: str = require_service("admin")) -> CursorPage[OrganisationInvite]:
     async with request.app.state.db.transaction() as tx:
-        return [_organisation_invite(r) for r in await teams.organisation_invites(tx, limit)]
+        rows = await teams.organisation_invites(tx, decode(cursor), limit + 1)
+    rows, next_cursor = cut(rows, limit, "created_at")
+    return CursorPage(items=[_organisation_invite(r) for r in rows], next_cursor=next_cursor)
 
 
 @internal.post("/admin/invites", response_model=NewOrganisationInvite, status_code=201)

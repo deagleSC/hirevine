@@ -155,6 +155,10 @@ class VersionSummary(BaseModel):
     created_at: datetime
 
 
+class VersionPage(CursorPage[VersionSummary]):
+    pass
+
+
 class SavePipeline(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

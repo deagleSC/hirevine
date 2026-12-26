@@ -91,7 +91,12 @@ async def test_cancelled_replaced_and_expired_invites_say_so(client: AsyncClient
     team = (await client.get("/v1/identity/team", headers=bearer(admin))).json()
     assert [i["id"] for i in team["invites"]] == [second["invite"]["id"]]
     # Hirevine's list has only the invites that start an organisation.
-    listed = {i["id"] for i in (await client.get("/internal/admin/invites", headers=svc)).json()}
+    listed, cursor = [], ""
+    while cursor is not None:
+        page = (await client.get("/internal/admin/invites", params={"limit": 2, "cursor": cursor}, headers=svc)).json()
+        listed += [i["id"] for i in page["items"]]
+        cursor = page["next_cursor"]
+    assert len(listed) == len(set(listed))
     assert made["invite"]["id"] in listed and second["invite"]["id"] not in listed
 
 

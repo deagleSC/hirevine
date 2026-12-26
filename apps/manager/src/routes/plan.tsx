@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Users } from "lucide-react";
 
@@ -12,6 +12,7 @@ import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { dateTime } from "../lib/format";
+import { useListingTitles } from "../lib/titles";
 import { ManagerShell } from "./shell";
 
 const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invite link", purchase: "Purchase" } as const;
@@ -21,16 +22,8 @@ type HistoryRow = { at: string; what: string; source: string; admin: boolean; re
 export function PlanPage() {
   const navigate = useNavigate();
   const usage = useQuery({ queryKey: ["plan"], queryFn: () => unwrap(api.GET("/v1/plan/usage")) });
-  // Titles for the per-listing table come from the listings the manager already sees.
-  const listings = useInfiniteQuery({
-    queryKey: ["listings"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      unwrap(api.GET("/v1/listing/listings", { params: { query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) } } })),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const titles = Object.fromEntries((listings.data?.pages.flatMap((p) => p.items) ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
   const u = usage.data;
+  const titles = useListingTitles(u?.listings.map((l) => l.listing_id));
   const left = u ? Math.max(0, u.listings_quota - u.listings_used) : 0;
   const history: HistoryRow[] = u
     ? [

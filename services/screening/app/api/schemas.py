@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from hirevine_core.pagination import CursorPage
+
 ResumeStatus = Literal["uploading", "ready", "rejected"]
 CONTENT_TYPES = ("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
@@ -34,6 +36,10 @@ class Resume(BaseModel):
     status: ResumeStatus
     reason: str | None = Field(None, description="Why the file was refused, in words the candidate can act on")
     created_at: datetime
+
+
+class ResumeList(CursorPage[Resume]):
+    pass
 
 
 class ResumeUpload(BaseModel):
