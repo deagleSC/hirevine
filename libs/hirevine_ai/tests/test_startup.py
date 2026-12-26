@@ -16,7 +16,9 @@ HEAVY = ("langchain", "langchain_core", "langchain_openai", "langgraph", "langsm
 def test_a_service_starts_without_the_ai_libraries(service: str) -> None:
     code = f"import sys, app.main; print(*[m for m in {HEAVY} if m in sys.modules])"
     # The fake provider's offline answers do load LangChain, so start as production does.
-    env = os.environ | {"MODEL_PROVIDER": "openrouter", "OPENROUTER_API_KEY": "test"}
+    # Nothing connects to the database until a request needs it.
+    env = os.environ | {"MODEL_PROVIDER": "openrouter", "OPENROUTER_API_KEY": "test",
+                        "DATABASE_URL": "postgresql+asyncpg://test:test@localhost/test"}
     out = subprocess.run([sys.executable, "-c", code], cwd=SERVICES / service, env=env, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == ""
