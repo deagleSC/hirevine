@@ -8,6 +8,7 @@ New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what
 | Document | What it answers |
 | --- | --- |
 | [Roadmap](product/hirevine-roadmap.md) | Where the app is today, the plan to the MVP, and what comes beyond it, for product and engineering |
+| [API pagination and responses](product/api-pagination-and-responses.md) | Which lists need paging, the one response format, and the order to roll it out (proposed) |
 | [Build record](product/build-record.md) | What Phases 0 to 9 shipped, roadmap decisions, and why the rebuild stayed in this repo |
 | [Product spec](product/hirevine-mvp-product-spec.md) | Who it's for, what's in and out of scope, limits, edge cases, compliance |
 

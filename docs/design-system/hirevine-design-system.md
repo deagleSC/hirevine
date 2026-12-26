@@ -549,6 +549,7 @@ Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overvie
 - Lists are shadcn tables with a search `InputGroup` above them (debounced; the rows stay while a new search loads, so an open dialog isn't lost). Loading is three `Skeleton` rows; nothing found is an `Empty` with an icon.
 - An organisation page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Admin grant" badges) its people with their roles, and the organisation's listings with applicants against the cap and Hide or Restore.
 - Hidden listings carry a `warning` "Hidden" badge with the reason under the title. Jobs show one card per service: `success` "Healthy", `warning` "Needs a look" or `destructive` "Down", failures in a table with Retry, whose result shows beside the button.
+- **Docs** start from shadcn's `sidebar-05`: a tree of documents (`Sidebar` with `Collapsible` groups) beside the page, on `background` rather than `sidebar` so the app's own sidebar stays the stronger one. Below `xl` the tree opens in a `Sheet`. ⌘K or Ctrl+K opens the search, a `Dialog` with a `Command` list over every document's text. The library is outline `Item`s with an icon for each group. A document has its headings beside it (folded above it when narrow), with the one being read marked by a `primary` line, and the documents before and after it at its foot.
 - The audit log is read-only: when, action, by (an email, or a `secondary` "System" badge), on what, and the reason.
 
 ### Support

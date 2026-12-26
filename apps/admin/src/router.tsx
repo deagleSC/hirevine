@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Outlet, useNavigate } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
 import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
@@ -25,7 +25,6 @@ import { WorkspacesPage } from "./routes/workspaces";
 const RoadmapPage = lazy(() => import("./routes/roadmap").then((m) => ({ default: m.RoadmapPage })));
 const ObservabilityPage = lazy(() => import("./routes/observability").then((m) => ({ default: m.ObservabilityPage })));
 const DocsPage = lazy(() => import("./routes/docs").then((m) => ({ default: m.DocsPage })));
-const DocPage = lazy(() => import("./routes/doc").then((m) => ({ default: m.DocPage })));
 
 const Heavy = ({ children }: { children: ReactNode }) => (
   <Suspense fallback={<AdminShell title="Engineering"><QueryState isPending error={null} label="this page" /></AdminShell>}>{children}</Suspense>
@@ -157,31 +156,16 @@ const siteRoute = createRoute({
   },
 });
 
-const docRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/engineering/docs/read/$",
-  component: function DocRoute() {
-    const { _splat } = docRoute.useParams();
-    return <Protected><Heavy><DocPage key={_splat} path={_splat ?? ""} /></Heavy></Protected>;
-  },
-});
-
+// One page for the library and every document, so the tree of documents stays put between them.
 const docsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/engineering/docs",
-  validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s.q === "string" && s.q ? { q: s.q } : {}),
   component: function DocsRoute() {
-    const { q } = docsRoute.useSearch();
-    const navigate = useNavigate();
-    return (
-      <Protected>
-        <Heavy>
-          <DocsPage q={q ?? ""} onSearch={(next) => void navigate({ to: "/engineering/docs", search: next ? { q: next } : {}, replace: true })} />
-        </Heavy>
-      </Protected>
-    );
+    const { _splat } = useParams({ strict: false });
+    return <Protected><Heavy><DocsPage path={_splat} /></Heavy></Protected>;
   },
 });
+const docRoute = createRoute({ getParentRoute: () => docsRoute, path: "read/$" });
 
 const routeTree = rootRoute.addChildren([
   page("/", HomePage),
@@ -199,8 +183,7 @@ const routeTree = rootRoute.addChildren([
   page("/jobs", JobsPage),
   auditRoute,
   page("/engineering/roadmap", () => <Heavy><RoadmapPage /></Heavy>),
-  docsRoute,
-  docRoute,
+  docsRoute.addChildren([docRoute]),
   page("/engineering/observability", () => <Heavy><ObservabilityPage /></Heavy>),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
 ]);

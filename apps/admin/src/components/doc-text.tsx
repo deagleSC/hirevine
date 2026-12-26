@@ -67,8 +67,11 @@ const COMPONENTS = {
   img: ({ src, alt }: ComponentProps<"img">) => <img src={src} alt={alt ?? ""} loading="lazy" className="my-4 rounded-lg border" />,
 };
 
+// Longer than the text this renderer usually shows, so the headings step up and stand further apart.
+const PROSE = "text-base [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-xl [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-lg [&_h4]:mt-6 [&_h4]:mb-1 [&_h4]:font-semibold [&_ol]:list-outside [&_ol]:pl-6 [&_ul]:list-outside [&_ul]:pl-6";
+
 /** A document from the repository, with its links opening here. */
 export function DocText({ slug, children }: { slug: string; children: string }) {
   const text = useMemo(() => addressed(slug, children), [slug, children]);
-  return <Markdown components={COMPONENTS} className="text-base">{text}</Markdown>;
+  return <Markdown components={COMPONENTS} className={PROSE}>{text}</Markdown>;
 }
