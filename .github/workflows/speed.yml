@@ -1,0 +1,32 @@
+# Measures the live sites every night and fails when one is over its limit (LIMITS in e2e/speed.mjs). The admin app's
+# observability page shows the latest run, and the figures are on the run's own page. It only reads public pages, and
+# asks each service for something without a session.
+name: speed
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 3:00 in India, after a quiet spell, so the first request is a cold one
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed
+  cancel-in-progress: true
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hirevine/e2e exec playwright install --with-deps chromium
+      - run: pnpm speed -- --target production --check

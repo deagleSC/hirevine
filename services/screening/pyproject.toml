@@ -5,7 +5,7 @@ description = "Resume upload and analysis: parse, redact, injection scan, score 
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "hirevine-storage",
-  "langgraph>=1.0", "pymupdf>=1.26", "python-docx>=1.2",
+  "langgraph>=1.0", "pymupdf>=1.26,<2", "python-docx>=1.2",
 ]
 
 [tool.uv]
@@ -19,4 +19,4 @@ hirevine-pipeline = { workspace = true }
 hirevine-storage = { workspace = true }
 
 [dependency-groups]
-dev = ["pymupdf>=1.26", "python-docx>=1.2"]
+dev = ["pymupdf>=1.26,<2", "python-docx>=1.2"]

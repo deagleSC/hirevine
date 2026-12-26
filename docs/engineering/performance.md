@@ -5,12 +5,45 @@ How fast Hirevine is, measured the same way each time, so a change can be compar
 ```bash
 pnpm speed -- --target production --out result.json   # the live sites, signed out
 pnpm speed -- --out result.json                       # a local stack with built apps
+pnpm speed -- --only script --check                   # after pnpm build: fails when an app's first script is too big
 ```
 
 A local run needs the backend, and the apps built and served rather than in dev mode: `pnpm turbo run build --filter=./apps/*`,
 then `preview` for the three apps and `start` for marketing. Build marketing with `GATEWAY_URL`, `NEXT_PUBLIC_MANAGER_URL`
 and `NEXT_PUBLIC_CANDIDATE_URL` set to your local addresses, because a production build points to the live ones. Set
 `SPEED_EMAIL` and `SPEED_PASSWORD` to a manager with listings (`pnpm seed:demo` prints one) to time real queries.
+
+## Limits
+
+`--check` fails when something is over `LIMITS` in `e2e/speed.mjs`.
+
+| Checked | When | Limit |
+| --- | --- | --- |
+| First script, compressed | Every pull request, in the `web` job | 250 KB for each app, 265 KB for marketing's heaviest page |
+| Main content on a mid-range phone | Every night on the live sites (`speed.yml`) | 2,500 ms |
+| First request after a quiet spell | Every night on the live services | 5,000 ms, until every service is under the 3,000 ms target |
+
+The nightly run shows on the admin app's observability page under "Checks and releases", and counts as a problem there
+when it fails. Its figures are on the run's own page on GitHub.
+
+## Changes, Dec 26, 2026
+
+**Heavy screens load when they are opened.** In the candidate app: the interview, which carries the voice library, the
+assessment, the take-home, applying, and the text renderer on a job's page. In the manager app: the candidate chat inside
+its panel. Before and after, from local builds ([results](benchmarks/2026-12-26-local-split.json)):
+
+| | Before | After |
+| --- | --- | --- |
+| Candidate, first script | 571 KB | 231 KB |
+| Manager, first script | 441 KB | 237 KB |
+| Candidate sign-in, main content | 1,240 ms | 824 ms |
+| Job board, main content | 1,656 ms | 1,244 ms |
+| Manager sign-in, main content | 1,116 ms | 832 ms |
+
+**The slowest first requests had the largest packages.** Assessment, builder and screening each carried 427 MB. PyMuPDF 2
+installs a page-layout model we don't use, and Vercel handles a bundle that large differently: its build log says
+"exceeds the standard size; optimizing dependencies". Staying on PyMuPDF 1 brings each to 240 MB. Keep a service's
+packages under 250 MB, and look for that line in the build log after adding a dependency.
 
 ## Baseline, Dec 25, 2026
 
@@ -76,9 +109,10 @@ Compressed, from the local build. The target is under 250 KB.
 
 ## What to fix first
 
-1. Cold starts, beginning with assessment, builder and screening.
-2. The candidate and manager apps' first download, by loading heavy screens only when they are opened.
-3. The job board on a phone, which starts closest to its limit.
+1. First requests: measure assessment, builder and screening again now their packages are smaller. If they are still over
+   3 seconds, load LangChain and LangGraph only when a job needs them. They are about a third of the time those services
+   take to start.
+2. Interview and outcome, which take about 4 seconds, in the same way.
 
 Applying to a job and interview replies are measured under load by `pnpm load-test`; the last result is in
 [Phase 8](phase-8-analytics-and-demo.md).
