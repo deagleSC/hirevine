@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
@@ -18,6 +17,7 @@ from fastapi import APIRouter, Query, Request, Response
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 
 from app.api import schemas
 from app.domain.clients import Downstream
@@ -480,16 +480,6 @@ async def retry(
 # ---- audit log -----------------------------------------------------------------------------------
 
 
-def _cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
-    if not cursor:
-        return None
-    try:
-        micros, _, ident = cursor.partition("_")
-        return datetime.fromtimestamp(int(micros) / 1_000_000, UTC), uuid.UUID(ident)
-    except ValueError:
-        raise Problem(400, "bad_cursor", "This page link is not valid") from None
-
-
 @public.get("/audit", response_model=schemas.AdminAuditPage, operation_id="admin_audit")
 async def audit_log(
     request: Request,
@@ -497,18 +487,13 @@ async def audit_log(
     target_id: str | None = None,
     workspace_id: uuid.UUID | None = None,
     cursor: str | None = None,
-    limit: int = Query(50, ge=1, le=200),
+    limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminAuditPage:
     """What admins, organisations' own admins and the system did, newest first. Nothing here can change an entry."""
     async with _db(request).transaction(principal.claims()) as tx:
         rows = await audit.page(
-            tx, action=action, target_id=target_id, workspace_id=workspace_id, before=_cursor(cursor), limit=limit + 1
+            tx, action=action, target_id=target_id, workspace_id=workspace_id, before=decode(cursor), limit=limit + 1
         )
-    more = len(rows) > limit
-    rows = rows[:limit]
-    last = rows[-1] if rows and more else None
-    return schemas.AdminAuditPage(
-        items=await _entries(request, rows),
-        next_cursor=f"{round(last['at'].timestamp() * 1_000_000)}_{last['id']}" if last else None,
-    )
+    rows, next_cursor = cut(rows, limit, "at")
+    return schemas.AdminAuditPage(items=await _entries(request, rows), next_cursor=next_cursor)

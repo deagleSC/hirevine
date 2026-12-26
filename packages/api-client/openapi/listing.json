@@ -340,19 +340,6 @@
         "title": "FlagOut",
         "type": "object"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
-          }
-        },
-        "title": "HTTPValidationError",
-        "type": "object"
-      },
       "Listing": {
         "properties": {
           "blockers": {
@@ -1057,6 +1044,76 @@
         "title": "PolicyState",
         "type": "object"
       },
+      "Problem": {
+        "additionalProperties": true,
+        "description": "What every error looks like, for the API document. A code can add its own facts beside these.",
+        "properties": {
+          "code": {
+            "description": "Stable, and safe to branch on",
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The path that was called",
+            "title": "Instance"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "description": "Safe to show to a person",
+            "title": "Title",
+            "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Finds this request in the logs",
+            "title": "Trace Id"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "code",
+          "title"
+        ],
+        "title": "Problem",
+        "type": "object"
+      },
       "PublicListing": {
         "properties": {
           "company": {
@@ -1464,46 +1521,6 @@
         "title": "TakeHomeNode",
         "type": "object"
       },
-      "ValidationError": {
-        "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
-            "type": "string"
-          },
-          "type": {
-            "title": "Error Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError",
-        "type": "object"
-      },
       "VersionSummary": {
         "properties": {
           "changes": {
@@ -1577,7 +1594,7 @@
             "name": "limit",
             "required": false,
             "schema": {
-              "default": 20,
+              "default": 25,
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -1612,15 +1629,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "List Listings",
@@ -1652,15 +1669,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Create Listing",
@@ -1695,15 +1712,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Get Listing",
@@ -1746,15 +1763,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Update Listing",
@@ -1800,15 +1817,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Close",
@@ -1854,15 +1871,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Save Pipeline",
@@ -1908,15 +1925,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Confirm Flag",
@@ -1962,15 +1979,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Fix Flag",
@@ -2006,15 +2023,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Publish",
@@ -2053,15 +2070,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "List Versions",
@@ -2091,8 +2108,8 @@
             "name": "limit",
             "required": false,
             "schema": {
-              "default": 20,
-              "maximum": 50,
+              "default": 25,
+              "maximum": 100,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -2126,15 +2143,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Board",
@@ -2170,15 +2187,15 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "default": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "An error"
           }
         },
         "summary": "Board Listing",

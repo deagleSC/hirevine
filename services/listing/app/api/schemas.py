@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from hirevine_core.pagination import CursorPage
 from hirevine_pipeline import DiffEntry, Operation, PipelineDefinition, PolicyFlag
 from hirevine_pipeline.policy import Fix
 
@@ -141,9 +142,8 @@ class ListingSummary(BaseModel):
     builder_thread_id: uuid.UUID | None
 
 
-class ListingPage(BaseModel):
-    items: list[ListingSummary]
-    next_cursor: str | None
+class ListingPage(CursorPage[ListingSummary]):
+    pass
 
 
 class VersionSummary(BaseModel):
@@ -259,9 +259,8 @@ class PublicListingSummary(BaseModel):
     published_at: datetime
 
 
-class PublicListingPage(BaseModel):
-    items: list[PublicListingSummary]
-    next_cursor: str | None
+class PublicListingPage(CursorPage[PublicListingSummary]):
+    pass
 
 
 class PublicListing(PublicListingSummary):

@@ -45,11 +45,14 @@ async def add_grouped(tx: Tx, *, workspace_id: uuid.UUID, kind: str, group_key: 
         {"n": n, "t": title, "b": body, "l": link, "id": row["id"]})
 
 
-async def page(tx: Tx, limit: int, before: datetime | None) -> list[dict[str, Any]]:
+async def page(tx: Tx, limit: int, before: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
     """RLS limits rows to the caller's own and (for managers) their workspace's. Newest activity first."""
-    where = "where updated_at < :before " if before else ""
-    return await tx.fetch_all(f"select {_COLS} from notifications {where}order by updated_at desc limit :limit",
-                              {"limit": limit, "before": before})
+    where, params = "", {"limit": limit}
+    if before:
+        where = "where (updated_at, id) < (:before_at, :before_id) "
+        params |= {"before_at": before[0], "before_id": before[1]}
+    return await tx.fetch_all(
+        f"select {_COLS} from notifications {where}order by updated_at desc, id desc limit :limit", params)
 
 
 async def since(tx: Tx, after: datetime) -> list[dict[str, Any]]:

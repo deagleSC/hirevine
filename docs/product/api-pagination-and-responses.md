@@ -1,6 +1,7 @@
 # Plan: API pagination and standard responses
 
-Written Dec 26, 2026, from the code at `150ef3a`. **Status: proposed.** Nothing here is built yet.
+Written Dec 26, 2026, from the code at `150ef3a`. **Status:** step 1 of the [rollout](#rollout) is built
+(Dec 26, 2026); the rest is not.
 
 ## Summary
 
@@ -188,7 +189,7 @@ Every list with a bare array changes shape, and services and apps don't go live 
 
 | Step | What ships | Done when |
 | --- | --- | --- |
-| 1. Shared code | `hirevine_core/pagination.py` (page models, cursor, limits), a documented `Problem` model, `trace_id`, `Retry-After`. The two cursor faults and the board's grouping are fixed here | Two rows with the same time both appear across a page edge; a huge cursor gives `400`; the API document shows our error |
+| 1. Shared code (built) | `hirevine_core/pagination.py` (cursor pages and limits; numbered pages come with step 5, which is the first to use them), a documented `Problem` model, `trace_id`, `Retry-After`. The two cursor faults and the board's grouping are fixed here | Two rows with the same time both appear across a page edge; a huge cursor gives `400`; the API document shows our error |
 | 2. Tolerant readers | The three apps, the admin service and `scripts/demo` accept an array or `{ items }`. The three copies of `unwrap` become one in `web-core` | Live in production before step 3 merges |
 | 3. Bare arrays | The 16 operations return `items`. Admin users, organisations, listings and invites, support requests, applications and versions page, with the "Show more" button the other lists use. Titles come from the new `ids` filter | No bare array is left in the API document; row 51 can be reached in admin users |
 | 4. Error codes | The table above, one service at a time | Each `code` has one status, except the cases listed below |

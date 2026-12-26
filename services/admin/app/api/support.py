@@ -16,10 +16,11 @@ from fastapi import APIRouter, Query, Request
 
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 from hirevine_core.ratelimit import Limit, hit
 
 from app.api import schemas
-from app.api.routes import Admin, _client_ip, _cursor, _db, _down, _email, _qs
+from app.api.routes import Admin, _client_ip, _db, _down, _email, _qs
 from app.repo import audit, support
 
 public = APIRouter(prefix="/v1/support", tags=["support"])
@@ -171,16 +172,16 @@ async def requests(
     topic: schemas.SupportTopic | None = None,
     q: str = Query("", max_length=120),
     cursor: str | None = None,
-    limit: int = Query(50, ge=1, le=200),
+    limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminSupportPage:
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await support.page(tx, status=status, source=source, topic=topic, q=q.strip(), after=_cursor(cursor),
+        rows = await support.page(tx, status=status, source=source, topic=topic, q=q.strip(), after=decode(cursor),
                                   limit=limit + 1)
-    last = rows[limit - 1] if len(rows) > limit else None
+    rows, next_cursor = cut(rows, limit, "sort_at")
     return schemas.AdminSupportPage(
-        items=[schemas.AdminSupportRequest(**_row(r)) for r in rows[:limit]],
-        next_cursor=f"{round(last['sort_at'].timestamp() * 1_000_000)}_{last['id']}" if last else None,
+        items=[schemas.AdminSupportRequest(**_row(r)) for r in rows],
+        next_cursor=next_cursor,
     )
 
 

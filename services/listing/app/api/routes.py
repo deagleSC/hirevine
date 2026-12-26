@@ -14,6 +14,7 @@ from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
 from hirevine_core.http import call_internal
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 from hirevine_events import EventBus
 from hirevine_pipeline import PipelineDefinition, default_pipeline
 
@@ -58,20 +59,13 @@ async def _view(db: Database, claims: dict[str, Any], job_id: uuid.UUID) -> sche
 
 
 @public.get("/listings", response_model=schemas.ListingPage, operation_id="listing_list")
-async def list_listings(request: Request, principal: Principal = Manager, limit: int = Query(20, ge=1, le=100),
+async def list_listings(request: Request, principal: Principal = Manager, limit: PageLimit = DEFAULT_LIMIT,
                         cursor: str | None = None) -> schemas.ListingPage:
     _workspace(principal)
-    try:
-        before = datetime.fromtimestamp(int(cursor) / 1_000_000, UTC) if cursor else None
-    except ValueError:
-        raise Problem(400, "bad_cursor", "This page link is not valid") from None
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await listings.list_for_workspace(tx, limit + 1, before)
-    more = len(rows) > limit
-    rows = rows[:limit]
-    last = rows[-1]["created_at"] if rows else None
-    return schemas.ListingPage(items=[domain.summary(r) for r in rows],
-                               next_cursor=str(round(last.timestamp() * 1_000_000)) if more and last else None)
+        rows = await listings.list_for_workspace(tx, limit + 1, decode(cursor))
+    rows, next_cursor = cut(rows, limit, "created_at")
+    return schemas.ListingPage(items=[domain.summary(r) for r in rows], next_cursor=next_cursor)
 
 
 @public.post("/listings", response_model=schemas.Listing, status_code=status.HTTP_201_CREATED,
@@ -270,28 +264,14 @@ async def _workspace_name(request: Request, workspace_id: uuid.UUID) -> str:
 # ---- public job board (no sign-in) -------------------------------------------------------------
 
 
-def _board_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
-    if not cursor:
-        return None
-    try:
-        micros, _, ident = cursor.partition("_")
-        return datetime.fromtimestamp(int(micros) / 1_000_000, UTC), uuid.UUID(ident)
-    except ValueError:
-        raise Problem(400, "bad_cursor", "This page link is not valid") from None
-
-
 @public.get("/public/listings", response_model=schemas.PublicListingPage, operation_id="listing_board")
-async def board(request: Request, q: str = Query("", max_length=100), limit: int = Query(20, ge=1, le=50),
+async def board(request: Request, q: str = Query("", max_length=100), limit: PageLimit = DEFAULT_LIMIT,
                 cursor: str | None = None) -> schemas.PublicListingPage:
     """Published listings, newest first. `q` matches words in the title, company, location or summary."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        rows = await listings.board(tx, query=q, limit=limit + 1, before=_board_cursor(cursor))
-    more = len(rows) > limit
-    rows = rows[:limit]
-    last = rows[-1] if rows and more else None
-    return schemas.PublicListingPage(
-        items=[domain.public_summary(r) for r in rows],
-        next_cursor=f"{round(last['published_at'].timestamp() * 1_000_000)}_{last['id']}" if last else None)
+        rows = await listings.board(tx, query=q, limit=limit + 1, before=decode(cursor))
+    rows, next_cursor = cut(rows, limit, "published_at")
+    return schemas.PublicListingPage(items=[domain.public_summary(r) for r in rows], next_cursor=next_cursor)
 
 
 @public.get("/public/listings/{listing_id}", response_model=schemas.PublicListing, operation_id="listing_board_get")

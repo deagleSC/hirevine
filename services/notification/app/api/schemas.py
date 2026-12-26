@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from hirevine_core.pagination import CursorPage
+
 
 class Notification(BaseModel):
     id: uuid.UUID
@@ -19,10 +21,8 @@ class Notification(BaseModel):
     count: int = Field(1, description="How many events a rolled-up notification counts")
 
 
-class NotificationPage(BaseModel):
-    items: list[Notification]
+class NotificationPage(CursorPage[Notification]):
     unread: int
-    next_cursor: str | None
 
 
 class MarkRead(BaseModel):

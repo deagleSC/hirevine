@@ -65,6 +65,26 @@ async def test_list_pages_by_newest(client: AsyncClient) -> None:
     assert [i["id"] for i in rest["items"]] == [ids[0]] and rest["next_cursor"] is None
 
 
+async def test_listings_made_at_the_same_moment_are_not_skipped(client: AsyncClient, db: Database) -> None:
+    ws = uuid.uuid4()
+    headers = auth("manager", ws)
+    ids = {(await new_listing(client, headers, title=f"Role {i}"))["id"] for i in range(3)}
+    async with db.transaction() as tx:
+        await tx.execute("update jobs set created_at = now() where workspace_id = :w", {"w": ws})
+    seen, cursor = [], ""
+    for _ in ids:
+        page = (await client.get(f"/v1/listing/listings?limit=1&cursor={cursor}", headers=headers)).json()
+        seen += [i["id"] for i in page["items"]]
+        cursor = page["next_cursor"]
+    assert len(seen) == 3 and set(seen) == ids and cursor is None
+
+
+async def test_a_page_link_we_did_not_make_is_refused(client: AsyncClient) -> None:
+    for path in ("/v1/listing/listings", "/v1/listing/public/listings"):
+        r = await client.get(path, params={"cursor": "9" * 30}, headers=auth("manager", uuid.uuid4()))
+        assert (r.status_code, r.json()["code"]) == (400, "bad_cursor")
+
+
 async def test_internal_create_is_for_builder_only_and_idempotent_per_thread(client: AsyncClient,
                                                                              settings: Settings) -> None:
     ws, thread = uuid.uuid4(), uuid.uuid4()

@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
+from hirevine_core.pagination import CursorPage
+
 Reason = Field(min_length=3, max_length=500, description="Why: kept in the audit log")
 
 
@@ -276,9 +278,8 @@ class AdminAuditEntry(BaseModel):
     detail: dict[str, Any]
 
 
-class AdminAuditPage(BaseModel):
-    items: list[AdminAuditEntry]
-    next_cursor: str | None
+class AdminAuditPage(CursorPage[AdminAuditEntry]):
+    pass
 
 
 class AdminOverview(BaseModel):
@@ -357,9 +358,8 @@ class AdminSupportRequest(SupportRequest):
     waiting_since: datetime
 
 
-class AdminSupportPage(BaseModel):
-    items: list[AdminSupportRequest]
-    next_cursor: str | None
+class AdminSupportPage(CursorPage[AdminSupportRequest]):
+    pass
 
 
 class AdminSupportMessage(BaseModel):
@@ -414,9 +414,8 @@ class AdminEnquiry(BaseModel):
     updated_at: datetime
 
 
-class AdminEnquiryPage(BaseModel):
-    items: list[AdminEnquiry]
-    next_cursor: str | None
+class AdminEnquiryPage(CursorPage[AdminEnquiry]):
+    pass
 
 
 class AdminEnquiryNote(BaseModel):

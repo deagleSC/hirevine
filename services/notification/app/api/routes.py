@@ -9,12 +9,12 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from hirevine_core.auth import CurrentPrincipal
 from hirevine_core.db import Database
-from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 
 from app.api import schemas
 from app.config import Settings
@@ -37,20 +37,13 @@ def _view(row: dict[str, Any]) -> schemas.Notification:
 
 
 @public.get("/notifications", response_model=schemas.NotificationPage, operation_id="notification_list")
-async def list_notifications(request: Request, principal: CurrentPrincipal, limit: int = Query(20, ge=1, le=50),
+async def list_notifications(request: Request, principal: CurrentPrincipal, limit: PageLimit = DEFAULT_LIMIT,
                              cursor: str | None = None) -> schemas.NotificationPage:
-    try:
-        before = datetime.fromtimestamp(int(cursor) / 1_000_000, UTC) if cursor else None
-    except ValueError:
-        raise Problem(400, "bad_cursor", "This page link is not valid") from None
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await repo.page(tx, limit + 1, before)
+        rows = await repo.page(tx, limit + 1, decode(cursor))
         unread = await repo.unread(tx)
-    more = len(rows) > limit
-    rows = rows[:limit]
-    last = rows[-1]["updated_at"] if rows and more else None
-    return schemas.NotificationPage(items=[_view(r) for r in rows], unread=unread,
-                                    next_cursor=str(round(last.timestamp() * 1_000_000)) if last else None)
+    rows, next_cursor = cut(rows, limit, "updated_at")
+    return schemas.NotificationPage(items=[_view(r) for r in rows], unread=unread, next_cursor=next_cursor)
 
 
 @public.post("/notifications/read", response_model=schemas.Unread, operation_id="notification_mark_read")

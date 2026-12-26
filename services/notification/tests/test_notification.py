@@ -63,6 +63,22 @@ async def test_invites_carry_the_deadline_in_ist_and_mark_read(client: AsyncClie
     assert r.json() == {"unread": 0}
 
 
+async def test_notifications_from_the_same_moment_are_not_skipped(client: AsyncClient, db: Database) -> None:
+    candidate = uuid.uuid4()
+    for _ in range(3):
+        await deliver(db, "application.submitted", uuid.uuid4(), ids(uuid.uuid4(), candidate) | {
+            "resume_id": str(uuid.uuid4()), "pipeline_version": 1})
+    async with db.transaction() as tx:
+        await tx.execute("update notifications set updated_at = now() where user_id = :u", {"u": candidate})
+    seen, cursor = set(), ""
+    for _ in range(3):
+        page = (await client.get("/v1/notification/notifications", params={"limit": 1, "cursor": cursor},
+                                 headers=auth("candidate", candidate))).json()
+        seen |= {n["id"] for n in page["items"]}
+        cursor = page["next_cursor"]
+    assert len(seen) == 3 and cursor is None
+
+
 async def test_scores_and_review_requests_go_to_the_manager(client: AsyncClient, db: Database) -> None:
     ws, listing = uuid.uuid4(), uuid.uuid4()
     base = {"application_id": str(uuid.uuid4()), "listing_id": str(listing), "node_type": "resume_analysis"}
