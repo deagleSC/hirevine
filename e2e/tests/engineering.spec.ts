@@ -59,7 +59,7 @@ test("a roadmap card moves by drag and by keyboard, and each move is in the audi
 test("every document in the docs index opens in the app, and search finds one", async ({ page }) => {
   await signIn(page);
   await page.getByRole("link", { name: "Docs" }).click();
-  await expect(page.getByRole("link", { name: /^Local development/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Working on the code" }).getByRole("link", { name: /^Local development/ })).toBeVisible();
   // The first column of the index's tables, as docs/README.md has them.
   const index = readFileSync(new URL("../../docs/README.md", import.meta.url), "utf8");
   const listed = [...index.matchAll(/^\| \[[^\]]+\]\(([^)#]+)/gm)].map((m) => m[1]!.replace(/^\.\.\//, ""));
@@ -70,9 +70,16 @@ test("every document in the docs index opens in the app, and search finds one", 
   }
 
   await page.goto(`${ADMIN}/engineering/docs`);
-  await page.getByLabel("Search the docs").fill("deploys only those");
-  await page.getByRole("link", { name: /^Deployment/ }).click();
+  const tree = page.getByRole("navigation", { name: "Documents" });
+  await expect(tree.getByRole("link", { name: "All documents" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Search the docs" }).fill("deploys only those");
+  await expect(page.getByRole("option").first()).toContainText("Deployment");
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Deployment", level: 1 })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The tree shows where the document sits.
+  await expect(tree.getByRole("link", { name: "Deployment" })).toHaveAttribute("aria-current", "page");
   // A link from one document to another stays in the app.
   await page.getByRole("article").getByRole("link", { name: "beyond MVP" }).click();
   await expect(page).toHaveURL(`${ADMIN}/engineering/docs/read/product/hirevine-roadmap.md#mvp-to-beyond`);
@@ -81,7 +88,7 @@ test("every document in the docs index opens in the app, and search finds one", 
   // These are development servers, where the component library runs on its own. The built app holds a copy, and its
   // build fails without one (`componentLibrary` in apps/admin/vite.config.ts).
   await page.goto(`${ADMIN}/engineering/docs`);
-  await expect(page.getByRole("link", { name: /^Component library/ })).toHaveAttribute("href", /:6006|\/storybook\/index\.html/);
+  await expect(page.getByRole("region", { name: "Design files" }).getByRole("link", { name: /^Component library/ })).toHaveAttribute("href", /:6006|\/storybook\/index\.html/);
 });
 
 test("a vendor's figure typed in at 80% of its limit shows everywhere", async ({ page }) => {

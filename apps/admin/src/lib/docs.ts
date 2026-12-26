@@ -157,7 +157,7 @@ export async function search(q: string, groups: DocGroup[]): Promise<Hit[]> {
 /** What isn't in the repository. The Claude links open for people they are shared with. */
 export const ELSEWHERE: { title: string; links: { title: string; about: string; url: string }[] }[] = [
   {
-    title: "Design",
+    title: "Design files",
     links: [
       { title: "Component library", about: "Every component and block, live, in both themes", url: import.meta.env.DEV ? "http://localhost:6006" : "/storybook/index.html" },
       { title: "MVP screens", about: "The design screens for every app", url: "https://claude.ai/artifact/UBCPzHPLYvyAMDrSgJBnqm" },

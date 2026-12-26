@@ -17,7 +17,7 @@ The [roadmap](../product/hirevine-roadmap.md) says why and in what order; the bo
 Every Markdown file in `docs/` is built into the admin app, with the voice agent's README, and so is the design
 system's Storybook, at `/storybook/`. Merging a change to any of them deploys the admin app. The list follows the tables in
 [the docs index](../README.md): add a row there for a new document. Pictures load from GitHub. Diagrams show as text, and
-"On GitHub" shows them drawn.
+"On GitHub" shows them drawn. ⌘K or Ctrl+K searches the text of every document.
 
 The links to Claude Docs and design screens are in `apps/admin/src/lib/docs.ts`.
 
