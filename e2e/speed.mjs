@@ -46,7 +46,7 @@ const SITES = LIVE
 const LIMITS = {
   script_kb: { manager: 250, candidate: 250, admin: 250, marketing: 265 },
   lcp_ms: 2500,
-  first_ms: 5000,
+  first_ms: 4000,
 };
 
 const PAGES = [

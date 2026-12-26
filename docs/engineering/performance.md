@@ -21,7 +21,7 @@ and `NEXT_PUBLIC_CANDIDATE_URL` set to your local addresses, because a productio
 | --- | --- | --- |
 | First script, compressed | Every pull request, in the `web` job | 250 KB for each app, 265 KB for marketing's heaviest page |
 | Main content on a mid-range phone | Every night on the live sites (`speed.yml`) | 2,500 ms |
-| First request after a quiet spell | Every night on the live services | 5,000 ms, until every service is under the 3,000 ms target |
+| First request after a quiet spell | Every night on the live services | 4,000 ms. The target is 3,000 ms, and one night's figure varies by about half a second |
 
 The nightly run shows on the admin app's observability page under "Checks and releases", and counts as a problem there
 when it fails. Its figures are on the run's own page on GitHub.
@@ -56,6 +56,19 @@ hundreds of files again. Two more changes fix it:
 | --- | --- | --- |
 | Before | 221 MB | None |
 | After | 180 MB | 40 MB |
+
+First request on the live services after 30 minutes without traffic
+([before](benchmarks/2026-12-26-production-after.json), [after](benchmarks/2026-12-26-production-precompiled.json)), one
+request each:
+
+| Service | Before | After |
+| --- | --- | --- |
+| Assessment | 6.9 s | 2.9 s |
+| Builder | 7.0 s | 3.2 s |
+| Screening | 6.7 s | 3.5 s |
+| Outcome | 3.8 s | 2.9 s |
+| Interview | 3.7 s | 3.1 s |
+| The rest | 2.5 to 2.9 s | 2.4 to 2.9 s |
 
 After adding a dependency to one of these services, look for "Compiling Python bytecode" in its Vercel build log. If it is
 missing, the service is over the limit again.
@@ -124,8 +137,7 @@ Compressed, from the local build. The target is under 250 KB.
 
 ## What to fix first
 
-1. Measure first requests again once these changes are live, then lower the nightly limit from 5,000 ms to 3,000 ms.
-2. The slowest queries, once there is real data to find them with.
+1. The slowest queries, once there is real data to find them with.
 
 Applying to a job and interview replies are measured under load by `pnpm load-test`; the last result is in
 [Phase 8](phase-8-analytics-and-demo.md).

@@ -48,7 +48,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 - **Motion:** pages, tabs, lists, panels and pipeline stages move in the apps, from one settings file, and each person can choose Full, Reduced or Off. Every marketing page has a load animation.
 - **Admin app:** has a roadmap board, the docs, and vendor health and limits. Live Vercel, Inngest and Sentry figures wait for their keys, and nothing alerts us yet (item 11).
 - **Site analytics:** a cookie banner asks first, and the admin app shows visits beside enquiries and sign-ups ([how it works](../engineering/site-analytics.md)).
-- **Speed:** the [first baseline](../engineering/performance.md) is in. Every page meets its target on a mid-range phone, but the first request after a quiet spell takes 3 to 8 seconds.
+- **Speed:** the [first baseline](../engineering/performance.md) is in. Every page meets its target on a mid-range phone, and the first request after a quiet spell takes 2.4 to 3.5 seconds (3 to 8 before Dec 26).
 
 **Left before a demo**
 
@@ -59,7 +59,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
 
-**Built (Dec 25, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth; the docs pages rebuilt from shadcn blocks (item 5) in the fifth. **In progress:** speed (item 7). The first downloads, the limits on them and a nightly benchmark are built; first requests are next.
+**Built (Dec 26, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth; the docs pages rebuilt from shadcn blocks (item 5) in the fifth; speed (item 7) in the sixth. **Next:** trials, compliance and the pilot (items 8 to 12).
 
 ### Suggested order
 
@@ -101,9 +101,9 @@ Vendors without a usage API get a figure typed in by hand. Three vendors need a 
 
 The privacy page changes in the same release. **Done when** the admin app shows visits to sign-ups for any week, and the figures match PostHog.
 
-#### 7. Performance benchmarks and improvements
+#### 7. Performance benchmarks and improvements (built)
 
-Measure first, fix the worst, then keep a budget so it stays fixed. Today’s figures are the baseline from Dec 25, 2026 (`pnpm speed`).
+Measure first, fix the worst, then keep a budget so it stays fixed. Today’s figures are from Dec 25 and 26, 2026 (`pnpm speed`).
 
 | Part | Today | Target |
 | --- | --- | --- |
@@ -112,9 +112,11 @@ Measure first, fix the worst, then keep a budget so it stays fixed. Today’s fi
 | Applying to a job | 2.35 s at p95, local stack | Under 3 s at p95 in production |
 | Interviewer’s reply | Not measured on the real model | Under 8 s at p95 for a typed turn; set the voice target from the first measurement |
 | Requests once warm | 272 to 308 ms at the median in production; 3 to 20 ms locally | Find and fix the ten slowest queries under real data |
-| First request after a quiet spell | About 3 s for most services; 7 to 8 s for assessment, builder and screening | Under 3 s for every service |
+| First request after a quiet spell | 2.4 to 2.9 s for most services; 3.1 to 3.5 s for interview, builder and screening (7 to 8 s before Dec 26 for the slowest) | Under 3 s for every service |
 
 **Done when** a scheduled benchmark reports to the observability page, and a pull request that breaks a page’s budget fails its checks.
+
+Both are in place since Dec 26, 2026. **Left for later:** the interviewer’s reply is measured with the real-model checks (item 8). Slow queries, including the analytics service loading every application to build its summary, are fixed once pilot data shows which ones matter.
 
 #### 13. Organisations and invite-only access (built)
 
