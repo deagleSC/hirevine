@@ -21,6 +21,7 @@ New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what
 | [Performance](engineering/performance.md) | How fast is it, and how do I measure a change? |
 | [Deployment](engineering/deployment.md) | How does it get to production? |
 | [Engineering section](engineering/observability.md) | The admin app's roadmap board, docs and observability, and the vendor keys |
+| [Site analytics](engineering/site-analytics.md) | How visits to the marketing site are counted, and how to connect PostHog |
 | [Voice agent](../services/voice-agent/README.md) | How do voice interviews run? |
 
 ## Design

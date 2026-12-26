@@ -441,6 +441,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Site Week */
+        get: operations["admin_site_week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/support/requests": {
         parameters: {
             query?: never;
@@ -3103,6 +3120,77 @@ export interface components {
             limit?: number | null;
             /** Value */
             value?: number | null;
+        };
+        /** AdminSiteCount */
+        AdminSiteCount: {
+            /** N */
+            n: number;
+            /** Name */
+            name: string;
+        };
+        /** AdminSiteDay */
+        AdminSiteDay: {
+            /** Candidate Sign Ups */
+            candidate_sign_ups: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Enquiries */
+            enquiries: number;
+            /** Hiring Sign Ups */
+            hiring_sign_ups: number;
+            /** Visits */
+            visits: number;
+        };
+        /** AdminSiteTotals */
+        AdminSiteTotals: {
+            /** Candidate Sign Ups */
+            candidate_sign_ups: number;
+            /** Enquiries */
+            enquiries: number;
+            /** Hiring Sign Ups */
+            hiring_sign_ups: number;
+            /** Visits */
+            visits: number;
+        };
+        /** AdminSiteWeek */
+        AdminSiteWeek: {
+            /** @description The whole week before */
+            before: components["schemas"]["AdminSiteTotals"];
+            /** Contact Clicks */
+            contact_clicks: number;
+            /**
+             * Current
+             * @description This week, which isn't over
+             */
+            current: boolean;
+            /** Days */
+            days: components["schemas"]["AdminSiteDay"][];
+            /** Error */
+            error: string | null;
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Missing Setting */
+            missing_setting: string | null;
+            /** Pages */
+            pages: components["schemas"]["AdminSiteCount"][];
+            /** Read At */
+            read_at: string | null;
+            /** Sign In Clicks */
+            sign_in_clicks: number;
+            /** Sources */
+            sources: components["schemas"]["AdminSiteCount"][];
+            total: components["schemas"]["AdminSiteTotals"];
         };
         /** AdminSupportDetail */
         AdminSupportDetail: {
@@ -7736,6 +7824,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminRoadmapCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_site_week: {
+        parameters: {
+            query?: {
+                /** @description Any day of the week, Monday first */
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSiteWeek"];
                 };
             };
             /** @description Validation Error */

@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { SiteAnalytics } from "@/components/site-analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { CANDIDATE_URL, MANAGER_URL, SITE_NAME, siteUrl } from "@/lib/site";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2">
             Skip to content
           </a>
+          <SiteAnalytics />
           <SiteHeader />
           {/* A column, so a page can fill what the header and footer leave of the window. */}
           <main id="main" className="flex flex-1 flex-col">{children}</main>

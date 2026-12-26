@@ -1764,6 +1764,192 @@
         "title": "AdminSetVendorFigure",
         "type": "object"
       },
+      "AdminSiteCount": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "n"
+        ],
+        "title": "AdminSiteCount",
+        "type": "object"
+      },
+      "AdminSiteDay": {
+        "properties": {
+          "candidate_sign_ups": {
+            "title": "Candidate Sign Ups",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "enquiries": {
+            "title": "Enquiries",
+            "type": "integer"
+          },
+          "hiring_sign_ups": {
+            "title": "Hiring Sign Ups",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "enquiries",
+          "hiring_sign_ups",
+          "candidate_sign_ups",
+          "day"
+        ],
+        "title": "AdminSiteDay",
+        "type": "object"
+      },
+      "AdminSiteTotals": {
+        "properties": {
+          "candidate_sign_ups": {
+            "title": "Candidate Sign Ups",
+            "type": "integer"
+          },
+          "enquiries": {
+            "title": "Enquiries",
+            "type": "integer"
+          },
+          "hiring_sign_ups": {
+            "title": "Hiring Sign Ups",
+            "type": "integer"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "enquiries",
+          "hiring_sign_ups",
+          "candidate_sign_ups"
+        ],
+        "title": "AdminSiteTotals",
+        "type": "object"
+      },
+      "AdminSiteWeek": {
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/AdminSiteTotals",
+            "description": "The whole week before"
+          },
+          "contact_clicks": {
+            "title": "Contact Clicks",
+            "type": "integer"
+          },
+          "current": {
+            "description": "This week, which isn't over",
+            "title": "Current",
+            "type": "boolean"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSiteDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "first": {
+            "format": "date",
+            "title": "First",
+            "type": "string"
+          },
+          "last": {
+            "format": "date",
+            "title": "Last",
+            "type": "string"
+          },
+          "missing_setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Setting"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSiteCount"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "sign_in_clicks": {
+            "title": "Sign In Clicks",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSiteCount"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AdminSiteTotals"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "current",
+          "total",
+          "before",
+          "days",
+          "sources",
+          "pages",
+          "contact_clicks",
+          "sign_in_clicks",
+          "missing_setting",
+          "error",
+          "read_at"
+        ],
+        "title": "AdminSiteWeek",
+        "type": "object"
+      },
       "AdminSupportDetail": {
         "properties": {
           "account": {
@@ -12596,6 +12782,58 @@
           }
         },
         "summary": "Move",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/site": {
+      "get": {
+        "operationId": "admin_site_week",
+        "parameters": [
+          {
+            "description": "Any day of the week, Monday first",
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any day of the week, Monday first",
+              "title": "Week"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSiteWeek"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Site Week",
         "tags": [
           "admin"
         ]

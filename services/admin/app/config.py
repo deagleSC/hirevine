@@ -31,6 +31,11 @@ class Settings(ServiceSettings):
     vendor_github_token: str = ""
     github_repo: str = "deagleSC/hirevine"
 
+    # The marketing site's PostHog project (a number), and a personal API key that may only run queries on it.
+    posthog_url: str = "https://eu.posthog.com"
+    posthog_project_id: str = "418095"
+    posthog_api_key: str = ""
+
     @cached_property
     def job_service_urls(self) -> dict[str, str]:
         pairs = (p.split("=", 1) for p in self.job_services.split(",") if "=" in p)

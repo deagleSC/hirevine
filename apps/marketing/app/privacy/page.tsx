@@ -14,11 +14,24 @@ export default function PrivacyPage() {
       <Prose>
         <h2>This website</h2>
         <p>
-          This marketing site does not use cookies, analytics or tracking. Its contact form sends us
+          This site&apos;s contact form sends us
           your name, email address and message, and the form for hiring teams also your company and its size. We keep
           them to answer you. If you choose the light or dark theme,
           your browser stores that choice, and links to our apps pass it on. Our hosting provider (Vercel) keeps standard server logs, such as IP addresses and request
           times, to operate and secure the service.
+        </p>
+        <h2 id="cookies" className="scroll-mt-20">Cookies and counting visits</h2>
+        <p>
+          We ask before counting visits with PostHog, an analytics company. If you decline, or don&apos;t answer, nothing is
+          sent and nothing is stored. If you accept, PostHog&apos;s code sets a cookie that lasts up to a year and stores
+          an ID in your browser. PostHog then tells us which pages are visited, how people found the site, their
+          approximate location and type of device, and clicks on &ldquo;Contact us&rdquo; and &ldquo;Sign in&rdquo;. It keeps this on
+          servers in the European Union. We don&apos;t use it for advertising, we don&apos;t record your screen, and we
+          never send it what you type in a form.
+        </p>
+        <p>
+          You can change your answer with &ldquo;Cookie choices&rdquo; at the foot of every page. Declining there stops the
+          counting and removes the cookie and the ID. The Hirevine apps don&apos;t count visits this way.
         </p>
         <h2>The Hirevine apps</h2>
         <p>

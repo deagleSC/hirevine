@@ -14,6 +14,7 @@ import { HomePage } from "./routes/home";
 import { InvitesPage } from "./routes/invites";
 import { JobsPage } from "./routes/jobs";
 import { ListingsPage } from "./routes/listings";
+import { SitePage } from "./routes/site";
 import { SupportPage, type SupportFilter } from "./routes/support";
 import { SupportRequestPage } from "./routes/support-request";
 import { UsersPage } from "./routes/users";
@@ -140,6 +141,22 @@ const enquiryRoute = createRoute({
   },
 });
 
+const siteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/site",
+  validateSearch: (s: Record<string, unknown>): { week?: string } =>
+    typeof s.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.week) ? { week: s.week } : {},
+  component: function SiteRoute() {
+    const { week } = siteRoute.useSearch();
+    const navigate = useNavigate();
+    return (
+      <Protected>
+        <SitePage week={week} onWeek={(next) => void navigate({ to: "/site", search: next ? { week: next } : {} })} />
+      </Protected>
+    );
+  },
+});
+
 const docRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/engineering/docs/read/$",
@@ -172,6 +189,7 @@ const routeTree = rootRoute.addChildren([
   supportRequestRoute,
   enquiriesRoute,
   enquiryRoute,
+  siteRoute,
   page("/users", UsersPage),
   page("/workspaces", WorkspacesPage),
   workspaceRoute,

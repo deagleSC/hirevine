@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CookieChoices } from "@/components/site-analytics";
 import { CONTAINER, FOOTER } from "@/lib/site";
 
 export function SiteFooter() {
@@ -13,6 +14,7 @@ export function SiteFooter() {
               {l.label}
             </Link>
           ))}
+          <CookieChoices />
         </nav>
       </div>
     </footer>
