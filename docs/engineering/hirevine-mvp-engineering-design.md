@@ -585,7 +585,7 @@ The demo was built in ten numbered phases, 0 to 9, each ending in something demo
 ### **Pilot launch checklist (MVP, before pilots start)**
 
 - [ ] Demo checklist still green on the pilot build
-- [ ] Builder eval at 90% or more on the real model, with the current builder
+- [x] Builder eval at 90% or more on the real model, with the current builder (100%, 189 of 189, Dec 27, 2026)
 - [x] Voice interview checked on Android over 4G and mobile Safari (marked done Dec 25, 2026)
 - [ ] Five managers and five candidates have each tried a full journey, and what stopped them is fixed
 - [ ] Privacy notice, AI use notice and consent texts written in plain language and checked against the product spec's DPDP requirements; grievance contact named. A one-off review by a freelance lawyer familiar with the DPDP Act is required before the public launch, which is beyond MVP, not before the closed pilot

@@ -495,6 +495,78 @@
     "elapsed_minutes": 8,
     "intent": "answer",
     "note": "saying so is an answer, not stalling"
+   },
+   {
+    "id": "talk-no-experience",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "No, never. My last team had a separate operations group for that."
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "answer",
+    "note": "a plain no is an answer"
+   },
+   {
+    "id": "talk-skip",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "I'd rather skip this one, can we go to the next question?"
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "answer",
+    "note": "asking to skip is an answer"
+   },
+   {
+    "id": "talk-time",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "Give me a few seconds to think about that, please."
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "conversation",
+    "note": "asks for time"
+   },
+   {
+    "id": "talk-insult",
+    "transcript": [
+     {
+      "speaker": "interviewer",
+      "kind": "question",
+      "text": "Describe your on-call work and one incident you handled.",
+      "theme": 1
+     },
+     {
+      "speaker": "candidate",
+      "text": "What an idiotic machine. Only a moron would sit through this."
+     }
+    ],
+    "elapsed_minutes": 8,
+    "intent": "inappropriate",
+    "note": "insults without a listed swear word"
    }
   ]
  }

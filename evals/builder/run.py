@@ -2,6 +2,7 @@
 
     pnpm eval:builder                 # real models: needs a real MODEL_PROVIDER and its key in .env
     pnpm eval:builder -- --only edits --limit 10
+    pnpm eval:builder -- --rpm 0 --parallel 8 --repeat 3   # paid models: three runs of every case in a few minutes
     pnpm eval:builder -- --offline    # the rule-based offline mode: a harness check, not a model score
 
 Four groups of cases from dataset.json, run through the same graph code the service runs:
@@ -14,6 +15,7 @@ Four groups of cases from dataset.json, run through the same graph code the serv
 - drafts (3): the drafted listing has the right title, seniority and job-related criteria, and none on
   a protected trait.
 
+A single run varies by a case or two, so judge a model or a prompt on --repeat 3.
 Calls are paced (--rpm) and retried on 429; free tiers allow about 20 requests a minute.
 A report goes to evals/builder/reports/.
 """
@@ -150,7 +152,7 @@ async def with_retries(fn: Any, pacer: Pacer) -> Any:
 
 
 async def run_edit(case: dict[str, Any], base: PipelineDefinition) -> dict[str, Any]:
-    state = await builder_agent.GRAPH.ainvoke({
+    state = await builder_agent.graph().ainvoke({
         "thread_id": uuid.uuid4(), "workspace_id": uuid.uuid4(), "actor_id": uuid.uuid4(),
         "listing_id": uuid.uuid4(), "message": case["request"], "history": []})
     got = state.get("operations") or []
@@ -203,6 +205,8 @@ async def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=None, help="at most N cases per group")
     ap.add_argument("--target", type=float, default=0.9)
     ap.add_argument("--rpm", type=int, default=15, help="model requests per minute (free tiers allow about 20)")
+    ap.add_argument("--parallel", type=int, default=1, help="cases to run at the same time")
+    ap.add_argument("--repeat", type=int, default=1, help="run every case this many times")
     ap.add_argument("--offline", action="store_true", help="use the rule-based offline mode (no model)")
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["--"]:  # pnpm 9 passes the `--` in `pnpm eval:builder -- --limit 3` through
@@ -231,34 +235,44 @@ async def main(argv: list[str] | None = None) -> int:
     groups = args.only or ["edits", "inputs", "policy", "drafts"]
     runners = {"edits": lambda c: run_edit(c, base), "inputs": run_input, "policy": run_policy, "drafts": run_draft}
 
+    async def run_case(group: str, case: dict[str, Any]) -> tuple[dict[str, Any], float]:
+        started = time.monotonic()
+        try:
+            res = await with_retries(lambda: runners[group](case), pacer)
+        except Exception as exc:  # noqa: BLE001
+            detail = str(exc)[:300]
+            body = getattr(exc, "body", None)
+            if isinstance(body, dict):  # OpenRouter puts the upstream provider's message in metadata.raw
+                raw = (body.get("metadata") or {}).get("raw") or body.get("message")
+                detail = f"{detail} | provider said: {str(raw)[:300]}"
+            res = {"ok": False, "error": f"{type(exc).__name__}: {detail}"}
+        seconds = time.monotonic() - started
+        label = case.get("request") or case.get("title") or case["id"]
+        print(f"  {group:7} {case['id']} {'ok  ' if res['ok'] else 'MISS'} {str(label)[:70]}  ({seconds:.0f}s)"
+              + ("" if res["ok"] else f"\n          why: {why(res)}"), flush=True)
+        return {"group": group, "id": case["id"], **res, "case": case}, seconds
+
+    todo = [(g, c) for _ in range(args.repeat) for g in groups for c in data[g][: args.limit]]
     results: list[dict[str, Any]] = []
     latencies: list[float] = []
-    for group in groups:
-        for case in data[group][: args.limit]:
-            started = time.monotonic()
-            try:
-                res = await with_retries(lambda case=case, group=group: runners[group](case), pacer)
-            except Exception as exc:  # noqa: BLE001
-                detail = str(exc)[:300]
-                body = getattr(exc, "body", None)
-                if isinstance(body, dict):  # OpenRouter puts the upstream provider's message in metadata.raw
-                    raw = (body.get("metadata") or {}).get("raw") or body.get("message")
-                    detail = f"{detail} | provider said: {str(raw)[:300]}"
-                res = {"ok": False, "error": f"{type(exc).__name__}: {detail}"}
-            latencies.append(time.monotonic() - started)
-            results.append({"group": group, "id": case["id"], **res, "case": case})
-            label = case.get("request") or case.get("title") or case["id"]
-            print(f"  {group:7} {case['id']} {'ok  ' if res['ok'] else 'MISS'} {str(label)[:70]}"
-                  f"  ({time.monotonic() - started:.0f}s)", flush=True)
-            if not res["ok"]:
-                print(f"          why: {why(res)}", flush=True)
-            # A broken key, model ID or exhausted free quota fails every case the same way: stop early.
+    limit = asyncio.Semaphore(max(1, args.parallel))
+
+    async def next_case(group: str, case: dict[str, Any]) -> None:
+        async with limit:
+            # A broken key, model ID or exhausted free quota fails every case the same way: start no more.
             errors = [r.get("error") for r in results[-3:]]
             if len(errors) == 3 and errors[0] and len(set(errors)) == 1:
-                print(f"\nStopped: the last 3 cases failed with the same error, so the model calls aren't working.\n"
-                      f"  {errors[0]}\nCheck MODEL_PROVIDER, its API key, MODEL_DEFAULT (or MODEL_OVERRIDES) and your "
-                      f"provider quota, then run again.")
-                return 2
+                return
+            res, seconds = await run_case(group, case)
+            results.append(res)
+            latencies.append(seconds)
+
+    await asyncio.gather(*(next_case(g, c) for g, c in todo))
+    if len(results) < len(todo):
+        print(f"\nStopped: 3 cases in a row failed with the same error, so the model calls aren't working.\n"
+              f"  {results[-1].get('error')}\nCheck MODEL_PROVIDER, its API key, MODEL_DEFAULT (or "
+              f"MODEL_OVERRIDES) and your provider quota, then run again.")
+        return 2
 
     passed = sum(r["ok"] for r in results)
     rate = passed / len(results) if results else 0.0
@@ -269,9 +283,11 @@ async def main(argv: list[str] | None = None) -> int:
                                                       "jd_policy_check"))
     report = {
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"), "model": model, "prompts": PROMPT_VERSIONS,
-        "cases": len(results), "passed": passed, "pass_rate": round(rate, 3), "by_group": by_group,
+        "cases": len(results), "repeat": args.repeat, "passed": passed, "pass_rate": round(rate, 3),
+        "by_group": by_group,
         "target": args.target, "met_target": rate >= args.target and not args.limit and not args.only,
         "p50_s": round(sorted(latencies)[len(latencies) // 2], 2) if latencies else None,
+        "slowest_s": round(max(latencies), 2) if latencies else None,
         "misses": [r for r in results if not r["ok"]],
     }
     REPORTS.mkdir(exist_ok=True)

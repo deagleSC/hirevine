@@ -454,7 +454,7 @@ async def test_a_sound_check_is_recognised_when_the_model_is_down(client: AsyncC
                                                                   services: FakeServices) -> None:
     inv = await invite(db, services, uuid.uuid4())
     view = await start(client, inv)
-    FakeChatModel.script(NextQuestion, *[{"intent": "not one of the choices"}] * 3)  # every try fails
+    FakeChatModel.script(NextQuestion, *[{"last_turn": "not one of the choices"}] * 3)  # every try fails
     view = (await say(client, inv, view, "Hello, can you hear me?")).json()
     assert view["transcript"][-1]["kind"] == "reply" and "hear you" in view["transcript"][-1]["text"]
 
