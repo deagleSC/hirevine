@@ -8,10 +8,10 @@ at the reviewer. For every rubric item, retrieval picks the chunks that best mat
 (lexical BM25 over identifiers and words: embeddings arrive in Phase 6), always with the start of the README for
 context, so a large repository fits the model and each item sees its own evidence.
 
-Each item is reviewed on its own, three times, independently; the level that counts is
-the median. A level above 0 counts only with a quote found in the named file and not on a line
-the scan flagged (ADR 0003); a review whose quotes don't verify is asked once more. Score = 100 × the
-weighted mean of level / 4.
+Each item is reviewed on its own, five times, independently. The report shows the middle level, and the score uses the
+average, so an item between two levels doesn't swing a whole level from one run to the next. A level above 0 counts
+only with a quote found in the named file and not on a line the scan flagged (ADR 0003); a review whose quotes don't
+verify is asked once more. Score = 100 × the weighted mean of the averages / 4.
 
 Lines the scan flags are masked before the model sees them, so planted instructions can neither be quoted nor
 nudge a level. The graph is pure: no database and no network beyond the model.
@@ -28,6 +28,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from hirevine_ai import injection
+from hirevine_ai.agreement import average_level
 from hirevine_ai.chunk import chunk_lines
 from hirevine_ai.evidence import locate
 from hirevine_ai.messages import human, system
@@ -40,8 +41,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-REVIEWS = 3  # independent reviews per rubric item; the median level counts
-MAX_CONCURRENT_CALLS = 4
+REVIEWS = 5  # independent reviews per rubric item; their average counts
+MAX_CONCURRENT_CALLS = 8
 CHUNK_CHARS = 1200
 TOP_CHUNKS = 6  # per rubric item, plus the README's start
 MAX_EXCERPT_CHARS = 10_000  # per rubric item
@@ -303,6 +304,7 @@ class _Reviewer:
         target = levels[(len(levels) - 1) // 2] if len(levels) % 2 == 0 else levels[len(levels) // 2]
         chosen = next(r for r in runs if r["level"] == target)
         return {**chosen, "levels": [r["level"] for r in runs],
+                "average": average_level(levels, sum(r["claimed"] > 0 and r["level"] == 0 for r in runs)),
                 "unverified": target == 0 and any(r["claimed"] > 0 for r in runs),
                 "flagged": any(r["flagged"] for r in runs)}
 
@@ -323,21 +325,23 @@ def do_verify(state: State) -> State:
         r = state["draft"].get(item["id"])
         if r is None:
             flags.add("not_graded")
-            r = {"level": 0, "evidence": [], "feedback": "", "levels": [], "unverified": False, "flagged": False}
+            r = {"level": 0, "evidence": [], "feedback": "", "levels": [], "average": 0.0,
+                 "unverified": False, "flagged": False}
         if r["flagged"]:
             flags.add("flagged_quote")
         if r["unverified"]:
             flags.add("no_evidence")
         items.append({"id": item["id"], "name": item["name"], "description": item.get("description", ""),
                       "weight": int(item.get("weight", 3)), "level": r["level"], "label": LEVEL_WORDS[r["level"]],
-                      "evidence": r["evidence"], "feedback": r["feedback"], "levels": r["levels"]})
+                      "evidence": r["evidence"], "feedback": r["feedback"], "levels": r["levels"],
+                      "average": r["average"]})
     return {"items": items, "flags": sorted(flags)}
 
 
 def do_aggregate(state: State) -> State:
     items = state["items"]
     total = sum(it["weight"] for it in items) or 1
-    score = round(100 * sum(it["weight"] * it["level"] / 4 for it in items) / total, 1)
+    score = round(100 * sum(it["weight"] * it["average"] / 4 for it in items) / total, 1)
     return {"score": score}
 
 

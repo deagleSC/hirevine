@@ -7,9 +7,9 @@ so a citation can't point at a question (v1's prompt v1 lost all its evidence th
 answers that address the scorer or claim a score and masks them, so they can't steer a level or be evidence.
 `score` runs SCORINGS independent scorings; one that cites quotes not found in the cited answers is asked once
 more for just those themes. `verify` keeps a citation only if its quote is in that answer and not on a flagged
-line (ADR 0003); a level above 0 without one becomes 0. `aggregate` takes each theme's median level across the
-scorings (the take-home and assessment evals both needed more than one scoring to keep runs within target), and
-the score is 100 × weighted mean level / 4.
+line (ADR 0003); a level above 0 without one becomes 0. The report shows each theme's middle level. `aggregate`
+uses the average across the scorings instead, so an answer between two levels doesn't swing a whole level from one
+run to the next: the score is 100 × weighted mean of those averages / 4.
 
 The graph is pure: no database and no network beyond the model.
 """
@@ -23,6 +23,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from hirevine_ai import injection
+from hirevine_ai.agreement import average_level
 from hirevine_ai.evidence import locate
 from hirevine_ai.messages import human, system
 from hirevine_ai.models import models_for, structured
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-SCORINGS = 3
+SCORINGS = 5
 MAX_ANSWER_CHARS = 4000
 INSTRUCTION_KINDS = set(injection.PATTERNS)
 SCORER_ADDRESSED = re.compile(
@@ -190,14 +191,15 @@ def do_verify(state: State) -> State:
                              "line": locate(c["quote"], a["lines"]), "verified": True})
         results.append({"id": th["id"], "name": th["name"], "description": th.get("description", ""),
                         "weight": int(th.get("weight") or 3), "level": level, "label": LEVEL_WORDS[level],
-                        "levels": levels, "rationale": chosen["rationale"], "evidence": evidence})
+                        "levels": levels, "average": average_level(levels, sum(c["unverified"] for c in checked)),
+                        "rationale": chosen["rationale"], "evidence": evidence})
     return {"results": results, "flags": sorted(flags)}
 
 
 def do_aggregate(state: State) -> State:
     results = state["results"]
     total = sum(r["weight"] for r in results) or 1
-    score = round(100 * sum(r["weight"] * r["level"] for r in results) / (4 * total), 1)
+    score = round(100 * sum(r["weight"] * r["average"] for r in results) / (4 * total), 1)
     return {"score": score}
 
 

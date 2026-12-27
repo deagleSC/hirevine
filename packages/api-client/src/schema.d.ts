@@ -4639,6 +4639,8 @@ export interface components {
         };
         /** InterviewThemeResult */
         InterviewThemeResult: {
+            /** Average */
+            average?: number | null;
             /**
              * Description
              * @default
@@ -6261,6 +6263,8 @@ export interface components {
         };
         /** ReviewItem */
         ReviewItem: {
+            /** Average */
+            average?: number | null;
             /**
              * Description
              * @default

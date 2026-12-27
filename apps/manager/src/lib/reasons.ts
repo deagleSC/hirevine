@@ -44,11 +44,11 @@ export function useReasons(applicationId: string, step: ReasonStep | null) {
         }))
       : step === "ai_interview"
         ? interview.data?.themes.map((t) => ({
-            id: t.id, name: t.name, score: t.level, max: Math.max(...t.levels, 1), quote: t.evidence[0]?.quote ?? "",
+            id: t.id, name: t.name, score: t.level, max: 4, quote: t.evidence[0]?.quote ?? "",
             where: t.evidence[0] ? `Interview, answer ${t.evidence[0].answer}` : undefined, why: t.rationale,
           }))
         : takeHome.data?.items.map((i) => ({
-            id: i.id, name: i.name, score: i.level, max: Math.max(...i.levels, 1), quote: i.evidence[0]?.quote ?? "",
+            id: i.id, name: i.name, score: i.level, max: 4, quote: i.evidence[0]?.quote ?? "",
             where: i.evidence[0] ? `${i.evidence[0].file}, line ${i.evidence[0].line}` : undefined, why: i.feedback,
           }));
   return { reasons, error: resume.error || takeHome.error || interview.error };
