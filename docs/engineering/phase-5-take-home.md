@@ -16,6 +16,10 @@
 
   The first two real runs failed: run 1 on citation validity (0.899) and spread (12.5), run 2 on spread (12.5, one item flipping a level on the document). One-line quotes fixed the first; three reviews with the median fixed the second. `pnpm eval:takehome` plants five instructions (README, code comment, forged end tag, docstring, polite claim) in the weak and partial submissions.
 
+  **Re-run on Dec 27, 2026:** the order, citations and injection checks passed every time, but the score spread passed in
+  only one of five runs (6.2 to 17.2 points, limit 10), mostly on the document hand-in. Pinning hosts didn't help
+  (12.5 to 18.8). It was the same before and after that day's prompt change.
+
 ## What shipped
 
 A hiring team with a take-home in the pipeline gets the brief and rubric from the builder copied for each listing

@@ -156,6 +156,12 @@ config gave a mean spread of 5.2 on one run and 11.5 on the next with unpinned h
 stronger model for `interview_score` in `MODEL_OVERRIDES`. In production a score that rests on one scoring, two
 scorings two levels apart on a theme, or a scoring that skipped a theme goes to review instead of counting.
 
+**Scores still vary between runs (Dec 27, 2026).** Transcripts always landed in the right order and band, but a planted
+instruction came out up to 25 points higher in five of five runs, over the 15-point limit. All were flagged and none was used as
+evidence, so this looks like the same swing between runs rather than the instruction working. Pinned to two hosts
+(`OPENROUTER_PROVIDERS=crusoe,baseten`, `MODEL_SEED=7`) the injection check passed three times of three and the
+whole scoring part two of three. Production isn't pinned: a pinned setup has no other host to fall back on.
+
 ## Real-device voice checks
 
 These need a LiveKit Cloud project (the free Build plan is enough) and the voice agent running
