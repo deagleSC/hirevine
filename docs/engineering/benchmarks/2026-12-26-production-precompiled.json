@@ -1,0 +1,109 @@
+{
+  "target": "production",
+  "at": "2026-12-26T09:58:36.858Z",
+  "api": {
+    "signed_in": false,
+    "requests": [
+      {
+        "name": "identity",
+        "status": 401,
+        "first_ms": 2557,
+        "p50_ms": 264,
+        "p95_ms": 373
+      },
+      {
+        "name": "listing",
+        "status": 401,
+        "first_ms": 2780,
+        "p50_ms": 246,
+        "p95_ms": 259
+      },
+      {
+        "name": "listing, public board",
+        "status": 200,
+        "first_ms": 2620,
+        "p50_ms": 294,
+        "p95_ms": 364
+      },
+      {
+        "name": "application, candidates board",
+        "status": 401,
+        "first_ms": 2821,
+        "p50_ms": 251,
+        "p95_ms": 301
+      },
+      {
+        "name": "application, overview",
+        "status": 401,
+        "first_ms": 2438,
+        "p50_ms": 255,
+        "p95_ms": 298
+      },
+      {
+        "name": "notification",
+        "status": 401,
+        "first_ms": 2679,
+        "p50_ms": 250,
+        "p95_ms": 315
+      },
+      {
+        "name": "plan",
+        "status": 401,
+        "first_ms": 2415,
+        "p50_ms": 246,
+        "p95_ms": 303
+      },
+      {
+        "name": "admin, support",
+        "status": 401,
+        "first_ms": 2926,
+        "p50_ms": 259,
+        "p95_ms": 317
+      },
+      {
+        "name": "assessment",
+        "status": 401,
+        "first_ms": 2858,
+        "p50_ms": 256,
+        "p95_ms": 290
+      },
+      {
+        "name": "outcome",
+        "status": 401,
+        "first_ms": 2868,
+        "p50_ms": 251,
+        "p95_ms": 316
+      },
+      {
+        "name": "analytics",
+        "status": 401,
+        "first_ms": 2437,
+        "p50_ms": 251,
+        "p95_ms": 304
+      },
+      {
+        "name": "builder",
+        "status": 401,
+        "first_ms": 3186,
+        "p50_ms": 255,
+        "p95_ms": 304
+      },
+      {
+        "name": "screening",
+        "status": 401,
+        "first_ms": 3469,
+        "p50_ms": 250,
+        "p95_ms": 290
+      },
+      {
+        "name": "interview",
+        "status": 401,
+        "first_ms": 3124,
+        "p50_ms": 254,
+        "p95_ms": 315
+      }
+    ]
+  },
+  "script": {},
+  "pages": []
+}
