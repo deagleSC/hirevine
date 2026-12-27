@@ -1,7 +1,7 @@
 # Phase 1: pipeline builder
 
 **Done Dec 17, 2026** in [PR 52](https://github.com/deagleSC/hirevine/pull/52). Both exit criteria are met: a JD becomes a published five-node pipeline in about 5 seconds in the e2e test (the bound is 5
-minutes), and the builder eval scores 95 to 97% against a 90% target.
+minutes), and the builder eval scores 100% on the live model against a 90% target.
 
 ## What shipped
 
@@ -74,9 +74,37 @@ extra in the images, and run the eval. Bedrock's structured output differs a lit
 
 ## Builder eval
 
-`pnpm eval:builder` runs 63 cases: 44 chat edits, 8 input types, 8 policy cases and 3 drafts. Pass `--rpm 120` on
-paid models (the default 15 suits free tiers), `--limit N` for a sample, or `--offline` to check the harness on the
-fake model. Reports go to `evals/builder/reports/`.
+`pnpm eval:builder` runs 63 cases: 44 chat edits, 8 input types, 8 policy cases and 3 drafts. On paid
+models pass `--rpm 0 --parallel 10` (the default 15 a minute suits free tiers) and `--repeat 3`, which runs every case
+three times in about a minute. `--limit N` takes a sample, and `--offline` checks the harness on the fake model. Reports go to `evals/builder/reports/`.
+
+The live site's setup, `openai/gpt-oss-120b` with `openai/gpt-oss-20b` as fallback, on Dec 27, 2026, three runs of
+every case:
+
+| Run (Dec 27, 2026) | Score | Edits | Inputs | Policy | Drafts |
+| --- | --- | --- | --- | --- | --- |
+| With the schema shown to the model | 100% (189/189) | 132/132 | 24/24 | 24/24 | 9/9 |
+| After the prompt fixes and shorter deadlines | 100% (189/189) | 132/132 | 24/24 | 24/24 | 9/9 |
+| Before any change | 98% (186/189) | 132/132 | 22/24 | 24/24 | 8/9 |
+
+What the first run showed, and what was done:
+
+- **A short job description was taken for a chat message** (twice). The prompt now says that a role with duties and
+  requirements is always a job description.
+- **A title came back with the company or place in it.** The prompt asks for the role name only.
+- **Look-alike characters** (narrow spaces, non-breaking hyphens) are turned into plain ones, so "mid-level" can be
+  searched for.
+- **One answer took 70 seconds** because a host was stuck. Chat edits give up after 15 seconds and drafts after 30,
+  then try again with twice as long.
+
+### The schema goes in the prompt
+
+`structured()` adds the output's JSON schema to the system message. All of OpenRouter's hosts hold the answer to the
+schema's shape, but many never show it to the model, so it picks between labels without seeing what they mean. The
+same interviewer prompt got 18 of 18 turns right on five hosts and between 0 and 11 of 18 on the other ten. With the
+schema in the prompt no host picked a wrong label.
+
+### Earlier runs
 
 | Run (Dec 17, 2026) | Score | Edits | Inputs | Policy | Drafts |
 | --- | --- | --- | --- | --- | --- |
@@ -84,14 +112,13 @@ fake model. Reports go to `evals/builder/reports/`.
 | After the first prompt fixes | 95% (58/61) | 39/42 | 8/8 | 8/8 | 3/3 |
 | First run on a paid model | 89% | 35/42 | 8/8 | 8/8 | 3/3 |
 
-All runs used OpenRouter with `openai/gpt-oss-20b` as primary and `openai/gpt-oss-120b` as fallback. `:free`
-models returned 429s too often to finish a run. A single run varies by a case or two, so read 95 to 97% as the
-expected range.
+These runs used OpenRouter with `openai/gpt-oss-20b` as primary and `openai/gpt-oss-120b` as fallback. `:free`
+models returned 429s too often to finish a run. A single run varied by a case or two.
 
 The two misses in the 97% run, and what was done:
 
 - **e35, "Resume threshold 65 and OA threshold 70":** the model returned only the first change. The prompt now says
-  two changes need two operations, with an example. Not yet re-measured.
+  two changes need two operations, with an example. Right in every run on Dec 27.
 - **e22, "Weight the interview at 40%":** not a wrong answer. The reply ran to the provider's 8,192-token limit and
   couldn't be parsed. The 4,096-token cap and a one-line weight example should stop it; if it recurs, the provider
   is ignoring the cap and the fix is another primary model.
@@ -105,7 +132,7 @@ Nothing in the pipeline changes unless the manager presses Apply, so a failure n
 
 | Where | What goes wrong | What the manager sees |
 | --- | --- | --- |
-| Model call | Bad shape, cut off, timeout, 400/404/429 | Nothing yet: one more try on the same model, then the fallback model |
+| Model call | Bad shape, cut off, timeout, 400/404/429 | Nothing yet: one more try on the same model, then the fallback model. A stuck host is given up on after 15 seconds for a chat edit and 30 for a draft, and each later try gets twice as long |
 | Edit turn, change invalid | Operations don't apply to the current pipeline | The agent retries once with the error. If it still fails: "I couldn't turn that into a change the pipeline allows. Try naming the step and the value." No proposal card |
 | Edit turn, removal not asked for | The model answers a settings request with `remove_node` | Treated as an invalid change: one retry, then the message above |
 | Edit turn, nothing to change | A question, an unclear request, or a value already set | The reply text only, no proposal card |

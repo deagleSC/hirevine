@@ -13,6 +13,7 @@ MODEL_DEFAULT is "primary,fallback" model ids for that provider; MODEL_OVERRIDES
 from __future__ import annotations
 
 import asyncio
+import json
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
@@ -164,12 +165,32 @@ def chat_model(task: str, settings: AISettings | None = None) -> BaseChatModel:
     return _build(primary, s, task)
 
 
+def _show_schema(schema: type[BaseModel]) -> Runnable:
+    """Adds the JSON schema to the system message. Every OpenRouter host holds the answer to the schema's shape,
+    but many never show it to the model, which then picks between labels it can't see the meaning of: the same
+    prompt got 18 of 18 right on some hosts and 5 of 18 on others until the schema was in it."""
+    from langchain_core.messages import SystemMessage
+    from langchain_core.runnables import RunnableLambda
+
+    note = ("Answer with one JSON object that follows this schema:\n"
+            + json.dumps(schema.model_json_schema(), separators=(",", ":"), ensure_ascii=False))
+
+    def add(messages: Any) -> Any:
+        first, *rest = messages
+        if isinstance(first, SystemMessage) and isinstance(first.content, str):
+            return [SystemMessage(f"{first.content}\n\n{note}"), *rest]
+        return [SystemMessage(note), *messages]
+
+    return RunnableLambda(add)
+
+
 def _typed(model: BaseChatModel, schema: type[BaseModel], s: AISettings) -> Runnable:
     method = s.structured_method or ("json_schema" if s.model_provider in OPENAI_COMPATIBLE else "")
     if not method:
         return model.with_structured_output(schema)
     kwargs = {"strict": s.structured_strict} if method == "json_schema" else {}
-    return model.with_structured_output(schema, method=method, **kwargs)  # type: ignore[arg-type]
+    typed = model.with_structured_output(schema, method=method, **kwargs)  # type: ignore[arg-type]
+    return _show_schema(schema) | typed
 
 
 def _with_deadline(run: Runnable, seconds: float) -> Runnable:
@@ -183,9 +204,11 @@ def _with_deadline(run: Runnable, seconds: float) -> Runnable:
     return RunnableLambda(run.invoke, afunc=attempt)
 
 
-def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None) -> Runnable:
+def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | None = None,
+                               deadline_s: float | None = None) -> Runnable:
     """Typed output into `schema`. A failed call (bad shape, cut off, timed out) is tried once more on
-    the same model, then on the task's second model."""
+    the same model, then on the task's second model. `deadline_s` gives up on a stuck first
+    attempt sooner than ATTEMPT_DEADLINE_S, for work a person is waiting for; each later attempt gets twice as long."""
     s = settings or ai_settings()
     if s.model_provider == "fake":
         return chat_model(task, s).with_structured_output(schema)
@@ -193,5 +216,7 @@ def structured[T: BaseModel](task: str, schema: type[T], settings: AISettings | 
         raise RuntimeError(f"Models aren't configured: {problem}")
     primary, fallback = models_for(task, s)
     models = [primary, primary] + ([fallback] if fallback else [])
-    runs = [_with_deadline(_typed(_build(m, s, task), schema, s), s.attempt_deadline_s) for m in models]
+    first = deadline_s or s.attempt_deadline_s
+    runs = [_with_deadline(_typed(_build(m, s, task), schema, s), min(first * 2**i, s.attempt_deadline_s))
+            for i, m in enumerate(models)]
     return runs[0].with_fallbacks(runs[1:])

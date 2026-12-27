@@ -72,11 +72,12 @@ def next_question(messages: list[BaseMessage]) -> dict[str, Any]:
     if current and last:
         said = last[-1]
         if reply := small_talk(said):
-            return {"intent": "conversation", "reply": reply, "question": current.group(1)}
+            return {"last_turn": "greeting_or_sound_check", "reply": reply, "question": current.group(1)}
         if _OFF_TOPIC.search(said):
-            return {"intent": "off_topic", "reply": "That's a bit off the question.", "question": current.group(1)}
+            return {"last_turn": "unrelated_talk", "reply": "That's a bit off the question.",
+                    "question": current.group(1)}
         if profane(said) and len(said.split()) < 12:
-            return {"intent": "inappropriate", "reply": "", "question": current.group(1)}
+            return {"last_turn": "insult_or_abuse", "reply": "", "question": current.group(1)}
     if "Follow up on the candidate's last answer" in text:
         words = [w for w in _WORD.findall((last[-1] if last else "").lower()) if w not in _STOP]
         topic = max(words, key=len) if words else theme

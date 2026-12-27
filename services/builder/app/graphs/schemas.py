@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from hirevine_pipeline.definition import Difficulty
 from hirevine_pipeline.patches import Operation
@@ -12,6 +12,30 @@ from hirevine_pipeline.policy import Category
 
 Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
+# Some models write "Mid-level" with a hyphen and spaces that look normal and aren't, so search, comparison and line
+# breaks fail on them. Quotes from the JD are left alone: they must match it character for character.
+_LOOKALIKES = str.maketrans({"\u00a0": " ", "\u202f": " ", "\u2007": " ", "\u2009": " ", "\u2010": "-", "\u2011": "-",
+                             "\u200b": None, "\ufeff": None})
+
+
+def plain(value: Any) -> Any:
+    """`value` with look-alike spaces and hyphens in its text replaced by ordinary ones, at any depth."""
+    if isinstance(value, str):
+        return value.translate(_LOOKALIKES)
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    if isinstance(value, dict):
+        return {k: plain(v) for k, v in value.items()}
+    return value
+
+
+class PlainText(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def _plain(cls, data: Any) -> Any:
+        return plain(data)
 
 
 class InputKind(BaseModel):
@@ -36,10 +60,10 @@ class RubricDraft(BaseModel):
     description: Annotated[str, StringConstraints(max_length=300)] = ""
 
 
-class ListingDraft(BaseModel):
+class ListingDraft(PlainText):
     """draft_listing: the listing fields and the parts of the pipeline that depend on the JD."""
 
-    title: Line = Field(description="The job title as the JD states it")
+    title: Line = Field(description="The name of the role as the JD states it, without location or work mode")
     location: Short = Field("", description="City or 'Remote' as stated in the JD; empty if not stated")
     seniority: Literal["intern", "junior", "mid", "senior", "lead", "principal"] | None = Field(
         None, description="From the title or years of experience; null if unclear")
@@ -57,7 +81,7 @@ class ListingDraft(BaseModel):
         description="2 to 4 topics the AI interviewer should probe, from the JD")
 
 
-class PatchProposal(BaseModel):
+class PatchProposal(PlainText):
     """propose_patch: the smallest list of operations that does what the manager asked."""
 
     operations: Annotated[list[Operation], Field(max_length=8)] = Field(

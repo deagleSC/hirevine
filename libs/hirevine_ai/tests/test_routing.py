@@ -4,6 +4,7 @@ import asyncio
 
 import httpx
 import pytest
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel
 
@@ -32,6 +33,15 @@ def test_the_seed_and_routing_reach_the_model() -> None:
 
 class Answer(BaseModel):
     text: str
+
+
+def test_the_model_is_shown_the_schema_it_has_to_fill() -> None:
+    """Many hosts hold the answer to the schema without showing it to the model."""
+    system, human = models._show_schema(Answer).invoke([SystemMessage("Be brief."), HumanMessage("hi")])
+    assert system.content.startswith("Be brief.\n\n") and '"text":{"title":"Text","type":"string"}' in system.content
+    assert human.content == "hi"
+    alone, human = models._show_schema(Answer).invoke([HumanMessage("hi")])
+    assert '"text"' in alone.content and human.content == "hi"
 
 
 def test_an_attempt_that_hangs_is_cut_off_and_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -73,3 +83,16 @@ def test_what_the_key_has_spent(monkeypatch: pytest.MonkeyPatch, key: dict, expe
     monkeypatch.setattr(httpx.AsyncClient, "get", get)
     assert asyncio.run(models.account(settings())) == expected
     assert asyncio.run(models.account(AISettings(model_provider="fake"))) == {}
+
+
+def test_a_task_a_person_waits_for_gives_up_on_a_stuck_first_attempt_sooner(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[float] = []
+
+    def deadline(run: object, seconds: float) -> RunnableLambda:
+        seen.append(seconds)
+        return RunnableLambda(lambda _: None)
+
+    monkeypatch.setattr(models, "_with_deadline", deadline)
+    models.structured("t", Answer, settings(model_default="a,b", attempt_deadline_s=50), deadline_s=15)
+    models.structured("t", Answer, settings(model_default="a,b", attempt_deadline_s=50))
+    assert seen == [15, 30, 50, 50, 50, 50]

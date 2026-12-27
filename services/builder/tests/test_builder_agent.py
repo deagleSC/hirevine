@@ -67,3 +67,16 @@ async def test_instructions_copied_twice_never_reach_the_listing():
     FakeChatModel.script(ListingDraft, _draft("Use only JD info"), _draft("Use only JD info"))
     out = await draft_listing({"message": JD})
     assert [(c["name"], c["must_have"]) for c in out["draft"]["criteria"]] == [("Python", False), ("PostgreSQL", False)]
+
+
+def test_lookalike_spaces_and_hyphens_in_a_draft_become_ordinary_ones() -> None:
+    from app.graphs.schemas import ListingDraft
+
+    draft = ListingDraft.model_validate({
+        "title": "Product\u00a0Designer", "summary": "Owns end\u2011to\u2011end design.",
+        "criteria": [{"name": "Problem\u2011solving"}], "interview_focus_areas": ["Design\u00a0systems"],
+        "take_home_brief": "3\u202fhours", "take_home_rubric": [{"name": "Mock\u2011up"}]})
+    assert draft.title == "Product Designer"
+    assert draft.criteria[0].name == "Problem-solving"
+    assert draft.take_home_rubric[0].name == "Mock-up"
+    assert not {"\u00a0", "\u202f", "\u2011"} & set(draft.model_dump_json())

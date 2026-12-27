@@ -59,7 +59,7 @@ Phases 0 to 9 are merged and live, and the full hiring loop works in production.
 
 The MVP has three tracks: **polish** the product, **run** it with our own tools, and **prove** it with real people. The MVP is done when 3 to 5 pilot companies each finish a real hire, on current hosting and without email.
 
-**Built (Dec 26, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth; the docs pages rebuilt from shadcn blocks (item 5) in the fifth; speed (item 7) in the sixth. **Next:** trials, compliance and the pilot (items 8 to 12).
+**Built (Dec 26, 2026):** the speed baseline, items 3 and 4, and item 13 in the first MVP pull request; motion (items 1 and 2) in the second; the admin app section (item 5) in the third; site analytics (item 6) in the fourth; the docs pages rebuilt from shadcn blocks (item 5) in the fifth; speed (item 7) in the sixth; the real-model checks (item 8) in the seventh. **Next:** trials, compliance and the pilot (items 9 to 12).
 
 ### Suggested order
 
@@ -110,13 +110,13 @@ Measure first, fix the worst, then keep a budget so it stays fixed. Today’s fi
 | Main content shown on a mid-range phone over 4G | 0.6 to 1.4 s; the job board 2.3 s | Under 2.5 s |
 | First JavaScript download | Candidate 231 KB, manager 237 KB, admin 236 KB (571, 441 and 232 KB before Dec 26) | Under 250 KB each, by loading heavy screens only when opened |
 | Applying to a job | 2.35 s at p95, local stack | Under 3 s at p95 in production |
-| Interviewer’s reply | Not measured on the real model | Under 8 s at p95 for a typed turn; set the voice target from the first measurement |
+| Interviewer’s reply | 4.6 to 6.6 s at p95, about 2 s at the median (typed, real model, Dec 27) | Under 8 s at p95 for a typed turn |
 | Requests once warm | 272 to 308 ms at the median in production; 3 to 20 ms locally | Find and fix the ten slowest queries under real data |
 | First request after a quiet spell | 2.4 to 2.9 s for most services; 3.1 to 3.5 s for interview, builder and screening (7 to 8 s before Dec 26 for the slowest) | Under 3 s for every service |
 
 **Done when** a scheduled benchmark reports to the observability page, and a pull request that breaks a page’s budget fails its checks.
 
-Both are in place since Dec 26, 2026. **Left for later:** the interviewer’s reply is measured with the real-model checks (item 8). Slow queries, including the analytics service loading every application to build its summary, are fixed once pilot data shows which ones matter.
+Both are in place since Dec 26, 2026. **Left for later:** slow queries, including the analytics service loading every application to build its summary, are fixed once pilot data shows which ones matter.
 
 #### 13. Organisations and invite-only access (built)
 
@@ -139,7 +139,7 @@ Each workspace becomes an organisation and its current owner becomes the admin, 
 
 | Item | What it covers | Done when |
 | --- | --- | --- |
-| 8. AI and voice checks | Listing builder eval on the real model. Voice interviews on phones are marked done (Dec 25, 2026) | Builder scores 90% or more |
+| 8. AI and voice checks (built) | Listing builder eval on the real model: 189 of 189 on Dec 27, 2026. Voice interviews on phones are marked done (Dec 25, 2026) | Builder scores 90% or more |
 | 9. Trials | Five managers and five candidates each try one full journey | All ten finish without help, or what stopped them is fixed |
 | 10. Compliance basics | Privacy and AI notices, consent, retention purge, data export and deletion, grievance contact, breach runbook | Notices match the product spec; purge and export work on a copy |
 | 11. Ready to operate | Alerts and runbooks on top of the observability page, a tested backup restore, a check of Vercel’s non-commercial terms | An alert reaches us; a backup restores |

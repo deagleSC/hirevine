@@ -31,7 +31,7 @@ def find_by_rules(state: PolicyState) -> PolicyState:
 
 
 async def find_by_model(state: PolicyState) -> PolicyState:
-    found: PolicyFindings = await structured("jd_policy_check", PolicyFindings).ainvoke(
+    found: PolicyFindings = await structured("jd_policy_check", PolicyFindings, deadline_s=20).ainvoke(
         prompts.policy_messages(state["text"]))
     return {"model_flags": [PolicyFlag(field=state.get("field", "description"), quote=f.quote, category=f.category,
                                        reason=f.reason, suggestion=f.suggestion, source="model",

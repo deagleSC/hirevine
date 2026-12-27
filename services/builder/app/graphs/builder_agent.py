@@ -103,13 +103,20 @@ def everything_said(state: TurnState) -> str:
     return job_description(state)
 
 
+#: The manager is watching the chat. Answers usually take 2 seconds and drafts 5, so one that takes far longer is a
+#: stuck host, and asking again is faster than waiting for it.
+CHAT_DEADLINE_S = 15
+DRAFT_DEADLINE_S = 30
+
+
 async def classify_input(state: TurnState) -> TurnState:
     text = job_description(state)
     if len(text) < MIN_JD_CHARS:
         return {"kind": "not_job_description",
                 "reply": "Paste the job description you're hiring for (the responsibilities and requirements), "
                          "and I'll draft the listing and a five-step hiring pipeline from it."}
-    out: InputKind = await structured("classify_input", InputKind).ainvoke(prompts.classify_messages(text))
+    model = structured("classify_input", InputKind, deadline_s=CHAT_DEADLINE_S)
+    out: InputKind = await model.ainvoke(prompts.classify_messages(text))
     reply = out.reply or ("That doesn't look like a job description. Paste the full job description and I'll draft "
                           "the listing and its hiring pipeline.")
     return {"kind": out.kind, "reply": reply if out.kind != "job_description" else ""}
@@ -132,7 +139,7 @@ def is_our_rule(name: str, jd: str) -> bool:
 
 async def draft_listing(state: TurnState) -> TurnState:
     jd = everything_said(state)
-    model = structured("draft_listing", ListingDraft)
+    model = structured("draft_listing", ListingDraft, deadline_s=DRAFT_DEADLINE_S)
     out: ListingDraft = await model.ainvoke(prompts.draft_messages(jd))
     if copied := [c.name for c in out.criteria if is_our_rule(c.name, jd)]:
         log.warning("draft_listing copied %d of its instructions into the criteria; drafting again", len(copied))
@@ -217,7 +224,8 @@ async def load_listing(state: TurnState) -> TurnState:
 
 async def propose_patch(state: TurnState) -> TurnState:
     listing = state["listing"]
-    out: PatchProposal = await structured("propose_patch", PatchProposal).ainvoke(prompts.patch_messages(
+    model = structured("propose_patch", PatchProposal, deadline_s=CHAT_DEADLINE_S)
+    out: PatchProposal = await model.ainvoke(prompts.patch_messages(
         listing["definition"], state["message"], state.get("history", []), state.get("error")))
     if out.publish and not out.operations:
         return {"operations": [], **publish_reply(state), "attempts": state.get("attempts", 0) + 1}
