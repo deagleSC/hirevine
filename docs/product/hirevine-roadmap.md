@@ -1,6 +1,6 @@
 # Hirevine product and engineering roadmap
 
-Last updated Dec 25, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/StcDZFcC19feKqcQrjetx4); this file is an exported copy.
+Last updated Dec 28, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/StcDZFcC19feKqcQrjetx4); this file is an exported copy.
 
 ## Summary
 
@@ -138,6 +138,10 @@ Each workspace becomes an organisation and its current owner becomes the admin, 
 #### 14. Reports for organisations (built)
 
 Hiring teams generate a report for a period, keep it, and export it as CSV or PDF: hiring summary, pipeline and speed, assessment quality, AI decision record (with a decision log for audits) and usage. [What each one counts, and what it can't say yet](../engineering/organisation-reports.md).
+
+#### 15. Neumorphic design and enterprise copy (built)
+
+Every app and the marketing site share one neumorphic design system, live since Dec 28, 2026. Yellow surfaces mark work that requires action, destructive actions use hold to confirm, and theme and motion settings are on a User preferences page. The wording across the apps follows one enterprise vocabulary: [Hirevine design system](https://claude.ai/artifact/Gj5GLLk1dFjstTrP2FjsR8) and [MVP screens](https://claude.ai/artifact/UBCPzHPLYvyAMDrSgJBnqm).
 
 ### Prove
 
