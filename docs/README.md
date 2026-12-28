@@ -57,7 +57,8 @@ when something fails.
 | [MVP: organisations and invite-only access](engineering/mvp-organisations.md) | Invites, admins and members, enquiries from hiring teams |
 | [Demo readiness](engineering/demo-readiness.md) | What to do before a demo, and the script to follow |
 
-Screenshots are in `screenshots/phase-2/` to `screenshots/phase-9/`.
+Screenshots are in `screenshots/phase-2/` to `screenshots/phase-9/`. They record each phase as it was built, so they show the
+look before the neumorphic design system; `screenshots/neumorphic/` has the current one.
 
 ## Words the docs share
 
