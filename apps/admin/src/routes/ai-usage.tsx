@@ -4,13 +4,13 @@ import { Building2, Coins, Mic, Sparkles, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { done, unwrap, unwrapList } from "@hirevine/web-core";
 import { useTitles } from "@hirevine/web-core/pages";
 
@@ -33,8 +33,8 @@ function PlatformBudget({ current }: { current: number }) {
   return (
     <ReasonDialog
       trigger={<Button size="sm" variant="outline">Change platform budget</Button>}
-      title="Change Hirevine's daily AI budget"
-      description="The most all AI work on Hirevine may cost in a day. When it's spent, new AI work waits until midnight IST."
+      title="Change the platform's daily AI budget"
+      description="The maximum cost of all AI work on Hirevine in a day. Once it is reached, new AI work resumes at midnight IST."
       confirmLabel="Save budget"
       disabled={limit.trim() === "" || !Number.isFinite(n) || n < 0 || n > 1_000_000}
       onConfirm={(r) => save.mutateAsync(r)}
@@ -61,54 +61,48 @@ function CostPerCandidate({ days }: { days: number }) {
       <QueryState isPending={cost.isPending} error={cost.error} label="cost per candidate" />
       {c ? (
         <>
-          <div className="motion-list grid gap-6 md:grid-cols-3">
+          <FigureStrip>
             <StatCard label="Per candidate" icon={UserRound} value={c.cost_per_candidate_inr == null ? "–" : inr(c.cost_per_candidate_inr)}
               hint={`AI and voice, over ${c.candidates} candidate${c.candidates === 1 ? "" : "s"}`} />
-            <StatCard label="AI" icon={Sparkles} value={inr(c.ai_cost_inr)} hint="Priced with the budgets' model prices" />
+            <StatCard label="AI" icon={Sparkles} value={inr(c.ai_cost_inr)} hint="Based on the model prices used for budgets" />
             <StatCard label="Voice" icon={Mic} value={inr(c.voice_cost_inr)}
               hint={`${c.voice_minutes} minutes at ${inr(c.voice_price_inr_per_minute)} a minute`} />
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Cost per candidate</CardTitle>
-              <CardDescription>Each listing's AI work (building, screening, assessments, interviews, outcome drafts) and voice minutes, over everyone who applied.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {c.listings.length ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Listing</TableHead>
-                      <TableHead className="text-right">Candidates</TableHead>
-                      <TableHead className="text-right">AI</TableHead>
-                      <TableHead className="text-right">Voice</TableHead>
-                      <TableHead className="text-right">Per candidate</TableHead>
+          </FigureStrip>
+          <Section title="Cost per candidate" description="AI work and voice minutes for each listing, divided by everyone who applied.">
+            {c.listings.length ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Listing</TableHead>
+                    <TableHead className="text-right">Candidates</TableHead>
+                    <TableHead className="text-right">AI</TableHead>
+                    <TableHead className="text-right">Voice</TableHead>
+                    <TableHead className="text-right">Per candidate</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {c.listings.map((l) => (
+                    <TableRow key={l.listing_id ?? "unassigned"}>
+                      <TableCell>
+                        {l.listing_id ? (titles[l.listing_id] ?? "Listing") : <span className="text-muted-foreground">Not tied to a listing</span>}
+                        {l.workspace_id ? (
+                          <Link to="/workspaces/$workspaceId" params={{ workspaceId: l.workspace_id }} className="ml-2 text-sm text-link hover:opacity-80">
+                            Organisation
+                          </Link>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{l.candidates}</TableCell>
+                      <TableCell className="text-right tabular-nums">{inr(l.ai_cost_inr)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{l.voice_minutes ? `${inr(l.voice_cost_inr)} (${l.voice_minutes} min)` : "–"}</TableCell>
+                      <TableCell className="text-right tabular-nums">{l.cost_per_candidate_inr == null ? "–" : inr(l.cost_per_candidate_inr)}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {c.listings.map((l) => (
-                      <TableRow key={l.listing_id ?? "unassigned"}>
-                        <TableCell>
-                          {l.listing_id ? (titles[l.listing_id] ?? "Listing") : <span className="text-muted-foreground">Not tied to a listing</span>}
-                          {l.workspace_id ? (
-                            <Link to="/workspaces/$workspaceId" params={{ workspaceId: l.workspace_id }} className="ml-2 text-sm text-link hover:opacity-80">
-                              Organisation
-                            </Link>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">{l.candidates}</TableCell>
-                        <TableCell className="text-right tabular-nums">{inr(l.ai_cost_inr)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.voice_minutes ? `${inr(l.voice_cost_inr)} (${l.voice_minutes} min)` : "–"}</TableCell>
-                        <TableCell className="text-right tabular-nums">{l.cost_per_candidate_inr == null ? "–" : inr(l.cost_per_candidate_inr)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <Nothing title="No candidate costs in this period" description="Costs show here once candidates apply and their stages are scored." />
-              )}
-            </CardContent>
-          </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <Nothing title="No candidate costs in this period" description="Costs appear here once candidates apply and their stages are scored." />
+            )}
+          </Section>
         </>
       ) : null}
     </>
@@ -143,12 +137,12 @@ export function AiUsagePage() {
             u ? <PlatformBudget key={u.today.platform_limit_inr} current={u.today.platform_limit_inr} /> : null
           }
         >
-          Tokens and cost by task and model, priced in rupees. Days run midnight to midnight IST.
+          AI spend by task and model, in rupees. Days follow India Standard Time (IST).
         </PageIntro>
         <QueryState isPending={usage.isPending} error={usage.error} label="AI usage" />
         {u ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-3">
+            <FigureStrip>
               <StatCard
                 label="Spent today"
                 icon={Sparkles}
@@ -156,28 +150,28 @@ export function AiUsagePage() {
                 meter={{ used: u.today.platform_spent_inr, limit: u.today.platform_limit_inr, unit: "rupees", format: inr }}
               />
               <StatCard label={`Spent in ${days === "1" ? "the last day" : `the last ${days} days`}`} icon={Coins} value={inr(total)} />
-              <StatCard label="Per organisation, per day" icon={Building2} value={inr(u.workspace_default_limit_inr)} hint="Default; an organisation's page can change its own." />
-            </div>
+              <StatCard label="Per organisation, per day" icon={Building2} value={inr(u.workspace_default_limit_inr)} hint="Default. Each organisation can have its own budget." />
+            </FigureStrip>
             <Tabs value={days} onValueChange={(v) => setDays(v as typeof days)}>
-              <Card>
-                <CardHeader>
-                  <CardTitle>By task</CardTitle>
-                  <CardDescription>Which AI work costs what.</CardDescription>
-                  <TabsList aria-label="Period" className="mt-2">
+              <Section
+                title="Usage by task"
+                description="Requests, tokens and cost for each AI task and model."
+                action={
+                  <TabsList aria-label="Period">
                     {DAYS.map((d) => (
                       <TabsTrigger key={d} value={d}>{d === "1" ? "Today" : `${d} days`}</TabsTrigger>
                     ))}
                   </TabsList>
-                </CardHeader>
-                <TabsContent value={days} asChild>
-                  <CardContent>
+                }
+              >
+                <TabsContent value={days}>
                     {byTask.length ? (
                       <Table>
                         <TableHeader>
                           <TableRow>
                             <TableHead>Task</TableHead>
                             <TableHead className="hidden md:table-cell">Model</TableHead>
-                            <TableHead className="text-right">Calls</TableHead>
+                            <TableHead className="text-right">Requests</TableHead>
                             <TableHead className="hidden text-right sm:table-cell">Tokens in / out</TableHead>
                             <TableHead className="text-right">Cost</TableHead>
                           </TableRow>
@@ -198,49 +192,43 @@ export function AiUsagePage() {
                         </TableBody>
                       </Table>
                     ) : (
-                      <Nothing title="No AI work in this period" description="Listing drafts and resume scoring show here as they run." />
+                      <Nothing title="No AI work in this period" description="Listing drafts, resume scoring and other AI tasks appear here as they run." />
                     )}
-                  </CardContent>
                 </TabsContent>
-              </Card>
+              </Section>
             </Tabs>
             <CostPerCandidate days={Number(days)} />
             {u.budget_overrides.length ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Budget changes</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>When</TableHead>
-                        <TableHead>Applies to</TableHead>
-                        <TableHead className="text-right">Per day</TableHead>
-                        <TableHead className="hidden md:table-cell">Reason</TableHead>
+              <Section title="Budget changes">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>When</TableHead>
+                      <TableHead>Applies to</TableHead>
+                      <TableHead className="text-right">Per day</TableHead>
+                      <TableHead className="hidden md:table-cell">Reason</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {u.budget_overrides.map((b) => (
+                      <TableRow key={`${b.created_at}-${b.workspace_id ?? "platform"}`}>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(b.created_at)}</TableCell>
+                        <TableCell>
+                          {b.workspace_id ? (
+                            <Link to="/workspaces/$workspaceId" params={{ workspaceId: b.workspace_id }} className="text-link hover:opacity-80">
+                              Organisation
+                            </Link>
+                          ) : (
+                            "Entire platform"
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{inr(b.limit_inr)}</TableCell>
+                        <TableCell className="hidden md:table-cell">{b.reason}</TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {u.budget_overrides.map((b) => (
-                        <TableRow key={`${b.created_at}-${b.workspace_id ?? "platform"}`}>
-                          <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(b.created_at)}</TableCell>
-                          <TableCell>
-                            {b.workspace_id ? (
-                              <Link to="/workspaces/$workspaceId" params={{ workspaceId: b.workspace_id }} className="text-link hover:opacity-80">
-                                Organisation
-                              </Link>
-                            ) : (
-                              "All of Hirevine"
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">{inr(b.limit_inr)}</TableCell>
-                          <TableCell className="hidden md:table-cell">{b.reason}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Section>
             ) : null}
           </>
         ) : null}

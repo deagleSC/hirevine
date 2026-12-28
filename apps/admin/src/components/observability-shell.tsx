@@ -49,7 +49,7 @@ export function ObservabilityShell({ intro, children }: { intro: string; childre
     },
   });
   const count = (area: string) => page.data?.attention.filter((a) => a.area === area).length;
-  const tab = (title: string, href: string, waiting?: number) => ({ title, href, active: path === href, count: waiting, countLabel: "need attention" });
+  const tab = (title: string, href: string, waiting?: number) => ({ title, href, active: path === href, count: waiting, countLabel: "requiring action" });
   return (
     <AdminShell
       title="Observability"

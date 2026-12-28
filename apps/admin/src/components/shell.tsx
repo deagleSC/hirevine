@@ -19,7 +19,7 @@ const NAV = [
   { title: "Enquiries", href: "/enquiries", icon: Inbox, group: CUSTOMERS },
   { title: "Organisations", href: "/workspaces", icon: Building2, group: CUSTOMERS },
   { title: "Users", href: "/users", icon: Users, group: CUSTOMERS },
-  { title: "Invites", href: "/invites", icon: Ticket, group: CUSTOMERS },
+  { title: "Invitations", href: "/invites", icon: Ticket, group: CUSTOMERS },
   { title: "Listings", href: "/listings", icon: BriefcaseBusiness, group: PLATFORM },
   { title: "AI usage", href: "/ai-usage", icon: Sparkles, group: PLATFORM },
   { title: "Site visits", href: "/site", icon: ChartNoAxesColumn, group: PLATFORM },
@@ -68,9 +68,9 @@ export function AdminShell({ title, crumbs, actions, subheader, children }: { ti
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const counts: Record<string, { count: number; countLabel: string }> = {
-    "/support": { count: useSupportWaiting(), countLabel: "waiting on us" },
+    "/support": { count: useSupportWaiting(), countLabel: "awaiting a reply" },
     "/enquiries": { count: useNewEnquiries(), countLabel: "new" },
-    "/observability": { count: useObservability().data?.attention.length ?? 0, countLabel: "need attention" },
+    "/observability": { count: useObservability().data?.attention.length ?? 0, countLabel: "requiring action" },
   };
   if (state.status !== "signed-in") return null;
   const { user } = state;
