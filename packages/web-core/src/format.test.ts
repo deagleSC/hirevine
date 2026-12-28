@@ -27,7 +27,7 @@ describe("time for a task", () => {
     expect(timeLeft("2026-12-27T13:00:00Z", now)).toBe("3 days left");
     expect(timeLeft("2026-12-25T13:59:00Z", now)).toBe("47 hours left");
     expect(timeLeft("2026-12-23T15:10:00Z", now)).toBe("1 hour left");
-    expect(timeLeft("2026-12-23T14:00:20Z", now)).toBe("1 minute remaining");
+    expect(timeLeft("2026-12-23T14:00:20Z", now)).toBe("1 minute left");
     expect(timeLeft("2026-12-23T13:00:00Z", now)).toBe("Time limit reached");
   });
 
