@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronsUpDown, CircleUserRound, LifeBuoy, LogOut, SlidersHorizontal, type LucideIcon } from "lucide-react";
-import { Fragment, type ComponentType, type ReactNode } from "react";
+import { Fragment, useState, type ComponentType, type ReactNode } from "react";
 
 import { Avatar, AvatarFallback } from "@hirevine/ui/components/avatar";
 import {
@@ -198,6 +198,8 @@ export interface AppShellProps {
   Link?: LinkComponent;
   /** Start collapsed to the icon rail (tablet layouts and stories). */
   defaultOpen?: boolean;
+  /** Told when the sidebar opens or folds to icons. */
+  onOpenChange?: (open: boolean) => void;
   /** Give the whole main area to the page, without padding or scrolling, for screens whose panels
    *  scroll on their own (chat beside a canvas). */
   fill?: boolean;
@@ -248,11 +250,12 @@ function navGroups(nav: NavItem[], product: string) {
 
 /** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (preferences
  *  and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, preferencesHref = "/preferences", support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, fill = false, phoneNav = "menu" }: AppShellProps) {
+export function AppShell({ product, nav, user, onSignOut, preferencesHref = "/preferences", support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, onOpenChange, fill = false, phoneNav = "menu" }: AppShellProps) {
   useTabTitle(tabTitle ?? title);
+  const [open, setOpen] = useState(defaultOpen);
   const hideMenu = phoneNav === "menu" ? "" : "max-md:hidden";
   return (
-    <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
+    <SidebarProvider open={open} onOpenChange={(o) => { setOpen(o); onOpenChange?.(o); }} className="h-svh">
       <Sidebar collapsible="icon" role="navigation" aria-label="Main">
         <SidebarHeader>
           <SidebarMenu>
