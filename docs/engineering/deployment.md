@@ -134,7 +134,7 @@ public keys of the services allowed to call it.
 | assessment | listing, plan | Model and storage settings; optional `ASSESSMENT_GITHUB_TOKEN` for GitHub's higher rate limit |
 | interview | listing, screening, plan | Model settings, `INTERVIEW_AGENT_API_URL` (the public gateway), `INTERVIEW_AGENT_TOKEN_SECRET`; `LIVEKIT_*` for voice |
 | outcome | listing, application, screening, assessment, interview, plan | Model settings |
-| analytics | listing, outcome | `ANALYTICS_MODEL_PRICES` and `ANALYTICS_MODEL_PRICE_DEFAULT`, equal to plan's; optional `ANALYTICS_VOICE_PRICE_INR_PER_MINUTE` |
+| analytics | listing, outcome, plan | `ANALYTICS_MODEL_PRICES` and `ANALYTICS_MODEL_PRICE_DEFAULT`, equal to plan's; optional `ANALYTICS_VOICE_PRICE_INR_PER_MINUTE` |
 
 - **Model settings:** `MODEL_PROVIDER`, `MODEL_DEFAULT` and the provider's key. `MODEL_PROVIDER=fake` is refused in
   production.

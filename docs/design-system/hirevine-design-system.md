@@ -784,6 +784,12 @@ A small `ButtonGroup` of outline buttons with `aria-pressed`, for switching a vi
 daily or weekly). Use it instead of `Tabs` when nothing below is a tab panel: tabs need `aria-controls` targets,
 and axe flags them otherwise.
 
+### Reports
+
+`packages/ui/blocks/report.tsx`: `ReportBody` draws a saved report as one page without cards, so it prints as it reads:
+figures under a hairline, then charts, tables and notes under section headings. Manager sidebar: **Reports**
+(`FileText`) after Analytics. Print styles are in the manager app's `styles.css`.
+
 ### Analytics pages
 
 Manager sidebar: **Analytics** (`ChartColumn` icon) between Listings and Plan. The overview has stat cards

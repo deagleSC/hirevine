@@ -36,7 +36,7 @@ def in_sentence(label: str) -> str:
     return label if label[:2].isupper() else label[:1].lower() + label[1:]
 
 
-def _hours(a: datetime | None, b: datetime | None) -> float | None:
+def hours_between(a: datetime | None, b: datetime | None) -> float | None:
     if a is None or b is None or b < a:
         return None
     return (b - a).total_seconds() / 3600
@@ -102,9 +102,9 @@ def node_stats(node: dict[str, Any], runs: list[dict[str, Any]]) -> dict[str, An
         "advanced": advanced,
         "stopped": stopped,
         "pass_rate": rate(advanced, advanced + stopped),
-        "median_hours_to_complete": median(_hours(r.get("invited_at"), r.get("submitted_at") or r.get("scored_at"))
-                                           for r in done),
-        "median_hours_in_node": median(_hours(r.get("invited_at"), r.get("decided_at")) for r in mine),
+        "median_hours_to_complete": median(
+            hours_between(r.get("invited_at"), r.get("submitted_at") or r.get("scored_at")) for r in done),
+        "median_hours_in_node": median(hours_between(r.get("invited_at"), r.get("decided_at")) for r in mine),
         "team_decisions": len(team),
         "agreed": agreed,
         "agreement_rate": rate(agreed, len(team)),

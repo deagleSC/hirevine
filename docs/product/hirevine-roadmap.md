@@ -135,6 +135,10 @@ Each workspace becomes an organisation and its current owner becomes the admin, 
 
 **Done when** nobody can create a hiring account without an invite, a member is refused every team and settings action, an enquiry shows in the admin app and never in the support inbox, a removed person loses access within 15 minutes, and an organisation always keeps at least one admin.
 
+#### 14. Reports for organisations (built)
+
+Hiring teams generate a report for a period, keep it, and export it as CSV or PDF: hiring summary, pipeline and speed, assessment quality, AI decision record (with a decision log for audits) and usage. [What each one counts, and what it can't say yet](../engineering/organisation-reports.md).
+
 ### Prove
 
 | Item | What it covers | Done when |

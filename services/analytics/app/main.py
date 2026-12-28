@@ -9,6 +9,7 @@ from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
 from hirevine_events import EventBus
 
+from app.api.reports import router as reports
 from app.api.routes import internal, public
 from app.config import Settings, get_settings
 from app.domain.clients import HttpServices, Services
@@ -22,8 +23,8 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
     bus = bus or EventBus(settings, db, CONSUMERS)
     services = services or HttpServices(settings)
     DEPS.update(settings=settings)
-    app = create_service_app(settings, routers=[public, internal], db=db, mount_events=bus.mount,
-                             description="Analytics: funnels, stage times, scores, AI agreement and AI cost")
+    app = create_service_app(settings, routers=[public, reports, internal], db=db, mount_events=bus.mount,
+                             description="Analytics: funnels, stage times, scores, AI agreement, reports and AI cost")
     app.state.bus = bus
     app.state.services = services
     return app

@@ -136,7 +136,7 @@ async def budget(request: Request, workspace_id: uuid.UUID | None = None,
 
 @internal.get("/workspaces/{workspace_id}/plan", response_model=schemas.WorkspacePlan)
 async def workspace_plan(workspace_id: uuid.UUID, request: Request,
-                         caller: str = require_service("admin")) -> schemas.WorkspacePlan:
+                         caller: str = require_service("admin", "analytics")) -> schemas.WorkspacePlan:
     async with _db(request).transaction() as tx:
         await plan.ensure_free_grant(tx, _bus(request), workspace_id)
         u = await _usage(tx, workspace_id)
