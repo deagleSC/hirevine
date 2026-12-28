@@ -15,6 +15,8 @@ import { appFor, ROLE_LABEL, type AppUrls } from "./apps";
 import type { Role } from "./auth";
 import { ApiError, errorMessage } from "./errors";
 import { linkCode } from "./link";
+import { reportCrash } from "./monitoring";
+import { reloadIfOutdated } from "./new-version";
 import { useAuth, useAuthClient } from "./react";
 
 export interface AuthPageProps {
@@ -143,6 +145,35 @@ export function NotFoundScreen({ homeHref = "/", homeLabel }: { homeHref?: strin
       <Button asChild>
         <a href={homeHref}>{homeLabel}</a>
       </Button>
+    </main>
+  );
+}
+
+/** A screen that crashed. A tab from before a release reloads by itself, because the new version fixes it; anything else
+ *  is reported and leaves the person a way on, instead of the router's bare error text. */
+export function CrashScreen({ error, homeHref = "/", homeLabel }: { error: unknown; homeHref?: string; homeLabel: string }) {
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    void reloadIfOutdated().then((reloading) => {
+      if (reloading) return;
+      reportCrash(error);
+      setChecking(false);
+    });
+  }, [error]);
+  if (checking) return <FullScreenSpinner />;
+  return (
+    <main role="alert" className="flex h-svh flex-col items-center justify-center gap-6 p-6 text-center">
+      <HirevineLogo />
+      <div className="max-w-md space-y-2">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">This page couldn't be shown</h1>
+        <p className="text-muted-foreground">Your saved work is safe. Reload the page, and contact support if it happens again.</p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={() => window.location.reload()}>Reload</Button>
+        <Button variant="outline" asChild>
+          <a href={homeHref}>{homeLabel}</a>
+        </Button>
+      </div>
     </main>
   );
 }
