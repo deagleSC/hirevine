@@ -127,11 +127,11 @@ async def complete_upload(resume_id: uuid.UUID, request: Request,
     return _resume(row)
 
 
-@public.get("/resumes/mine", response_model=list[schemas.Resume], operation_id="screening_my_resumes")
-async def my_resumes(request: Request, principal: Principal = Candidate) -> list[schemas.Resume]:
+@public.get("/resumes/mine", response_model=schemas.ResumeList, operation_id="screening_my_resumes")
+async def my_resumes(request: Request, principal: Principal = Candidate) -> schemas.ResumeList:
     """The candidate's recent readable resumes, newest first, to reuse when applying again."""
     async with _db(request).transaction(principal.claims()) as tx:
-        return [_resume(r) for r in await repo.resumes_for(tx, principal.user_id)]
+        return schemas.ResumeList.whole([_resume(r) for r in await repo.resumes_for(tx, principal.user_id)])
 
 
 # ---- reports (managers) --------------------------------------------------------------------------

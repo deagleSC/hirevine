@@ -10,7 +10,7 @@ import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
-import { errorMessage, unwrapList } from "@hirevine/web-core";
+import { errorMessage, unwrapAll } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
@@ -83,7 +83,11 @@ function List({ title, apps }: { title: string; apps: Application[] }) {
 /** My applications: what waits on the candidate and by when, then every application, open ones first. */
 export function HomePage() {
   const state = useAuth();
-  const apps = useQuery({ queryKey: ["applications"], queryFn: () => unwrapList(api.GET("/v1/application/applications/mine")) });
+  // All of them, not a page: "Your turn" would miss a deadline on an older application.
+  const apps = useQuery({
+    queryKey: ["applications"],
+    queryFn: () => unwrapAll((query) => api.GET("/v1/application/applications/mine", { params: { query } })),
+  });
   const name = state.status === "signed-in" ? state.user.display_name.split(" ")[0] : "";
   const todo = yourTurn(apps.data ?? []);
   return (

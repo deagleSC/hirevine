@@ -297,9 +297,33 @@ async def test_sign_ups_are_counted_by_day_and_role(client: AsyncClient, setting
                              {"t": when, "id": uuid.UUID(account["user"]["id"])})
     path = "/internal/admin/sign-ups?first=2020-01-06&last=2020-01-12"
     r = await client.get(path, headers=service_auth(settings, "admin", ADMIN_SVC))
-    assert r.json() == [{"day": "2020-01-06", "role": "candidate", "n": 1},
-                        {"day": "2020-01-07", "role": "manager", "n": 1}]
+    assert r.json()["items"] == [{"day": "2020-01-06", "role": "candidate", "n": 1},
+                                 {"day": "2020-01-07", "role": "manager", "n": 1}]
     assert (await client.get(path, headers=service_auth(settings, "listing", LISTING_SVC))).status_code == 403
+
+
+async def test_admin_pages_through_accounts_and_organisations(client: AsyncClient, settings: Settings,
+                                                              db: Database) -> None:
+    from tests.conftest import ADMIN_SVC
+
+    admin, name = service_auth(settings, "admin", ADMIN_SVC), f"Paged {uuid.uuid4().hex[:8]}"
+    people = [(await sign_up(client, "manager", organisation=f"{name} {i}"))["user"] for i in range(3)]
+    ids = {"users": {p["id"] for p in people}, "workspaces": {p["workspace"]["id"] for p in people}}
+    async with db.transaction(SYSTEM_CLAIMS) as tx:  # the same moment, so only the ID tells them apart
+        for table, mine in ids.items():
+            await tx.execute(f"update {table} set created_at = '2020-02-01' where id = any(:ids)",
+                             {"ids": [uuid.UUID(i) for i in mine]})
+    for path, expected in ids.items():
+        url, seen, cursor = f"/internal/admin/{path}", [], ""
+        for _ in expected:
+            page = (await client.get(url, params={"q": name, "limit": 1, "cursor": cursor}, headers=admin)).json()
+            seen += [r["id"] for r in page["items"]]
+            cursor = page["next_cursor"]
+        assert len(seen) == 3 and set(seen) == expected and cursor is None
+        assert (await client.get(url, params={"limit": 101}, headers=admin)).status_code == 422
+        # Without a search it is every one, newest first, and the page is full.
+        page = (await client.get(url, params={"limit": 2}, headers=admin)).json()
+        assert len(page["items"]) == 2 and page["next_cursor"]
 
 
 async def test_admin_finds_suspends_and_reinstates_an_account(client: AsyncClient, settings: Settings) -> None:
@@ -310,9 +334,9 @@ async def test_admin_finds_suspends_and_reinstates_an_account(client: AsyncClien
     manager = await sign_up(client, "manager", addr=addr, organisation="Suspendable Ltd")
     user_id, ws_id = manager["user"]["id"], manager["user"]["workspace"]["id"]
 
-    found = (await client.get(f"/internal/admin/users?q={addr[:12]}", headers=admin)).json()
+    found = (await client.get(f"/internal/admin/users?q={addr[:12]}", headers=admin)).json()["items"]
     assert [u["id"] for u in found] == [user_id] and found[0]["workspace_name"] == "Suspendable Ltd"
-    ws = (await client.get("/internal/admin/workspaces?q=Suspendable", headers=admin)).json()
+    ws = (await client.get("/internal/admin/workspaces?q=Suspendable", headers=admin)).json()["items"]
     assert ws[0]["id"] == ws_id and ws[0]["admin_email"] == addr and ws[0]["people"] == 1
 
     r = await client.post(f"/internal/admin/users/{user_id}/status", headers=admin, json={"status": "disabled"})

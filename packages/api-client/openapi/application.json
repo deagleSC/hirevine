@@ -355,6 +355,34 @@
         "title": "CandidateApplication",
         "type": "object"
       },
+      "CandidateApplicationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateApplication"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CandidateApplicationPage",
+        "type": "object"
+      },
       "CandidateStage": {
         "description": "A stage as the candidate sees it: no scores, and a stop reads as \"Under review\" until release.",
         "properties": {
@@ -728,6 +756,34 @@
           "closed_at"
         ],
         "title": "ListingOverview",
+        "type": "object"
+      },
+      "ListingOverviews": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingOverview"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ListingOverviews",
         "type": "object"
       },
       "NewApplication": {
@@ -1270,17 +1326,61 @@
     },
     "/v1/application/applications/mine": {
       "get": {
+        "description": "The candidate's applications, newest first. `listing_id` finds the one for a job, if they applied.",
         "operationId": "application_mine",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "listing_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Listing Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CandidateApplication"
-                  },
-                  "title": "Response Application Mine",
-                  "type": "array"
+                  "$ref": "#/components/schemas/CandidateApplicationPage"
                 }
               }
             },
@@ -1594,11 +1694,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ListingOverview"
-                  },
-                  "title": "Response Application Overview",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ListingOverviews"
                 }
               }
             },

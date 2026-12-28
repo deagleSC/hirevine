@@ -12,7 +12,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@h
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 
 import { errorMessage } from "./errors";
-import { unwrap, unwrapList } from "./http";
+import { unwrap, unwrapPage } from "./http";
+import { ShowMore, usePages } from "./pages";
 
 type Detail = Schemas["SupportRequestDetail"];
 
@@ -35,7 +36,7 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
   onSent: (id: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const requests = useQuery({ queryKey: ["support"], queryFn: () => unwrapList(api.GET("/v1/support/requests")) });
+  const { list: requests, rows } = usePages(["support"], (query) => unwrapPage(api.GET("/v1/support/requests", { params: { query } })));
   const send = useMutation({
     mutationFn: (body: Schemas["SupportNewRequest"]) => unwrap(api.POST("/v1/support/requests", { body })),
     onSuccess: (data: Detail) => {
@@ -64,7 +65,7 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
         <h2 id="support-past" className="type-section">Your requests</h2>
         {requests.isPending ? <Loading label="Loading your requests" /> : null}
         {requests.error ? <Note tone="danger" title="Couldn't load your requests">{errorMessage(requests.error)}</Note> : null}
-        {requests.data?.length === 0 ? (
+        {rows?.length === 0 ? (
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -75,9 +76,9 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
             </EmptyHeader>
           </Empty>
         ) : null}
-        {requests.data?.length ? (
+        {rows?.length ? (
           <ul className="divide-y overflow-hidden rounded-lg border bg-card">
-            {requests.data.map((r) => (
+            {rows.map((r) => (
               <li key={r.id}>
                 <Link
                   href={`/support/${r.id}`}
@@ -99,6 +100,7 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
             ))}
           </ul>
         ) : null}
+        <ShowMore list={requests} />
       </section>
     </div>
   );

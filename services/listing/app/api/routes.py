@@ -14,7 +14,7 @@ from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
 from hirevine_core.http import call_internal
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, Ids, PageLimit, cut, decode, decode_number
 from hirevine_events import EventBus
 from hirevine_pipeline import PipelineDefinition, default_pipeline
 
@@ -60,10 +60,13 @@ async def _view(db: Database, claims: dict[str, Any], job_id: uuid.UUID) -> sche
 
 @public.get("/listings", response_model=schemas.ListingPage, operation_id="listing_list")
 async def list_listings(request: Request, principal: Principal = Manager, limit: PageLimit = DEFAULT_LIMIT,
-                        cursor: str | None = None) -> schemas.ListingPage:
+                        cursor: str | None = None, ids: Ids = None) -> schemas.ListingPage:
+    """The workspace's listings, newest first. `ids` asks for those listings alone, all in one page, such as for the
+    titles of the listings another page shows."""
     _workspace(principal)
+    limit = len(ids) if ids else limit
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await listings.list_for_workspace(tx, limit + 1, decode(cursor))
+        rows = await listings.list_for_workspace(tx, limit + 1, decode(cursor), ids)
     rows, next_cursor = cut(rows, limit, "created_at")
     return schemas.ListingPage(items=[domain.summary(r) for r in rows], next_cursor=next_cursor)
 
@@ -107,16 +110,17 @@ async def update_listing(listing_id: uuid.UUID, body: schemas.ListingFields, req
 # ---- pipeline ---------------------------------------------------------------------------------
 
 
-@public.get("/listings/{listing_id}/versions", response_model=list[schemas.VersionSummary],
+@public.get("/listings/{listing_id}/versions", response_model=schemas.VersionPage,
             operation_id="listing_versions")
-async def list_versions(listing_id: uuid.UUID, request: Request,
-                        principal: Principal = Manager) -> list[schemas.VersionSummary]:
+async def list_versions(listing_id: uuid.UUID, request: Request, cursor: str | None = None,
+                        limit: PageLimit = DEFAULT_LIMIT, principal: Principal = Manager) -> schemas.VersionPage:
     async with _db(request).transaction(principal.claims()) as tx:
         await domain.load(tx, listing_id)
-        rows = await listings.versions(tx, listing_id)
-    return [schemas.VersionSummary(version=r["version"], parent_version=r["parent_version"], source=r["source"],
+        rows = await listings.versions(tx, listing_id, decode_number(cursor), limit + 1)
+    page = [schemas.VersionSummary(version=r["version"], parent_version=r["parent_version"], source=r["source"],
                                    changes=r["changes"] or [], created_by=r["created_by"], created_at=r["created_at"])
-            for r in rows]
+            for r in rows[:limit]]
+    return schemas.VersionPage(items=page, next_cursor=str(page[-1].version) if len(rows) > limit else None)
 
 
 @public.put("/listings/{listing_id}/pipeline", response_model=schemas.SaveResult, operation_id="listing_save_pipeline")
@@ -367,16 +371,19 @@ async def internal_undo(listing_id: uuid.UUID, body: schemas.InternalUndo, reque
 # ---- internal: the admin service ---------------------------------------------------------------
 
 
-@internal.get("/admin/listings", response_model=list[schemas.AdminListing])
+@internal.get("/admin/listings", response_model=CursorPage[schemas.AdminListing])
 async def admin_listings(request: Request, q: str = Query("", max_length=100), status: str | None = None,
                          hidden: bool | None = None, workspace_id: uuid.UUID | None = None,
-                         limit: int = Query(50, ge=1, le=200),
-                         caller: str = require_service("admin")) -> list[schemas.AdminListing]:
-    """Listings on the board (or a workspace's, drafts included), for moderation."""
+                         ids: Ids = None, cursor: str | None = None,
+                         limit: int = Query(DEFAULT_LIMIT, ge=1, le=200),  # an organisation's page shows 200 at once
+                         caller: str = require_service("admin")) -> CursorPage[schemas.AdminListing]:
+    """Listings on the board, for moderation. A workspace's, or those named by `ids`, include drafts."""
+    limit = len(ids) if ids else limit
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         rows = await listings.admin_search(tx, query=q.strip(), status=status, hidden=hidden,
-                                           workspace_id=workspace_id, limit=limit)
-    return [domain.admin_view(r) for r in rows]
+                                           workspace_id=workspace_id, ids=ids, before=decode(cursor), limit=limit + 1)
+    rows, next_cursor = cut(rows, limit, "sort_at")
+    return CursorPage(items=[domain.admin_view(r) for r in rows], next_cursor=next_cursor)
 
 
 @internal.post("/admin/listings/{listing_id}/moderation", response_model=schemas.AdminListing)

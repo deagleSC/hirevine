@@ -43,7 +43,7 @@ async def test_pdf_and_docx_uploads_are_read(client: AsyncClient) -> None:
     assert pdf["status"] == "ready" and pdf["reason"] is None
     docx, _ = await upload(client, docx_bytes(), "cv.docx", candidate)
     assert docx["status"] == "ready"
-    mine = (await client.get("/v1/screening/resumes/mine", headers=auth("candidate", candidate))).json()
+    mine = (await client.get("/v1/screening/resumes/mine", headers=auth("candidate", candidate))).json()["items"]
     assert [r["id"] for r in mine] == [docx["id"], pdf["id"]]
 
 
@@ -143,7 +143,7 @@ async def test_account_deletion_erases_files_and_text(client: AsyncClient, db: D
     for c in CONSUMERS:
         if c.event_type == env.type:
             await handle(db, c, env)
-    assert (await client.get("/v1/screening/resumes/mine", headers=auth("candidate", candidate))).json() == []
+    assert (await client.get("/v1/screening/resumes/mine", headers=auth("candidate", candidate))).json()["items"] == []
     report = (await client.get(f"/v1/screening/reports/{app_id}", headers=auth("manager", workspace_id=ws))).json()
     assert report["redacted_lines"] == [] and report["score"] is not None
     assert all("quote" not in c or c["quote"] == "" for c in report["criteria"])

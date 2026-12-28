@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Building2, Search } from "lucide-react";
 import { useState } from "react";
@@ -6,7 +5,8 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { UsageMeter } from "@hirevine/ui/blocks/stat-card";
-import { unwrapList } from "@hirevine/web-core";
+import { unwrapPage } from "@hirevine/web-core";
+import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
@@ -18,12 +18,11 @@ export function WorkspacesPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const query = useDebounced(q);
-  const rows = useQuery({
-    queryKey: ["workspaces", query],
-    // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
-    placeholderData: keepPreviousData,
-    queryFn: () => unwrapList(api.GET("/v1/admin/workspaces", { params: { query: { q: query } } })),
-  });
+  const { list, rows } = usePages(
+    ["workspaces", query],
+    (page) => unwrapPage(api.GET("/v1/admin/workspaces", { params: { query: { q: query, ...page } } })),
+    { keepPrevious: true },
+  );
   return (
     <AdminShell title="Organisations">
       <div className="flex flex-col gap-6">
@@ -34,9 +33,9 @@ export function WorkspacesPage() {
             <Search aria-hidden />
           </InputGroupAddon>
         </InputGroup>
-        <QueryState isPending={rows.isPending} error={rows.error} label="organisations" />
-        {rows.data?.length === 0 ? <Nothing icon={Building2} title="No organisations match" description="Search by its name, or the email of someone there." /> : null}
-        {rows.data?.length ? (
+        <QueryState isPending={list.isPending} error={list.error} label="organisations" />
+        {rows?.length === 0 ? <Nothing icon={Building2} title="No organisations match" description="Search by its name, or the email of someone there." /> : null}
+        {rows?.length ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -49,7 +48,7 @@ export function WorkspacesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.data.map((w) => (
+              {rows.map((w) => (
                 <TableRow
                   key={w.id}
                   className="cursor-pointer"
@@ -87,6 +86,7 @@ export function WorkspacesPage() {
             </TableBody>
           </Table>
         ) : null}
+        <ShowMore list={list} />
       </div>
     </AdminShell>
   );

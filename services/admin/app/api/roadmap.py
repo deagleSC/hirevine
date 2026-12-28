@@ -22,16 +22,17 @@ def missing() -> Problem:
     return Problem(404, "not_found", "That card isn't on the board any more")
 
 
-def _cards(rows: list[dict[str, Any]]) -> list[schemas.AdminRoadmapCard]:
-    return [schemas.AdminRoadmapCard(**{k: r[k] for k in schemas.AdminRoadmapCard.model_fields}) for r in rows]
+def _cards(rows: list[dict[str, Any]]) -> schemas.AdminRoadmapBoard:
+    return schemas.AdminRoadmapBoard.whole(
+        [schemas.AdminRoadmapCard(**{k: r[k] for k in schemas.AdminRoadmapCard.model_fields}) for r in rows])
 
 
 def _column(rows: list[dict[str, Any]], status: str, without: uuid.UUID | None = None) -> list[uuid.UUID]:
     return [r["id"] for r in rows if r["status"] == status and r["id"] != without]
 
 
-@desk.get("", response_model=list[schemas.AdminRoadmapCard], operation_id="admin_roadmap")
-async def board(request: Request, principal: Principal = Admin) -> list[schemas.AdminRoadmapCard]:
+@desk.get("", response_model=schemas.AdminRoadmapBoard, operation_id="admin_roadmap")
+async def board(request: Request, principal: Principal = Admin) -> schemas.AdminRoadmapBoard:
     """Every card. Within a column they come in board order."""
     async with _db(request).transaction(principal.claims()) as tx:
         return _cards(await roadmap.cards(tx))
@@ -44,9 +45,9 @@ async def _log(request: Request, principal: Principal, tx: Any, action: str, car
                       target_id=card_id, detail=detail)
 
 
-@desk.post("", response_model=list[schemas.AdminRoadmapCard], status_code=201, operation_id="admin_roadmap_add")
+@desk.post("", response_model=schemas.AdminRoadmapBoard, status_code=201, operation_id="admin_roadmap_add")
 async def add(body: schemas.AdminRoadmapNew, request: Request,
-              principal: Principal = Admin) -> list[schemas.AdminRoadmapCard]:
+              principal: Principal = Admin) -> schemas.AdminRoadmapBoard:
     """Add a card at the top of a column. Returns the whole board."""
     async with _db(request).transaction(principal.claims()) as tx:
         rows = await roadmap.cards(tx, lock=True)
@@ -56,9 +57,9 @@ async def add(body: schemas.AdminRoadmapNew, request: Request,
         return _cards(await roadmap.cards(tx))
 
 
-@desk.put("/{card_id}", response_model=list[schemas.AdminRoadmapCard], operation_id="admin_roadmap_edit")
+@desk.put("/{card_id}", response_model=schemas.AdminRoadmapBoard, operation_id="admin_roadmap_edit")
 async def edit(card_id: uuid.UUID, body: schemas.AdminRoadmapEdit, request: Request,
-               principal: Principal = Admin) -> list[schemas.AdminRoadmapCard]:
+               principal: Principal = Admin) -> schemas.AdminRoadmapBoard:
     async with _db(request).transaction(principal.claims()) as tx:
         if await roadmap.get(tx, card_id) is None:
             raise missing()
@@ -67,9 +68,9 @@ async def edit(card_id: uuid.UUID, body: schemas.AdminRoadmapEdit, request: Requ
         return _cards(await roadmap.cards(tx))
 
 
-@desk.post("/{card_id}/move", response_model=list[schemas.AdminRoadmapCard], operation_id="admin_roadmap_move")
+@desk.post("/{card_id}/move", response_model=schemas.AdminRoadmapBoard, operation_id="admin_roadmap_move")
 async def move(card_id: uuid.UUID, body: schemas.AdminRoadmapMove, request: Request,
-               principal: Principal = Admin) -> list[schemas.AdminRoadmapCard]:
+               principal: Principal = Admin) -> schemas.AdminRoadmapBoard:
     """Put a card in a column, above `before`, or at the end without it (or when that card has since left)."""
     async with _db(request).transaction(principal.claims()) as tx:
         rows = await roadmap.cards(tx, lock=True)
@@ -90,9 +91,9 @@ async def move(card_id: uuid.UUID, body: schemas.AdminRoadmapMove, request: Requ
         return _cards(await roadmap.cards(tx))
 
 
-@desk.delete("/{card_id}", response_model=list[schemas.AdminRoadmapCard], operation_id="admin_roadmap_remove")
+@desk.delete("/{card_id}", response_model=schemas.AdminRoadmapBoard, operation_id="admin_roadmap_remove")
 async def remove(card_id: uuid.UUID, request: Request,
-                 principal: Principal = Admin) -> list[schemas.AdminRoadmapCard]:
+                 principal: Principal = Admin) -> schemas.AdminRoadmapBoard:
     async with _db(request).transaction(principal.claims()) as tx:
         card = await roadmap.get(tx, card_id)
         if card is None:

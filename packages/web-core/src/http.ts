@@ -22,6 +22,26 @@ export async function unwrapList<T>(p: Answer<T[] | { items: T[] }>): Promise<T[
   return Array.isArray(body) ? body : body.items;
 }
 
+export type Page<T> = { items: T[]; next_cursor: string | null };
+
+/** One page of a list, with the cursor for the next. A bare array, as `unwrapList` explains, is the last page. */
+export async function unwrapPage<T>(p: Answer<T[] | Page<T>>): Promise<Page<T>> {
+  const body = await unwrap(p);
+  return Array.isArray(body) ? { items: body, next_cursor: null } : body;
+}
+
+/** Every row of a list that pages, for the few screens that need all of them at once. */
+export async function unwrapAll<T>(load: (query: { cursor?: string; limit: number }) => Answer<T[] | Page<T>>): Promise<T[]> {
+  const rows: T[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: Page<T> = await unwrapPage(load({ limit: 100, ...(cursor ? { cursor } : {}) }));
+    rows.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return rows;
+}
+
 /** For a call that answers 204: resolves when it succeeded, throws its problem otherwise. */
 export async function done(p: Answer<unknown>): Promise<void> {
   await unwrap(p.then((r) => (r.response.ok ? { ...r, data: null } : r)));
