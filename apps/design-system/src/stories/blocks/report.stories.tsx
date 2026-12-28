@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { ReportBody } from "@hirevine/ui/blocks/report";
 
@@ -52,7 +52,8 @@ export const HiringSummary: Story = {
     await expect(page.getByText("2.2 days")).toBeVisible();
     await expect(page.getByText("31 in the period before")).toBeVisible();
     await expect(page.getByText("Same as the period before")).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Senior Backend Engineer, Payments" })).toBeVisible();
+    // Rows fade in.
+    await waitFor(() => expect(page.getByRole("cell", { name: "Senior Backend Engineer, Payments" })).toBeVisible());
   },
 };
 
