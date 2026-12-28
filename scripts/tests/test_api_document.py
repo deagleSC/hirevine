@@ -23,8 +23,10 @@ def answers():
 
 def test_every_operation_describes_its_errors() -> None:
     problem = {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
-    assert [f"{method.upper()} {path}" for path, methods in DOC["paths"].items()
-            for method, operation in methods.items() if operation["responses"].get("default", {}).get("content") != problem] == []
+    undescribed = [f"{method.upper()} {path}" for path, methods in DOC["paths"].items()
+                   for method, operation in methods.items()
+                   if operation["responses"].get("default", {}).get("content") != problem]
+    assert undescribed == []
 
 
 def test_no_answer_is_a_bare_array() -> None:
