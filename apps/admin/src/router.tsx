@@ -1,35 +1,27 @@
-import { createRootRoute, createRoute, createRouter, Outlet, useNavigate, useParams } from "@tanstack/react-router";
-import { lazy, Suspense, useCallback, type ReactNode } from "react";
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { useCallback, type ReactNode } from "react";
 
-import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, CrashScreen, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
-import { AdminShell } from "./components/shell";
-import { QueryState } from "./components/states";
 import { APP_URLS } from "./env";
 import { AiUsagePage } from "./routes/ai-usage";
 import { AuditPage } from "./routes/audit";
 import { EnquiriesPage, type EnquiryFilter } from "./routes/enquiries";
 import { EnquiryPage } from "./routes/enquiry";
 import { HomePage } from "./routes/home";
+import { IntegrationsPage } from "./routes/integrations";
 import { InvitesPage } from "./routes/invites";
-import { JobsPage } from "./routes/jobs";
 import { ListingsPage } from "./routes/listings";
+import { ObservabilityPage } from "./routes/observability";
 import { PreferencesPage } from "./routes/preferences";
+import { ReleasesPage } from "./routes/releases";
+import { ServicesPage } from "./routes/services";
 import { SitePage } from "./routes/site";
 import { SupportPage, type SupportFilter } from "./routes/support";
 import { SupportRequestPage } from "./routes/support-request";
 import { UsersPage } from "./routes/users";
 import { WorkspacePage } from "./routes/workspace";
 import { WorkspacesPage } from "./routes/workspaces";
-
-// The Engineering section loads when it's opened: most visits to this app never need it.
-const RoadmapPage = lazy(() => import("./routes/roadmap").then((m) => ({ default: m.RoadmapPage })));
-const ObservabilityPage = lazy(() => import("./routes/observability").then((m) => ({ default: m.ObservabilityPage })));
-const DocsPage = lazy(() => import("./routes/docs").then((m) => ({ default: m.DocsPage })));
-
-const Heavy = ({ children }: { children: ReactNode }) => (
-  <Suspense fallback={<AdminShell title="Engineering"><QueryState isPending error={null} label="this page" /></AdminShell>}>{children}</Suspense>
-);
 
 const TAGLINE = "Operations for Hirevine.";
 
@@ -157,16 +149,9 @@ const siteRoute = createRoute({
   },
 });
 
-// One page for the library and every document, so the tree of documents stays put between them.
-const docsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/engineering/docs",
-  component: function DocsRoute() {
-    const { _splat } = useParams({ strict: false });
-    return <Protected><Heavy><DocsPage path={_splat} /></Heavy></Protected>;
-  },
-});
-const docRoute = createRoute({ getParentRoute: () => docsRoute, path: "read/$" });
+// Old addresses, in bookmarks and in links people have shared.
+const moved = (path: string, to: "/observability" | "/observability/services") =>
+  createRoute({ getParentRoute: () => rootRoute, path, beforeLoad: () => { throw redirect({ to, replace: true }); } });
 
 const routeTree = rootRoute.addChildren([
   page("/preferences", PreferencesPage),
@@ -182,11 +167,13 @@ const routeTree = rootRoute.addChildren([
   page("/invites", InvitesPage),
   page("/listings", ListingsPage),
   page("/ai-usage", AiUsagePage),
-  page("/jobs", JobsPage),
   auditRoute,
-  page("/engineering/roadmap", () => <Heavy><RoadmapPage /></Heavy>),
-  docsRoute.addChildren([docRoute]),
-  page("/engineering/observability", () => <Heavy><ObservabilityPage /></Heavy>),
+  page("/observability", ObservabilityPage),
+  page("/observability/integrations", IntegrationsPage),
+  page("/observability/services", ServicesPage),
+  page("/observability/releases", ReleasesPage),
+  moved("/jobs", "/observability/services"),
+  moved("/engineering/observability", "/observability"),
   createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn }),
 ]);
 
@@ -195,6 +182,7 @@ export const router = createRouter({
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to the overview" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to the overview" />,
 });
 
 declare module "@tanstack/react-router" {

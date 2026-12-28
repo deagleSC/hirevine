@@ -99,7 +99,7 @@ const entries = [
   ["SCREENING_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ application: pub(applicationKey), interview: pub(interviewKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
   ["APPLICATION_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ builder: pub(builderKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
   ["NOTIFICATION_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ admin: pub(adminKey) }))],
-  ["PLAN_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ listing: pub(listingKey), application: pub(applicationKey), builder: pub(builderKey), screening: pub(screeningKey), assessment: pub(assessmentKey), interview: pub(interviewKey), outcome: pub(outcomeKey), admin: pub(adminKey) }))],
+  ["PLAN_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ listing: pub(listingKey), application: pub(applicationKey), builder: pub(builderKey), screening: pub(screeningKey), assessment: pub(assessmentKey), interview: pub(interviewKey), outcome: pub(outcomeKey), analytics: pub(analyticsKey), admin: pub(adminKey) }))],
   ["ASSESSMENT_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ outcome: pub(outcomeKey), admin: pub(adminKey) }))],
   ["INTERVIEW_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ outcome: pub(outcomeKey), admin: pub(adminKey) }))],
   ["OUTCOME_SERVICE_TRUSTED_KEYS", q(JSON.stringify({ analytics: pub(analyticsKey), admin: pub(adminKey) }))],

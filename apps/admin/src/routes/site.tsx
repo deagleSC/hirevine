@@ -106,7 +106,7 @@ function Body({ week }: { week: Week }) {
       {week.missing_setting ? (
         <Note tone="info" title="Visits aren't connected yet">
           They show here once the admin service has <code className="font-mono text-xs">{week.missing_setting}</code>.{" "}
-          <Link to="/engineering/docs/read/$" params={{ _splat: "engineering/site-analytics.md" }} className="font-medium text-link hover:opacity-80">How to connect them</Link>
+          <Link to="/observability/integrations" hash="posthog" className="font-medium text-link hover:opacity-80">View the PostHog integration</Link>
         </Note>
       ) : week.error ? (
         <Note tone="warning" title="PostHog didn't tell us about newer visits">

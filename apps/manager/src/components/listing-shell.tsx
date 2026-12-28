@@ -30,7 +30,7 @@ export function ListingShell({ listingId, tab, actions, fill, assistant, pinActi
   tab: ListingTab;
   actions?: ReactNode;
   fill?: boolean;
-  /** The candidate chat in the corner. */
+  /** The candidate chat, on the left of the page. */
   assistant?: boolean;
   pinActions?: boolean;
   children: ReactNode;

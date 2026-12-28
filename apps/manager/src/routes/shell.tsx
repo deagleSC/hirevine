@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, ChartColumn, Gauge, Users } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, FileText, Gauge, Users } from "lucide-react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
+import { useEffect } from "react";
 
 import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
@@ -12,6 +13,7 @@ import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications"
 import { useAuth } from "@hirevine/web-core/react";
 
 import { auth } from "../api";
+import { FoldSidebar, forgetSidebar, sidebarFor } from "../components/fold-sidebar";
 import { AssistantDock } from "../components/pipeline-assistant";
 import { API_URL } from "../env";
 import { forgetChats } from "../lib/chats";
@@ -55,16 +57,21 @@ function Bell() {
   );
 }
 
-/** The manager app's shell: sidebar with Listings, Analytics, Plan and an admin's Team, the user menu and a top bar.
- *  `assistant` is a listing: its candidate chat opens from the corner, beside the page.
+/** The manager app's shell: sidebar with Listings, Analytics, Reports, Plan and an admin's Team, the user menu and a top bar.
+ *  On a listing's pages the sidebar folds to icons when the listing opens.
+ *  `assistant` is a listing: its candidate chat sits on the left of the page, or opens from the corner.
  *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
 export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinActions, fill, assistant, children }: {
   title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; subheader?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
 }) {
   const state = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  // From the address, so the loading screen between a listing's pages counts as one of them.
+  const listing = path.match(/^\/listings\/([0-9a-f-]{36})/)?.[1];
   const navigate = useNavigate();
   const pinned = useIsMobile() && !!pinActions && !!actions;
+  // Any other page ends the visit: the listing folds the sidebar again next time.
+  useEffect(() => { if (!listing) forgetSidebar(); }, [listing]);
   if (state.status !== "signed-in") return null;
   const { user } = state;
   const whole = fill || !!assistant || pinned;
@@ -84,10 +91,13 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinA
       }
       subheader={subheader}
       fill={whole}
+      defaultOpen={sidebarFor(listing).open}
+      onOpenChange={(open) => { if (listing) sidebarFor(listing).open = open; }}
       Link={Link}
       nav={[
         { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") },
         { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" },
+        { title: "Reports", href: "/reports", icon: FileText, active: path.startsWith("/reports") },
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
         ...(user.workspace?.role === "admin" ? [{ title: "Team", href: "/team", icon: Users, active: path === "/team" }] : []),
       ]}
@@ -99,6 +109,7 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinA
         void navigate({ to: "/sign-in" }).then(() => auth.signOut());
       }}
     >
+      {listing ? <FoldSidebar key={listing} listingId={listing} /> : null}
       {assistant ? (
         <AssistantDock listingId={assistant} owner={user.id}>
           {page}

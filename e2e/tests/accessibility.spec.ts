@@ -103,8 +103,13 @@ test("the manager and candidate apps, with a listing and an applicant in them", 
     support.push(page.url());
   }
 
+  await manager.goto(`${MANAGER}/reports`);
+  await manager.getByRole("button", { name: "Generate report" }).click();
+  await manager.waitForURL(/\/reports\/[0-9a-f-]{36}$/);
+  const report = manager.url();
+
   await audit(candidate, [`${CANDIDATE}/`, application, `${application}/take-home`, `${CANDIDATE}/jobs`, CANDIDATE + job, `${CANDIDATE}${job}/apply`, `${CANDIDATE}/notifications`, `${CANDIDATE}/support`, support[0]!, `${CANDIDATE}/reset-password#code`], true);
-  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!, `${MANAGER}/team`, `${MANAGER}/sign-up`, `${MANAGER}/reset-password#code`]);
+  await audit(manager, [`${MANAGER}/`, `${MANAGER}/listings/new`, listing, `${listing}/candidates`, MANAGER + person!, `${listing}/analytics`, `${listing}/outcome`, `${MANAGER}/reports`, report, `${MANAGER}/plan`, `${MANAGER}/support`, support[1]!, `${MANAGER}/team`, `${MANAGER}/sign-up`, `${MANAGER}/reset-password#code`]);
 });
 
 test("the admin app", async ({ page }) => {
@@ -131,7 +136,6 @@ test("the admin app", async ({ page }) => {
   const request = page.getByRole("row", { name: new RegExp(reference) }).getByRole("link");
   await expect(request).toHaveCount(1);
   const support = (await request.getAttribute("href"))!;
-  await audit(page, ["/", "/support", support, "/enquiries", enquired, "/site", "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/jobs", "/audit",
-    "/engineering/roadmap", "/engineering/docs", "/engineering/docs/read/engineering/deployment.md",
-    "/engineering/docs/read/engineering/local-development.md", "/engineering/observability"].map((p) => ADMIN + p));
+  await audit(page, ["/", "/support", support, "/enquiries", enquired, "/site", "/users", "/invites", "/listings", "/workspaces", "/ai-usage", "/audit",
+    "/observability", "/observability/integrations#vercel", "/observability/services", "/observability/releases"].map((p) => ADMIN + p));
 });

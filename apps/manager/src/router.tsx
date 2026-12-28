@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, type ReactNode } from "react";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
-import { AuthPage, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, CrashScreen, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ListingEditorPage, NewListingPage } from "./lib/pages";
@@ -156,6 +156,18 @@ const listingAnalyticsRoute = createRoute({
   },
 });
 
+const ReportsPage = lazy(() => import("./routes/reports").then((m) => ({ default: m.ReportsPage })));
+const ReportPage = lazy(() => import("./routes/reports").then((m) => ({ default: m.ReportPage })));
+
+const reportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reports/$reportId",
+  component: function ReportRoute() {
+    const { reportId } = reportRoute.useParams();
+    return <Protected><ReportPage key={reportId} reportId={reportId} /></Protected>;
+  },
+});
+
 const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -208,6 +220,8 @@ const routeTree = rootRoute.addChildren([
   outcomeCandidateRoute,
   listingAnalyticsRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/analytics", component: () => <Protected><AnalyticsPage /></Protected> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/reports", component: () => <Protected><ReportsPage /></Protected> }),
+  reportRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/notifications", component: () => <Protected><NotificationsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),
@@ -224,6 +238,7 @@ export const router = createRouter({
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to your listings" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to your listings" />,
 });
 
 declare module "@tanstack/react-router" {

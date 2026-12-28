@@ -47,6 +47,7 @@ class FakeServices:
         self.pipelines: dict[uuid.UUID, list[dict[str, Any]]] = {}
         self.rows: list[dict[str, Any]] = []
         self.asked: list[list[uuid.UUID]] = []
+        self.plans: dict[uuid.UUID, dict[str, Any]] = {}
 
     async def pipeline(self, listing_id: uuid.UUID) -> list[dict[str, Any]] | None:
         return self.pipelines.get(listing_id)
@@ -54,6 +55,9 @@ class FakeServices:
     async def decisions(self, listing_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
         self.asked.append(list(listing_ids))
         return [r for r in self.rows if r["listing_id"] in listing_ids]
+
+    async def plan(self, workspace_id: uuid.UUID) -> dict[str, Any] | None:
+        return self.plans.get(workspace_id)
 
 
 @pytest.fixture(scope="session")

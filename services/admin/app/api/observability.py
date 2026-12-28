@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -15,7 +16,7 @@ from hirevine_core.errors import Problem
 
 from app.api import schemas
 from app.api.routes import Admin, _db, _down, _email, _own_jobs, _service_jobs
-from app.domain.vendors import BY_KEY, VENDORS, Figure, Vendor, Vendors, attempt
+from app.domain.vendors import BY_KEY, FAILED, VENDORS, Figure, Vendor, Vendors, attempt
 from app.repo import audit
 from app.repo import vendors as repo
 
@@ -39,11 +40,16 @@ async def _read(request: Request, principal: Principal, max_age: timedelta) -> d
 
     async def database() -> dict[str, Any]:
         async with db.transaction(principal.claims()) as tx:
-            return {"size_mb": await repo.database_mb(tx)}
+            return await repo.database(tx)
+
+    async def ai() -> dict[str, Any]:
+        rows = (await down.call("plan", "GET", "/internal/ai-usage?days=30"))["rows"]
+        return {"calls": sum(r["calls"] for r in rows), "cost_inr": round(sum(r["cost_inr"] for r in rows), 2)}
 
     # What our own services know: the AI services hold the OpenRouter key, and analytics has every interview.
     own = {
         "database": database,
+        "ai": ai,
         "openrouter": lambda: down.call("screening", "GET", "/internal/ai-account"),
         "voice": lambda: down.call("analytics", "GET", f"/internal/voice-minutes?since={month:%Y-%m-%dT%H:%M:%SZ}"),
     }
@@ -73,12 +79,40 @@ def _figure(vendor: Vendor, f: Figure, readings: dict[str, Any], typed: dict[str
     last_month = typed_in and f.monthly and (at.year, at.month) != (now.year, now.month)
     share = value / limit if value is not None and limit and not last_month else None
     return schemas.AdminVendorFigure(
-        key=f.key, label=f.label, unit=f.unit, note=f.note, value=value, limit=limit, at=at,
+        key=f.key, label=f.label, unit=f.unit, note=f.note, activity=f.activity, value=value, limit=limit, at=at,
         source="live" if live is not None else "typed" if value is not None else "none",
         level="unknown" if share is None else "over" if share >= 1 else "warning" if share >= WARN_AT else "ok",
         old=last_month or (typed_in and now - at > OLD_FIGURE),
         own_limit=(typed or {}).get("max_value"),
         error=reading["error"] if reading else None)
+
+
+def _answered(reading: dict[str, Any] | None) -> dict[str, Any]:
+    """Health for a vendor whose status page we can't read: whether it answered the last question we asked it."""
+    if reading is None:
+        return {"text": "Its status page can't be read automatically"}
+    if reading["error"]:
+        return {"text": reading["error"]}
+    return {"health": "ok", "text": "Answered our last request"}
+
+
+def _attention(vendors: list[schemas.AdminVendor], deployments: Iterable[dict[str, Any]],
+               workflows: list[dict[str, Any]]) -> list[schemas.AdminAttention]:
+    """What needs attention now, the severe first: releases that failed, vendors in trouble, and limits."""
+    found = [schemas.AdminAttention(area="releases", vendor=None, title=b["project"], severe=True,
+                                    detail="The latest production deployment failed")
+             for b in deployments if b["state"] == "failed"]
+    found += [schemas.AdminAttention(area="releases", vendor=None, title=w["name"], severe=True,
+                                     detail="The latest run on main failed")
+              for w in workflows if w["result"] in FAILED]
+    found += [schemas.AdminAttention(area="integrations", vendor=v.key, title=v.name, detail=v.health_text,
+                                     severe=v.health == "down")
+              for v in vendors if v.health in ("degraded", "down")]
+    limits = {"over": "has reached its limit", "warning": "is over 80% of its limit"}
+    found += [schemas.AdminAttention(area="integrations", vendor=v.key, title=v.name,
+                                     detail=f"{f.label} {limits[f.level]}", severe=f.level == "over")
+              for v in vendors for f in v.figures if f.level in limits]
+    return sorted(found, key=lambda a: not a.severe)
 
 
 async def _vendors(request: Request, principal: Principal, max_age: timedelta) -> schemas.AdminObservability:
@@ -92,8 +126,11 @@ async def _vendors(request: Request, principal: Principal, max_age: timedelta) -
         # A status page that stopped answering says nothing about now.
         known = (status.get("payload") or {}) if not status.get("error") else {}
         connected = v.setting is None or v.key in keyed
+        if not v.status_api:
+            known = _answered(readings.get(v.key) if connected else None)
         rows.append(schemas.AdminVendor(
-            key=v.key, name=v.name, purpose=v.purpose, dashboard_url=v.dashboard, status_url=v.status_page, note=v.note,
+            key=v.key, name=v.name, category=v.category, purpose=v.purpose, dashboard_url=v.dashboard,
+            status_url=v.status_page, note=v.note,
             health=known.get("health", "unknown"),
             health_text=known.get("text") or status.get("error") or "Not checked yet",
             missing_setting=None if connected else v.setting,
@@ -105,14 +142,9 @@ async def _vendors(request: Request, principal: Principal, max_age: timedelta) -
         if b["production"]:
             latest.setdefault(b["project"], b)
     workflows = (github.get("payload") or {}).get("workflows", [])
-    failed = [f"{b['project']} didn't deploy" for b in latest.values() if b["state"] == "failed"]
-    failed += [f"{w['name']} failed on main" for w in workflows if w["result"] in ("failure", "timed_out",
-                                                                                   "startup_failure")]
-    problems = [f"{r.name}: {r.health_text}" for r in rows if r.health in ("degraded", "down")]
-    limits = {"over": "at the limit", "warning": "over 80% of the limit"}
-    problems += [f"{r.name}: {f.label} is {limits[f.level]}" for r in rows for f in r.figures if f.level in limits]
+    attention = _attention(rows, latest.values(), workflows)
     return schemas.AdminObservability(
-        problems=[*failed, *problems], vendors=rows,
+        attention=attention, problems=[f"{a.title}: {a.detail}" for a in attention], vendors=rows,
         deployments=[schemas.AdminDeployment(**b) for b in builds[:20]],
         deployments_error=vercel.get("error") if "vercel" in keyed else None, deployments_connected="vercel" in keyed,
         workflows=[schemas.AdminWorkflowRun(**w) for w in workflows], workflows_error=github.get("error"),

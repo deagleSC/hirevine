@@ -1,3 +1,37 @@
 @import "@hirevine/ui/globals.css";
 @source "./";
 @source "../../../packages/web-core/src";
+
+/* A printed page is the page's content alone, at full length: the shell's bars go, and its scrolling areas open up. */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-inset"] > header,
+  [data-slot="button-group"],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  html,
+  body,
+  [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar-inset"],
+  [data-slot="sidebar-inset"] > div,
+  [data-slot="sidebar-inset"] > div > div {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  [data-slot="table-container"] {
+    overflow: visible;
+  }
+  [data-slot="chart"] svg {
+    max-width: 100%;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

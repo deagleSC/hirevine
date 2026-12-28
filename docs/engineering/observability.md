@@ -1,63 +1,57 @@
-# The Engineering section of the admin app
+# Observability in the admin app
 
-Three pages for the team that builds Hirevine: a roadmap board, these docs, and observability. Built on Dec 25, 2026
-(roadmap item 5). Only admins can open them.
+Where the team sees how the platform is doing: the third-party integrations it depends on, its own services, and its
+releases. It is in the main menu of the admin app, for admins only.
 
-## Roadmap board
+| Page | Address | What it shows |
+| --- | --- | --- |
+| Summary | `/observability` | What needs attention, the main numbers, and one tile for each integration |
+| Integrations | `/observability/integrations` | Every integration by category, with its status and all its metrics. Add `#vercel`, or another key, to open one |
+| Services | `/observability/services` | Failed jobs with a retry, and how each of our services responds. `/jobs` leads here |
+| Releases | `/observability/releases` | Recent deployments, and the latest run of each GitHub workflow on `main` |
 
-Cards in four columns: Later, Next, Doing and Done. Drag a card, or use its menu from the keyboard or a phone. A card has
-a title, a track (Polish, Run, Prove, Beyond MVP), notes and a link to its issue or pull request. Adding, editing, moving
-and removing a card each write to the audit log.
+The roadmap board and the docs pages that shared an Engineering section with this were removed on Dec 28, 2026. The
+[roadmap](../product/hirevine-roadmap.md) and these docs live in the repository. The board's cards are still in the
+`admin.roadmap_cards` table, which nothing reads.
 
-The board started with the roadmap's items, from migration `0004_engineering.sql`. From then on it is edited in the app.
-The [roadmap](../product/hirevine-roadmap.md) says why and in what order; the board says where each item stands.
+## Where it comes from
 
-## Docs
-
-Every Markdown file in `docs/` is built into the admin app, with the voice agent's README, and so is the design
-system's Storybook, at `/storybook/`. Merging a change to any of them deploys the admin app. The list follows the tables in
-[the docs index](../README.md): add a row there for a new document. Pictures load from GitHub. Diagrams show as text, and
-"On GitHub" shows them drawn. ⌘K or Ctrl+K searches the text of every document.
-
-The links to Claude Docs and design screens are in `apps/admin/src/lib/docs.ts`.
-
-**What is public.** The app asks for an admin sign-in, but its files don't. That is fine for these documents, because the
-repository is public. Never put anything private in `docs/`.
-
-## Observability
-
-| Part | Where it comes from |
+| Part | Source |
 | --- | --- |
-| Is a vendor up? | Its public status page: `/api/v2/status.json`, or `/config.json` for OpenRouter, whose page is Datadog's |
-| Usage against a limit | Read live where we can, and typed in by an admin where we can't |
-| Recent deployments | Vercel, with a token |
-| Checks and releases | GitHub's public list of workflow runs on `main` |
+| Is an integration up? | Its public status page: `/api/v2/status.json`, or `/config.json` for OpenRouter, whose page is Datadog's. PostHog's page has neither, so it counts as up when it answers our own question |
+| Usage against a limit | Read live where we can, and entered by an admin where we can't |
+| Activity, without a limit | Our own records, Vercel and GitHub |
+| Deployments | Vercel, with a token |
+| Checks and workflows | GitHub's public list of workflow runs on `main` |
 | Our services | Each one is asked for its failed jobs, and the answer is timed |
 
-**What needs a look** collects a figure at 80% of its limit, a vendor that says it has trouble, a project whose latest
-production deployment failed, and a workflow whose latest run on `main` failed. The number also shows in the sidebar.
+**Needs attention** collects a metric at 80% of its limit, an integration that reports trouble, a project whose latest
+production deployment failed, and a workflow whose latest run on `main` failed. The number also shows in the menu. The
+Summary adds services that don't respond and failed jobs.
 
 Answers are kept for five minutes in `vendor_readings`, so opening the page doesn't ask every vendor again. When a check
-fails, the page keeps the last good figure and says so. A monthly figure typed in last month counts as out of date and
+fails, the page keeps the last good figure and says so. A monthly figure entered last month counts as out of date and
 never warns. Nothing runs in the background: a figure is only as fresh as the last time an admin had the app open. Alerts
 that reach us are roadmap item 11.
 
-### Figures
+## Metrics
 
-| Vendor | Live | Typed in |
+| Integration | Live | Entered by hand |
 | --- | --- | --- |
-| Vercel | Deployments in 24 hours (limit 100), with a token | Active CPU (4 hours), function calls (1 million), data transfer (100 GB) |
-| Supabase | Database size (500 MB), from the database itself | Data sent out (5 GB), file storage (1 GB) |
+| Vercel | Deployments in 24 hours (limit 100) and how many failed, with a token | Active CPU (4 hours), function calls (1 million), data transfer (100 GB) |
+| Supabase | Database size (500 MB) and open connections, from the database itself | Data sent out (5 GB), file storage (1 GB) |
 | Inngest | Executions this month (50,000), with a key | |
-| OpenRouter | Spend on the key the services use, through the screening service | |
+| OpenRouter | Spend on the key the services use, through the screening service; requests and their cost in 30 days, from the plan service | |
 | LiveKit | Voice minutes this month (1,000), from our own finished interviews | Voice model credit ($2.50) |
 | Langfuse | | Units (50,000). The services don't send it anything yet |
 | Sentry | Errors in 30 days (5,000), with a token | |
-| GitHub Actions | No limit for a public repository | |
+| PostHog | Events this month (1 million), with the key that [Site visits](site-analytics.md) uses | |
+| GitHub Actions | The share of recent runs on `main` that passed. No limit for a public repository | |
 
-The limits are the free plans', read on Dec 25, 2026. After moving to a paid plan, set ours with the pencil beside a figure.
+The limits are the free plans', read on Dec 25, 2026 (PostHog's on Dec 28). After moving to a paid plan, set ours with
+the pencil beside a figure.
 
-### Keys
+## Keys
 
 All are optional, belong to the admin service only, and never reach the browser.
 
@@ -73,7 +67,7 @@ Add them to the `hirevine-admin` project in Vercel as sensitive variables for Pr
 `.env.production` and run `node scripts/production-env.mjs --push --only admin`. Then run `deploy-production` by hand for
 `hirevine-admin`.
 
-### Adding a vendor
+## Adding an integration
 
 Add it to `VENDORS` in `services/admin/app/domain/vendors.py`. For a live figure, add a source to `Vendors` there, and name
-it in the figure's `live`.
+it in the figure's `live`. Mark a figure `activity` when it has no limit, so nobody is asked to enter it.

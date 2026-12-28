@@ -122,6 +122,53 @@
         "title": "AdminAiUsage",
         "type": "object"
       },
+      "AdminAttention": {
+        "properties": {
+          "area": {
+            "description": "The part of Observability that explains it",
+            "enum": [
+              "integrations",
+              "releases"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "severe": {
+            "description": "Something is down or used up, not only close to it",
+            "title": "Severe",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The integration's key, when it is about one",
+            "title": "Vendor"
+          }
+        },
+        "required": [
+          "area",
+          "vendor",
+          "title",
+          "detail",
+          "severe"
+        ],
+        "title": "AdminAttention",
+        "type": "object"
+      },
       "AdminAuditEntry": {
         "properties": {
           "action": {
@@ -1308,6 +1355,14 @@
       },
       "AdminObservability": {
         "properties": {
+          "attention": {
+            "description": "What needs attention now, the severe first",
+            "items": {
+              "$ref": "#/components/schemas/AdminAttention"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
           "checked_at": {
             "anyOf": [
               {
@@ -1343,7 +1398,7 @@
             "title": "Deployments Error"
           },
           "problems": {
-            "description": "What needs a look now, in words",
+            "description": "Use `attention`",
             "items": {
               "type": "string"
             },
@@ -1377,6 +1432,7 @@
           }
         },
         "required": [
+          "attention",
           "problems",
           "vendors",
           "deployments",
@@ -1484,233 +1540,6 @@
           "status"
         ],
         "title": "AdminRetryResult",
-        "type": "object"
-      },
-      "AdminRoadmapBoard": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AdminRoadmapCard"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor"
-        ],
-        "title": "AdminRoadmapBoard",
-        "type": "object"
-      },
-      "AdminRoadmapCard": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "link": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Link"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "later",
-              "next",
-              "doing",
-              "done"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "track": {
-            "enum": [
-              "polish",
-              "run",
-              "prove",
-              "beyond"
-            ],
-            "title": "Track",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "track",
-          "status",
-          "notes",
-          "link",
-          "updated_at"
-        ],
-        "title": "AdminRoadmapCard",
-        "type": "object"
-      },
-      "AdminRoadmapEdit": {
-        "properties": {
-          "link": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "pattern": "^https://[^\\s]+$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The issue or pull request",
-            "title": "Link"
-          },
-          "notes": {
-            "default": "",
-            "maxLength": 4000,
-            "title": "Notes",
-            "type": "string"
-          },
-          "title": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "track": {
-            "enum": [
-              "polish",
-              "run",
-              "prove",
-              "beyond"
-            ],
-            "title": "Track",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "track"
-        ],
-        "title": "AdminRoadmapEdit",
-        "type": "object"
-      },
-      "AdminRoadmapMove": {
-        "properties": {
-          "before": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The card it goes above. Left out, it goes last",
-            "title": "Before"
-          },
-          "status": {
-            "enum": [
-              "later",
-              "next",
-              "doing",
-              "done"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
-        ],
-        "title": "AdminRoadmapMove",
-        "type": "object"
-      },
-      "AdminRoadmapNew": {
-        "properties": {
-          "link": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "pattern": "^https://[^\\s]+$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The issue or pull request",
-            "title": "Link"
-          },
-          "notes": {
-            "default": "",
-            "maxLength": 4000,
-            "title": "Notes",
-            "type": "string"
-          },
-          "status": {
-            "default": "later",
-            "enum": [
-              "later",
-              "next",
-              "doing",
-              "done"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "track": {
-            "enum": [
-              "polish",
-              "run",
-              "prove",
-              "beyond"
-            ],
-            "title": "Track",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "track"
-        ],
-        "title": "AdminRoadmapNew",
         "type": "object"
       },
       "AdminServiceHealth": {
@@ -2561,6 +2390,10 @@
       },
       "AdminVendor": {
         "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
           "dashboard_url": {
             "title": "Dashboard Url",
             "type": "string"
@@ -2622,6 +2455,7 @@
         "required": [
           "key",
           "name",
+          "category",
           "purpose",
           "dashboard_url",
           "status_url",
@@ -2636,6 +2470,11 @@
       },
       "AdminVendorFigure": {
         "properties": {
+          "activity": {
+            "description": "How busy it is, with no limit to run into. Always read live",
+            "title": "Activity",
+            "type": "boolean"
+          },
           "at": {
             "anyOf": [
               {
@@ -2741,6 +2580,7 @@
           "label",
           "unit",
           "note",
+          "activity",
           "value",
           "limit",
           "own_limit",
@@ -4607,6 +4447,62 @@
           "verified"
         ],
         "title": "CriterionEvidence",
+        "type": "object"
+      },
+      "CursorPage_LoggedDecision_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoggedDecision"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CursorPage[LoggedDecision]",
+        "type": "object"
+      },
+      "CursorPage_SavedReportSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedReportSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CursorPage[SavedReportSummary]",
         "type": "object"
       },
       "DayCount": {
@@ -6869,6 +6765,106 @@
         "title": "ListingUsage",
         "type": "object"
       },
+      "LoggedDecision": {
+        "description": "One decision to advance or stop a candidate at a stage.",
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "decided_by": {
+            "enum": [
+              "manager",
+              "auto"
+            ],
+            "title": "Decided By",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "advanced",
+              "stopped"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "node_type": {
+            "title": "Node Type",
+            "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "score_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "scored",
+                  "needs_review"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Status"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "listing_id",
+          "node_type",
+          "score_status",
+          "score",
+          "recommendation",
+          "decision",
+          "decided_by",
+          "decided_at"
+        ],
+        "title": "LoggedDecision",
+        "type": "object"
+      },
       "MarkRead": {
         "additionalProperties": false,
         "properties": {
@@ -7326,6 +7322,58 @@
           "title"
         ],
         "title": "NewListing",
+        "type": "object"
+      },
+      "NewReport": {
+        "properties": {
+          "end": {
+            "description": "Last day, included",
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "hiring_summary",
+              "pipeline",
+              "assessment_quality",
+              "ai_decisions",
+              "usage"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "listing_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Left out: every listing",
+            "title": "Listing Ids"
+          },
+          "start": {
+            "description": "First day, in Indian time",
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end"
+        ],
+        "title": "NewReport",
         "type": "object"
       },
       "NewResume": {
@@ -10093,6 +10141,257 @@
         "title": "Report",
         "type": "object"
       },
+      "ReportColumn": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "text",
+              "listing",
+              "date",
+              "count",
+              "percent",
+              "hours",
+              "days",
+              "minutes",
+              "score"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit"
+        ],
+        "title": "ReportColumn",
+        "type": "object"
+      },
+      "ReportContent": {
+        "properties": {
+          "applications_per_day": {
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "title": "Applications Per Day",
+            "type": "array"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFigure"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStep"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ReportScores"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/ReportTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "figures",
+          "funnel",
+          "applications_per_day",
+          "scores",
+          "tables",
+          "notes"
+        ],
+        "title": "ReportContent",
+        "type": "object"
+      },
+      "ReportFigure": {
+        "properties": {
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "unit": {
+            "enum": [
+              "text",
+              "listing",
+              "date",
+              "count",
+              "percent",
+              "hours",
+              "days",
+              "minutes",
+              "score"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "unit",
+          "previous",
+          "hint"
+        ],
+        "title": "ReportFigure",
+        "type": "object"
+      },
+      "ReportScores": {
+        "properties": {
+          "histogram": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreBin"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "scored",
+          "median",
+          "histogram"
+        ],
+        "title": "ReportScores",
+        "type": "object"
+      },
+      "ReportTable": {
+        "description": "Each row has one cell per column. A `listing` cell holds the listing's ID, a `date` cell YYYY-MM-DD, and a\n`percent` cell a share from 0 to 1.",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "description",
+          "columns",
+          "rows"
+        ],
+        "title": "ReportTable",
+        "type": "object"
+      },
       "Resume": {
         "properties": {
           "created_at": {
@@ -10411,6 +10710,156 @@
           "diff"
         ],
         "title": "SaveResult",
+        "type": "object"
+      },
+      "SavedReport": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ReportContent"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "hiring_summary",
+              "pipeline",
+              "assessment_quality",
+              "ai_decisions",
+              "usage"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "listing_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Ids"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "start_day",
+          "end_day",
+          "listing_ids",
+          "created_by",
+          "created_at",
+          "content"
+        ],
+        "title": "SavedReport",
+        "type": "object"
+      },
+      "SavedReportSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "end_day": {
+            "format": "date",
+            "title": "End Day",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "hiring_summary",
+              "pipeline",
+              "assessment_quality",
+              "ai_decisions",
+              "usage"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "listing_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Ids"
+          },
+          "start_day": {
+            "format": "date",
+            "title": "Start Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "start_day",
+          "end_day",
+          "listing_ids",
+          "created_by",
+          "created_at"
+        ],
+        "title": "SavedReportSummary",
         "type": "object"
       },
       "ScoreBin": {
@@ -13427,226 +13876,6 @@
         ]
       }
     },
-    "/v1/admin/roadmap": {
-      "get": {
-        "description": "Every card. Within a column they come in board order.",
-        "operationId": "admin_roadmap",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Board",
-        "tags": [
-          "admin"
-        ]
-      },
-      "post": {
-        "description": "Add a card at the top of a column. Returns the whole board.",
-        "operationId": "admin_roadmap_add",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRoadmapNew"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Add",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/roadmap/{card_id}": {
-      "delete": {
-        "operationId": "admin_roadmap_remove",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "card_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Card Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Remove",
-        "tags": [
-          "admin"
-        ]
-      },
-      "put": {
-        "operationId": "admin_roadmap_edit",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "card_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Card Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRoadmapEdit"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Edit",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/roadmap/{card_id}/move": {
-      "post": {
-        "description": "Put a card in a column, above `before`, or at the end without it (or when that card has since left).",
-        "operationId": "admin_roadmap_move",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "card_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Card Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRoadmapMove"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Move",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
     "/v1/admin/site": {
       "get": {
         "operationId": "admin_site_week",
@@ -14715,6 +14944,257 @@
           }
         },
         "summary": "Overview",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/analytics/reports": {
+      "get": {
+        "description": "The organisation's saved reports, newest first.",
+        "operationId": "analytics_reports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_SavedReportSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Saved",
+        "tags": [
+          "analytics"
+        ]
+      },
+      "post": {
+        "description": "Work a report out from today's facts and save it. Its numbers stay as they are from then on.",
+        "operationId": "analytics_generate_report",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Generate",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/analytics/reports/{report_id}": {
+      "delete": {
+        "operationId": "analytics_delete_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Delete",
+        "tags": [
+          "analytics"
+        ]
+      },
+      "get": {
+        "operationId": "analytics_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/v1/analytics/reports/{report_id}/decisions": {
+      "get": {
+        "description": "Every decision in the report's period and listings, oldest first. Read now, not saved with the report, so a\ncandidate who deleted their account is gone from it.",
+        "operationId": "analytics_report_decisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_LoggedDecision_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Decisions",
         "tags": [
           "analytics"
         ]

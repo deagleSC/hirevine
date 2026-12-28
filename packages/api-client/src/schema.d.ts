@@ -402,68 +402,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/roadmap": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Board
-         * @description Every card. Within a column they come in board order.
-         */
-        get: operations["admin_roadmap"];
-        put?: never;
-        /**
-         * Add
-         * @description Add a card at the top of a column. Returns the whole board.
-         */
-        post: operations["admin_roadmap_add"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/roadmap/{card_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit */
-        put: operations["admin_roadmap_edit"];
-        post?: never;
-        /** Remove */
-        delete: operations["admin_roadmap_remove"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/roadmap/{card_id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Move
-         * @description Put a card in a column, above `before`, or at the end without it (or when that card has since left).
-         */
-        post: operations["admin_roadmap_move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/site": {
         parameters: {
             query?: never;
@@ -817,6 +755,69 @@ export interface paths {
          *     listings and one row per listing.
          */
         get: operations["analytics_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved
+         * @description The organisation's saved reports, newest first.
+         */
+        get: operations["analytics_reports"];
+        put?: never;
+        /**
+         * Generate
+         * @description Work a report out from today's facts and save it. Its numbers stay as they are from then on.
+         */
+        post: operations["analytics_generate_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Report */
+        get: operations["analytics_report"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["analytics_delete_report"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/reports/{report_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decisions
+         * @description Every decision in the report's period and listings, oldest first. Read now, not saved with the report, so a
+         *     candidate who deleted their account is gone from it.
+         */
+        get: operations["analytics_report_decisions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2557,6 +2558,29 @@ export interface components {
             /** Workspace Default Limit Inr */
             workspace_default_limit_inr: number;
         };
+        /** AdminAttention */
+        AdminAttention: {
+            /**
+             * Area
+             * @description The part of Observability that explains it
+             * @enum {string}
+             */
+            area: "integrations" | "releases";
+            /** Detail */
+            detail: string;
+            /**
+             * Severe
+             * @description Something is down or used up, not only close to it
+             */
+            severe: boolean;
+            /** Title */
+            title: string;
+            /**
+             * Vendor
+             * @description The integration's key, when it is about one
+             */
+            vendor: string | null;
+        };
         /** AdminAuditEntry */
         AdminAuditEntry: {
             /** Action */
@@ -3033,6 +3057,11 @@ export interface components {
         };
         /** AdminObservability */
         AdminObservability: {
+            /**
+             * Attention
+             * @description What needs attention now, the severe first
+             */
+            attention: components["schemas"]["AdminAttention"][];
             /** Checked At */
             checked_at: string | null;
             /** Deployments */
@@ -3043,7 +3072,7 @@ export interface components {
             deployments_error: string | null;
             /**
              * Problems
-             * @description What needs a look now, in words
+             * @description Use `attention`
              */
             problems: string[];
             /** Vendors */
@@ -3093,101 +3122,6 @@ export interface components {
              * @enum {string}
              */
             status: "resolved" | "already_handled" | "failed";
-        };
-        /** AdminRoadmapBoard */
-        AdminRoadmapBoard: {
-            /** Items */
-            items: components["schemas"]["AdminRoadmapCard"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-        };
-        /** AdminRoadmapCard */
-        AdminRoadmapCard: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Link */
-            link: string | null;
-            /** Notes */
-            notes: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "later" | "next" | "doing" | "done";
-            /** Title */
-            title: string;
-            /**
-             * Track
-             * @enum {string}
-             */
-            track: "polish" | "run" | "prove" | "beyond";
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** AdminRoadmapEdit */
-        AdminRoadmapEdit: {
-            /**
-             * Link
-             * @description The issue or pull request
-             */
-            link?: string | null;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /** Title */
-            title: string;
-            /**
-             * Track
-             * @enum {string}
-             */
-            track: "polish" | "run" | "prove" | "beyond";
-        };
-        /** AdminRoadmapMove */
-        AdminRoadmapMove: {
-            /**
-             * Before
-             * @description The card it goes above. Left out, it goes last
-             */
-            before?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "later" | "next" | "doing" | "done";
-        };
-        /** AdminRoadmapNew */
-        AdminRoadmapNew: {
-            /**
-             * Link
-             * @description The issue or pull request
-             */
-            link?: string | null;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /**
-             * Status
-             * @default later
-             * @enum {string}
-             */
-            status: "later" | "next" | "doing" | "done";
-            /** Title */
-            title: string;
-            /**
-             * Track
-             * @enum {string}
-             */
-            track: "polish" | "run" | "prove" | "beyond";
         };
         /** AdminServiceHealth */
         AdminServiceHealth: {
@@ -3522,6 +3456,8 @@ export interface components {
         };
         /** AdminVendor */
         AdminVendor: {
+            /** Category */
+            category: string;
             /** Dashboard Url */
             dashboard_url: string;
             /** Figures */
@@ -3551,6 +3487,11 @@ export interface components {
         };
         /** AdminVendorFigure */
         AdminVendorFigure: {
+            /**
+             * Activity
+             * @description How busy it is, with no limit to run into. Always read live
+             */
+            activity: boolean;
             /** At */
             at: string | null;
             /**
@@ -4351,6 +4292,20 @@ export interface components {
             verified: boolean;
             /** Weight */
             weight: number;
+        };
+        /** CursorPage[LoggedDecision] */
+        CursorPage_LoggedDecision_: {
+            /** Items */
+            items: components["schemas"]["LoggedDecision"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CursorPage[SavedReportSummary] */
+        CursorPage_SavedReportSummary_: {
+            /** Items */
+            items: components["schemas"]["SavedReportSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** DayCount */
         DayCount: {
@@ -5201,6 +5156,50 @@ export interface components {
              */
             listing_id: string;
         };
+        /**
+         * LoggedDecision
+         * @description One decision to advance or stop a candidate at a stage.
+         */
+        LoggedDecision: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /**
+             * Decided By
+             * @enum {string}
+             */
+            decided_by: "manager" | "auto";
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "advanced" | "stopped";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Node Type */
+            node_type: string;
+            /** Recommendation */
+            recommendation: ("advance" | "stop") | null;
+            /** Score */
+            score: number | null;
+            /** Score Status */
+            score_status: ("scored" | "needs_review") | null;
+        };
         /** MarkRead */
         MarkRead: {
             /**
@@ -5363,6 +5362,31 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+        };
+        /** NewReport */
+        NewReport: {
+            /**
+             * End
+             * Format: date
+             * @description Last day, included
+             */
+            end: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hiring_summary" | "pipeline" | "assessment_quality" | "ai_decisions" | "usage";
+            /**
+             * Listing Ids
+             * @description Left out: every listing
+             */
+            listing_ids?: string[] | null;
+            /**
+             * Start
+             * Format: date
+             * @description First day, in Indian time
+             */
+            start: string;
         };
         /**
          * NewResume
@@ -6481,6 +6505,79 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** ReportColumn */
+        ReportColumn: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "text" | "listing" | "date" | "count" | "percent" | "hours" | "days" | "minutes" | "score";
+        };
+        /** ReportContent */
+        ReportContent: {
+            /** Applications Per Day */
+            applications_per_day: components["schemas"]["DayCount"][];
+            /** Figures */
+            figures: components["schemas"]["ReportFigure"][];
+            /** Funnel */
+            funnel: components["schemas"]["FunnelStep"][];
+            /** Notes */
+            notes: string[];
+            /** Scores */
+            scores: components["schemas"]["ReportScores"][];
+            /** Tables */
+            tables: components["schemas"]["ReportTable"][];
+        };
+        /** ReportFigure */
+        ReportFigure: {
+            /** Hint */
+            hint: string | null;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Previous */
+            previous: number | null;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "text" | "listing" | "date" | "count" | "percent" | "hours" | "days" | "minutes" | "score";
+            /** Value */
+            value: number | null;
+        };
+        /** ReportScores */
+        ReportScores: {
+            /** Histogram */
+            histogram: components["schemas"]["ScoreBin"][];
+            /** Label */
+            label: string;
+            /** Median */
+            median: number | null;
+            /** Scored */
+            scored: number;
+        };
+        /**
+         * ReportTable
+         * @description Each row has one cell per column. A `listing` cell holds the listing's ID, a `date` cell YYYY-MM-DD, and a
+         *     `percent` cell a share from 0 to 1.
+         */
+        ReportTable: {
+            /** Columns */
+            columns: components["schemas"]["ReportColumn"][];
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Rows */
+            rows: (string | number | null)[][];
+            /** Title */
+            title: string;
+        };
         /** Resume */
         Resume: {
             /**
@@ -6624,6 +6721,71 @@ export interface components {
             /** Diff */
             diff: components["schemas"]["DiffEntry"][];
             listing: components["schemas"]["Listing"];
+        };
+        /** SavedReport */
+        SavedReport: {
+            content: components["schemas"]["ReportContent"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * End Day
+             * Format: date
+             */
+            end_day: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hiring_summary" | "pipeline" | "assessment_quality" | "ai_decisions" | "usage";
+            /** Listing Ids */
+            listing_ids: string[] | null;
+            /**
+             * Start Day
+             * Format: date
+             */
+            start_day: string;
+        };
+        /** SavedReportSummary */
+        SavedReportSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * End Day
+             * Format: date
+             */
+            end_day: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hiring_summary" | "pipeline" | "assessment_quality" | "ai_decisions" | "usage";
+            /** Listing Ids */
+            listing_ids: string[] | null;
+            /**
+             * Start Day
+             * Format: date
+             */
+            start_day: string;
         };
         /** ScoreBin */
         ScoreBin: {
@@ -8091,169 +8253,6 @@ export interface operations {
             };
         };
     };
-    admin_roadmap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_add: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminRoadmapNew"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_edit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminRoadmapEdit"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_move: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminRoadmapMove"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     admin_site_week: {
         parameters: {
             query?: {
@@ -8871,6 +8870,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analytics_reports: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_SavedReportSummary_"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analytics_generate_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analytics_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analytics_delete_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analytics_report_decisions: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_LoggedDecision_"];
                 };
             };
             /** @description An error */

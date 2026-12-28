@@ -9,7 +9,7 @@ from typing import Any
 from hirevine_core.db import Tx
 from hirevine_events import Envelope, consumer
 
-from app.repo import facts
+from app.repo import facts, reports
 
 #: Set by main.build_app: the settings (model and voice prices).
 DEPS: dict[str, Any] = {}
@@ -120,6 +120,7 @@ async def ai_usage(tx: Tx, event: Envelope) -> None:
 @consumer("user.deleted", name="erase-candidate-facts")
 async def erase_candidate(tx: Tx, event: Envelope) -> None:
     await facts.erase_candidate(tx, uuid.UUID(event.data["user_id"]))
+    await reports.forget_author(tx, uuid.UUID(event.data["user_id"]))
 
 
 CONSUMERS = [listing_published, listing_closed, listing_moderated, applications_settled, outcome_ready,

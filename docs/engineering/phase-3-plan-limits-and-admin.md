@@ -71,7 +71,7 @@ admin did and why.
 | --- | --- | --- |
 | `LISTING_PLAN_URL`, `APPLICATION_PLAN_URL`, `BUILDER_PLAN_URL`, `SCREENING_PLAN_URL` | `http://localhost:8008` | Where each service finds the plan service. Empty: a local stub (2 listings, 200 applicants, no budget) |
 | `ADMIN_IDENTITY_URL`, `ADMIN_LISTING_URL`, `ADMIN_PLAN_URL` | localhost ports | What the admin service calls |
-| `ADMIN_JOB_SERVICES` | every service | `name=url` list for the Jobs page |
+| `ADMIN_JOB_SERVICES` | every service | `name=url` list for service health and failed jobs |
 | `PLAN_AI_BUDGET_WORKSPACE_INR` | `100` | Daily AI budget per workspace, in rupees, until an admin changes it |
 | `PLAN_AI_BUDGET_PLATFORM_INR` | `2000` | Daily AI budget for all of Hirevine |
 | `PLAN_MODEL_PRICES` | `{}` | Rupees per million tokens, `{"model id": [input, output]}`. Set it for the models in `MODEL_DEFAULT` and `MODEL_OVERRIDES` |
