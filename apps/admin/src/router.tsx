@@ -14,6 +14,7 @@ import { HomePage } from "./routes/home";
 import { InvitesPage } from "./routes/invites";
 import { JobsPage } from "./routes/jobs";
 import { ListingsPage } from "./routes/listings";
+import { PreferencesPage } from "./routes/preferences";
 import { SitePage } from "./routes/site";
 import { SupportPage, type SupportFilter } from "./routes/support";
 import { SupportRequestPage } from "./routes/support-request";
@@ -168,6 +169,7 @@ const docsRoute = createRoute({
 const docRoute = createRoute({ getParentRoute: () => docsRoute, path: "read/$" });
 
 const routeTree = rootRoute.addChildren([
+  page("/preferences", PreferencesPage),
   page("/", HomePage),
   supportRoute,
   supportRequestRoute,
@@ -190,6 +192,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
+  defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to the overview" />,
 });
 

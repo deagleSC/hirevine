@@ -1,13 +1,13 @@
 // In-app notifications: the first page from the API, then live updates over the notification service's
 // SSE stream. EventSource can't send the bearer token, so the stream is read with fetch. When streaming
 // fails three times in a row the hook falls back to polling every 30 seconds, and keeps trying to stream.
-import { Bell, CheckCheck } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
 import { NotificationItem, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
 import { Button } from "@hirevine/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 
 export interface AppNotification {
@@ -282,11 +282,9 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
       ) : null}
       {pages.status === "error" ? <Note tone="danger" title="Couldn't load your notifications">Try again in a minute.</Note> : null}
       {pages.status === "ready" && !pages.items.length ? (
-        <Empty className="border">
+        <Empty>
+          <EmptyArt kind="list" />
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Bell aria-hidden />
-            </EmptyMedia>
             <EmptyTitle>No notifications yet</EmptyTitle>
             <EmptyDescription>{emptyText}</EmptyDescription>
           </EmptyHeader>

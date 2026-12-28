@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BriefcaseBusiness, MapPin, Search } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -8,7 +8,7 @@ import { StageBadge, type StageType } from "@hirevine/ui/blocks/stage-badge";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Input } from "@hirevine/ui/components/input";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -72,10 +72,8 @@ export function JobBoardPage() {
         ) : null}
         {jobs.isSuccess && !items.length ? (
           <Empty>
+            <EmptyArt kind="search" />
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BriefcaseBusiness aria-hidden />
-              </EmptyMedia>
               <EmptyTitle>{query ? "No jobs match that search" : "No open jobs yet"}</EmptyTitle>
               <EmptyDescription>
                 {query ? "Try fewer words, or a city or company name." : "Jobs show up here as soon as a hiring team publishes one."}

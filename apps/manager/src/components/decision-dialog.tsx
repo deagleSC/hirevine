@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 import { toast } from "@hirevine/ui/components/sonner";
 import { errorMessage } from "@hirevine/web-core";
 
@@ -81,6 +82,8 @@ function DecisionForm({ listingId, decision, onDone }: {
   });
 
   const verb = stop ? "Stop" : "Advance";
+  const label = only ? verb : `${verb} ${chosen.length}`;
+  const ready = chosen.length > 0 && note.trim().length >= MIN_NOTE;
   return (
     <DialogContent>
       <DialogHeader>
@@ -133,14 +136,14 @@ function DecisionForm({ listingId, decision, onDone }: {
         <DialogClose asChild>
           <Button variant="ghost">Cancel</Button>
         </DialogClose>
-        <Button
-          variant={stop ? "destructive" : "default"}
-          disabled={decide.isPending || !chosen.length || note.trim().length < MIN_NOTE}
-          onClick={() => decide.mutate()}
-        >
-          {stop ? <Ban aria-hidden /> : <ChevronsRight aria-hidden />}
-          {verb}{only ? "" : ` ${chosen.length}`}
-        </Button>
+        {stop ? (
+          <HoldButton icon={<Ban aria-hidden />} action={label} busy={decide.isPending} disabled={!ready} onConfirm={() => decide.mutate()} />
+        ) : (
+          <Button disabled={decide.isPending || !ready} onClick={() => decide.mutate()}>
+            <ChevronsRight aria-hidden />
+            {label}
+          </Button>
+        )}
       </DialogFooter>
     </DialogContent>
   );

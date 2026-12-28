@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart3, BriefcaseBusiness, House, ListChecks } from "lucide-react";
+import { BarChart3, House, ListChecks } from "lucide-react";
 import { ThemeProvider } from "next-themes";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { AppShell } from "@hirevine/ui/blocks/app-shell";
 
 const meta = {
@@ -61,10 +61,8 @@ export const EmptyPage: Story = {
       <div className="flex flex-col gap-8">
         <h2 className="font-heading text-3xl font-semibold tracking-tight">Hi, Cal Candidate</h2>
         <Empty>
+          <EmptyArt kind="pipeline" />
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <BriefcaseBusiness aria-hidden />
-            </EmptyMedia>
             <EmptyTitle>No applications yet</EmptyTitle>
             <EmptyDescription>When you apply to a job on Hirevine, every step and its deadline shows up here.</EmptyDescription>
           </EmptyHeader>

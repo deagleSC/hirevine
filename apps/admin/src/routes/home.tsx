@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CircleAlert, Inbox, ScrollText, Server, Sparkles } from "lucide-react";
+import { CircleAlert, Inbox, Server, Sparkles } from "lucide-react";
 
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
@@ -79,7 +79,7 @@ export function HomePage() {
                 {o.recent.length ? (
                   <AuditTable items={o.recent} compact />
                 ) : (
-                  <Nothing icon={ScrollText} title="No admin actions yet" description="Grants, cap changes, suspensions and moderation show here." />
+                  <Nothing title="No admin actions yet" description="Grants, cap changes, suspensions and moderation show here." />
                 )}
               </CardContent>
             </Card>

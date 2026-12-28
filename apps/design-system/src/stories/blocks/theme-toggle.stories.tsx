@@ -4,7 +4,7 @@ import { expect, within } from "storybook/test";
 import { ThemeToggle } from "@hirevine/ui/blocks/theme-toggle";
 
 /** Light or dark in one press, where there is no user menu: the marketing site's header, the sign-in screens and the
- *  public job board. Signed in, the user menu offers Light, Dark and System (Blocks/App shell). It shows a moon in dark
+ *  public job board. Signed in, User preferences offers Light, Dark and System (Blocks/Preferences). It shows a moon in dark
  *  and a sun in light. Here the toolbar sets the theme, so pressing it does nothing. */
 const meta = { title: "Blocks/Theme toggle", component: ThemeToggle } satisfies Meta<typeof ThemeToggle>;
 export default meta;

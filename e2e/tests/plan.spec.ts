@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { draftFromJd, MANAGER, publish, resolveFlags, signUp } from "./helpers";
+import { draftFromJd, hold, MANAGER, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 3 exit check: the free plan's third listing is refused, an admin grants one more with a reason,
 // the manager publishes it and sees the admin's grant on the plan page, and the grant is in the audit log.
@@ -95,7 +95,7 @@ test("an admin hides a listing; it leaves the board and the manager sees why", a
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: "Hide" }).click();
   await admin.getByRole("dialog").getByLabel("Reason").fill("Asks candidates to pay a registration fee");
-  await admin.getByRole("dialog").getByRole("button", { name: "Hide listing" }).click();
+  await hold(admin.getByRole("dialog").getByRole("button", { name: "Hold to hide listing" }));
   await expect(row.getByText("Hidden", { exact: true })).toBeVisible();
 
   // Off the public board.

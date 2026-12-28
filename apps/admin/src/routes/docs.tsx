@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Archive, ArrowLeft, ArrowRight, Code, Compass, ExternalLink, FileQuestion, FileText, Layers, Palette, ListTree, Scale, Search, type LucideIcon } from "lucide-react";
+import { Archive, ArrowLeft, ArrowRight, Code, Compass, ExternalLink, FileText, Layers, Palette, ListTree, Scale, Search, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@hirevine/ui/components/button";
@@ -172,7 +172,7 @@ export function DocsPage({ path }: { path?: string }) {
         {/* Focusable, so the keyboard can scroll a page of plain text. Its own scroll position for each document. */}
         <div key={path ?? ""} tabIndex={0} role="group" aria-label={title} className="motion-page @container min-h-0 min-w-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:p-8">
           <QueryState isPending={groups.isPending || (Boolean(path) && doc.isPending)} error={groups.error ?? doc.error} label={path ? "the document" : "docs"} />
-          {path && text === null ? <Nothing icon={FileQuestion} title="No such document" description="It may have been renamed. Look for it in the list of docs." /> : null}
+          {path && text === null ? <Nothing title="No such document" description="It may have been renamed. Look for it in the list of docs." /> : null}
           {groups.data && !path ? <Library groups={groups.data} /> : null}
           {groups.data && path && text ? (
             <>

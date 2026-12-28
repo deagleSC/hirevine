@@ -14,6 +14,7 @@ import { ListingsPage } from "./routes/listings";
 import { NotificationsPage } from "./routes/notifications";
 import { PlanPage } from "./routes/plan";
 import { PlatformPage } from "./routes/platform";
+import { PreferencesPage } from "./routes/preferences";
 import { ManagerShell } from "./routes/shell";
 import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
@@ -197,6 +198,7 @@ const supportRequestRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  createRoute({ getParentRoute: () => rootRoute, path: "/preferences", component: () => <Protected><PreferencesPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
   listingRoute,
@@ -219,6 +221,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
+  defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to your listings" />,
 });
 

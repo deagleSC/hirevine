@@ -4,8 +4,8 @@ const meta = { title: "Foundations/Colour", parameters: { layout: "padded" } } s
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const CORE = ["background", "card", "primary", "secondary", "muted", "accent", "destructive", "border", "sidebar"];
-const PAIRS = ["success", "warning", "info", "violet", "teal", "rose"];
+const CORE = ["background", "card", "popover", "primary", "secondary", "muted", "accent", "destructive", "border", "sidebar"];
+const PAIRS = ["success", "warning", "info", "violet", "danger", "attention", "teal", "rose"];
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
 
 function Swatch({ name, fg }: { name: string; fg?: string }) {
@@ -21,6 +21,29 @@ function Swatch({ name, fg }: { name: string; fg?: string }) {
     </div>
   );
 }
+
+const DEPTH = [
+  { name: "raised-sm", className: "bg-card shadow-raised-sm", use: "Buttons, chips" },
+  { name: "raised", className: "bg-card shadow-raised", use: "Panels, cards" },
+  { name: "raised-lg", className: "bg-popover shadow-raised-lg", use: "Menus, what the pointer is on" },
+  { name: "well", className: "bg-muted shadow-well", use: "Fields, tracks, empty places" },
+  { name: "pressed", className: "bg-muted shadow-pressed", use: "Chosen, or held down" },
+  { name: "key", className: "bg-primary text-primary-foreground shadow-key", use: "The main button" },
+];
+
+/** What sits on the page is raised; what holds something is a well; what is chosen is pressed in. */
+export const Depth: Story = {
+  render: () => (
+    <div className="grid grid-cols-2 gap-8 p-6 md:grid-cols-3">
+      {DEPTH.map((d) => (
+        <div key={d.name} className={`flex h-28 flex-col justify-end rounded-xl p-4 ${d.className}`}>
+          <code className="text-xs">shadow-{d.name}</code>
+          <span className="text-sm">{d.use}</span>
+        </div>
+      ))}
+    </div>
+  ),
+};
 
 export const Tokens: Story = {
   render: () => (

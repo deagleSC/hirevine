@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Ticket } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
@@ -51,7 +50,7 @@ export function InvitesPage() {
       <div className="flex flex-col gap-6">
         <PageIntro>Each link starts an organisation and makes one person its first admin. They invite the rest of their team.</PageIntro>
         <QueryState isPending={invites.isPending} error={invites.error} label="invites" />
-        {rows?.length === 0 ? <Nothing icon={Ticket} title="No invites yet" description="Make one, then send its link to the person." /> : null}
+        {rows?.length === 0 ? <Nothing title="No invites yet" description="Make one, then send its link to the person." /> : null}
         {rows?.length ? (
           <Table>
             <TableHeader>

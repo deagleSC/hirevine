@@ -137,7 +137,7 @@ export function JobsPage() {
         <PageIntro>Events a service couldn't handle after its retries, and events still waiting in an outbox. A retry runs the handler again; one that already succeeded is skipped.</PageIntro>
         <QueryState isPending={jobs.isPending} error={jobs.error} label="jobs" />
         {jobs.data && failed === 0 ? (
-          <Nothing icon={CircleCheck} title="No failed jobs" description="Every event was handled. Outbox backlogs show on each service below." />
+          <Nothing title="No failed jobs" description="Every event was handled. Outbox backlogs show on each service below." />
         ) : null}
         <div className="grid gap-6 lg:grid-cols-2">
           {jobs.data?.map((s) => <ServiceCard key={s.service} jobs={s} />)}

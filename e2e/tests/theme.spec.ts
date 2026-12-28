@@ -7,7 +7,7 @@ import { CANDIDATE, MANAGER } from "./helpers";
 const ADMIN = "http://localhost:5175";
 const MARKETING = "http://localhost:3002";
 const SITES = [MARKETING, `${MANAGER}/sign-in`, `${CANDIDATE}/sign-in`, `${CANDIDATE}/jobs`, `${ADMIN}/sign-in`];
-const DARK = "oklch(0.2178 0 0)"; // --background, #1A1A1A
+const DARK = "oklch(0.255 0.004 260)"; // --background, #222325
 
 const html = (page: Page) => page.locator("html");
 const bars = (page: Page) => page.locator('meta[name="theme-color"]');
@@ -35,7 +35,7 @@ for (const url of SITES) {
     await expect(toggle(page)).toBeVisible();
     await expect(html(page)).toHaveClass(/\bdark\b/);
     await expect(page.locator("body")).toHaveCSS("background-color", DARK);
-    await expect(bars(page)).toHaveAttribute("content", "#1A1A1A");
+    await expect(bars(page)).toHaveAttribute("content", "#222325");
     expect(await seen(page)).toEqual(["dark"]);
 
     await toggle(page).click();

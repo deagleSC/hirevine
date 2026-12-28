@@ -14,7 +14,7 @@ import { useMotion } from "@hirevine/ui/hooks/use-motion";
 import { MOTION_LEVELS } from "@hirevine/ui/lib/motion";
 
 /** Every transition in the apps. Durations, easing and which ones run are set in `packages/ui/src/styles/motion.css`;
- *  each person picks Full, Reduced or Off in the user menu. */
+ *  each person picks Full, Reduced or Off in User preferences. */
 const meta = { title: "Foundations/Motion" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -119,9 +119,9 @@ export const Changes: Story = {
       await expect(getComputedStyle(canvas.getByText("Invited")).animationName).toBe("motion-in");
 
       const text = canvas.getByText("Every score, with its evidence.");
-      await expect(getComputedStyle(text).animationDuration).toBe("0.2s");
+      await expect(getComputedStyle(text).animationDuration).toBe("0.24s");
       root.dataset.motion = "reduced";
-      await expect(getComputedStyle(text).animationDuration).toBe("0.2s");
+      await expect(getComputedStyle(text).animationDuration).toBe("0.24s");
       await expect(getComputedStyle(root).getPropertyValue("--motion-distance")).toBe("0px");
       root.dataset.motion = "off";
       await expect(parseFloat(getComputedStyle(text).animationDuration)).toBeLessThan(0.001);

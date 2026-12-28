@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal, UserPlus } from "lucide-react";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { LinkDialog, type OneTimeLink } from "@hirevine/ui/blocks/link-dialog";
@@ -10,6 +10,7 @@ import { Button } from "@hirevine/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@hirevine/ui/components/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@hirevine/ui/components/dropdown-menu";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 import { Input } from "@hirevine/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
@@ -53,8 +54,7 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
     setError(null);
     onClose();
   };
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -69,7 +69,10 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : close())}>
       <DialogContent>
-        <form className="flex flex-col gap-6" onSubmit={(e) => void submit(e)}>
+        <form className="flex flex-col gap-6" onSubmit={(e) => {
+            e.preventDefault();
+            if (!destructive) void submit();
+          }}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
@@ -80,10 +83,14 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
             <Button type="button" variant="ghost" onClick={close}>
               {children ? "Cancel" : "Keep as it is"}
             </Button>
-            <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={busy || disabled}>
-              {busy ? <Spinner /> : null}
-              {action}
-            </Button>
+            {destructive ? (
+              <HoldButton action={action} onConfirm={() => void submit()} busy={busy} disabled={disabled} />
+            ) : (
+              <Button type="submit" disabled={busy || disabled}>
+                {busy ? <Spinner /> : null}
+                {action}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

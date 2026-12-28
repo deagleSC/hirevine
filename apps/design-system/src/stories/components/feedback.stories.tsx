@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Inbox, Info, Link2, SearchX } from "lucide-react";
+import { Info, Link2 } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@hirevine/ui/components/alert";
 import { Button } from "@hirevine/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 
@@ -28,18 +28,16 @@ export const Alerts: Story = {
   ),
 };
 /** Empty states start where the content would start. On a page or section, use the
- *  default `start` layout: a borderless card panel, full width, left-aligned, right
- *  under the heading. Say what will appear here and, when there is one, the one
- *  action that fills it. */
+ *  default `start` layout: a well, full width, right under the heading, with the
+ *  shape of what will be there (`EmptyArt`). Say what will appear here and, when
+ *  there is one, the one action that fills it. */
 export const EmptyState: Story = {
   render: () => (
     <div className="flex max-w-4xl flex-col gap-8 bg-background p-8">
       <h2 className="font-heading text-3xl font-semibold tracking-tight">Applicants</h2>
       <Empty>
+        <EmptyArt kind="list" />
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Inbox aria-hidden />
-          </EmptyMedia>
           <EmptyTitle>No applicants yet</EmptyTitle>
           <EmptyDescription>Share the listing link to start receiving applications. Each one is scored as it arrives.</EmptyDescription>
         </EmptyHeader>
@@ -62,10 +60,8 @@ export const EmptyStateInRegion: Story = {
       <div className="flex h-72 flex-col rounded-xl bg-card">
         <div className="px-4 py-3 text-sm font-medium">Shortlisted</div>
         <Empty align="center">
+          <EmptyArt kind="search" />
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <SearchX aria-hidden />
-            </EmptyMedia>
             <EmptyTitle>Nobody matches these filters</EmptyTitle>
             <EmptyDescription>Clear a filter to see more candidates.</EmptyDescription>
           </EmptyHeader>
@@ -76,6 +72,22 @@ export const EmptyStateInRegion: Story = {
           </EmptyContent>
         </Empty>
       </div>
+    </div>
+  ),
+};
+/** One shape for each kind of content. */
+export const EmptyShapes: Story = {
+  render: () => (
+    <div className="flex max-w-4xl flex-col gap-6 p-8">
+      {(["list", "pipeline", "chart", "search", "chat"] as const).map((kind) => (
+        <Empty key={kind}>
+          <EmptyArt kind={kind} />
+          <EmptyHeader>
+            <EmptyTitle>{kind}</EmptyTitle>
+            <EmptyDescription>What will be here, and how it gets here.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ))}
     </div>
   ),
 };

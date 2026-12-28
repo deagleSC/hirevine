@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { duration } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -237,10 +238,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
             <DialogClose asChild>
               <Button variant="outline">Keep it</Button>
             </DialogClose>
-            <Button variant="destructive" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>
-              <Ban aria-hidden />
-              Withdraw
-            </Button>
+            <HoldButton icon={<Ban aria-hidden />} action="Withdraw" busy={withdraw.isPending} onConfirm={() => withdraw.mutate()} />
           </DialogFooter>
         </DialogContent>
       </Dialog>

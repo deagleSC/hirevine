@@ -1,6 +1,4 @@
-import type { LucideIcon } from "lucide-react";
-
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, type EmptyArtKind, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Note } from "@hirevine/ui/blocks/note";
 import { errorMessage } from "@hirevine/web-core";
@@ -18,13 +16,12 @@ export function QueryState({ isPending, error, label }: { isPending: boolean; er
   );
 }
 
-export function Nothing({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+/** Nothing to list. `art` is the shape of what will be here: rows unless it says otherwise. */
+export function Nothing({ title, description, art = "list" }: { title: string; description: string; art?: EmptyArtKind }) {
   return (
-    <Empty className="border">
+    <Empty>
+      <EmptyArt kind={art} />
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Icon aria-hidden />
-        </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>

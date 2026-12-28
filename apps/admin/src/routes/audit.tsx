@@ -1,5 +1,4 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ScrollText } from "lucide-react";
 
 import { Button } from "@hirevine/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
@@ -75,7 +74,7 @@ export function AuditPage({ action, onAction }: { action: string; onAction: (a: 
           What admins, organisations' own admins and the system did, newest first. Entries can't be changed or deleted.
         </PageIntro>
         <QueryState isPending={log.isPending} error={log.error} label="audit log" />
-        {log.isSuccess && items.length === 0 ? <Nothing icon={ScrollText} title="Nothing logged yet" description="Admin actions show here with who made them and why." /> : null}
+        {log.isSuccess && items.length === 0 ? <Nothing title="Nothing logged yet" description="Admin actions show here with who made them and why." /> : null}
         {items.length ? <AuditTable items={items} /> : null}
         {log.hasNextPage ? (
           <div>

@@ -34,6 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
 import { Progress } from "@hirevine/ui/components/progress";
@@ -590,9 +591,7 @@ function Running({
             <DialogClose asChild>
               <Button variant="outline">Keep going</Button>
             </DialogClose>
-            <Button variant="destructive" disabled={end.isPending} onClick={() => end.mutate()}>
-              {end.isPending ? <Spinner /> : <PhoneOff aria-hidden />} End and hand in
-            </Button>
+            <HoldButton icon={<PhoneOff aria-hidden />} action="End and hand in" busy={end.isPending} onConfirm={() => end.mutate()} />
           </DialogFooter>
         </DialogContent>
       </Dialog>

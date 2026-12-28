@@ -38,7 +38,7 @@ export function PageTabs({ label, tabs, end, Link }: {
               t.active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {t.active ? <span aria-hidden className="motion-tab-line absolute inset-x-0 bottom-0 h-0.5 bg-foreground" /> : null}
+            {t.active ? <span aria-hidden className="marker-tab motion-tab-line absolute inset-x-3 bottom-0 h-1 rounded-t-full bg-primary" /> : null}
             {t.title}
             {t.count ? (
               <>

@@ -10,7 +10,7 @@ import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
@@ -259,11 +259,9 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
             <Skeleton className="h-10" />
           </div>
         ) : summary.data?.total === 0 ? (
-          <Empty className="border">
+          <Empty>
+            <EmptyArt kind="list" />
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Users aria-hidden />
-              </EmptyMedia>
               <EmptyTitle>No applications yet</EmptyTitle>
               <EmptyDescription>
                 When candidates apply from the job board, they show up here with their resume analysis as soon as it's done.

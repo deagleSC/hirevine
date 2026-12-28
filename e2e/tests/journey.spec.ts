@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, draftFromJd, MANAGER, openCandidate, publish, resolveFlags, signUp } from "./helpers";
+import { advanceWhenScored, applyAsNewCandidate, draftFromJd, hold, MANAGER, openCandidate, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 8 exit check (the demo checklist's "end-to-end journey green: JD to release, across all node types"): one
 // manager pastes a JD and publishes the default five-step pipeline; one candidate goes through every stage (resume,
@@ -69,7 +69,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await manager.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
   // A reason from the evidence, in one tap.
   await manager.getByRole("group", { name: "Suggested reasons" }).getByRole("button", { name: /^Scored/ }).click();
-  await manager.getByRole("dialog").getByRole("button", { name: "Stop", exact: true }).click();
+  await hold(manager.getByRole("dialog").getByRole("button", { name: "Hold to stop" }));
   await expect(manager.getByRole("dialog")).toBeHidden();
 
   // 3. Take-home: a Markdown document, reviewed.
@@ -107,7 +107,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await meera.getByRole("button", { name: "Send answer" }).click();
   await expect(meera.getByRole("list", { name: "Interview so far" }).getByText(ANSWER)).toBeVisible();
   await meera.getByRole("button", { name: "End interview" }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "End and hand in" }).click();
+  await hold(meera.getByRole("dialog").getByRole("button", { name: "Hold to end and hand in" }));
   await expect(meera.getByText("Interview handed in")).toBeVisible();
   // The home page says who is waiting, and leads to them.
   await expect(async () => {

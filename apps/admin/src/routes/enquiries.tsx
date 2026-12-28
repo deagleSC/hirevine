@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Inbox, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { useState } from "react";
 
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
@@ -61,7 +61,6 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
         <QueryState isPending={list.isPending} error={list.error} label="enquiries" />
         {list.isSuccess && !items.length ? (
           <Nothing
-            icon={Inbox}
             title={search ? "No enquiries match" : show === "new" ? "No new enquiries" : "No enquiries here yet"}
             description={search ? "Try another name or address." : "New ones show up here and are counted beside Enquiries in the sidebar."}
           />

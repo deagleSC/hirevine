@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@hirevine/ui/components/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@hirevine/ui/components/field";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 import { Textarea } from "@hirevine/ui/components/textarea";
 
 const MIN = 3;
@@ -73,7 +74,8 @@ export function ReasonDialog({
           className="flex flex-col gap-6"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!short && !disabled && !busy) void submit();
+            // Enter in a field never sets off something that has to be held.
+            if (!destructive && !short && !disabled && !busy) void submit();
           }}
         >
           <DialogHeader>
@@ -101,9 +103,13 @@ export function ReasonDialog({
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={short || disabled || busy}>
-              {confirmLabel}
-            </Button>
+            {destructive ? (
+              <HoldButton action={confirmLabel} onConfirm={() => void submit()} busy={busy} disabled={short || disabled} />
+            ) : (
+              <Button type="submit" disabled={short || disabled || busy}>
+                {confirmLabel}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
