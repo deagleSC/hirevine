@@ -103,7 +103,7 @@ async def overview(request: Request, principal: Principal = Admin) -> schemas.Ad
         recent = await audit.page(tx, action=None, target_id=None, workspace_id=None, before=None, limit=8)
     return schemas.AdminOverview(
         ai_today=usage["today"],
-        open_failures=sum(len(j.failures) for j in jobs_),
+        open_failures=sum(j.failed for j in jobs_),
         outbox_unsent=sum(j.outbox_unsent for j in jobs_),
         services_down=[j.service for j in jobs_ if not j.reachable],
         recent=await _entries(request, recent),
@@ -450,7 +450,8 @@ async def _service_jobs(request: Request, service: str) -> schemas.AdminServiceJ
         data = await _down(request).call(service, "GET", "/internal/jobs")
     except Problem:
         return schemas.AdminServiceJobs(service=service, reachable=False)
-    return schemas.AdminServiceJobs(reachable=True, **data)
+    # A service that is older than the count says only which failed. The default goes once they all count.
+    return schemas.AdminServiceJobs(**({"failed": len(data["failures"])} | data), reachable=True)
 
 
 async def _jobs(request: Request) -> list[schemas.AdminServiceJobs]:
@@ -474,6 +475,24 @@ async def _own_jobs(request: Request) -> schemas.AdminServiceJobs:
 async def jobs(request: Request, principal: Principal = Admin) -> schemas.AdminJobs:
     """Background work that failed after its retries, and events waiting to be sent, per service."""
     return schemas.AdminJobs.whole(await _jobs(request))
+
+
+@public.get("/jobs/{service}/failures", response_model=schemas.AdminFailurePage, operation_id="admin_job_failures")
+async def job_failures(
+    service: str,
+    request: Request,
+    cursor: str | None = None,
+    limit: PageLimit = DEFAULT_LIMIT,
+    principal: Principal = Admin,
+) -> schemas.AdminFailurePage:
+    """One service's jobs that failed after their retries, newest first."""
+    if service == "admin":
+        from hirevine_events.jobs import failures
+
+        own = await failures(_db(request), cursor=cursor, limit=limit)
+        return schemas.AdminFailurePage(**own.model_dump())
+    path = f"/internal/jobs/failures{_qs(limit=limit, cursor=cursor)}"
+    return schemas.AdminFailurePage(**await _down(request).call(service, "GET", path))
 
 
 @public.post(

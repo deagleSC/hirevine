@@ -162,15 +162,18 @@ and the review order itself. The default limit is 200 applicants a listing, but 
 
 | New endpoint | Used for |
 | --- | --- |
-| `GET /v1/application/listings/{id}/candidates?show=&q=&sort=&page=` | The table. Search, filters and sorts move into SQL |
+| `GET /v1/application/listings/{id}/candidates?show=&q=&sort=&page=` | The table. Search, filters and sorts move into SQL. `ids` keeps only the people named, for the pipeline assistant's answers. `waiting` says how many "select all" would pick |
 | `GET …/candidates/summary` | Counts for each filter, who is recommended, whether the listing is closed, the reply date |
-| `GET …/candidates/queue` | Everyone waiting on the manager, in review order, with only the name, stage, score and recommendation. Cursor paged. Feeds "next candidate", "select all" and the closing dialog |
+| `GET …/candidates/queue` | Everyone waiting on the manager, in review order, with only the name, stage, score and recommendation. Cursor paged, and narrowed by the table's `show` and `q`. Feeds "next candidate", "select all" and the closing dialog |
 
 - Numbered pages suit it: the table already shows "1 to 25 of 48", and scores change while people read, which breaks a
   cursor.
 - One decision accepts up to 200 names, so "select all" on a longer list has to send batches or say what it left out.
-- The pipeline assistant also reads the board and moves to the summary and queue.
-- `/board` stays until the new screens are live, then goes.
+- The pipeline assistant also reads the board and moves to the summary and `ids`.
+- The outcome report splits the same way: `GET /v1/outcome/listings/{id}/summary` for its status, weights and counts, and
+  `…/candidates?page=` for the table. A candidate's outcome says who is before and after them (`queue`).
+- Failed jobs: `GET /v1/admin/jobs` counts each service's (`failed`), and `…/jobs/{service}/failures` pages through them.
+- `/board`, the whole outcome report and the `failures` inside `/v1/admin/jobs` stay until the new screens are live, then go.
 - Worth doing at once: the server searches every stage of every candidate again for each row. Grouping them first fixes
   that without changing the response.
 
@@ -180,8 +183,7 @@ and the review order itself. The default limit is 200 applicants a listing, but 
 the admin service passes the cursor through. Two need care:
 
 - `/internal/listings/{id}/snapshot` must stay whole, because outcome scores and the assistant need everyone.
-- `/internal/decisions` ignores listings after the first 200. It should refuse a longer request, and analytics should ask
-  in batches.
+- `/internal/decisions` ignored listings after the first 200. It refuses a longer request, and analytics asks in batches.
 
 ## Rollout
 
@@ -193,8 +195,8 @@ Every list with a bare array changes shape, and services and apps don't go live 
 | 2. Tolerant readers (built) | The three apps, the admin service and `scripts/demo` accept an array or `{ items }`. The three copies of `unwrap` become one in `web-core` | Live in production before step 3 merges |
 | 3. Bare arrays (built) | The 16 operations return `items`. Admin users, organisations, listings and invites, support requests, applications and versions page, with the "Show more" button the other lists use. Titles come from the new `ids` filter | No bare array is left in the API document; row 51 can be reached in admin users |
 | 4. Error codes (built) | The table above, one service at a time | Each `code` has one status, except the cases listed below |
-| 5. Candidates and outcome | The new endpoints and screens, then failed jobs. Remove `/board` | A listing with 1,000 candidates opens with 25 rows, and "select all" still reaches everyone waiting |
-| 6. Clean up | Remove the array support from step 2 | A search for it finds nothing |
+| 5. Candidates, outcome and failed jobs (endpoints built) | The new endpoints, then the screens once those are live: every project deploys at once, so in one release a screen could ask for an endpoint that isn't there yet | A listing with 1,000 candidates opens with 25 rows, and "select all" still reaches everyone waiting |
+| 6. Clean up | Remove the array support from step 2, `/board` and the other answers step 5 replaced | A search for it finds nothing |
 
 - **Pull requests:** step 2 is a small one that has to be live first. Steps 1 and 3 to 5 fit the project's rule of one main
   pull request, if it is merged step by step; otherwise each step is its own. Step 6 is small.
@@ -219,6 +221,6 @@ Every list with a bare array changes shape, and services and apps don't go live 
 
 | Risk | What we do |
 | --- | --- |
-| Moving the board's filters and sorts to SQL changes who shows where | Run the same candidates through both and compare the order before switching |
+| Moving the board's filters and sorts to SQL changes who shows where | Compared on 600 made-up candidates: 84 combinations of filter, search and sort give the same people in the same order. `test_candidates.py` keeps checking it against `/board` |
 | Bulk decisions miss people on other pages | "Select all" uses the queue, never the page on screen |
 | Tests and scripts read arrays directly | The application, admin, listing and screening tests and `scripts/demo` change in step 3 |

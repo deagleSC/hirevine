@@ -234,6 +234,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/jobs/{service}/failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Job Failures
+         * @description One service's jobs that failed after their retries, newest first.
+         */
+        get: operations["admin_job_failures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/jobs/{service}/{failure_id}/retry": {
         parameters: {
             query?: never;
@@ -909,9 +929,73 @@ export interface paths {
         };
         /**
          * Board
-         * @description Every candidate for a listing with the stage they're at, their scores and the AI's recommendation.
+         * @deprecated
+         * @description Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and
+         *     `/candidates/queue`: it goes once no app that reads it is live.
          */
         get: operations["application_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/listings/{listing_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidates Page
+         * @description A page of a listing's candidates with the stage they're at, their scores and the AI's recommendation. `ids`
+         *     keeps only the people named. A page past the end answers with the last one.
+         */
+        get: operations["application_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/listings/{listing_id}/candidates/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidates Queue
+         * @description Everyone waiting on the manager, in the order to review them: the furthest stage first, then the highest score.
+         *     `show` and `q` narrow it as they do the table. Empty once the listing closes.
+         */
+        get: operations["application_candidates_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/application/listings/{listing_id}/candidates/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidates Summary
+         * @description How many candidates are at each stage, how many wait on the manager, and how the listing is closing.
+         */
+        get: operations["application_candidates_summary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2116,11 +2200,33 @@ export interface paths {
         };
         /**
          * Report
-         * @description The listing's candidates ranked with absolute and relative scores. Live while the listing is open (scores
-         *     move with every new result); frozen once every stage on the closed listing has ended, with each candidate's
-         *     decision and message.
+         * @deprecated
+         * @description The summary and every candidate at once. Being replaced by `/summary` and `/candidates`: it goes once no app that
+         *     reads it is live.
          */
         get: operations["outcome_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidates
+         * @description A page of the listing's candidates, ranked with absolute and relative scores. Live while the listing is open
+         *     (scores move with every new result); frozen once every stage on the closed listing has ended, with each
+         *     candidate's decision and message. A page past the end answers with the last one.
+         */
+        get: operations["outcome_candidates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2187,6 +2293,27 @@ export interface paths {
          * @description Release every candidate's decision and feedback at once. It can't be undone; type the listing's title.
          */
         post: operations["outcome_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description Where the listing's outcomes stand: the scores' weights, and once frozen how many messages are left to draft and
+         *     how many candidates have each decision. The candidates themselves are in `/candidates`.
+         */
+        get: operations["outcome_summary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2773,6 +2900,13 @@ export interface components {
             /** Workspace Id */
             workspace_id: string | null;
         };
+        /** AdminFailurePage */
+        AdminFailurePage: {
+            /** Items */
+            items: components["schemas"]["AdminFailure"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** AdminGrant */
         AdminGrant: {
             /** Actor Id */
@@ -3127,7 +3261,15 @@ export interface components {
         /** AdminServiceJobs */
         AdminServiceJobs: {
             /**
+             * Failed
+             * @description Jobs that failed after their retries; `/jobs/{service}/failures` lists them
+             * @default 0
+             */
+            failed: number;
+            /**
              * Failures
+             * @deprecated
+             * @description The newest 200, until no app reads them
              * @default []
              */
             failures: components["schemas"]["AdminFailure"][];
@@ -3945,6 +4087,8 @@ export interface components {
             /** Listing Title */
             listing_title: string;
             message: components["schemas"]["Message"] | null;
+            /** @description Not there for a candidate who withdrew: they get no message */
+            queue?: components["schemas"]["MessageQueue"] | null;
             /**
              * Report Status
              * @enum {string}
@@ -4026,6 +4170,68 @@ export interface components {
             label: string;
             /** Reached */
             reached: boolean;
+        };
+        /** CandidatesPage */
+        CandidatesPage: {
+            /** Items */
+            items: components["schemas"]["BoardRow"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+            /**
+             * Waiting
+             * @description Of `total`, how many wait on the manager: who "select all" would pick
+             */
+            waiting: number;
+        };
+        /**
+         * CandidatesQueue
+         * @description Everyone waiting on the manager, in the order to review them.
+         */
+        CandidatesQueue: {
+            /** Items */
+            items: components["schemas"]["QueueRow"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * CandidatesSummary
+         * @description What the candidates page shows around the table. The counts ignore the search and the filter.
+         */
+        CandidatesSummary: {
+            closure: components["schemas"]["Closure"] | null;
+            /**
+             * Counts
+             * @description Candidates at each stage now, plus withdrawn
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /**
+             * Recommended
+             * @description Of those waiting, how many the AI recommends advancing
+             */
+            recommended: number;
+            /**
+             * Reply By
+             * @description The day candidates are told to expect a decision by
+             */
+            reply_by: string | null;
+            /** Total */
+            total: number;
+            /**
+             * Waiting
+             * @description Candidates whose stage is done and who wait on an advance or a stop
+             */
+            waiting: number;
         };
         /** CapChange */
         CapChange: {
@@ -5109,6 +5315,18 @@ export interface components {
             status: "pending" | "drafted" | "template" | "edited";
         };
         /**
+         * MessageQueue
+         * @description Where a candidate is among those who get a message, in the table's order.
+         */
+        MessageQueue: {
+            next: components["schemas"]["QueueStop"] | null;
+            /** Place */
+            place: number;
+            previous: components["schemas"]["QueueStop"] | null;
+            /** Total */
+            total: number;
+        };
+        /**
          * MyOutcome
          * @description A candidate's released outcome: the decision and the feedback, and which steps they reached. Never a score,
          *     a rank or anything about other candidates.
@@ -5810,6 +6028,17 @@ export interface components {
              */
             window_days: number;
         };
+        /** OutcomeCandidates */
+        OutcomeCandidates: {
+            /** Items */
+            items: components["schemas"]["CandidateRow"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** OutcomeEvidence */
         OutcomeEvidence: {
             /** Level */
@@ -5841,14 +6070,50 @@ export interface components {
              */
             type: "outcome";
         };
-        /**
-         * OutcomeReport
-         * @description A listing's outcomes for the hiring team. `live` while it is open (the scores still move), `drafting` once
-         *     frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.
-         */
+        /** OutcomeReport */
         OutcomeReport: {
             /** Candidates */
             candidates: components["schemas"]["CandidateRow"][];
+            /**
+             * Counts
+             * @description Candidates per decision
+             */
+            counts?: {
+                [key: string]: number;
+            };
+            /** Frozen At */
+            frozen_at?: string | null;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /** Listing Title */
+            listing_title: string;
+            /** Nodes */
+            nodes: components["schemas"]["NodeWeight"][];
+            /**
+             * Pending
+             * @description Messages still being drafted
+             * @default 0
+             */
+            pending: number;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Released At */
+            released_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "drafting" | "ready" | "released" | "empty";
+        };
+        /**
+         * OutcomeSummary
+         * @description How a listing's outcomes stand, for the hiring team. `live` while it is open (the scores still move), `drafting`
+         *     once frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.
+         */
+        OutcomeSummary: {
             /**
              * Counts
              * @description Candidates per decision
@@ -6179,6 +6444,48 @@ export interface components {
             label: string;
             /** Type */
             type: string;
+        };
+        /** QueueRow */
+        QueueRow: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Candidate Name */
+            candidate_name: string;
+            current: components["schemas"]["QueueStage"];
+            /** Resume Score */
+            resume_score: number | null;
+        };
+        /** QueueStage */
+        QueueStage: {
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
+            /** Recommendation */
+            recommendation: ("advance" | "stop") | null;
+            /** Score */
+            score: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "in_progress" | "submitted" | "scored" | "failed" | "missed" | "advanced" | "stopped" | "withdrawn";
+            /** Threshold */
+            threshold: number | null;
+        };
+        /** QueueStop */
+        QueueStop: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Candidate Name */
+            candidate_name: string;
         };
         /** Rejection */
         Rejection: {
@@ -7599,6 +7906,40 @@ export interface operations {
             };
         };
     };
+    admin_job_failures: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFailurePage"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     admin_retry_job: {
         parameters: {
             query?: never;
@@ -8832,6 +9173,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    application_candidates: {
+        parameters: {
+            query?: {
+                show?: "all" | "waiting" | "in_progress" | "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
+                /** @description Every word has to be in the name, the email or the city */
+                q?: string;
+                sort?: "waiting" | "resume" | "newest" | "oldest" | "name" | "notice" | "ctc";
+                ids?: string[] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesPage"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    application_candidates_queue: {
+        parameters: {
+            query?: {
+                show?: "all" | "waiting" | "in_progress" | "resume_analysis" | "take_home" | "online_assessment" | "ai_interview" | "outcome";
+                /** @description Every word has to be in the name, the email or the city */
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesQueue"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    application_candidates_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesSummary"];
                 };
             };
             /** @description An error */
@@ -10894,6 +11342,40 @@ export interface operations {
             };
         };
     };
+    outcome_candidates: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeCandidates"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     outcome_candidate: {
         parameters: {
             query?: never;
@@ -11016,6 +11498,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Released"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    outcome_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeSummary"];
                 };
             };
             /** @description An error */

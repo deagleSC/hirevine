@@ -281,6 +281,47 @@ async def test_account_deletion_erases_the_name_and_the_feedback(
     assert got["candidate"]["candidate_name"] == "" and got["message"]["body"] == ""
 
 
+async def test_candidates_page_in_one_order_live_and_frozen(
+        client: AsyncClient, services: FakeServices, db: Database) -> None:
+    ws, lid, ids = setup_listing(services)
+    ids["early"] = services.add_candidate(lid, "Bela Sen", {"resume_analysis": ("submitted", None)})
+    ids["tied"] = services.add_candidate(lid, "Arun Das", {"resume_analysis": ("scored", 55)}, strong=False)
+    manager, url = auth("manager", workspace_id=ws), f"/v1/outcome/listings/{lid}"
+    order = [ids[k] for k in ("asha", "ravi", "tied", "meera", "early", "gone")]
+
+    async def pages() -> list[str]:
+        seen = []
+        for n in (1, 2, 3):
+            body = (await client.get(f"{url}/candidates", params={"page": n, "page_size": 2}, headers=manager)).json()
+            assert (body["page"], body["page_size"], body["total"], len(body["items"])) == (n, 2, 6, 2)
+            seen += [r["application_id"] for r in body["items"]]
+        return seen
+
+    assert await pages() == order
+    live = (await client.get(f"{url}/summary", headers=manager)).json()
+    assert live["status"] == "live" and "candidates" not in live
+    await settle(db, lid, ws, 6)
+    assert await pages() == order
+    last = (await client.get(f"{url}/candidates", params={"page": 9, "page_size": 4}, headers=manager)).json()
+    assert last["page"] == 2 and last["items"][-1]["decision"] is None
+
+    # The older report says the same, all at once.
+    report = (await client.get(url, headers=manager)).json()
+    assert [r["application_id"] for r in report.pop("candidates")] == order
+    assert report == (await client.get(f"{url}/summary", headers=manager)).json()
+    assert report["counts"] == {"shortlist": 1, "not_selected": 4} and report["pending"] == 5
+
+    # Each message leads to the next in the table's order. Whoever withdrew gets none.
+    queue = [(await client.get(f"{url}/candidates/{i}", headers=manager)).json()["queue"] for i in order]
+    assert [(q["place"], q["total"]) for q in queue[:-1]] == [(n, 5) for n in range(1, 6)] and queue[-1] is None
+    assert [q["next"] and q["next"]["application_id"] for q in queue[:-1]] == [*order[1:5], None]
+    assert [q["previous"] and q["previous"]["application_id"] for q in queue[:-1]] == [None, *order[:4]]
+    assert queue[0]["next"]["candidate_name"] == "Ravi Kumar"
+
+    other = auth("manager", workspace_id=uuid.uuid4())
+    assert (await client.get(f"{url}/candidates", headers=other)).status_code == 404
+
+
 async def test_analytics_reads_frozen_decisions_without_names_or_ranks(
         client: AsyncClient, services: FakeServices, db: Database) -> None:
     from hirevine_core.auth import issue_service_token
@@ -297,6 +338,9 @@ async def test_analytics_reads_frozen_decisions_without_names_or_ranks(
     r = await client.post("/internal/decisions", json={"listing_ids": [str(lid)]},
                           headers={"authorization": f"Bearer {tok}"})
     assert r.status_code == 200, r.text
+    many = {"listing_ids": [str(uuid.uuid4()) for _ in range(201)]}
+    refused = await client.post("/internal/decisions", json=many, headers={"authorization": f"Bearer {tok}"})
+    assert refused.status_code == 422  # never answered in part
     rows = {row["application_id"]: row for row in r.json()["rows"]}
     assert len(rows) == 4 and set(next(iter(rows.values()))) == {"listing_id", "application_id", "decision",
                                                                  "absolute", "released"}

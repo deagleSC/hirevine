@@ -7,11 +7,16 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from hirevine_core.pagination import CursorPage
+from hirevine_core.pagination import CursorPage, NumberedPage
 
 NodeType = Literal["resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"]
 RunStatus = Literal["invited", "in_progress", "submitted", "scored", "failed", "missed", "advanced", "stopped",
                     "withdrawn"]
+#: Who the candidates table shows: everyone, those waiting on the manager, those with a stage to do or being scored, or
+#: those at one stage.
+Show = Literal["all", "waiting", "in_progress", "resume_analysis", "take_home", "online_assessment", "ai_interview",
+               "outcome"]
+Sort = Literal["waiting", "resume", "newest", "oldest", "name", "notice", "ctc"]
 NoticePeriod = Literal[0, 15, 30, 60, 90]
 Ctc = Annotated[Decimal, Field(ge=0, le=100_000_000, max_digits=12, decimal_places=2)]
 
@@ -127,6 +132,41 @@ class Board(BaseModel):
     counts: dict[str, int] = Field(description="Rows per stage at the candidate's current stage, plus withdrawn")
     closure: Closure | None = None
     reply_by: date | None = Field(None, description="The day candidates are told to expect a decision by")
+
+
+class CandidatesPage(NumberedPage[BoardRow]):
+    waiting: int = Field(description="Of `total`, how many wait on the manager: who \"select all\" would pick")
+
+
+class CandidatesSummary(BaseModel):
+    """What the candidates page shows around the table. The counts ignore the search and the filter."""
+
+    listing_id: uuid.UUID
+    total: int
+    waiting: int = Field(description="Candidates whose stage is done and who wait on an advance or a stop")
+    recommended: int = Field(description="Of those waiting, how many the AI recommends advancing")
+    counts: dict[str, int] = Field(description="Candidates at each stage now, plus withdrawn")
+    closure: Closure | None
+    reply_by: date | None = Field(description="The day candidates are told to expect a decision by")
+
+
+class QueueStage(BaseModel):
+    node_type: NodeType
+    status: RunStatus
+    score: float | None
+    threshold: int | None
+    recommendation: Literal["advance", "stop"] | None
+
+
+class QueueRow(BaseModel):
+    application_id: uuid.UUID
+    candidate_name: str
+    resume_score: float | None
+    current: QueueStage
+
+
+class CandidatesQueue(CursorPage[QueueRow]):
+    """Everyone waiting on the manager, in the order to review them."""
 
 
 class ReplyDate(BaseModel):

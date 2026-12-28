@@ -453,6 +453,138 @@
         "title": "CandidateStage",
         "type": "object"
       },
+      "CandidatesPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Of `total`, how many wait on the manager: who \"select all\" would pick",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "waiting"
+        ],
+        "title": "CandidatesPage",
+        "type": "object"
+      },
+      "CandidatesQueue": {
+        "description": "Everyone waiting on the manager, in the order to review them.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CandidatesQueue",
+        "type": "object"
+      },
+      "CandidatesSummary": {
+        "description": "What the candidates page shows around the table. The counts ignore the search and the filter.",
+        "properties": {
+          "closure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Closure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Candidates at each stage now, plus withdrawn",
+            "title": "Counts",
+            "type": "object"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "Of those waiting, how many the AI recommends advancing",
+            "title": "Recommended",
+            "type": "integer"
+          },
+          "reply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day candidates are told to expect a decision by",
+            "title": "Reply By"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Candidates whose stage is done and who wait on an advance or a stop",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "listing_id",
+          "total",
+          "waiting",
+          "recommended",
+          "counts",
+          "closure",
+          "reply_by"
+        ],
+        "title": "CandidatesSummary",
+        "type": "object"
+      },
       "Closure": {
         "description": "The listing is closed: whether candidates may still finish their stage, and when everything ended.",
         "properties": {
@@ -971,6 +1103,117 @@
           "title"
         ],
         "title": "Problem",
+        "type": "object"
+      },
+      "QueueRow": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/QueueStage"
+          },
+          "resume_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Score"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_name",
+          "resume_score",
+          "current"
+        ],
+        "title": "QueueRow",
+        "type": "object"
+      },
+      "QueueStage": {
+        "properties": {
+          "node_type": {
+            "enum": [
+              "resume_analysis",
+              "take_home",
+              "online_assessment",
+              "ai_interview",
+              "outcome"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "in_progress",
+              "submitted",
+              "scored",
+              "failed",
+              "missed",
+              "advanced",
+              "stopped",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "node_type",
+          "status",
+          "score",
+          "threshold",
+          "recommendation"
+        ],
+        "title": "QueueStage",
         "type": "object"
       },
       "ReplyDate": {
@@ -1535,7 +1778,8 @@
     },
     "/v1/application/listings/{listing_id}/board": {
       "get": {
-        "description": "Every candidate for a listing with the stage they're at, their scores and the AI's recommendation.",
+        "deprecated": true,
+        "description": "Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and\n`/candidates/queue`: it goes once no app that reads it is live.",
         "operationId": "application_board",
         "parameters": [
           {
@@ -1572,6 +1816,296 @@
           }
         },
         "summary": "Board",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/candidates": {
+      "get": {
+        "description": "A page of a listing's candidates with the stage they're at, their scores and the AI's recommendation. `ids`\nkeeps only the people named. A page past the end answers with the last one.",
+        "operationId": "application_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "waiting",
+                "in_progress",
+                "resume_analysis",
+                "take_home",
+                "online_assessment",
+                "ai_interview",
+                "outcome"
+              ],
+              "title": "Show",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Every word has to be in the name, the email or the city",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Every word has to be in the name, the email or the city",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "waiting",
+              "enum": [
+                "waiting",
+                "resume",
+                "newest",
+                "oldest",
+                "name",
+                "notice",
+                "ctc"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates Page",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/candidates/queue": {
+      "get": {
+        "description": "Everyone waiting on the manager, in the order to review them: the furthest stage first, then the highest score.\n`show` and `q` narrow it as they do the table. Empty once the listing closes.",
+        "operationId": "application_candidates_queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "waiting",
+                "in_progress",
+                "resume_analysis",
+                "take_home",
+                "online_assessment",
+                "ai_interview",
+                "outcome"
+              ],
+              "title": "Show",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Every word has to be in the name, the email or the city",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Every word has to be in the name, the email or the city",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates Queue",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/candidates/summary": {
+      "get": {
+        "description": "How many candidates are at each stage, how many wait on the manager, and how the listing is closing.",
+        "operationId": "application_candidates_summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates Summary",
         "tags": [
           "application"
         ]

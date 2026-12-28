@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from hirevine_core.auth import require_service
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, cut, decode
 from hirevine_events.consumers import Consumer, handle
 from hirevine_events.envelope import Envelope
 
@@ -57,10 +58,16 @@ class Failure(BaseModel):
 
 class JobsView(BaseModel):
     service: str
+    failed: int
+    # The newest 200, for an admin service that is older than `/internal/jobs/failures`.
     failures: list[Failure]
     outbox_unsent: int
     outbox_oldest: datetime | None
     outbox_last_error: str | None
+
+
+class FailurePage(CursorPage[Failure]):
+    pass
 
 
 class RetryResult(BaseModel):
@@ -82,12 +89,27 @@ async def view(db: Database, service: str) -> JobsView:
                                   "order by failed_at desc limit 200")
         box = await tx.fetch_one(
             "select count(*) as n, min(created_at) as oldest, "
+            "(select count(*) from consumer_failures where resolved_at is null) as failed, "
             "(select last_error from outbox where sent_at is null and last_error is not null "
             " order by created_at desc limit 1) as last_error "
             "from outbox where sent_at is null")
     assert box is not None
-    return JobsView(service=service, failures=[_failure(r) for r in rows], outbox_unsent=int(box["n"]),
-                    outbox_oldest=box["oldest"], outbox_last_error=box["last_error"])
+    return JobsView(service=service, failed=int(box["failed"]), failures=[_failure(r) for r in rows],
+                    outbox_unsent=int(box["n"]), outbox_oldest=box["oldest"], outbox_last_error=box["last_error"])
+
+
+async def failures(db: Database, *, cursor: str | None, limit: int) -> FailurePage:
+    """The service's open failures, newest first."""
+    before = decode(cursor)
+    where, params = "resolved_at is null", {"n": limit + 1}
+    if before:
+        where += " and (failed_at, id) < (:at, :id)"
+        params |= {"at": before[0], "id": before[1]}
+    async with db.transaction() as tx:
+        rows = await tx.fetch_all(f"select * from consumer_failures where {where} "
+                                  "order by failed_at desc, id desc limit :n", params)
+    rows, next_cursor = cut(rows, limit, "failed_at")
+    return FailurePage(items=[_failure(r) for r in rows], next_cursor=next_cursor)
 
 
 async def retry(bus: EventBus, failure_id: uuid.UUID) -> RetryResult:
@@ -119,6 +141,11 @@ def jobs_router(bus: EventBus) -> APIRouter:
     @router.get("", response_model=JobsView)
     async def jobs(request: Request, caller: str = require_service("admin")) -> JobsView:
         return await view(bus.db, bus.settings.service_name)
+
+    @router.get("/failures", response_model=FailurePage)
+    async def open_failures(cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+                            caller: str = require_service("admin")) -> FailurePage:
+        return await failures(bus.db, cursor=cursor, limit=limit)
 
     @router.post("/{failure_id}/retry", response_model=RetryResult)
     async def retry_one(failure_id: uuid.UUID, caller: str = require_service("admin")) -> RetryResult:

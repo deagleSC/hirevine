@@ -80,6 +80,10 @@ def node_of(stages: list[dict[str, Any]], node_type: str) -> dict[str, Any]:
     raise KeyError(node_type)
 
 
+def threshold_of(stages: list[dict[str, Any]], node_type: str) -> int | None:
+    return next((s.get("threshold") for s in stages if s["type"] == node_type), None)
+
+
 def next_node(stages: list[dict[str, Any]], node_type: str) -> dict[str, Any] | None:
     types = [s["type"] for s in stages]
     i = types.index(node_type)

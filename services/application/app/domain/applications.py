@@ -38,10 +38,7 @@ def _f(v: Any) -> float | None:
 
 
 def stage_run(app: dict[str, Any], run: dict[str, Any]) -> schemas.StageRun:
-    try:
-        threshold = sm.node_of(app["stages"], run["node_type"]).get("threshold")
-    except KeyError:
-        threshold = None
+    threshold = sm.threshold_of(app["stages"], run["node_type"])
     return schemas.StageRun(
         id=run["id"], node_type=run["node_type"], label=sm.node_label(run["node_type"]), status=run["status"],
         score=_f(run["score"]), ai_score=_f(run["ai_score"]), threshold=threshold,
@@ -71,6 +68,14 @@ def board_row(app: dict[str, Any], runs: list[dict[str, Any]]) -> schemas.BoardR
         pipeline_version=app["pipeline_version"], resume_id=app["resume_id"],
         resume_score=_f(resume["score"]) if resume else None, current=stage_run(app, cur) if cur else None,
         fields=india_fields(app))
+
+
+def queue_row(row: dict[str, Any]) -> schemas.QueueRow:
+    return schemas.QueueRow(
+        application_id=row["id"], candidate_name=row["candidate_name"], resume_score=_f(row["resume_score"]),
+        current=schemas.QueueStage(node_type=row["node_type"], status=row["run_status"], score=_f(row["score"]),
+                                   threshold=sm.threshold_of(row["stages"], row["node_type"]),
+                                   recommendation=row["recommendation"]))
 
 
 def candidate_view(app: dict[str, Any], runs: list[dict[str, Any]], existing: bool = False,

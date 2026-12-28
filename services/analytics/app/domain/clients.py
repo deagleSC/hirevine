@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import logging
 import uuid
+from itertools import batched
 from typing import Any, Protocol
 
 from hirevine_core.http import call_internal
 
 from app.config import Settings
+
+#: The most listings the outcome service answers for in one request.
+DECISIONS_AT_ONCE = 200
 
 log = logging.getLogger("hirevine.analytics")
 
@@ -38,12 +42,15 @@ class HttpServices:
             return None
 
     async def decisions(self, listing_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
-        if not listing_ids:
-            return []
+        rows: list[dict[str, Any]] = []
         try:
-            resp = await call_internal(self.s, "outcome", self.s.outcome_url, "POST", "/internal/decisions",
-                                       json={"listing_ids": [str(i) for i in listing_ids]})
-            return list(resp.json()["rows"]) if resp.status_code == 200 else []
+            for some in batched(listing_ids, DECISIONS_AT_ONCE, strict=False):
+                resp = await call_internal(self.s, "outcome", self.s.outcome_url, "POST", "/internal/decisions",
+                                           json={"listing_ids": [str(i) for i in some]})
+                resp.raise_for_status()
+                rows += resp.json()["rows"]
         except Exception as exc:
+            # All or nothing: a shortlist counted from some of the listings would look like the whole number.
             log.warning("outcome decisions unavailable (%s)", exc)
             return []
+        return rows

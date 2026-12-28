@@ -5,16 +5,17 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 
 from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
-from hirevine_core.db import SYSTEM_CLAIMS, Database
+from hirevine_core.db import SYSTEM_CLAIMS, Database, Tx
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, PageNumber, cut, decode, within
 from hirevine_core.ratelimit import Limit
 from hirevine_events import EventBus
 
@@ -25,6 +26,7 @@ from app.domain import closures
 from app.domain import stages as sm
 from app.domain.clients import Services
 from app.repo import applications as repo
+from app.repo import candidates
 
 log = logging.getLogger("hirevine.application")
 
@@ -33,6 +35,7 @@ internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fa
 
 Candidate = require_role("candidate")
 Manager = require_role("manager")
+Search = Annotated[str, Query(max_length=200, description="Every word has to be in the name, the email or the city")]
 #: Dates people pick are days in India.
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -188,25 +191,79 @@ async def withdraw(application_id: uuid.UUID, request: Request,
 # ---- managers ------------------------------------------------------------------------------------
 
 
-@public.get("/listings/{listing_id}/board", response_model=schemas.Board, operation_id="application_board")
+async def _closing(tx: Tx, listing_id: uuid.UUID, principal: Principal) -> tuple[schemas.Closure | None, date | None]:
+    """How the listing is closing, if it is, and the day its candidates were given."""
+    closure = await repo.closure(tx, listing_id)
+    workspace = principal.workspace_id
+    dates = await repo.reply_dates(tx, [(workspace, listing_id)] if workspace else [])
+    if closure is None:
+        return None, dates.get(listing_id)
+    return schemas.Closure(**{k: closure[k] for k in ("mode", "cutoff_at", "closed_at", "settled_at")},
+                           open_runs=await repo.open_runs(tx, listing_id)), dates.get(listing_id)
+
+
+@public.get("/listings/{listing_id}/candidates", response_model=schemas.CandidatesPage,
+            operation_id="application_candidates")
+async def candidates_page(listing_id: uuid.UUID, request: Request, show: schemas.Show = "all", q: Search = "",
+                          sort: schemas.Sort = "waiting", ids: Ids = None, page: PageNumber = 1,
+                          page_size: PageLimit = DEFAULT_LIMIT, principal: Principal = Manager
+                          ) -> schemas.CandidatesPage:
+    """A page of a listing's candidates with the stage they're at, their scores and the AI's recommendation. `ids`
+    keeps only the people named. A page past the end answers with the last one."""
+    who = candidates.Who(listing_id, show=show, search=q, ids=ids)
+    async with _db(request).transaction(principal.claims()) as tx:
+        total, waiting = await candidates.count(tx, who)
+        page = within(page, page_size, total)
+        found = await candidates.page(tx, who, sort=sort, offset=(page - 1) * page_size, limit=page_size)
+        apps = await repo.by_ids(tx, found)
+        runs = await repo.runs_by_application(tx, found)
+    return schemas.CandidatesPage(items=[domain.board_row(apps[a], runs[a]) for a in found], page=page,
+                                  page_size=page_size, total=total, waiting=waiting)
+
+
+@public.get("/listings/{listing_id}/candidates/summary", response_model=schemas.CandidatesSummary,
+            operation_id="application_candidates_summary")
+async def candidates_summary(listing_id: uuid.UUID, request: Request, principal: Principal = Manager
+                             ) -> schemas.CandidatesSummary:
+    """How many candidates are at each stage, how many wait on the manager, and how the listing is closing."""
+    async with _db(request).transaction(principal.claims()) as tx:
+        groups = await candidates.groups(tx, listing_id)
+        closure, reply_by = await _closing(tx, listing_id, principal)
+    return schemas.CandidatesSummary(
+        listing_id=listing_id, total=sum(g["n"] for g in groups), waiting=sum(g["waiting"] for g in groups),
+        recommended=sum(g["recommended"] for g in groups), counts={g["place"]: g["n"] for g in groups},
+        closure=closure, reply_by=reply_by)
+
+
+@public.get("/listings/{listing_id}/candidates/queue", response_model=schemas.CandidatesQueue,
+            operation_id="application_candidates_queue")
+async def candidates_queue(listing_id: uuid.UUID, request: Request, show: schemas.Show = "all", q: Search = "",
+                           cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+                           principal: Principal = Manager) -> schemas.CandidatesQueue:
+    """Everyone waiting on the manager, in the order to review them: the furthest stage first, then the highest score.
+    `show` and `q` narrow it as they do the table. Empty once the listing closes."""
+    who = candidates.Who(listing_id, show=show, search=q)
+    async with _db(request).transaction(principal.claims()) as tx:
+        rows = await candidates.queue(tx, who, after=candidates.decode_place(cursor), limit=limit + 1)
+    more = candidates.encode_place(rows[limit - 1]) if len(rows) > limit else None
+    return schemas.CandidatesQueue(items=[domain.queue_row(r) for r in rows[:limit]], next_cursor=more)
+
+
+@public.get("/listings/{listing_id}/board", response_model=schemas.Board, operation_id="application_board",
+            deprecated=True)
 async def board(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.Board:
-    """Every candidate for a listing with the stage they're at, their scores and the AI's recommendation."""
+    """Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and
+    `/candidates/queue`: it goes once no app that reads it is live."""
     async with _db(request).transaction(principal.claims()) as tx:
         apps = await repo.for_job(tx, listing_id)
         runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
-        closure = await repo.closure(tx, listing_id)
-        open_runs = await repo.open_runs(tx, listing_id) if closure else 0
-        workspace = principal.workspace_id
-        dates = await repo.reply_dates(tx, [(workspace, listing_id)] if workspace else [])
+        closure, reply_by = await _closing(tx, listing_id, principal)
     rows = [domain.board_row(a, runs[a["id"]]) for a in apps]
     counts: dict[str, int] = {}
     for row in rows:
         key = "withdrawn" if row.status == "withdrawn" else (row.current.node_type if row.current else "none")
         counts[key] = counts.get(key, 0) + 1
-    return schemas.Board(listing_id=listing_id, rows=rows, counts=counts,
-                         closure=schemas.Closure(**{k: closure[k] for k in ("mode", "cutoff_at", "closed_at",
-                                                                             "settled_at")}, open_runs=open_runs)
-                         if closure else None, reply_by=dates.get(listing_id))
+    return schemas.Board(listing_id=listing_id, rows=rows, counts=counts, closure=closure, reply_by=reply_by)
 
 
 @public.put("/listings/{listing_id}/reply-date", response_model=schemas.ReplyDate,

@@ -33,6 +33,17 @@
               }
             ]
           },
+          "queue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageQueue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not there for a candidate who withdrew: they get no message"
+          },
           "report_status": {
             "enum": [
               "drafting",
@@ -402,6 +413,47 @@
         "title": "Message",
         "type": "object"
       },
+      "MessageQueue": {
+        "description": "Where a candidate is among those who get a message, in the table's order.",
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "title": "Place",
+            "type": "integer"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "total",
+          "previous",
+          "next"
+        ],
+        "title": "MessageQueue",
+        "type": "object"
+      },
       "MyOutcome": {
         "description": "A candidate's released outcome: the decision and the feedback, and which steps they reached. Never a score,\na rank or anything about other candidates.",
         "properties": {
@@ -478,6 +530,37 @@
         "title": "NodeWeight",
         "type": "object"
       },
+      "OutcomeCandidates": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "OutcomeCandidates",
+        "type": "object"
+      },
       "OutcomeEvidence": {
         "properties": {
           "level": {
@@ -525,7 +608,6 @@
         "type": "object"
       },
       "OutcomeReport": {
-        "description": "A listing's outcomes for the hiring team. `live` while it is open (the scores still move), `drafting` once\nfrozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.",
         "properties": {
           "candidates": {
             "items": {
@@ -622,6 +704,96 @@
         "title": "OutcomeReport",
         "type": "object"
       },
+      "OutcomeSummary": {
+        "description": "How a listing's outcomes stand, for the hiring team. `live` while it is open (the scores still move), `drafting`\nonce frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Candidates per decision",
+            "title": "Counts",
+            "type": "object"
+          },
+          "frozen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen At"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeWeight"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "pending": {
+            "default": 0,
+            "description": "Messages still being drafted",
+            "title": "Pending",
+            "type": "integer"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "drafting",
+              "ready",
+              "released",
+              "empty"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "listing_title",
+          "status",
+          "nodes"
+        ],
+        "title": "OutcomeSummary",
+        "type": "object"
+      },
       "Problem": {
         "additionalProperties": true,
         "description": "What every error looks like, for the API document. A code can add its own facts beside these.",
@@ -690,6 +862,25 @@
           "title"
         ],
         "title": "Problem",
+        "type": "object"
+      },
+      "QueueStop": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_name"
+        ],
+        "title": "QueueStop",
         "type": "object"
       },
       "Relative": {
@@ -860,7 +1051,8 @@
     },
     "/v1/outcome/listings/{listing_id}": {
       "get": {
-        "description": "The listing's candidates ranked with absolute and relative scores. Live while the listing is open (scores\nmove with every new result); frozen once every stage on the closed listing has ended, with each candidate's\ndecision and message.",
+        "deprecated": true,
+        "description": "The summary and every candidate at once. Being replaced by `/summary` and `/candidates`: it goes once no app that\nreads it is live.",
         "operationId": "outcome_report",
         "parameters": [
           {
@@ -897,6 +1089,73 @@
           }
         },
         "summary": "Report",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/candidates": {
+      "get": {
+        "description": "A page of the listing's candidates, ranked with absolute and relative scores. Live while the listing is open\n(scores move with every new result); frozen once every stage on the closed listing has ended, with each\ncandidate's decision and message. A page past the end answers with the last one.",
+        "operationId": "outcome_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeCandidates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates",
         "tags": [
           "outcome"
         ]
@@ -1121,6 +1380,50 @@
           }
         },
         "summary": "Release",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/summary": {
+      "get": {
+        "description": "Where the listing's outcomes stand: the scores' weights, and once frozen how many messages are left to draft and\nhow many candidates have each decision. The candidates themselves are in `/candidates`.",
+        "operationId": "outcome_summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Summary",
         "tags": [
           "outcome"
         ]

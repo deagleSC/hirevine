@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import httpx
 import pytest
 from httpx import AsyncClient
 
@@ -14,6 +15,7 @@ from hirevine_core.db import Database
 from hirevine_testing import rls_gaps
 
 from app.config import Settings
+from app.domain import clients
 from tests.conftest import URLS, FakeServices, admin_service, auth, deliver
 
 T0 = datetime(2026, 1, 14, 4, 30, tzinfo=UTC)  # 10:00 IST
@@ -241,3 +243,19 @@ async def test_a_deleted_candidate_leaves_the_counts(client: AsyncClient, db: Da
     await deliver(db, "user.deleted", {"user_id": listing.apps["a2"]["candidate_id"]}, None)
     body = (await client.get(f"/v1/analytics/listings/{listing.id}", headers=auth("manager", listing.ws))).json()
     assert body["applicants"] == 4 and body["nodes"][0]["stopped"] == 1
+
+
+async def test_decisions_are_asked_for_in_batches(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[int] = []
+
+    async def answer(*_: Any, json: dict[str, Any]) -> httpx.Response:
+        asked.append(len(json["listing_ids"]))
+        return httpx.Response(200 if len(asked) < 4 else 503, json={"rows": [{"n": len(asked)}]},
+                              request=httpx.Request("POST", "http://outcome"))
+
+    monkeypatch.setattr(clients, "call_internal", answer)
+    services = clients.HttpServices(settings)
+    assert await services.decisions([]) == [] and asked == []
+    assert await services.decisions([uuid.uuid4() for _ in range(401)]) == [{"n": 1}, {"n": 2}, {"n": 3}]
+    assert asked == [200, 200, 1]
+    assert await services.decisions([uuid.uuid4()]) == []  # it didn't answer

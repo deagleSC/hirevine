@@ -831,6 +831,34 @@
         "title": "AdminFailure",
         "type": "object"
       },
+      "AdminFailurePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFailure"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdminFailurePage",
+        "type": "object"
+      },
       "AdminGrant": {
         "properties": {
           "actor_id": {
@@ -1773,8 +1801,16 @@
       },
       "AdminServiceJobs": {
         "properties": {
+          "failed": {
+            "default": 0,
+            "description": "Jobs that failed after their retries; `/jobs/{service}/failures` lists them",
+            "title": "Failed",
+            "type": "integer"
+          },
           "failures": {
             "default": [],
+            "deprecated": true,
+            "description": "The newest 200, until no app reads them",
             "items": {
               "$ref": "#/components/schemas/AdminFailure"
             },
@@ -3870,6 +3906,17 @@
               }
             ]
           },
+          "queue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageQueue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not there for a candidate who withdrew: they get no message"
+          },
           "report_status": {
             "enum": [
               "drafting",
@@ -4114,6 +4161,138 @@
           "reached"
         ],
         "title": "CandidateStep",
+        "type": "object"
+      },
+      "CandidatesPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Of `total`, how many wait on the manager: who \"select all\" would pick",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "waiting"
+        ],
+        "title": "CandidatesPage",
+        "type": "object"
+      },
+      "CandidatesQueue": {
+        "description": "Everyone waiting on the manager, in the order to review them.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CandidatesQueue",
+        "type": "object"
+      },
+      "CandidatesSummary": {
+        "description": "What the candidates page shows around the table. The counts ignore the search and the filter.",
+        "properties": {
+          "closure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Closure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Candidates at each stage now, plus withdrawn",
+            "title": "Counts",
+            "type": "object"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "recommended": {
+            "description": "Of those waiting, how many the AI recommends advancing",
+            "title": "Recommended",
+            "type": "integer"
+          },
+          "reply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day candidates are told to expect a decision by",
+            "title": "Reply By"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Candidates whose stage is done and who wait on an advance or a stop",
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "listing_id",
+          "total",
+          "waiting",
+          "recommended",
+          "counts",
+          "closure",
+          "reply_by"
+        ],
+        "title": "CandidatesSummary",
         "type": "object"
       },
       "CapChange": {
@@ -6900,6 +7079,47 @@
         "title": "Message",
         "type": "object"
       },
+      "MessageQueue": {
+        "description": "Where a candidate is among those who get a message, in the table's order.",
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place": {
+            "title": "Place",
+            "type": "integer"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "total",
+          "previous",
+          "next"
+        ],
+        "title": "MessageQueue",
+        "type": "object"
+      },
       "MyOutcome": {
         "description": "A candidate's released outcome: the decision and the feedback, and which steps they reached. Never a score,\na rank or anything about other candidates.",
         "properties": {
@@ -8586,6 +8806,37 @@
         "title": "OnlineAssessmentNode",
         "type": "object"
       },
+      "OutcomeCandidates": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "OutcomeCandidates",
+        "type": "object"
+      },
       "OutcomeEvidence": {
         "properties": {
           "level": {
@@ -8646,7 +8897,6 @@
         "type": "object"
       },
       "OutcomeReport": {
-        "description": "A listing's outcomes for the hiring team. `live` while it is open (the scores still move), `drafting` once\nfrozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.",
         "properties": {
           "candidates": {
             "items": {
@@ -8741,6 +8991,96 @@
           "candidates"
         ],
         "title": "OutcomeReport",
+        "type": "object"
+      },
+      "OutcomeSummary": {
+        "description": "How a listing's outcomes stand, for the hiring team. `live` while it is open (the scores still move), `drafting`\nonce frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Candidates per decision",
+            "title": "Counts",
+            "type": "object"
+          },
+          "frozen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen At"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeWeight"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "pending": {
+            "default": 0,
+            "description": "Messages still being drafted",
+            "title": "Pending",
+            "type": "integer"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "drafting",
+              "ready",
+              "released",
+              "empty"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "listing_title",
+          "status",
+          "nodes"
+        ],
+        "title": "OutcomeSummary",
         "type": "object"
       },
       "Override": {
@@ -9489,6 +9829,136 @@
           "detail"
         ],
         "title": "PublicStep",
+        "type": "object"
+      },
+      "QueueRow": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/QueueStage"
+          },
+          "resume_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Score"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_name",
+          "resume_score",
+          "current"
+        ],
+        "title": "QueueRow",
+        "type": "object"
+      },
+      "QueueStage": {
+        "properties": {
+          "node_type": {
+            "enum": [
+              "resume_analysis",
+              "take_home",
+              "online_assessment",
+              "ai_interview",
+              "outcome"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "stop"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "in_progress",
+              "submitted",
+              "scored",
+              "failed",
+              "missed",
+              "advanced",
+              "stopped",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "node_type",
+          "status",
+          "score",
+          "threshold",
+          "recommendation"
+        ],
+        "title": "QueueStage",
+        "type": "object"
+      },
+      "QueueStop": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_name"
+        ],
+        "title": "QueueStop",
         "type": "object"
       },
       "Rejection": {
@@ -12607,6 +13077,77 @@
         ]
       }
     },
+    "/v1/admin/jobs/{service}/failures": {
+      "get": {
+        "description": "One service's jobs that failed after their retries, newest first.",
+        "operationId": "admin_job_failures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "title": "Service",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFailurePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Job Failures",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/jobs/{service}/{failure_id}/retry": {
       "post": {
         "operationId": "admin_retry_job",
@@ -14593,7 +15134,8 @@
     },
     "/v1/application/listings/{listing_id}/board": {
       "get": {
-        "description": "Every candidate for a listing with the stage they're at, their scores and the AI's recommendation.",
+        "deprecated": true,
+        "description": "Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and\n`/candidates/queue`: it goes once no app that reads it is live.",
         "operationId": "application_board",
         "parameters": [
           {
@@ -14630,6 +15172,296 @@
           }
         },
         "summary": "Board",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/candidates": {
+      "get": {
+        "description": "A page of a listing's candidates with the stage they're at, their scores and the AI's recommendation. `ids`\nkeeps only the people named. A page past the end answers with the last one.",
+        "operationId": "application_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "waiting",
+                "in_progress",
+                "resume_analysis",
+                "take_home",
+                "online_assessment",
+                "ai_interview",
+                "outcome"
+              ],
+              "title": "Show",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Every word has to be in the name, the email or the city",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Every word has to be in the name, the email or the city",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "waiting",
+              "enum": [
+                "waiting",
+                "resume",
+                "newest",
+                "oldest",
+                "name",
+                "notice",
+                "ctc"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 100,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ids"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates Page",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/candidates/queue": {
+      "get": {
+        "description": "Everyone waiting on the manager, in the order to review them: the furthest stage first, then the highest score.\n`show` and `q` narrow it as they do the table. Empty once the listing closes.",
+        "operationId": "application_candidates_queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "waiting",
+                "in_progress",
+                "resume_analysis",
+                "take_home",
+                "online_assessment",
+                "ai_interview",
+                "outcome"
+              ],
+              "title": "Show",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Every word has to be in the name, the email or the city",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Every word has to be in the name, the email or the city",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates Queue",
+        "tags": [
+          "application"
+        ]
+      }
+    },
+    "/v1/application/listings/{listing_id}/candidates/summary": {
+      "get": {
+        "description": "How many candidates are at each stage, how many wait on the manager, and how the listing is closing.",
+        "operationId": "application_candidates_summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates Summary",
         "tags": [
           "application"
         ]
@@ -17560,7 +18392,8 @@
     },
     "/v1/outcome/listings/{listing_id}": {
       "get": {
-        "description": "The listing's candidates ranked with absolute and relative scores. Live while the listing is open (scores\nmove with every new result); frozen once every stage on the closed listing has ended, with each candidate's\ndecision and message.",
+        "deprecated": true,
+        "description": "The summary and every candidate at once. Being replaced by `/summary` and `/candidates`: it goes once no app that\nreads it is live.",
         "operationId": "outcome_report",
         "parameters": [
           {
@@ -17597,6 +18430,73 @@
           }
         },
         "summary": "Report",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/candidates": {
+      "get": {
+        "description": "A page of the listing's candidates, ranked with absolute and relative scores. Live while the listing is open\n(scores move with every new result); frozen once every stage on the closed listing has ended, with each\ncandidate's decision and message. A page past the end answers with the last one.",
+        "operationId": "outcome_candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeCandidates"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Candidates",
         "tags": [
           "outcome"
         ]
@@ -17821,6 +18721,50 @@
           }
         },
         "summary": "Release",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/summary": {
+      "get": {
+        "description": "Where the listing's outcomes stand: the scores' weights, and once frozen how many messages are left to draft and\nhow many candidates have each decision. The candidates themselves are in `/candidates`.",
+        "operationId": "outcome_summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Summary",
         "tags": [
           "outcome"
         ]
