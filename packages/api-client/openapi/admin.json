@@ -831,6 +831,34 @@
         "title": "AdminFailure",
         "type": "object"
       },
+      "AdminFailurePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFailure"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdminFailurePage",
+        "type": "object"
+      },
       "AdminGrant": {
         "properties": {
           "actor_id": {
@@ -1773,8 +1801,16 @@
       },
       "AdminServiceJobs": {
         "properties": {
+          "failed": {
+            "default": 0,
+            "description": "Jobs that failed after their retries; `/jobs/{service}/failures` lists them",
+            "title": "Failed",
+            "type": "integer"
+          },
           "failures": {
             "default": [],
+            "deprecated": true,
+            "description": "The newest 200, until no app reads them",
             "items": {
               "$ref": "#/components/schemas/AdminFailure"
             },
@@ -4227,6 +4263,77 @@
           }
         },
         "summary": "Jobs",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/jobs/{service}/failures": {
+      "get": {
+        "description": "One service's jobs that failed after their retries, newest first.",
+        "operationId": "admin_job_failures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "title": "Service",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFailurePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Job Failures",
         "tags": [
           "admin"
         ]

@@ -55,6 +55,13 @@ async def for_job(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
     return await tx.fetch_all(f"select {_APP} from applications where job_id = :j order by created_at", {"j": job_id})
 
 
+async def by_ids(tx: Tx, application_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
+    if not application_ids:
+        return {}
+    rows = await tx.fetch_all(f"select {_APP} from applications where id = any(:ids)", {"ids": application_ids})
+    return {r["id"]: r for r in rows}
+
+
 async def for_user(tx: Tx, user_id: uuid.UUID) -> list[dict[str, Any]]:
     return await tx.fetch_all(f"select {_APP} from applications where candidate_id = :c", {"c": user_id})
 

@@ -131,7 +131,7 @@ async def _timed(service: str, call: Any) -> schemas.AdminServiceHealth:
     ms = round((time.perf_counter() - began) * 1000)
     return schemas.AdminServiceHealth(
         service=service, state="down" if not jobs.reachable else "slow" if ms > SLOW_MS else "ok",
-        ms=ms if jobs.reachable else None, failures=len(jobs.failures), outbox_unsent=jobs.outbox_unsent,
+        ms=ms if jobs.reachable else None, failures=jobs.failed, outbox_unsent=jobs.outbox_unsent,
         outbox_oldest=jobs.outbox_oldest)
 
 

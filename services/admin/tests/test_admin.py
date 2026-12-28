@@ -121,12 +121,39 @@ async def test_jobs_page_lists_every_service_and_says_which_is_down(client: Asyn
     assert set(jobs) == {"listing", "plan", "admin"}
     assert jobs["listing"]["reachable"] and jobs["listing"]["failures"][0]["consumer"] == "notify-stage-scored"
     assert jobs["plan"]["reachable"] is False and jobs["admin"]["reachable"] is True
+    assert jobs["listing"]["failed"] == 1  # a service that doesn't count them yet
+
+    down.on("listing", "GET", "/internal/jobs/failures", {"items": [failure], "next_cursor": "next"})
+    page = (await client.get("/v1/admin/jobs/listing/failures", params={"cursor": "a_b", "limit": 1},
+                             headers=auth())).json()
+    assert page["items"][0]["id"] == failure["id"] and page["next_cursor"] == "next"
+    assert down.calls[-1][2] == "/internal/jobs/failures?limit=1&cursor=a_b"
+    assert (await client.get("/v1/admin/jobs/nobody/failures", headers=auth())).status_code in (404, 503)
 
     down.on("listing", "POST", "/internal/jobs/", {"id": failure["id"], "status": "resolved"})
     r = await client.post(f"/v1/admin/jobs/listing/{failure['id']}/retry", headers=auth())
     assert r.json()["status"] == "resolved"
     entry = (await client.get("/v1/admin/audit?action=job.retried", headers=auth())).json()["items"][0]
     assert entry["detail"] == {"service": "listing", "status": "resolved"}
+
+
+async def test_a_services_failed_jobs_page_without_missing_one(client: AsyncClient, db: Database) -> None:
+    async with db.transaction() as tx:  # the same moment, so only the ID tells them apart
+        await tx.execute("insert into consumer_failures (event_id, consumer, event_type, envelope, error, "
+                         "attempts, failed_at) select gen_random_uuid(), 'c' || i, 'stage.scored', '{}', 'E', 5, now() "
+                         "from generate_series(1, 7) i")
+        await tx.execute("update consumer_failures set resolved_at = now() where consumer = 'c1'")
+    seen, cursor = [], ""
+    while cursor is not None:
+        page = (await client.get("/v1/admin/jobs/admin/failures", params={"limit": 2, "cursor": cursor},
+                                 headers=auth())).json()
+        seen += [f["consumer"] for f in page["items"]]
+        cursor = page["next_cursor"]
+    assert sorted(seen) == ["c2", "c3", "c4", "c5", "c6", "c7"]
+    own = [j for j in (await client.get("/v1/admin/jobs", headers=auth())).json()["items"] if j["service"] == "admin"]
+    assert own[0]["failed"] == 6
+    async with db.transaction() as tx:
+        await tx.execute("delete from consumer_failures")
 
 
 async def test_system_events_are_audited_once(client: AsyncClient, db: Database) -> None:

@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import cut, decode, encode
+from hirevine_core.pagination import cut, decode, encode, within
 
 NOW = datetime(2026, 12, 26, 8, 0, 0, 123457, tzinfo=UTC)
 
@@ -34,3 +34,8 @@ def test_a_page_links_to_the_next_only_when_there_is_one():
     assert cut(rows, 2, "at") == (rows[:2], encode(NOW, rows[1]["id"]))
     assert cut(rows, 3, "at") == (rows, None)
     assert cut([], 3, "at") == ([], None)
+
+
+@pytest.mark.parametrize(("page", "total", "shown"), [(1, 0, 1), (1, 25, 1), (2, 25, 1), (2, 26, 2), (9, 51, 3)])
+def test_a_page_past_the_end_is_the_last_one(page, total, shown):
+    assert within(page, 25, total) == shown

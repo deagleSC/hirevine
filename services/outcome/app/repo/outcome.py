@@ -17,6 +17,14 @@ _MSG = ("application_id, job_id, workspace_id, candidate_id, listing_title, comp
         "body, ai_body, citations, draft_flags, claimed_at, drafted_at, model_id, prompt_version, edited_by, "
         "edited_at, released_at")
 
+# The hiring team's table: whoever reached the final step first, then the most steps completed, then rank; candidates
+# without a score and withdrawn ones last. The same order as `scores.order`, which sorts the live ones.
+_ORDER = ("case when f.status <> 'active' then 3 when f.absolute is null then 2 when f.reached_final then 0 "
+          "else 1 end, "
+          "case when f.status = 'active' and f.absolute is not null then -f.coverage_done else 0 end, "
+          "case when f.status = 'active' and f.absolute is not null then coalesce(f.rank, 0) else 0 end, "
+          'f.candidate_name collate "C", f.application_id')
+
 
 async def report(tx: Tx, job_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any] | None:
     lock = " for update" if for_update else ""
@@ -47,15 +55,45 @@ async def add_message(tx: Tx, fields: dict[str, Any]) -> None:
 
 
 async def finals(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
-    return await tx.fetch_all(f"select {_FINAL} from final_reports where job_id = :j", {"j": job_id})
+    return await tx.fetch_all(f"select {_FINAL} from final_reports f where job_id = :j order by {_ORDER}",
+                              {"j": job_id})
+
+
+async def finals_count(tx: Tx, job_id: uuid.UUID) -> int:
+    row = await tx.fetch_one("select count(*) as n from final_reports where job_id = :j", {"j": job_id})
+    return int(row["n"]) if row else 0
+
+
+async def finals_page(tx: Tx, job_id: uuid.UUID, *, offset: int, limit: int) -> list[dict[str, Any]]:
+    return await tx.fetch_all(f"select {_FINAL} from final_reports f where job_id = :j order by {_ORDER} "
+                              "limit :n offset :o", {"j": job_id, "n": limit, "o": offset})
+
+
+async def neighbours(tx: Tx, job_id: uuid.UUID, application_id: uuid.UUID) -> list[dict[str, Any]]:
+    """The candidate and those before and after them among the people who get a message, in the table's order, each
+    with their `place` and the `total`. Empty when this candidate gets no message."""
+    return await tx.fetch_all(
+        f"with told as (select f.application_id, f.candidate_name, row_number() over (order by {_ORDER}) as place, "
+        "count(*) over () as total from final_reports f join messages m on m.application_id = f.application_id "
+        "where f.job_id = :j) select t.* from told t join told me on me.application_id = :a "
+        "where t.place between me.place - 1 and me.place + 1 order by t.place", {"j": job_id, "a": application_id})
 
 
 async def final(tx: Tx, application_id: uuid.UUID) -> dict[str, Any] | None:
     return await tx.fetch_one(f"select {_FINAL} from final_reports where application_id = :a", {"a": application_id})
 
 
-async def messages(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:
-    return await tx.fetch_all(f"select {_MSG} from messages where job_id = :j", {"j": job_id})
+async def messages_for(tx: Tx, application_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
+    if not application_ids:
+        return {}
+    rows = await tx.fetch_all(f"select {_MSG} from messages where application_id = any(:ids)", {"ids": application_ids})
+    return {r["application_id"]: r for r in rows}
+
+
+async def decision_counts(tx: Tx, job_id: uuid.UUID) -> dict[str, int]:
+    rows = await tx.fetch_all("select decision, count(*) as n from messages where job_id = :j group by decision",
+                              {"j": job_id})
+    return {r["decision"]: int(r["n"]) for r in rows}
 
 
 async def message(tx: Tx, application_id: uuid.UUID, *, for_update: bool = False) -> dict[str, Any] | None:

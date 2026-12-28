@@ -9,8 +9,9 @@ from typing import Any
 from fastapi import APIRouter, Request
 
 from hirevine_core.auth import Principal, require_role, require_service
-from hirevine_core.db import SYSTEM_CLAIMS, Database
+from hirevine_core.db import SYSTEM_CLAIMS, Database, Tx
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, PageNumber, within
 from hirevine_events import EventBus
 
 from app.api import schemas
@@ -72,44 +73,75 @@ def _status(report: dict[str, Any], pending: int) -> str:
     return "drafting" if pending else "ready"
 
 
-@public.get("/listings/{listing_id}", response_model=schemas.OutcomeReport, operation_id="outcome_report")
+async def _live(request: Request, listing_id: uuid.UUID, workspace_id: uuid.UUID
+                ) -> tuple[schemas.OutcomeSummary, list[scores.Result]]:
+    listing, results = await domain.live(_services(request), listing_id, workspace_id)
+    nodes = scores.scored_nodes(listing["definition"])
+    return schemas.OutcomeSummary(listing_id=listing_id, listing_title=listing["title"], status="live",
+                                  nodes=[schemas.NodeWeight(**n) for n in nodes]), scores.order(results, len(nodes))
+
+
+async def _summary(tx: Tx, rep: dict[str, Any]) -> schemas.OutcomeSummary:
+    pending = await repo.pending_count(tx, rep["job_id"])
+    return schemas.OutcomeSummary(
+        listing_id=rep["job_id"], listing_title=rep["listing_title"],
+        status=_status(rep, pending),  # type: ignore[arg-type]
+        frozen_at=rep["frozen_at"], ready_at=rep["ready_at"], released_at=rep["released_at"],
+        nodes=[schemas.NodeWeight(**n) for n in rep["nodes"]], pending=pending,
+        counts=await repo.decision_counts(tx, rep["job_id"]))
+
+
+@public.get("/listings/{listing_id}/summary", response_model=schemas.OutcomeSummary, operation_id="outcome_summary")
+async def summary(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.OutcomeSummary:
+    """Where the listing's outcomes stand: the scores' weights, and once frozen how many messages are left to draft and
+    how many candidates have each decision. The candidates themselves are in `/candidates`."""
+    workspace_id = _workspace(principal)
+    async with _db(request).transaction(principal.claims()) as tx:
+        rep = await repo.report(tx, listing_id)
+        if rep is not None:
+            return await _summary(tx, rep)
+    return (await _live(request, listing_id, workspace_id))[0]
+
+
+@public.get("/listings/{listing_id}/candidates", response_model=schemas.OutcomeCandidates,
+            operation_id="outcome_candidates")
+async def candidates(listing_id: uuid.UUID, request: Request, page: PageNumber = 1,
+                     page_size: PageLimit = DEFAULT_LIMIT, principal: Principal = Manager) -> schemas.OutcomeCandidates:
+    """A page of the listing's candidates, ranked with absolute and relative scores. Live while the listing is open
+    (scores move with every new result); frozen once every stage on the closed listing has ended, with each
+    candidate's decision and message. A page past the end answers with the last one."""
+    workspace_id = _workspace(principal)
+    async with _db(request).transaction(principal.claims()) as tx:
+        rep = await repo.report(tx, listing_id)
+        if rep is not None:
+            total = await repo.finals_count(tx, listing_id)
+            page = within(page, page_size, total)
+            finals = await repo.finals_page(tx, listing_id, offset=(page - 1) * page_size, limit=page_size)
+            msgs = await repo.messages_for(tx, [f["application_id"] for f in finals])
+            rows = [_row(f, msgs.get(f["application_id"])) for f in finals]
+    if rep is None:
+        _, results = await _live(request, listing_id, workspace_id)
+        total = len(results)
+        page = within(page, page_size, total)
+        rows = [_row(_live_row(r)) for r in results[(page - 1) * page_size:page * page_size]]
+    return schemas.OutcomeCandidates(items=rows, page=page, page_size=page_size, total=total)
+
+
+@public.get("/listings/{listing_id}", response_model=schemas.OutcomeReport, operation_id="outcome_report",
+            deprecated=True)
 async def report(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.OutcomeReport:
-    """The listing's candidates ranked with absolute and relative scores. Live while the listing is open (scores
-    move with every new result); frozen once every stage on the closed listing has ended, with each candidate's
-    decision and message."""
+    """The summary and every candidate at once. Being replaced by `/summary` and `/candidates`: it goes once no app that
+    reads it is live."""
     workspace_id = _workspace(principal)
     async with _db(request).transaction(principal.claims()) as tx:
         rep = await repo.report(tx, listing_id)
         if rep is not None:
             finals = await repo.finals(tx, listing_id)
-            msgs = {m["application_id"]: m for m in await repo.messages(tx, listing_id)}
-            pending = await repo.pending_count(tx, listing_id)
-    if rep is None:
-        listing, results = await domain.live(_services(request), listing_id, workspace_id)
-        nodes = scores.scored_nodes(listing["definition"])
-        rows = [_row(_live_row(r)) for r in scores.order(results, len(nodes))]
-        return schemas.OutcomeReport(listing_id=listing_id, listing_title=listing["title"], status="live",
-                                     nodes=[schemas.NodeWeight(**n) for n in nodes], candidates=rows)
-    results_order = {r["application_id"]: i for i, r in enumerate(_ordered(finals))}
-    rows = [_row(r, msgs.get(r["application_id"])) for r in sorted(finals, key=lambda r: results_order[
-        r["application_id"]])]
-    counts: dict[str, int] = {}
-    for m in msgs.values():
-        counts[m["decision"]] = counts.get(m["decision"], 0) + 1
-    return schemas.OutcomeReport(
-        listing_id=listing_id, listing_title=rep["listing_title"], status=_status(rep, pending),  # type: ignore[arg-type]
-        frozen_at=rep["frozen_at"], ready_at=rep["ready_at"], released_at=rep["released_at"],
-        nodes=[schemas.NodeWeight(**n) for n in rep["nodes"]], candidates=rows, pending=pending, counts=counts)
-
-
-def _ordered(finals: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    def key(r: dict[str, Any]) -> tuple[int, int, int, str]:
-        if r["status"] != "active":
-            return (3, 0, 0, r["candidate_name"])
-        if r["absolute"] is None:
-            return (2, 0, 0, r["candidate_name"])
-        return (0 if r["reached_final"] else 1, -r["coverage_done"], r["rank"] or 0, r["candidate_name"])
-    return sorted(finals, key=key)
+            msgs = await repo.messages_for(tx, [f["application_id"] for f in finals])
+            return schemas.OutcomeReport(**(await _summary(tx, rep)).model_dump(),
+                                         candidates=[_row(f, msgs.get(f["application_id"])) for f in finals])
+    live, results = await _live(request, listing_id, workspace_id)
+    return schemas.OutcomeReport(**live.model_dump(), candidates=[_row(_live_row(r)) for r in results])
 
 
 async def _frozen(tx: Any, listing_id: uuid.UUID) -> dict[str, Any]:
@@ -118,6 +150,16 @@ async def _frozen(tx: Any, listing_id: uuid.UUID) -> dict[str, Any]:
         raise Problem(409, "not_ready", "Outcomes aren't ready yet",
                       detail="They are computed once the listing is closed and every candidate's stage has ended.")
     return rep
+
+
+def _queue(near: list[dict[str, Any]], application_id: uuid.UUID) -> schemas.MessageQueue | None:
+    at = next((i for i, r in enumerate(near) if r["application_id"] == application_id), None)
+    if at is None:
+        return None
+    stops = [schemas.QueueStop(application_id=r["application_id"], candidate_name=r["candidate_name"]) for r in near]
+    return schemas.MessageQueue(place=near[at]["place"], total=near[at]["total"],
+                                previous=stops[at - 1] if at else None,
+                                next=stops[at + 1] if at + 1 < len(stops) else None)
 
 
 async def _candidate(request: Request, principal: Principal, listing_id: uuid.UUID,
@@ -129,6 +171,7 @@ async def _candidate(request: Request, principal: Principal, listing_id: uuid.UU
         final = await repo.final(tx, application_id)
         msg = await repo.message(tx, application_id)
         pending = await repo.pending_count(tx, listing_id)
+        near = await repo.neighbours(tx, listing_id, application_id)
     if final is None or final["job_id"] != listing_id:
         raise Problem(404, "not_found", "No outcome for this candidate")
     reached = [s["node_type"] for s in final["stages"] if s["status"] != "not_reached"]
@@ -143,7 +186,8 @@ async def _candidate(request: Request, principal: Principal, listing_id: uuid.UU
     return schemas.CandidateOutcome(
         listing_id=listing_id, listing_title=rep["listing_title"],
         report_status=_status(rep, pending),  # type: ignore[arg-type]
-        candidate=_row(final, msg), message=message, evidence=[schemas.OutcomeEvidence(**e) for e in evidence])
+        candidate=_row(final, msg), message=message, evidence=[schemas.OutcomeEvidence(**e) for e in evidence],
+        queue=_queue(near, application_id))
 
 
 @public.get("/listings/{listing_id}/candidates/{application_id}", response_model=schemas.CandidateOutcome,
@@ -216,7 +260,7 @@ async def decisions(body: schemas.DecisionsRequest, request: Request,
     """Frozen decisions and absolute scores per candidate for closed listings: the shortlist count and the final
     score distribution on the analytics pages. No names, messages, ranks or percentiles."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        rows = await repo.decisions(tx, body.listing_ids[:200])
+        rows = await repo.decisions(tx, body.listing_ids)
     return schemas.Decisions(rows=[schemas.DecisionRow(
         listing_id=r["listing_id"], application_id=r["application_id"],
         decision=r["decision"] if r["status"] == "active" else None, absolute=_f(r["absolute"]),

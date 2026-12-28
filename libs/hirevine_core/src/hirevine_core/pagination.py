@@ -1,4 +1,5 @@
-"""Cursor pages: `?cursor=&limit=` in, `{"items": [...], "next_cursor": "..."}` out.
+"""Cursor pages: `?cursor=&limit=` in, `{"items": [...], "next_cursor": "..."}` out. Numbered pages, for a table whose
+order changes while people read it: `?page=&page_size=` in, `{"items": [...], "page", "page_size", "total"}` out.
 
 A cursor names the last row of a page by its sort time and its ID, so two rows with the same time can't fall between
 pages. The query has to order by both, compare both (`(created_at, id) < (:at, :id)`) and fetch one row more than the
@@ -24,6 +25,7 @@ MICROSECOND = timedelta(microseconds=1)
 
 PageLimit = Annotated[int, Query(ge=1, le=MAX_LIMIT)]
 Ids = Annotated[list[uuid.UUID] | None, Query(min_length=1, max_length=MAX_LIMIT)]
+PageNumber = Annotated[int, Query(ge=1)]
 Position = tuple[datetime, uuid.UUID]
 
 
@@ -35,6 +37,18 @@ class CursorPage[T](BaseModel):
     def whole(cls, items: list[T]) -> Self:
         """A short list sent in one go. It has the same shape, so it can start paging without breaking an app."""
         return cls(items=items, next_cursor=None)
+
+
+class NumberedPage[T](BaseModel):
+    items: list[T]
+    page: int
+    page_size: int
+    total: int
+
+
+def within(page: int, page_size: int, total: int) -> int:
+    """The page to show: a list that got shorter while someone was on its last page shows its new last page."""
+    return min(page, max(1, -(-total // page_size)))
 
 
 def encode(at: datetime, ident: uuid.UUID) -> str:

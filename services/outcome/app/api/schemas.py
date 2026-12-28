@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from hirevine_core.pagination import NumberedPage
+
 Decision = Literal["shortlist", "not_selected"]
 MessageStatus = Literal["pending", "drafted", "template", "edited"]
 
@@ -51,9 +53,9 @@ class NodeWeight(BaseModel):
     weight: int
 
 
-class OutcomeReport(BaseModel):
-    """A listing's outcomes for the hiring team. `live` while it is open (the scores still move), `drafting` once
-    frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied."""
+class OutcomeSummary(BaseModel):
+    """How a listing's outcomes stand, for the hiring team. `live` while it is open (the scores still move), `drafting`
+    once frozen while messages are written, `ready` to release, `released`, or `empty` when no one applied."""
 
     listing_id: uuid.UUID
     listing_title: str
@@ -62,9 +64,16 @@ class OutcomeReport(BaseModel):
     ready_at: datetime | None = None
     released_at: datetime | None = None
     nodes: list[NodeWeight]
-    candidates: list[CandidateRow]
     pending: int = Field(0, description="Messages still being drafted")
     counts: dict[str, int] = Field(default_factory=dict, description="Candidates per decision")
+
+
+class OutcomeReport(OutcomeSummary):
+    candidates: list[CandidateRow]
+
+
+class OutcomeCandidates(NumberedPage[CandidateRow]):
+    pass
 
 
 class Citation(BaseModel):
@@ -99,6 +108,20 @@ class Message(BaseModel):
     prompt_version: str | None = None
 
 
+class QueueStop(BaseModel):
+    application_id: uuid.UUID
+    candidate_name: str
+
+
+class MessageQueue(BaseModel):
+    """Where a candidate is among those who get a message, in the table's order."""
+
+    place: int
+    total: int
+    previous: QueueStop | None
+    next: QueueStop | None
+
+
 class CandidateOutcome(BaseModel):
     """One candidate's outcome for the hiring team: scores, the message and the evidence it can cite."""
 
@@ -108,6 +131,7 @@ class CandidateOutcome(BaseModel):
     candidate: CandidateRow
     message: Message | None
     evidence: list[OutcomeEvidence]
+    queue: MessageQueue | None = Field(None, description="Not there for a candidate who withdrew: they get no message")
 
 
 Body = Annotated[str, StringConstraints(max_length=4000)]
@@ -153,7 +177,7 @@ class MyOutcome(BaseModel):
 
 
 class DecisionsRequest(BaseModel):
-    listing_ids: list[uuid.UUID]
+    listing_ids: list[uuid.UUID] = Field(max_length=200)
 
 
 class DecisionRow(BaseModel):
