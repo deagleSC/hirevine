@@ -184,7 +184,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await expect(manager.getByRole("heading", { level: 1, name: "AI decision record" })).toBeVisible();
   const decided = Number(await figure("Stage decisions").locator("dd").first().textContent());
   expect(decided).toBeGreaterThanOrEqual(4);
-  const [log] = await Promise.all([manager.waitForEvent("download"), manager.getByRole("button", { name: "Download the log" }).click()]);
+  const [log] = await Promise.all([manager.waitForEvent("download"), manager.getByRole("button", { name: "Download log" }).click()]);
   const lines = readFileSync(await log.path(), "utf8").trim().split("\r\n");
   expect(lines).toHaveLength(decided + 1);
   expect(lines.join()).not.toContain("Meera");

@@ -57,8 +57,8 @@ export function reportValue(value: ReportCell, unit: ReportUnit): string {
 
 function change({ value, previous, unit }: ReportFigure): string | null {
   if (previous === null || value === null) return null;
-  if (value === previous) return "Same as the period before";
-  return `${reportValue(previous, unit)} in the period before`;
+  if (value === previous) return "No change from previous period";
+  return `${reportValue(previous, unit)} in the previous period`;
 }
 
 function Figures({ figures }: { figures: ReportFigure[] }) {
@@ -99,17 +99,17 @@ export function ReportBody({ content, titles }: { content: ReportContent; titles
     <div className="flex flex-col gap-10">
       <Figures figures={figures} />
       {days.some((d) => d.count) ? (
-        <Section title="Applications" description="Received on each day of the period, in Indian time." keep>
+        <Section title="Applications" description="Applications received per day (IST)." keep>
           <VolumeChart days={days} />
         </Section>
       ) : null}
       {funnel.length ? (
-        <Section title="Funnel" description="How far the people who applied in this period have got." keep>
+        <Section title="Funnel" description="Progress of candidates who applied in this period." keep>
           <FunnelChart steps={funnel} />
         </Section>
       ) : null}
       {scores.length ? (
-        <Section title="Score spread" description="How many candidates scored in each band of ten points.">
+        <Section title="Score distribution" description="Number of candidates in each 10-point band.">
           <div className="grid gap-8 lg:grid-cols-2 print:grid-cols-2">
             {scores.map((s) => (
               <div key={s.label} className="flex min-w-0 break-inside-avoid flex-col gap-2">
@@ -149,11 +149,11 @@ export function ReportBody({ content, titles }: { content: ReportContent; titles
               </TableBody>
             </Table>
           ) : (
-            <p className="text-sm text-muted-foreground">Nothing to show for this period.</p>
+            <p className="text-sm text-muted-foreground">No data for this period.</p>
           )}
         </Section>
       ))}
-      <Section title="How to read this report" keep>
+      <Section title="Methodology" keep>
         <ul className="flex max-w-prose list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
           {notes.map((n) => (
             <li key={n}>{n}</li>

@@ -24,7 +24,7 @@ export const HiringSummary: Story = {
       figures: [
         { key: "applications", label: "Applications received", value: 48, unit: "count", previous: 31, hint: null },
         { key: "first_decision", label: "Median time to first decision", value: 52.8, unit: "hours", previous: null, hint: "From applying to the resume decision" },
-        { key: "agreement", label: "Agreement with the AI", value: 0.875, unit: "percent", previous: 0.875, hint: null },
+        { key: "agreement", label: "AI agreement rate", value: 0.875, unit: "percent", previous: 0.875, hint: null },
       ],
       funnel: [
         { key: "applied", label: "Applied", count: 48 },
@@ -50,8 +50,8 @@ export const HiringSummary: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
     await expect(page.getByText("2.2 days")).toBeVisible();
-    await expect(page.getByText("31 in the period before")).toBeVisible();
-    await expect(page.getByText("Same as the period before")).toBeVisible();
+    await expect(page.getByText("31 in the previous period")).toBeVisible();
+    await expect(page.getByText("No change from previous period")).toBeVisible();
     // Rows fade in.
     await waitFor(() => expect(page.getByRole("cell", { name: "Senior Backend Engineer, Payments" })).toBeVisible());
   },

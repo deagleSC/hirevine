@@ -7,11 +7,11 @@ export type Kind = SavedReport["kind"];
 export type Period = { start: string; end: string };
 
 export const KINDS: Record<Kind, { title: string; about: string }> = {
-  hiring_summary: { title: "Hiring summary", about: "Applications, decisions, shortlists and speed, compared with the period before." },
-  pipeline: { title: "Pipeline and speed", about: "Where candidates drop off, how long each stage takes and who is waiting on your team." },
-  assessment_quality: { title: "Assessment quality", about: "How scores spread, and how often your team agrees with the AI." },
-  ai_decisions: { title: "AI decision record", about: "Who made each decision and when the AI was overruled, with a log for audits." },
-  usage: { title: "Usage", about: "Listings, applicants and AI screening used, against your plan's limits." },
+  hiring_summary: { title: "Hiring summary", about: "Applications, decisions, shortlists and time to decision, compared with the previous period." },
+  pipeline: { title: "Pipeline and speed", about: "Stage conversion, time in stage and candidates awaiting a team decision." },
+  assessment_quality: { title: "Assessment quality", about: "Score distribution by stage and agreement between AI recommendations and team decisions." },
+  ai_decisions: { title: "AI decision record", about: "Human and automated decisions, overruled AI recommendations and an exportable audit log." },
+  usage: { title: "Usage", about: "Listings, applicants and AI screening volume, measured against plan limits." },
 };
 export const KIND_IDS = Object.keys(KINDS) as Kind[];
 
@@ -27,7 +27,7 @@ export const PRESETS = {
   this_month: "This month",
   last_month: "Last month",
   last_quarter: "Last quarter",
-  custom: "Choose dates",
+  custom: "Custom range",
 } as const;
 export type Preset = keyof typeof PRESETS;
 
@@ -53,10 +53,10 @@ export function periodOf(preset: Exclude<Preset, "custom">, now = today()): Peri
 
 /** Why a period can't be reported on, or null when it can. */
 export function periodProblem({ start, end }: Period): string | null {
-  if (!start || !end) return "Choose the first and last day.";
-  if (end < start) return "The last day can't be before the first.";
-  if (end > today()) return "The last day can't be after today.";
-  if ((Date.parse(end) - Date.parse(start)) / DAY >= 366) return "A report covers at most a year.";
+  if (!start || !end) return "Enter a start date and an end date.";
+  if (end < start) return "The end date must be on or after the start date.";
+  if (end > today()) return "The end date can't be in the future.";
+  if ((Date.parse(end) - Date.parse(start)) / DAY >= 366) return "Reports can cover up to one year.";
   return null;
 }
 
@@ -80,13 +80,13 @@ export function reportRows(r: SavedReport, titles: Record<string, string>, organ
     ["Period", r.start_day, r.end_day],
     ["Generated", r.created_at],
     [],
-    ["Figure", "Value", "Period before"],
+    ["Figure", "Value", "Previous period"],
     ...c.figures.map((f) => [head(f.label, f.unit), value(f.value, f.unit), value(f.previous, f.unit)]),
   ];
   if (c.funnel.length) rows.push([], ["Funnel", "Candidates"], ...c.funnel.map((s) => [s.label, s.count]));
   for (const t of c.tables) rows.push([], [t.title], t.columns.map((x) => head(x.label, x.unit)), ...t.rows.map((row) => t.columns.map((x, i) => value(row[i] ?? null, x.unit))));
   if (c.applications_per_day.length) rows.push([], ["Day", "Applications"], ...c.applications_per_day.map((d) => [d.day, d.count]));
-  rows.push([], ["Notes"], ...c.notes.map((n) => [n]));
+  rows.push([], ["Methodology"], ...c.notes.map((n) => [n]));
   return rows;
 }
 
@@ -101,7 +101,7 @@ export function decisionRows(log: Schemas["LoggedDecision"][], titles: Record<st
       d.application_id,
       STAGE[d.node_type] ?? d.node_type,
       d.score,
-      d.score_status === "scored" ? "Scored by AI" : d.score_status === "needs_review" ? "Sent to a person" : "Not scored",
+      d.score_status === "scored" ? "Scored by AI" : d.score_status === "needs_review" ? "Manual review" : "Not scored",
       d.recommendation === "advance" ? "Advance" : d.recommendation === "stop" ? "Stop" : "None",
       d.decision === "advanced" ? "Advanced" : "Stopped",
       d.decided_by === "manager" ? "Hiring team" : "Automatic rule",

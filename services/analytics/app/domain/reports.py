@@ -164,7 +164,7 @@ def hiring_summary(facts: Facts, period: Period) -> Row:
     return _report(
         [_figure("applications", "Applications received", now["applications"], previous=then["applications"]),
          _figure("decisions", "Stage decisions made", now["decisions"], previous=then["decisions"]),
-         _figure("outcomes", "Candidates given an outcome", now["outcomes"], previous=then["outcomes"]),
+         _figure("outcomes", "Outcomes released", now["outcomes"], previous=then["outcomes"]),
          _figure("shortlisted", "Candidates shortlisted", now["shortlisted"], previous=then["shortlisted"]),
          _figure("first_decision", "Median time to first decision", now["first_decision"], "hours",
                  then["first_decision"], "From applying to the resume decision"),
@@ -216,27 +216,27 @@ def pipeline(facts: Facts, period: Period) -> Row:
     held = [hours_between(r.get("scored_at"), facts.now) for r in runs if waiting(r)]
     return _report(
         [_figure("applicants", "Applicants", len(apps)),
-         _figure("withdrawn", "Withdrew", sum(1 for a in apps.values() if a.get("withdrawn_at"))),
+         _figure("withdrawn", "Withdrawn", sum(1 for a in apps.values() if a.get("withdrawn_at"))),
          _figure("completion", "Stage completion", rate(done, reached), "percent",
                  hint=f"{done} of {reached} stages reached were completed" if reached else None),
-         _figure("team_wait", "Median wait for a decision", team_wait(runs), "hours",
+         _figure("team_wait", "Median decision time", team_wait(runs), "hours",
                  hint="From the AI's score to your team's decision"),
-         _figure("waiting", "Waiting for your team", len(held), hint="Scored, on an open listing, with no decision"),
-         _figure("longest_wait", "Longest wait so far", max((h for h in held if h is not None), default=None),
+         _figure("waiting", "Awaiting team decision", len(held), hint="Scored candidates on open listings"),
+         _figure("longest_wait", "Longest current wait", max((h for h in held if h is not None), default=None),
                  "hours")],
-        [_table("stages", "Stage by stage", "Where candidates drop off and where time goes.",
+        [_table("stages", "Stage by stage", "Candidate drop-off and time spent at each stage.",
                 [("stage", "Stage", "text"), ("reached", "Reached", "count"), ("completed", "Completed", "count"),
-                 ("completion", "Completion", "percent"), ("timed_out", "Ran out of time", "count"),
-                 ("extended", "Given more time", "count"), ("pass_rate", "Pass rate", "percent"),
-                 ("to_complete", "Median time to complete", "hours"),
-                 ("team_wait", "Median wait for a decision", "hours"), ("waiting", "Waiting now", "count")], stages),
-         _table("listings", "By listing", "Listings with the most people waiting come first.",
+                 ("completion", "Completion", "percent"), ("timed_out", "Timed out", "count"),
+                 ("extended", "Extended", "count"), ("pass_rate", "Pass rate", "percent"),
+                 ("to_complete", "Median completion time", "hours"),
+                 ("team_wait", "Median decision time", "hours"), ("waiting", "Awaiting decision", "count")], stages),
+         _table("listings", "By listing", "Ordered by the number of candidates awaiting a decision.",
                 [("listing", "Listing", "listing"), ("applicants", "Applicants", "count"),
-                 ("withdrawn", "Withdrew", "count"), ("completion", "Stage completion", "percent"),
-                 ("team_wait", "Median wait for a decision", "hours"), ("waiting", "Waiting now", "count")],
+                 ("withdrawn", "Withdrawn", "count"), ("completion", "Stage completion", "percent"),
+                 ("team_wait", "Median decision time", "hours"), ("waiting", "Awaiting decision", "count")],
                 listings)],
         ["This report follows the people who applied in the period, and shows where they were when it was generated.",
-         "Someone still working on a stage counts as not having completed it yet.",
+         "Candidates still working on a stage are counted as not yet completed.",
          "Pass rate is the share of decided candidates who were advanced, by your team or automatically."],
         funnel=metrics.funnel(len(apps), stats, None) if apps else None)
 
@@ -278,21 +278,21 @@ def assessment_quality(facts: Facts, period: Period) -> Row:
     listings.sort(key=lambda r: -r[1])
     return _report(
         [_figure("scored", "Stages scored by AI", now["scored"], previous=then["scored"]),
-         _figure("review", "Sent to a person to score", now["review"], previous=then["review"],
-                 hint="The AI couldn't score these with evidence"),
-         _figure("review_rate", "Share sent to a person", now["review_rate"], "percent", then["review_rate"]),
-         _figure("agreement", "Agreement with the AI", now["agreement"], "percent", then["agreement"],
+         _figure("review", "Referred for manual review", now["review"], previous=then["review"],
+                 hint="Not scored by AI for lack of evidence"),
+         _figure("review_rate", "Manual review rate", now["review_rate"], "percent", then["review_rate"]),
+         _figure("agreement", "AI agreement rate", now["agreement"], "percent", then["agreement"],
                  f"{now['agreed']} of {now['team']} of your team's decisions" if now["team"] else None)],
         [_table("stages", "Scores by stage",
-                "A useful stage scores the people you advance well above the people you stop.",
+                "An effective stage scores advanced candidates well above stopped candidates.",
                 [("stage", "Stage", "text"), ("scored", "Scored", "count"),
-                 ("review", "Sent to a person", "count"), ("median", "Median score", "score"),
-                 ("low", "Lower quarter below", "score"), ("high", "Upper quarter above", "score"),
+                 ("review", "Manual review", "count"), ("median", "Median score", "score"),
+                 ("low", "25th percentile", "score"), ("high", "75th percentile", "score"),
                  ("advanced", "Median, advanced", "score"), ("stopped", "Median, stopped", "score"),
                  ("team", "Team decisions", "count"), ("agreement", "Agreement", "percent")], rows),
-         _table("listings", "Scores by listing", "How each listing's scores were used.",
+         _table("listings", "Scores by listing", "Scoring volume and AI agreement for each listing.",
                 [("listing", "Listing", "listing"), ("scored", "Scored", "count"),
-                 ("review", "Sent to a person", "count"), ("team", "Team decisions", "count"),
+                 ("review", "Manual review", "count"), ("team", "Team decisions", "count"),
                  ("agreement", "Agreement", "percent")], listings)],
         ["Counts every stage scored in the period, with any decision made on it by the time the report was generated.",
          "Agreement leaves out candidates who were advanced automatically, because those follow the AI by definition."],
@@ -320,7 +320,7 @@ def ai_decisions(facts: Facts, period: Period) -> Row:
         ("team_advanced", "Advanced by team", "count"), ("auto_advanced", "Advanced automatically", "count"),
         ("team_stopped", "Stopped by team", "count"), ("auto_stopped", "Stopped automatically", "count"),
         ("over_advanced", "Advanced against the AI", "count"), ("over_stopped", "Stopped against the AI", "count"),
-        ("no_advice", "Decided without AI advice", "count")]
+        ("no_advice", "No AI recommendation", "count")]
     stages = [row(n["label"], mine) for n in EVERY_NODE
               if (mine := [r for r in runs if r["node_type"] == n["node_type"]])]
     listings = sorted((row(str(lid), mine) for lid, mine in _by_listing(runs).items()), key=lambda r: -sum(r[1:5]))
@@ -328,14 +328,14 @@ def ai_decisions(facts: Facts, period: Period) -> Row:
     auto_stop: Callable[[Row], bool] = lambda r: r["decision"] == "stopped" and r["decided_by"] == "auto"  # noqa: E731
     return _report(
         [_figure("decisions", "Stage decisions", len(runs), previous=len(earlier)),
-         _figure("team", "Made by a person", share(runs), "percent", share(earlier)),
-         _figure("auto_stopped", "Stopped without a person", count(runs, auto_stop),
+         _figure("team", "Decided by the team", share(runs), "percent", share(earlier)),
+         _figure("auto_stopped", "Stopped automatically", count(runs, auto_stop),
                  previous=count(earlier, auto_stop)),
          _figure("overruled", "AI recommendations overruled", count(runs, _overruled),
                  previous=count(earlier, _overruled))],
-        [_table("stages", "Who decided, by stage", "Every decision to advance or stop a candidate.",
+        [_table("stages", "Decisions by stage", "Every decision to advance or stop a candidate.",
                 [("stage", "Stage", "text"), *columns], stages),
-         _table("listings", "Who decided, by listing", "The same decisions, grouped by listing.",
+         _table("listings", "Decisions by listing", "The same decisions, grouped by listing.",
                 [("listing", "Listing", "listing"), *columns], listings)],
         ["The decision log lists every decision behind these totals: the score, the AI's recommendation, the decision, "
          "whether a person or a rule made it, and when. It identifies candidates by application ID, not by name.",
@@ -366,11 +366,11 @@ def usage(facts: Facts, period: Period) -> Row:
         _figure("applications", "Applications received", now["applications"], previous=then["applications"]),
         _figure("scored", "Stages scored by AI", now["scored"], previous=then["scored"]),
         _figure("interviews", "AI interviews completed", now["interviews"], previous=then["interviews"]),
-        _figure("minutes", "Voice interview time", now["minutes"], "minutes", then["minutes"])]
+        _figure("minutes", "Voice interview minutes", now["minutes"], "minutes", then["minutes"])]
     if plan:
         figures.insert(0, _figure("allowance", "Listing allowance used", plan["listings_used"],
-                                  hint=f"Of {plan['listings_quota']} on the {plan['plan_name']} plan, across the whole "
-                                       "organisation, when generated"))
+                                  hint=f"Of {plan['listings_quota']} on the {plan['plan_name']} plan, across the "
+                                       "organisation"))
     apps, runs = _by_listing(facts.apps), _by_listing(facts.runs)
     rows = []
     for listing in facts.listings:
@@ -389,13 +389,13 @@ def usage(facts: Facts, period: Period) -> Row:
     columns: list[tuple[str, str, Unit]] = [
         ("listing", "Listing", "listing"), ("status", "Status", "text"), ("applications", "Applications", "count"),
         ("scored", "Stages scored", "count"), ("interviews", "Interviews", "count"),
-        ("minutes", "Voice time", "minutes")]
+        ("minutes", "Voice minutes", "minutes")]
     if plan:
-        columns += [("total", "Applicants in all", "count"), ("cap", "Applicant limit", "count")]
+        columns += [("total", "Total applicants", "count"), ("cap", "Applicant limit", "count")]
     return _report(
         figures,
         [_table("listings", "Usage by listing", "Listings that were open or active in the period.", columns, rows)],
-        ["Voice time runs from the start of a voice interview to its end. Typed interviews don't use any."]
+        ["Voice minutes are measured from the start to the end of each voice interview. Typed interviews are excluded."]
         + ([] if plan else ["Plan limits weren't available when this report was generated. The Plan page has them."]),
         applications_per_day=metrics.per_day((a["applied_at"] for a in facts.apps), period.start, period.end))
 

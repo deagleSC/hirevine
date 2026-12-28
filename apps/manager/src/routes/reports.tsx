@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Download, FileText, ListChecks, Printer, Trash2 } from "lucide-react";
+import { Download, ListChecks, Printer, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
@@ -8,7 +8,7 @@ import { ReportBody } from "@hirevine/ui/blocks/report";
 import { Button } from "@hirevine/ui/components/button";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@hirevine/ui/components/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Field, FieldError, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group";
@@ -48,7 +48,7 @@ function ListingPicker({ value, onChange }: { value: string[] | null; onChange: 
         <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All listings</SelectItem>
-          <SelectItem value="some">Choose listings</SelectItem>
+          <SelectItem value="some">Selected listings</SelectItem>
         </SelectContent>
       </Select>
       {value ? (
@@ -56,7 +56,7 @@ function ListingPicker({ value, onChange }: { value: string[] | null; onChange: 
           <legend className="sr-only">Listings to include</legend>
           {listings.isPending ? <Skeleton className="m-2 h-6" /> : null}
           {listings.error ? <p className="p-2 text-sm">{errorMessage(listings.error)}</p> : null}
-          {listings.data?.length === 0 ? <p className="p-2 text-sm text-muted-foreground">You haven't published a listing yet.</p> : null}
+          {listings.data?.length === 0 ? <p className="p-2 text-sm text-muted-foreground">No published listings.</p> : null}
           {listings.data?.map((l) => (
             <label key={l.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 text-sm hover:bg-muted md:min-h-9">
               <Checkbox checked={value.includes(l.id)} onCheckedChange={(on) => onChange(on ? [...value, l.id] : value.filter((x) => x !== l.id))} />
@@ -94,7 +94,7 @@ function NewReport() {
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <fieldset>
-        <legend className="mb-3 type-section">What do you want to report on?</legend>
+        <legend className="mb-3 type-section">Report type</legend>
         <RadioGroup value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-0 divide-y border-y">
           {KIND_IDS.map((k) => (
             <label key={k} className="flex cursor-pointer items-start gap-3 px-2 py-3 hover:bg-muted/60 has-data-[state=checked]:bg-muted">
@@ -124,11 +124,11 @@ function NewReport() {
         {preset === "custom" ? (
           <div className="grid grid-cols-2 gap-3">
             <Field>
-              <FieldLabel htmlFor={`${id}-start`}>First day</FieldLabel>
+              <FieldLabel htmlFor={`${id}-start`}>Start date</FieldLabel>
               <Input id={`${id}-start`} type="date" max={today()} value={custom.start} onChange={(e) => setCustom({ ...custom, start: e.target.value })} />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${id}-end`}>Last day</FieldLabel>
+              <FieldLabel htmlFor={`${id}-end`}>End date</FieldLabel>
               <Input id={`${id}-end`} type="date" max={today()} value={custom.end} onChange={(e) => setCustom({ ...custom, end: e.target.value })} />
             </Field>
             {wrong ? <FieldError className="col-span-2">{wrong}</FieldError> : null}
@@ -157,9 +157,8 @@ function SavedReports() {
       {rows?.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyMedia variant="icon"><FileText aria-hidden /></EmptyMedia>
             <EmptyTitle>No saved reports</EmptyTitle>
-            <EmptyDescription>Generate one above. It stays here for your whole organisation, with the numbers it had that day.</EmptyDescription>
+            <EmptyDescription>Generated reports are saved here and available to everyone in your organisation.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : null}
@@ -180,7 +179,7 @@ function SavedReports() {
                   <Link to="/reports/$reportId" params={{ reportId: r.id }} className="text-link hover:opacity-80">{KINDS[r.kind].title}</Link>
                 </TableCell>
                 <TableCell>{periodLabel(r)}</TableCell>
-                <TableCell>{r.listing_ids ? `${r.listing_ids.length} chosen` : "All"}</TableCell>
+                <TableCell>{r.listing_ids ? `${r.listing_ids.length} selected` : "All"}</TableCell>
                 <TableCell className="text-muted-foreground">{dateTime(r.created_at)}{me && r.created_by === me ? " by you" : ""}</TableCell>
               </TableRow>
             ))}
@@ -242,11 +241,11 @@ function DeleteReport({ report }: { report: SavedReport }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete this report?</DialogTitle>
-          <DialogDescription>It's deleted for your whole organisation. A new report for the same period can show different numbers.</DialogDescription>
+          <DialogDescription>This removes the report for everyone in your organisation. A new report for the same period may show different figures.</DialogDescription>
         </DialogHeader>
         {remove.error ? <Note tone="danger" title={errorMessage(remove.error)} /> : null}
         <DialogFooter>
-          <DialogClose asChild><Button variant="ghost">Keep it</Button></DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
             {remove.isPending ? <Spinner /> : null}
             Delete report
@@ -278,11 +277,11 @@ function DecisionLog({ report }: { report: SavedReport }) {
     <div className="flex flex-col items-start gap-3 rounded-md border p-4 print:hidden">
       <div className="text-sm">
         <p className="font-medium">Decision log</p>
-        <p className="text-muted-foreground">One row for each decision in this period, for an audit or a compliance review. It's read fresh each time, so someone who has deleted their account isn't in it.</p>
+        <p className="text-muted-foreground">A record of every decision in this period, for audit and compliance review. The log reflects current data and excludes candidates who have deleted their accounts.</p>
       </div>
       <Button variant="outline" size="sm" disabled={download.isPending} onClick={() => download.mutate()}>
         {download.isPending ? <Spinner /> : <ListChecks aria-hidden />}
-        Download the log
+        Download log
       </Button>
       <div role="status" className="text-sm">{empty ? "No decisions were made in this period." : null}</div>
       {download.error ? <Note tone="danger" title={errorMessage(download.error)} /> : null}
@@ -316,7 +315,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
               <Download aria-hidden /> CSV
             </Button>
             <Button size="sm" onClick={() => window.print()}>
-              <Printer aria-hidden /> Print or save as PDF
+              <Printer aria-hidden /> Print or save PDF
             </Button>
           </>
         ) : undefined
@@ -336,7 +335,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
             <p className="hidden font-heading text-2xl font-semibold print:block">{KINDS[r.kind].title}</p>
             <p className="text-lg font-medium">{[organisation, periodLabel(r)].filter(Boolean).join(", ")}</p>
             <p className="text-sm text-muted-foreground">
-              {r.listing_ids ? r.listing_ids.map((l) => titles[l] ?? "Listing").join(", ") : "All listings"}. Generated {dateTime(r.created_at)}, and unchanged since.
+              {r.listing_ids ? r.listing_ids.map((l) => titles[l] ?? "Listing").join(", ") : "All listings"}. Generated {dateTime(r.created_at)}.
             </p>
           </header>
           {r.kind === "ai_decisions" ? <DecisionLog report={r} /> : null}
