@@ -267,14 +267,15 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   await admin.getByRole("button", { name: "Sign in" }).click();
   await expect(admin.getByRole("heading", { name: "Admin overview" })).toBeVisible();
   // A service reported down fails the run in the last test. One reload lets the other journeys still be tried.
-  const up = admin.getByText("Every service answered");
-  const down = admin.getByText(/^Not reachable: /);
-  await expect(up.or(down).first()).toBeVisible();
+  const loaded = admin.getByText("AI spend today");
+  const down = admin.getByText(/^Services not responding: /);
+  await expect(loaded).toBeVisible();
   if (await down.isVisible()) {
     problems.push(`admin: ${await down.innerText()}`);
     await admin.reload();
+    await expect(loaded).toBeVisible();
   }
-  await expect(up).toBeVisible();
+  await expect(down).toHaveCount(0);
 
   await admin.getByRole("link", { name: "Organisations" }).click();
   await admin.getByLabel("Search organisations").fill(COMPANY);
