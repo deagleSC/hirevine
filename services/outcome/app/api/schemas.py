@@ -68,10 +68,6 @@ class OutcomeSummary(BaseModel):
     counts: dict[str, int] = Field(default_factory=dict, description="Candidates per decision")
 
 
-class OutcomeReport(OutcomeSummary):
-    candidates: list[CandidateRow]
-
-
 class OutcomeCandidates(NumberedPage[CandidateRow]):
     pass
 

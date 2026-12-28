@@ -13,7 +13,6 @@ from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit
 from app.api import schemas
 from app.api.enquiries import missing
 from app.api.routes import Admin, _audit, _db, _down, _qs
-from app.domain.clients import page
 from app.repo import enquiries
 
 desk = APIRouter(prefix="/v1/admin/invites", tags=["admin"])
@@ -24,7 +23,7 @@ async def invites(request: Request, cursor: str | None = None, limit: PageLimit 
                   principal: Principal = Admin) -> schemas.AdminInvitePage:
     """Newest first."""
     path = f"/internal/admin/invites{_qs(cursor=cursor, limit=limit)}"
-    return page(await _down(request).call("identity", "GET", path))
+    return await _down(request).call("identity", "GET", path)
 
 
 @desk.post("", response_model=schemas.AdminNewInvite, status_code=201, operation_id="admin_create_invite")

@@ -20,7 +20,7 @@ from hirevine_core.errors import Problem
 from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, cut, decode
 
 from app.api import schemas
-from app.domain.clients import Downstream, items, page
+from app.domain.clients import Downstream
 from app.repo import audit
 
 public = APIRouter(prefix="/v1/admin", tags=["admin"])
@@ -124,7 +124,7 @@ async def users(
 ) -> schemas.AdminUserPage:
     """Accounts, newest first."""
     path = f"/internal/admin/users{_qs(q=q, role=role, cursor=cursor, limit=limit)}"
-    return page(await _down(request).call("identity", "GET", path))
+    return await _down(request).call("identity", "GET", path)
 
 
 @public.get("/users/{user_id}", response_model=schemas.AdminUser, operation_id="admin_user")
@@ -198,16 +198,16 @@ async def workspaces(
     """Organisations with their plan figures, newest first."""
     down = _down(request)
     path = f"/internal/admin/workspaces{_qs(q=q, cursor=cursor, limit=limit)}"
-    found = page(await down.call("identity", "GET", path))
+    found = await down.call("identity", "GET", path)
     rows = found["items"]
     if not rows:
         return schemas.AdminWorkspacePage.whole([])
     try:
         summary = {
             s["workspace_id"]: s
-            for s in items(await down.call(
+            for s in (await down.call(
                 "plan", "POST", "/internal/workspaces/summary", {"workspace_ids": [r["id"] for r in rows]}
-            ))
+            ))["items"]
         }
     except Problem:
         summary = {}  # the list still shows without the plan figures
@@ -238,7 +238,7 @@ async def workspace(
         applicant_cap=plan["applicant_cap"],
         ai_spent_today_inr=plan["budget"]["workspace_spent_inr"],
     )
-    return schemas.AdminWorkspaceDetail(workspace=row, members=items(members), plan=plan, listings=items(listings))
+    return schemas.AdminWorkspaceDetail(workspace=row, members=members["items"], plan=plan, listings=listings["items"])
 
 
 async def _workspace_exists(request: Request, workspace_id: uuid.UUID) -> None:
@@ -389,7 +389,7 @@ async def listings(
 ) -> schemas.AdminListingPage:
     """Published and closed listings, newest first. `ids` asks for those alone, drafts included, in one page."""
     path = f"/internal/admin/listings{_qs(q=q, hidden=hidden, ids=ids, cursor=cursor, limit=limit)}"
-    return page(await _down(request).call("listing", "GET", path))
+    return await _down(request).call("listing", "GET", path)
 
 
 async def _moderate(
@@ -450,8 +450,7 @@ async def _service_jobs(request: Request, service: str) -> schemas.AdminServiceJ
         data = await _down(request).call(service, "GET", "/internal/jobs")
     except Problem:
         return schemas.AdminServiceJobs(service=service, reachable=False)
-    # A service that is older than the count says only which failed. The default goes once they all count.
-    return schemas.AdminServiceJobs(**({"failed": len(data["failures"])} | data), reachable=True)
+    return schemas.AdminServiceJobs(reachable=True, **data)
 
 
 async def _jobs(request: Request) -> list[schemas.AdminServiceJobs]:

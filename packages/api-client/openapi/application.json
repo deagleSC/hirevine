@@ -128,60 +128,6 @@
         "title": "ApplicationDetail",
         "type": "object"
       },
-      "Board": {
-        "properties": {
-          "closure": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Closure"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "counts": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "description": "Rows per stage at the candidate's current stage, plus withdrawn",
-            "title": "Counts",
-            "type": "object"
-          },
-          "listing_id": {
-            "format": "uuid",
-            "title": "Listing Id",
-            "type": "string"
-          },
-          "reply_by": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The day candidates are told to expect a decision by",
-            "title": "Reply By"
-          },
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/BoardRow"
-            },
-            "title": "Rows",
-            "type": "array"
-          }
-        },
-        "required": [
-          "listing_id",
-          "rows",
-          "counts"
-        ],
-        "title": "Board",
-        "type": "object"
-      },
       "BoardRow": {
         "properties": {
           "application_id": {
@@ -1771,51 +1717,6 @@
           }
         },
         "summary": "Detail",
-        "tags": [
-          "application"
-        ]
-      }
-    },
-    "/v1/application/listings/{listing_id}/board": {
-      "get": {
-        "deprecated": true,
-        "description": "Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and\n`/candidates/queue`: it goes once no app that reads it is live.",
-        "operationId": "application_board",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "listing_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Listing Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Board"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Board",
         "tags": [
           "application"
         ]

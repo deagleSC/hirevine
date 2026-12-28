@@ -59,8 +59,9 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Changed")).toBeVisible();
-    await expect(canvas.getByText("Applications open")).toBeVisible();
+    // The canvas keeps a stage hidden until it has measured it, so it's in the page before it's visible.
+    await waitFor(() => expect(canvas.getByText("Changed")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Applications open")).toBeVisible());
   },
 };
 

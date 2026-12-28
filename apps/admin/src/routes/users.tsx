@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { ShowMore, usePages, useDebounced } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
-import { unwrap, unwrapPage } from "@hirevine/web-core";
+import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ResetPassword } from "../components/reset-password";
@@ -59,7 +59,7 @@ export function UsersPage() {
   const query = useDebounced(q);
   const { list: users, rows } = usePages(
     ["users", query],
-    (page) => unwrapPage(api.GET("/v1/admin/users", { params: { query: { q: query, ...page } } })),
+    (page) => unwrap(api.GET("/v1/admin/users", { params: { query: { q: query, ...page } } })),
     { keepPrevious: true },
   );
   return (

@@ -1807,16 +1807,6 @@
             "title": "Failed",
             "type": "integer"
           },
-          "failures": {
-            "default": [],
-            "deprecated": true,
-            "description": "The newest 200, until no app reads them",
-            "items": {
-              "$ref": "#/components/schemas/AdminFailure"
-            },
-            "title": "Failures",
-            "type": "array"
-          },
           "outbox_last_error": {
             "anyOf": [
               {

@@ -53,19 +53,21 @@ def setup_listing(services: FakeServices) -> tuple[uuid.UUID, uuid.UUID, dict[st
 
 async def test_live_scores_before_the_listing_settles(client: AsyncClient, services: FakeServices) -> None:
     ws, lid, ids = setup_listing(services)
-    r = await client.get(f"/v1/outcome/listings/{lid}", headers=auth("manager", workspace_id=ws))
+    manager = auth("manager", workspace_id=ws)
+    r = await client.get(f"/v1/outcome/listings/{lid}/summary", headers=manager)
     assert r.status_code == 200, r.text
     body = r.json()
+    ranked = (await client.get(f"/v1/outcome/listings/{lid}/candidates", headers=manager)).json()
     assert body["status"] == "live" and [n["weight"] for n in body["nodes"]] == [25, 20, 30]
-    rows = {row["application_id"]: row for row in body["candidates"]}
+    rows = {row["application_id"]: row for row in ranked["items"]}
     asha = rows[ids["asha"]]
     assert asha["absolute"] == round((25 * 82 + 20 * 75 + 30 * 70) / 75, 1)
     assert (asha["coverage_done"], asha["coverage_total"]) == (3, 3) and asha["suggested"] == "shortlist"
     assert asha["relative"] == {"rank": 1, "pool_size": 1, "percentile": None, "pool_label": "Completed every step"}
-    assert body["candidates"][0]["application_id"] == ids["asha"]
-    assert body["candidates"][-1]["status"] == "withdrawn"
+    assert ranked["items"][0]["application_id"] == ids["asha"]
+    assert ranked["items"][-1]["status"] == "withdrawn"
     # Another workspace sees nothing of it.
-    other = await client.get(f"/v1/outcome/listings/{lid}", headers=auth("manager", workspace_id=uuid.uuid4()))
+    other = await client.get(f"/v1/outcome/listings/{lid}/summary", headers=auth("manager", workspace_id=uuid.uuid4()))
     assert other.status_code == 404
 
 
@@ -78,13 +80,13 @@ async def test_freeze_draft_edit_and_release_to_everyone_at_once(
     await settle(db, lid, ws, 4)
     [req] = events(dispatcher, "outcome.drafts.requested")
     assert req.data == {"listing_id": str(lid)}
-    rep = (await client.get(f"/v1/outcome/listings/{lid}", headers=manager)).json()
+    rep = (await client.get(f"/v1/outcome/listings/{lid}/summary", headers=manager)).json()
     assert rep["status"] == "drafting" and rep["pending"] == 3 and rep["frozen_at"]
     # Frozen: a new score after the freeze doesn't move anything.
     services.rows[lid][2]["stages"][0]["score"] = 99
     await settle(db, lid, ws, 4)  # a repeated event is a no-op
-    rows = {r["application_id"]: r for r in (await client.get(f"/v1/outcome/listings/{lid}",
-                                                               headers=manager)).json()["candidates"]}
+    rows = {r["application_id"]: r for r in (await client.get(f"/v1/outcome/listings/{lid}/candidates",
+                                                               headers=manager)).json()["items"]}
     assert rows[ids["meera"]]["absolute"] == 55.0
     assert rows[ids["gone"]]["message_status"] is None  # withdrawn: no message
 
@@ -101,7 +103,7 @@ async def test_freeze_draft_edit_and_release_to_everyone_at_once(
     assert ready.data == {"listing_id": str(lid), "candidates": 3}
     [usage] = events(dispatcher, "ai.usage.recorded")
     assert usage.data["service"] == "outcome" and usage.data["items"][0]["task"] == "outcome_draft"
-    rep = (await client.get(f"/v1/outcome/listings/{lid}", headers=manager)).json()
+    rep = (await client.get(f"/v1/outcome/listings/{lid}/summary", headers=manager)).json()
     assert rep["status"] == "ready" and rep["counts"] == {"shortlist": 1, "not_selected": 2}
 
     asha = (await client.get(f"/v1/outcome/listings/{lid}/candidates/{ids['asha']}", headers=manager)).json()
@@ -198,7 +200,7 @@ async def test_a_spent_budget_waits_and_the_cron_drafts_later(
     await settle(db, lid, ws, 4)
     gate.allowed = False
     await drafts(db, lid, ws)
-    rep = (await client.get(f"/v1/outcome/listings/{lid}", headers=auth("manager", workspace_id=ws))).json()
+    rep = (await client.get(f"/v1/outcome/listings/{lid}/summary", headers=auth("manager", workspace_id=ws))).json()
     assert rep["pending"] == 3 and events(dispatcher, "outcome.ready") == []
     gate.allowed = True
     out = await client.app.state.draft_waiting()  # type: ignore[attr-defined]
@@ -261,8 +263,8 @@ async def test_a_listing_nobody_applied_to_has_no_outcome_step(
     ws = uuid.uuid4()
     lid = services.add_listing(ws)
     await settle(db, lid, ws, 0)
-    rep = (await client.get(f"/v1/outcome/listings/{lid}", headers=auth("manager", workspace_id=ws))).json()
-    assert rep["status"] == "empty" and rep["candidates"] == []
+    rep = (await client.get(f"/v1/outcome/listings/{lid}/summary", headers=auth("manager", workspace_id=ws))).json()
+    assert rep["status"] == "empty"
     assert events(dispatcher, "outcome.drafts.requested") == []
     r = await client.post(f"/v1/outcome/listings/{lid}/release", headers=auth("manager", workspace_id=ws),
                           json={"confirm_title": "Backend engineer, payments"})
@@ -305,10 +307,7 @@ async def test_candidates_page_in_one_order_live_and_frozen(
     last = (await client.get(f"{url}/candidates", params={"page": 9, "page_size": 4}, headers=manager)).json()
     assert last["page"] == 2 and last["items"][-1]["decision"] is None
 
-    # The older report says the same, all at once.
-    report = (await client.get(url, headers=manager)).json()
-    assert [r["application_id"] for r in report.pop("candidates")] == order
-    assert report == (await client.get(f"{url}/summary", headers=manager)).json()
+    report = (await client.get(f"{url}/summary", headers=manager)).json()
     assert report["counts"] == {"shortlist": 1, "not_selected": 4} and report["pending"] == 5
 
     # Each message leads to the next in the table's order. Whoever withdrew gets none.

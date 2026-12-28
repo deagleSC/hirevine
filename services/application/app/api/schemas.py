@@ -126,14 +126,6 @@ class Closure(BaseModel):
     open_runs: int = Field(description="Stages still under way (invited, in progress or being scored)")
 
 
-class Board(BaseModel):
-    listing_id: uuid.UUID
-    rows: list[BoardRow]
-    counts: dict[str, int] = Field(description="Rows per stage at the candidate's current stage, plus withdrawn")
-    closure: Closure | None = None
-    reply_by: date | None = Field(None, description="The day candidates are told to expect a decision by")
-
-
 class CandidatesPage(NumberedPage[BoardRow]):
     waiting: int = Field(description="Of `total`, how many wait on the manager: who \"select all\" would pick")
 

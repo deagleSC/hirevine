@@ -5,7 +5,7 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
-import { unwrapPage } from "@hirevine/web-core";
+import { unwrap } from "@hirevine/web-core";
 import { ShowMore, useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
@@ -23,7 +23,7 @@ export function ListingsPage() {
   const query = useDebounced(q);
   const { list: listings, rows } = usePages(
     ["listings", query, show],
-    (page) => unwrapPage(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}), ...page } } })),
+    (page) => unwrap(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}), ...page } } })),
     { keepPrevious: true },
   );
   return (

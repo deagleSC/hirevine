@@ -254,8 +254,7 @@ async def apply(c: Session, listing_id: str, resume_lines: list[str]) -> dict[st
     resume = await c.call("POST", f"/v1/screening/resumes/{start['resume']['id']}/complete", "resume complete")
 
     async def ready() -> dict[str, Any]:
-        mine = await c.call("GET", "/v1/screening/resumes/mine", "resumes")
-        mine = mine["items"] if isinstance(mine, dict) else mine  # the list is moving to {"items": [...]}
+        mine = (await c.call("GET", "/v1/screening/resumes/mine", "resumes"))["items"]
         return next((r for r in mine if r["id"] == resume["id"]), resume)
     if resume["status"] != "ready":
         await poll(ready, lambda r: r["status"] == "ready", timeout=60, every=0.5, what="resume ready")

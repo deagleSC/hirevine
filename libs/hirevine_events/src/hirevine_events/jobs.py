@@ -59,8 +59,6 @@ class Failure(BaseModel):
 class JobsView(BaseModel):
     service: str
     failed: int
-    # The newest 200, for an admin service that is older than `/internal/jobs/failures`.
-    failures: list[Failure]
     outbox_unsent: int
     outbox_oldest: datetime | None
     outbox_last_error: str | None
@@ -85,8 +83,6 @@ def _failure(row: dict[str, Any]) -> Failure:
 
 async def view(db: Database, service: str) -> JobsView:
     async with db.transaction() as tx:
-        rows = await tx.fetch_all("select * from consumer_failures where resolved_at is null "
-                                  "order by failed_at desc limit 200")
         box = await tx.fetch_one(
             "select count(*) as n, min(created_at) as oldest, "
             "(select count(*) from consumer_failures where resolved_at is null) as failed, "
@@ -94,8 +90,8 @@ async def view(db: Database, service: str) -> JobsView:
             " order by created_at desc limit 1) as last_error "
             "from outbox where sent_at is null")
     assert box is not None
-    return JobsView(service=service, failed=int(box["failed"]), failures=[_failure(r) for r in rows],
-                    outbox_unsent=int(box["n"]), outbox_oldest=box["oldest"], outbox_last_error=box["last_error"])
+    return JobsView(service=service, failed=int(box["failed"]), outbox_unsent=int(box["n"]),
+                    outbox_oldest=box["oldest"], outbox_last_error=box["last_error"])
 
 
 async def failures(db: Database, *, cursor: str | None, limit: int) -> FailurePage:

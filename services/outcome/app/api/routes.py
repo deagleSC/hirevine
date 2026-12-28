@@ -127,23 +127,6 @@ async def candidates(listing_id: uuid.UUID, request: Request, page: PageNumber =
     return schemas.OutcomeCandidates(items=rows, page=page, page_size=page_size, total=total)
 
 
-@public.get("/listings/{listing_id}", response_model=schemas.OutcomeReport, operation_id="outcome_report",
-            deprecated=True)
-async def report(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.OutcomeReport:
-    """The summary and every candidate at once. Being replaced by `/summary` and `/candidates`: it goes once no app that
-    reads it is live."""
-    workspace_id = _workspace(principal)
-    async with _db(request).transaction(principal.claims()) as tx:
-        rep = await repo.report(tx, listing_id)
-        if rep is not None:
-            finals = await repo.finals(tx, listing_id)
-            msgs = await repo.messages_for(tx, [f["application_id"] for f in finals])
-            return schemas.OutcomeReport(**(await _summary(tx, rep)).model_dump(),
-                                         candidates=[_row(f, msgs.get(f["application_id"])) for f in finals])
-    live, results = await _live(request, listing_id, workspace_id)
-    return schemas.OutcomeReport(**live.model_dump(), candidates=[_row(_live_row(r)) for r in results])
-
-
 async def _frozen(tx: Any, listing_id: uuid.UUID) -> dict[str, Any]:
     rep = await repo.report(tx, listing_id, for_update=True)
     if rep is None:

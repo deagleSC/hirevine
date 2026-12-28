@@ -7,7 +7,7 @@ import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { errorMessage, unwrap, unwrapList, unwrapPage } from "@hirevine/web-core";
+import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
 import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
@@ -50,7 +50,7 @@ function Failures({ service, failed }: { service: string; failed: number }) {
   // The count is in the key, so a job that fails or clears while the page is open refreshes the rows.
   const { list, rows } = usePages(
     ["jobs", service, failed],
-    (query) => unwrapPage(api.GET("/v1/admin/jobs/{service}/failures", { params: { path: { service }, query } })),
+    (query) => unwrap(api.GET("/v1/admin/jobs/{service}/failures", { params: { path: { service }, query } })),
     { keepPrevious: true },
   );
   if (!rows) return <QueryState isPending={list.isPending} error={list.error} label="failed jobs" />;

@@ -1,19 +1,12 @@
 import { expect, it } from "vitest";
 
-import { done, unwrap, unwrapAll, unwrapList, unwrapNumbered, unwrapPage } from "./http";
+import { done, unwrap, unwrapAll, unwrapList, unwrapNumbered } from "./http";
 
 const ok = <T>(data: T) => Promise.resolve({ data, response: new Response(null, { status: 200 }) });
 const failed = (error: unknown) => Promise.resolve({ error, response: new Response(null, { status: 409 }) });
 
-it("reads a list as a bare array or as items", async () => {
-  expect(await unwrapList(ok([1, 2]))).toEqual([1, 2]);
+it("reads the rows of a list", async () => {
   expect(await unwrapList(ok({ items: [1, 2], next_cursor: null }))).toEqual([1, 2]);
-  expect(await unwrapList(ok({ items: [] as number[], next_cursor: null }))).toEqual([]);
-});
-
-it("reads a page, and takes a bare array as the last one", async () => {
-  expect(await unwrapPage(ok({ items: [1], next_cursor: "a" }))).toEqual({ items: [1], next_cursor: "a" });
-  expect(await unwrapPage(ok([1, 2]))).toEqual({ items: [1, 2], next_cursor: null });
 });
 
 it("follows the pages to the end when a screen needs every row", async () => {

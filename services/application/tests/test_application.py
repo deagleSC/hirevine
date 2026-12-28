@@ -102,11 +102,11 @@ async def test_ctc_in_rupees_is_read_as_lakhs_and_shown_to_the_manager(client: A
                                                                        settings: Settings) -> None:
     listing = services.add_listing()
     r, _ = await apply(client, services, settings, listing=listing, current_ctc_lpa=1800000, expected_ctc_lpa=24)
-    board = (await client.get(f"/v1/application/listings/{listing.id}/board",
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates",
                               headers=auth("manager", workspace_id=listing.workspace_id))).json()
-    fields = board["rows"][0]["fields"]
+    fields = board["items"][0]["fields"]
     assert float(fields["current_ctc_lpa"]) == 18.0 and float(fields["expected_ctc_lpa"]) == 24.0
-    assert board["rows"][0]["candidate_name"] == "Asha Rao"
+    assert board["items"][0]["candidate_name"] == "Asha Rao"
 
 
 async def test_apply_refusals(client: AsyncClient, services: FakeServices, settings: Settings) -> None:
@@ -163,14 +163,14 @@ async def test_score_recommends_and_manager_advances_or_stops(client: AsyncClien
     a_id, b_id = a.json()["id"], b.json()["id"]
     await scored(db, listing, a_id, 78.5)
     await scored(db, listing, b_id, 41)
-    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
-    by_id = {r["application_id"]: r for r in board["rows"]}
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates", headers=manager)).json()
+    by_id = {r["application_id"]: r for r in board["items"]}
     assert by_id[a_id]["current"]["recommendation"] == "advance" and by_id[a_id]["resume_score"] == 78.5
     assert by_id[b_id]["current"]["recommendation"] == "stop"
     # A repeated or late event changes nothing
     await scored(db, listing, a_id, 10)
-    assert (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()[
-        "rows"][0]["resume_score"] in (78.5, 41.0)
+    assert (await client.get(f"/v1/application/listings/{listing.id}/candidates", headers=manager)).json()[
+        "items"][0]["resume_score"] in (78.5, 41.0)
 
     dispatcher.sent.clear()
     r = await client.post(f"/v1/application/listings/{listing.id}/decisions", headers=manager,
@@ -217,9 +217,9 @@ async def test_auto_advance_only_above_threshold(client: AsyncClient, services: 
     (hi, _), (lo, _) = [await apply(client, services, settings, listing=listing) for _ in range(2)]
     await scored(db, listing, hi.json()["id"], 90)
     await scored(db, listing, lo.json()["id"], 50)
-    board = (await client.get(f"/v1/application/listings/{listing.id}/board",
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates",
                               headers=auth("manager", workspace_id=listing.workspace_id))).json()
-    stage = {r["application_id"]: r["current"]["node_type"] for r in board["rows"]}
+    stage = {r["application_id"]: r["current"]["node_type"] for r in board["items"]}
     assert stage == {hi.json()["id"]: "take_home", lo.json()["id"]: "resume_analysis"}
 
 
@@ -230,7 +230,7 @@ async def test_unscorable_resume_fails_and_the_manager_scores_it(client: AsyncCl
     r, _ = await apply(client, services, settings, listing=listing)
     app_id = r.json()["id"]
     await scored(db, listing, app_id, None, status="needs_review")
-    row = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()["rows"][0]
+    row = (await client.get(f"/v1/application/listings/{listing.id}/candidates", headers=manager)).json()["items"][0]
     assert row["current"]["status"] == "failed" and row["current"]["reason"] == "unreadable"
     r = await client.post(f"/v1/application/stage-runs/{row['current']['id']}/override", headers=manager,
                           json={"score": 72, "note": "Read the resume myself: strong payments work"})
@@ -248,9 +248,9 @@ async def test_withdraw_and_workspace_isolation(client: AsyncClient, services: F
     # Another candidate and another workspace see nothing
     assert (await client.get(f"/v1/application/applications/mine/{app_id}",
                              headers=auth("candidate"))).status_code == 404
-    other = await client.get(f"/v1/application/listings/{listing.id}/board",
+    other = await client.get(f"/v1/application/listings/{listing.id}/candidates",
                              headers=auth("manager", workspace_id=uuid.uuid4()))
-    assert other.json()["rows"] == []
+    assert other.json()["items"] == []
     assert (await client.get(f"/v1/application/applications/{app_id}",
                              headers=auth("manager", workspace_id=uuid.uuid4()))).status_code == 404
 
@@ -268,8 +268,8 @@ async def test_account_deletion_withdraws_and_anonymises(client: AsyncClient, se
     listing = services.add_listing()
     r, candidate = await apply(client, services, settings, listing=listing, current_city="Pune")
     await deliver(db, "user.deleted", listing.workspace_id, {"user_id": str(candidate)})
-    row = (await client.get(f"/v1/application/listings/{listing.id}/board",
-                            headers=auth("manager", workspace_id=listing.workspace_id))).json()["rows"][0]
+    row = (await client.get(f"/v1/application/listings/{listing.id}/candidates",
+                            headers=auth("manager", workspace_id=listing.workspace_id))).json()["items"][0]
     assert row["status"] == "withdrawn" and row["candidate_name"] == "" and row["fields"]["current_city"] == ""
 
 
@@ -352,8 +352,8 @@ async def test_online_assessment_start_submit_and_score_move_the_stage(
     await deliver(db, "stage.started", listing.workspace_id, oa)
     await deliver(db, "stage.scored", listing.workspace_id, oa | {"status": "scored", "score": 72.5})
 
-    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
-    cur = board["rows"][0]["current"]
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates", headers=manager)).json()
+    cur = board["items"][0]["current"]
     assert (cur["node_type"], cur["status"], cur["score"], cur["recommendation"]) == (
         "online_assessment", "scored", 72.5, "advance")
     detail = (await client.get(f"/v1/application/applications/{app_id}", headers=manager)).json()
@@ -468,11 +468,12 @@ async def test_stop_now_stops_whoever_hasnt_started_and_settles(
     await deliver(db, "stage.started", listing.workspace_id, oa_b)
 
     await closed(db, listing, "stop")
-    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
-    rows = {r["application_id"]: r for r in board["rows"]}
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates", headers=manager)).json()
+    rows = {r["application_id"]: r for r in board["items"]}
     assert rows[a_id]["current"]["status"] == "stopped"
     assert rows[b_id]["current"]["status"] == "in_progress"  # a timed stage under way finishes
     assert rows[c_id]["current"]["status"] == "scored"  # waiting for a decision: settled as it is
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates/summary", headers=manager)).json()
     assert board["closure"]["mode"] == "stop" and board["closure"]["open_runs"] == 1
     assert board["closure"]["settled_at"] is None and settled_events(dispatcher) == []
     detail = (await client.get(f"/v1/application/applications/{a_id}", headers=manager)).json()
@@ -509,8 +510,8 @@ async def test_wait_until_the_cutoff_then_the_cron_stops_the_rest(
     await closed(db, listing, "wait", "2099-01-01T00:00:00+00:00")
     # b is still being scored; after the close, auto-advance no longer invites anyone.
     await scored(db, listing, b.json()["id"], 90)
-    board = (await client.get(f"/v1/application/listings/{listing.id}/board", headers=manager)).json()
-    rows = {r["application_id"]: r for r in board["rows"]}
+    board = (await client.get(f"/v1/application/listings/{listing.id}/candidates", headers=manager)).json()
+    rows = {r["application_id"]: r for r in board["items"]}
     assert rows[b.json()["id"]]["current"]["node_type"] == "resume_analysis"
     assert rows[a.json()["id"]]["current"]["status"] == "invited"
     assert settled_events(dispatcher) == []
@@ -623,7 +624,7 @@ async def test_candidates_see_how_long_a_stage_takes_and_when_to_expect_a_decisi
     assert (await client.get(mine, headers=me)).json()["reply_by"] == day.isoformat()
     listed = (await client.get("/v1/application/applications/mine", headers=me)).json()["items"]
     assert listed[0]["reply_by"] == day.isoformat()
-    board = f"/v1/application/listings/{listing.id}/board"
+    board = f"/v1/application/listings/{listing.id}/candidates/summary"
     assert (await client.get(board, headers=manager)).json()["reply_by"] == day.isoformat()
 
     # Another workspace naming the same listing changes nothing for its candidates.

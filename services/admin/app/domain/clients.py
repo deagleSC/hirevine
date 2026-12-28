@@ -15,17 +15,6 @@ from app.config import Settings
 log = logging.getLogger("hirevine.admin")
 
 
-def items(body: Any) -> list[Any]:
-    """The rows of another service's list. Services are moving from a bare array to `{"items": [...]}` and deploy one at
-    a time, so this reads both. Once every list has `items`, read that directly."""
-    return body["items"] if isinstance(body, dict) else body
-
-
-def page(body: Any) -> dict[str, Any]:
-    """The same for a list that pages: its rows and `next_cursor`. A bare array is the last page."""
-    return body if isinstance(body, dict) else {"items": body, "next_cursor": None}
-
-
 class Downstream:
     def __init__(self, settings: Settings) -> None:
         self.s = settings

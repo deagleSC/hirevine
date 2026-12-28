@@ -26,7 +26,7 @@ ADMIN = uuid.uuid4()
 def people(down: FakeDownstream) -> None:
     down.on("identity", "GET", f"/internal/admin/users/{ADMIN}", user_row(ADMIN, email="ops@hirevine.in", role="admin"))
     down.on("identity", "GET", "/internal/admin/users/", lambda p, j: user_row(uuid.UUID(p.rsplit("/", 1)[1])))
-    down.on("identity", "GET", "/internal/admin/users?", [])
+    down.on("identity", "GET", "/internal/admin/users?", {"items": [], "next_cursor": None})
 
 
 async def ask(client: AsyncClient, user: uuid.UUID, role: str = "candidate", **body: Any) -> dict[str, Any]:
@@ -109,8 +109,8 @@ async def test_notes_and_other_peoples_requests_stay_hidden(client: AsyncClient,
 async def test_a_visitor_writes_without_an_account(client: AsyncClient, down: FakeDownstream,
                                                    dispatcher: RecordingDispatcher) -> None:
     account = uuid.uuid4()
-    down.on("identity", "GET", "/internal/admin/users?q=ravi", [user_row(uuid.uuid4(), email="x.ravi@example.com"),
-                                                                user_row(account, email="Ravi@example.com")])
+    down.on("identity", "GET", "/internal/admin/users?q=ravi", {"next_cursor": None, "items": [
+        user_row(uuid.uuid4(), email="x.ravi@example.com"), user_row(account, email="Ravi@example.com")]})
     body = {"name": "Ravi", "email": "ravi@example.com", "topic": "account", "message": "I forgot my password"}
     r = await client.post("/v1/support/contact", json=body, headers={"x-forwarded-for": "10.0.0.1"})
     assert r.status_code == 201

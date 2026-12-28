@@ -920,28 +920,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/application/listings/{listing_id}/board": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Board
-         * @deprecated
-         * @description Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and
-         *     `/candidates/queue`: it goes once no app that reads it is live.
-         */
-        get: operations["application_board"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/application/listings/{listing_id}/candidates": {
         parameters: {
             query?: never;
@@ -2191,28 +2169,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/outcome/listings/{listing_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Report
-         * @deprecated
-         * @description The summary and every candidate at once. Being replaced by `/summary` and `/candidates`: it goes once no app that
-         *     reads it is live.
-         */
-        get: operations["outcome_report"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/outcome/listings/{listing_id}/candidates": {
         parameters: {
             query?: never;
@@ -3266,13 +3222,6 @@ export interface components {
              * @default 0
              */
             failed: number;
-            /**
-             * Failures
-             * @deprecated
-             * @description The newest 200, until no app reads them
-             * @default []
-             */
-            failures: components["schemas"]["AdminFailure"][];
             /** Outbox Last Error */
             outbox_last_error?: string | null;
             /** Outbox Oldest */
@@ -3954,29 +3903,6 @@ export interface components {
             code: "title_missing" | "description_missing" | "policy_flags_open" | "not_draft";
             /** Message */
             message: string;
-        };
-        /** Board */
-        Board: {
-            closure?: components["schemas"]["Closure"] | null;
-            /**
-             * Counts
-             * @description Rows per stage at the candidate's current stage, plus withdrawn
-             */
-            counts: {
-                [key: string]: number;
-            };
-            /**
-             * Listing Id
-             * Format: uuid
-             */
-            listing_id: string;
-            /**
-             * Reply By
-             * @description The day candidates are told to expect a decision by
-             */
-            reply_by?: string | null;
-            /** Rows */
-            rows: components["schemas"]["BoardRow"][];
         };
         /** BoardRow */
         BoardRow: {
@@ -6069,44 +5995,6 @@ export interface components {
              * @enum {string}
              */
             type: "outcome";
-        };
-        /** OutcomeReport */
-        OutcomeReport: {
-            /** Candidates */
-            candidates: components["schemas"]["CandidateRow"][];
-            /**
-             * Counts
-             * @description Candidates per decision
-             */
-            counts?: {
-                [key: string]: number;
-            };
-            /** Frozen At */
-            frozen_at?: string | null;
-            /**
-             * Listing Id
-             * Format: uuid
-             */
-            listing_id: string;
-            /** Listing Title */
-            listing_title: string;
-            /** Nodes */
-            nodes: components["schemas"]["NodeWeight"][];
-            /**
-             * Pending
-             * @description Messages still being drafted
-             * @default 0
-             */
-            pending: number;
-            /** Ready At */
-            ready_at?: string | null;
-            /** Released At */
-            released_at?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "live" | "drafting" | "ready" | "released" | "empty";
         };
         /**
          * OutcomeSummary
@@ -9155,37 +9043,6 @@ export interface operations {
             };
         };
     };
-    application_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                listing_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Board"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     application_candidates: {
         parameters: {
             query?: {
@@ -11298,37 +11155,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyOutcome"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    outcome_report: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                listing_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OutcomeReport"];
                 };
             };
             /** @description An error */

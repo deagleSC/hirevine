@@ -12,7 +12,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@h
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 
 import { errorMessage } from "./errors";
-import { unwrap, unwrapPage } from "./http";
+import { unwrap } from "./http";
 import { ShowMore, usePages } from "./pages";
 
 type Detail = Schemas["SupportRequestDetail"];
@@ -36,7 +36,7 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
   onSent: (id: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const { list: requests, rows } = usePages(["support"], (query) => unwrapPage(api.GET("/v1/support/requests", { params: { query } })));
+  const { list: requests, rows } = usePages(["support"], (query) => unwrap(api.GET("/v1/support/requests", { params: { query } })));
   const send = useMutation({
     mutationFn: (body: Schemas["SupportNewRequest"]) => unwrap(api.POST("/v1/support/requests", { body })),
     onSuccess: (data: Detail) => {
