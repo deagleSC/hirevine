@@ -21,7 +21,7 @@ New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what
 | [Testing and evals](engineering/testing.md) | How do I check my change? |
 | [Performance](engineering/performance.md) | How fast is it, and how do I measure a change? |
 | [Deployment](engineering/deployment.md) | How does it get to production? |
-| [Engineering section](engineering/observability.md) | The admin app's roadmap board, docs and observability, and the vendor keys |
+| [Observability](engineering/observability.md) | The admin app's view of integrations, services and releases, and the vendor keys |
 | [Site analytics](engineering/site-analytics.md) | How visits to the marketing site are counted, and how to connect PostHog |
 | [Voice agent](../services/voice-agent/README.md) | How do voice interviews run? |
 
@@ -68,7 +68,7 @@ The engineering design has a [longer glossary](engineering/hirevine-mvp-engineer
 
 ## Keeping docs current
 
-These docs also open in the admin app, under Engineering. It lists the tables above, so a new document needs a row here.
+A new document needs a row in the tables above.
 
 The roadmap, product spec, engineering design and tool registry pages are copies of Claude Docs, linked at the top of
 each. Edit the Claude Doc, then update the copy here.

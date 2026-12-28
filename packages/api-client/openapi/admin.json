@@ -122,6 +122,53 @@
         "title": "AdminAiUsage",
         "type": "object"
       },
+      "AdminAttention": {
+        "properties": {
+          "area": {
+            "description": "The part of Observability that explains it",
+            "enum": [
+              "integrations",
+              "releases"
+            ],
+            "title": "Area",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "severe": {
+            "description": "Something is down or used up, not only close to it",
+            "title": "Severe",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The integration's key, when it is about one",
+            "title": "Vendor"
+          }
+        },
+        "required": [
+          "area",
+          "vendor",
+          "title",
+          "detail",
+          "severe"
+        ],
+        "title": "AdminAttention",
+        "type": "object"
+      },
       "AdminAuditEntry": {
         "properties": {
           "action": {
@@ -1308,6 +1355,14 @@
       },
       "AdminObservability": {
         "properties": {
+          "attention": {
+            "description": "What needs attention now, the severe first",
+            "items": {
+              "$ref": "#/components/schemas/AdminAttention"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
           "checked_at": {
             "anyOf": [
               {
@@ -1343,7 +1398,7 @@
             "title": "Deployments Error"
           },
           "problems": {
-            "description": "What needs a look now, in words",
+            "description": "Use `attention`",
             "items": {
               "type": "string"
             },
@@ -1377,6 +1432,7 @@
           }
         },
         "required": [
+          "attention",
           "problems",
           "vendors",
           "deployments",
@@ -1484,233 +1540,6 @@
           "status"
         ],
         "title": "AdminRetryResult",
-        "type": "object"
-      },
-      "AdminRoadmapBoard": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AdminRoadmapCard"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor"
-        ],
-        "title": "AdminRoadmapBoard",
-        "type": "object"
-      },
-      "AdminRoadmapCard": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "link": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Link"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "later",
-              "next",
-              "doing",
-              "done"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "track": {
-            "enum": [
-              "polish",
-              "run",
-              "prove",
-              "beyond"
-            ],
-            "title": "Track",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "track",
-          "status",
-          "notes",
-          "link",
-          "updated_at"
-        ],
-        "title": "AdminRoadmapCard",
-        "type": "object"
-      },
-      "AdminRoadmapEdit": {
-        "properties": {
-          "link": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "pattern": "^https://[^\\s]+$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The issue or pull request",
-            "title": "Link"
-          },
-          "notes": {
-            "default": "",
-            "maxLength": 4000,
-            "title": "Notes",
-            "type": "string"
-          },
-          "title": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "track": {
-            "enum": [
-              "polish",
-              "run",
-              "prove",
-              "beyond"
-            ],
-            "title": "Track",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "track"
-        ],
-        "title": "AdminRoadmapEdit",
-        "type": "object"
-      },
-      "AdminRoadmapMove": {
-        "properties": {
-          "before": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The card it goes above. Left out, it goes last",
-            "title": "Before"
-          },
-          "status": {
-            "enum": [
-              "later",
-              "next",
-              "doing",
-              "done"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "status"
-        ],
-        "title": "AdminRoadmapMove",
-        "type": "object"
-      },
-      "AdminRoadmapNew": {
-        "properties": {
-          "link": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "pattern": "^https://[^\\s]+$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The issue or pull request",
-            "title": "Link"
-          },
-          "notes": {
-            "default": "",
-            "maxLength": 4000,
-            "title": "Notes",
-            "type": "string"
-          },
-          "status": {
-            "default": "later",
-            "enum": [
-              "later",
-              "next",
-              "doing",
-              "done"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "title": {
-            "maxLength": 160,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "track": {
-            "enum": [
-              "polish",
-              "run",
-              "prove",
-              "beyond"
-            ],
-            "title": "Track",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "track"
-        ],
-        "title": "AdminRoadmapNew",
         "type": "object"
       },
       "AdminServiceHealth": {
@@ -2561,6 +2390,10 @@
       },
       "AdminVendor": {
         "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
           "dashboard_url": {
             "title": "Dashboard Url",
             "type": "string"
@@ -2622,6 +2455,7 @@
         "required": [
           "key",
           "name",
+          "category",
           "purpose",
           "dashboard_url",
           "status_url",
@@ -2636,6 +2470,11 @@
       },
       "AdminVendorFigure": {
         "properties": {
+          "activity": {
+            "description": "How busy it is, with no limit to run into. Always read live",
+            "title": "Activity",
+            "type": "boolean"
+          },
           "at": {
             "anyOf": [
               {
@@ -2741,6 +2580,7 @@
           "label",
           "unit",
           "note",
+          "activity",
           "value",
           "limit",
           "own_limit",
@@ -3518,7 +3358,7 @@
     }
   },
   "info": {
-    "description": "The admin API: users, workspaces, plan limits, moderation, AI usage, jobs, support requests, enquiries, invites, the roadmap board, vendor health, site visits and the audit log",
+    "description": "The admin API: users, workspaces, plan limits, moderation, AI usage, jobs, support requests, enquiries, invites, vendor health, site visits and the audit log",
     "title": "hirevine admin",
     "version": "0.1.0"
   },
@@ -4764,226 +4604,6 @@
           }
         },
         "summary": "Overview",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/roadmap": {
-      "get": {
-        "description": "Every card. Within a column they come in board order.",
-        "operationId": "admin_roadmap",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Board",
-        "tags": [
-          "admin"
-        ]
-      },
-      "post": {
-        "description": "Add a card at the top of a column. Returns the whole board.",
-        "operationId": "admin_roadmap_add",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRoadmapNew"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Add",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/roadmap/{card_id}": {
-      "delete": {
-        "operationId": "admin_roadmap_remove",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "card_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Card Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Remove",
-        "tags": [
-          "admin"
-        ]
-      },
-      "put": {
-        "operationId": "admin_roadmap_edit",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "card_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Card Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRoadmapEdit"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Edit",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/v1/admin/roadmap/{card_id}/move": {
-      "post": {
-        "description": "Put a card in a column, above `before`, or at the end without it (or when that card has since left).",
-        "operationId": "admin_roadmap_move",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "card_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Card Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminRoadmapMove"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminRoadmapBoard"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "default": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "An error"
-          }
-        },
-        "summary": "Move",
         "tags": [
           "admin"
         ]

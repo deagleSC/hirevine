@@ -7,12 +7,13 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 
 from app.config import Settings
 from app.domain.vendors import Vendors, attempt
+from app.main import build_app
 from tests.conftest import FakeDownstream, FakeWeb, auth
 
 PATH = "/v1/admin/observability"
@@ -70,6 +71,8 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
     down.on("screening", "GET", "/internal/ai-account", {
         "used": 11, "limit": 50, "credit": 5.04, "credit_limit": 5})
     down.on("analytics", "GET", "/internal/voice-minutes", {"minutes": 120})
+    down.on("plan", "GET", "/internal/ai-usage", {
+        "rows": [{"calls": 3, "cost_inr": 1.5}, {"calls": 2, "cost_inr": 0.25}]})
     body = await page(client)
 
     inngest = figure(body, "inngest", "executions")
@@ -80,13 +83,24 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
     assert figure(body, "livekit", "minutes")["level"] == "ok"
     assert figure(body, "supabase", "database")["value"] > 1
     assert figure(body, "vercel", "deployments")["value"] == 4
+    connections = figure(body, "supabase", "connections")
+    assert 0 < connections["value"] < connections["limit"]
+    # How busy each one is, with no limit to warn about.
+    busy = {(v["key"], f["key"]): (f["value"], f["level"])
+            for v in body["vendors"] for f in v["figures"] if f["activity"]}
+    assert busy == {("vercel", "failed"): (3, "unknown"), ("openrouter", "calls"): (5, "unknown"),
+                    ("openrouter", "cost"): (1.75, "unknown"), ("github", "passed"): (33, "unknown")}
     health = {k: vendor(body, k)["health"] for k in ("vercel", "supabase", "langfuse", "sentry")}
     assert health == {"vercel": "ok", "supabase": "down", "langfuse": "ok", "sentry": "unknown"}
     assert vendor(body, "sentry")["missing_setting"] == "ADMIN_VENDOR_SENTRY_TOKEN"
     # Only what is wrong now: hirevine-plan and ci have since succeeded, and the third failure was a preview.
-    assert body["problems"] == [
-        "hirevine-admin didn't deploy", "migrate-production failed on main", "Supabase: Outage",
-        "Inngest: Executions this month is over 80% of the limit", "OpenRouter: Account credit used is at the limit"]
+    assert [(a["area"], a["vendor"], a["title"], a["detail"], a["severe"]) for a in body["attention"]] == [
+        ("releases", None, "hirevine-admin", "The latest production deployment failed", True),
+        ("releases", None, "migrate-production", "The latest run on main failed", True),
+        ("integrations", "supabase", "Supabase", "Outage", True),
+        ("integrations", "openrouter", "OpenRouter", "Account credit used has reached its limit", True),
+        ("integrations", "inngest", "Inngest", "Executions this month is over 80% of its limit", False)]
+    assert body["problems"][2] == "Supabase: Outage"
     assert body["deployments"][0]["message"] == "Fix it" and body["deployments_connected"]
     # Each key goes to its own vendor and nowhere else.
     sent = {str(r.url.host): r.headers.get("authorization") for r in web.calls}
@@ -114,6 +128,26 @@ async def test_openrouters_datadog_status_page(
     }
     _, value, error = await attempt("status:openrouter", Vendors(settings, web).fetch("status:openrouter"))
     assert (value, error) == (({"health": health, "text": text}, None) if health else (None, text))
+
+
+async def test_posthog_is_up_when_it_answers_our_question(
+        settings: Settings, web: FakeWeb, db: Database, down: FakeDownstream) -> None:
+    """Its status page has nothing a program can read."""
+    keyed = settings.model_copy(update={"posthog_project_id": "123", "posthog_api_key": "query-only"})
+    app = build_app(keyed, db, None, down, Vendors(keyed, web))  # type: ignore[arg-type]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        web.answers = {"https://eu.posthog.com/api/projects/123/query/": {"results": [[2400]]}}
+        body = await page(client)
+        assert (vendor(body, "posthog")["health"], vendor(body, "posthog")["missing_setting"]) == ("ok", None)
+        events = figure(body, "posthog", "events")
+        assert (events["value"], events["limit"], events["source"]) == (2400, 1_000_000, "live")
+        async with db.transaction(ADMIN) as tx:
+            await tx.execute("update vendor_readings set checked_at = now() - interval '6 minutes'")
+        web.answers = {"https://eu.posthog.com/": 401}
+        body = await page(client)
+        assert (vendor(body, "posthog")["health"], vendor(body, "posthog")["health_text"]) == (
+            "unknown", "It refused our key")
+    assert not any("posthogstatus" in str(r.url) for r in web.calls)
 
 
 async def test_answers_are_kept_and_a_failed_check_keeps_the_last_good_one(
