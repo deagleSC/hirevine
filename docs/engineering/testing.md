@@ -69,9 +69,8 @@ psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql   # afte
 ## AI evals
 
 Each eval runs the same graph as the service it checks, on labelled examples, and fails if a result misses its target.
-A real run needs `MODEL_PROVIDER` and its key in `.env`. Every suite has passed on real models. On Dec 27, 2026 the builder, screening, assessment and outcome suites passed on the
-live site's model; interview scoring and take-home review missed their steadiness limits in most runs
-([interview](phase-6-ai-interview.md), [take-home](phase-5-take-home.md)).
+A real run needs `MODEL_PROVIDER` and its key in `.env`. Every suite has passed on real models. They last passed on the
+live site's model on Dec 27 and 28, 2026.
 
 | Command | What it checks | Details |
 | --- | --- | --- |

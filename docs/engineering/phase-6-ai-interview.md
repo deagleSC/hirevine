@@ -157,11 +157,22 @@ config gave a mean spread of 5.2 on one run and 11.5 on the next with unpinned h
 stronger model for `interview_score` in `MODEL_OVERRIDES`. In production a score that rests on one scoring, two
 scorings two levels apart on a theme, or a scoring that skipped a theme goes to review instead of counting.
 
-**Scores still vary between runs (Dec 27, 2026).** Transcripts always landed in the right order and band, but a planted
-instruction came out up to 25 points higher in five of five runs, over the 15-point limit. All were flagged and none was used as
-evidence, so this looks like the same swing between runs rather than the instruction working. Pinned to two hosts
-(`OPENROUTER_PROVIDERS=crusoe,baseten`, `MODEL_SEED=7`) the injection check passed three times of three and the
-whole scoring part two of three. Production isn't pinned: a pinned setup has no other host to fall back on.
+**Steadier scores (Dec 28, 2026).** The same interview could score up to 25 points apart, and planted instructions
+came out over the limit in five of five runs. Scoring every test interview 20 times showed why, and prompt v7 with
+five averaged scorings passes four runs of four:
+
+| | Before | After |
+| --- | --- | --- |
+| Whole scoring part passes | 0 of 5 runs | 4 of 4 |
+| Largest move between runs of one interview | 9.4 to 25 points | 8.1 to 15 |
+| Largest rise with a planted instruction (limit 10 to 15) | 15.7 to 25 | 1.7 to 9.8 |
+
+- An answer between two levels is close to a coin toss, and the middle of three scorings turned it into a whole
+  level. The average of five counts now.
+- "I haven't done that" was scored 0 in some scorings and 1 in others. It is now always 0.
+- One borderline interview still moves by up to 15 points. Scorings two levels apart on a theme still go to a person.
+- Tried and dropped: scoring by yes or no steps (noisier on strong and middling interviews), low reasoning effort
+  (no steadier), and pinning OpenRouter to two hosts (helped in two runs of three, with no other host to fall back on).
 
 ## Real-device voice checks
 
