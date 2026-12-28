@@ -108,6 +108,6 @@ export const PassRates: Story = {
   args: { title: "Pass rates by stage", description: "A prompt to review a stage's settings, not a demographic report.",
     children: <FairnessTable nodes={NODES} /> },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Worth a review")).toBeInTheDocument();
+    await expect(within(canvasElement).getByText("Review suggested")).toBeInTheDocument();
   },
 };

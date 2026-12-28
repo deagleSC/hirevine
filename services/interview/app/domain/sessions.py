@@ -173,7 +173,7 @@ async def start(tx: Tx, bus: EventBus, services: Services, gate: BudgetGate | No
     and typing). The clock starts on the first start and never pauses."""
     s = await settle(tx, bus, s, settings.grace_seconds)
     if mode == "voice" and not settings.voice_enabled:
-        raise Problem(409, "voice_unavailable", "Voice interviews aren't available right now. You can type instead.")
+        raise Problem(409, "voice_unavailable", "Voice interviews are currently unavailable. You can type instead.")
     if s["status"] == "in_progress":
         fields: dict[str, Any] = {"rejoins": s["rejoins"] + 1}
         if mode != s["mode"]:
@@ -187,7 +187,7 @@ async def start(tx: Tx, bus: EventBus, services: Services, gate: BudgetGate | No
         return await repo.update_session(tx, s["id"], {"status": "missed"})
     plan = await repo.plan(tx, s["stage_run_id"])
     if plan is None:
-        raise Problem(409, "not_ready", "Your interview is still being prepared. Try again in a minute.")
+        raise Problem(409, "not_ready", "Your interview is still being prepared. Please try again in a minute.")
     if gate is not None and not (status := await gate.check(s["workspace_id"])).allowed:
         raise BudgetExceeded(status)
     started = now()
@@ -223,10 +223,10 @@ async def answer(tx: Tx, bus: EventBus, services: Services, settings: Settings, 
         if question not in waiting:  # a warning may have come after the question, so any of these will do
             if any(t["ordinal"] == question and t["speaker"] == "interviewer" for t in turns):
                 return s, "replay"
-            raise Problem(409, "stale_question", "That question has moved on. Reload to see the current one.")
+            raise Problem(409, "stale_question", "The interview has moved on. Reload to see the current question.")
     text = " ".join(text.split())[:MAX_ANSWER_CHARS]
     if not text:
-        raise Problem(422, "empty_answer", "Write an answer first, or say you'd like to skip the question.")
+        raise Problem(422, "empty_answer", "Write an answer first, or say you would like to skip the question.")
     theme_id = next((t["theme_id"] for t in reversed(turns) if t["theme_id"]), None)
     mine = {"speaker": "candidate", "kind": "answer", "text": text, "theme_id": theme_id}
     plan = await repo.plan(tx, s["stage_run_id"])

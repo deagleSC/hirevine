@@ -40,7 +40,7 @@ export const CandidateSpeaking: Story = {
   args: { candidate: { name: "Aarav Sharma", speaking: true } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("You're speaking")).toBeVisible();
+    await expect(canvas.getByText("You are speaking")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "End interview" }));
     await expect(args.onEnd).toHaveBeenCalled();
   },
@@ -64,8 +64,8 @@ export const Warned: Story = {
       { ordinal: 5, speaker: "interviewer", kind: "notice", text: "I noticed you left the interview screen. This is warning 2 of 3. One more will end the interview." },
     ],
     notice: (
-      <Note tone="warning" title="You're not in full screen">
-        <Button size="sm">Back to full screen</Button>
+      <Note tone="warning" title="Full screen is off">
+        <Button size="sm">Return to full screen</Button>
       </Note>
     ),
   },

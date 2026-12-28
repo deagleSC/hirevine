@@ -130,7 +130,7 @@ async def candidates(listing_id: uuid.UUID, request: Request, page: PageNumber =
 async def _frozen(tx: Any, listing_id: uuid.UUID) -> dict[str, Any]:
     rep = await repo.report(tx, listing_id, for_update=True)
     if rep is None:
-        raise Problem(409, "not_ready", "Outcomes aren't ready yet",
+        raise Problem(409, "not_ready", "Outcomes are not ready yet",
                       detail="They are computed once the listing is closed and every candidate's stage has ended.")
     return rep
 

@@ -12,11 +12,11 @@ test("a manager pastes a JD and publishes a five-step pipeline in under 5 minute
   await draftFromJd(page);
 
   // A chat edit, shown as a suggestion and applied on approval.
-  await page.getByLabel("Message the assistant").fill("Make the online assessment 45 minutes");
+  await page.getByLabel("Message the assistant").fill("Set the online assessment to 45 minutes");
   await page.getByLabel("Message the assistant").press("Enter");
   const proposal = page.getByTestId("proposal").last();
   await expect(proposal).toContainText("45");
-  await expect(page.getByText("Changed")).toBeVisible();
+  await expect(page.getByText("Adjusted")).toBeVisible();
   await proposal.getByRole("button", { name: "Apply" }).click();
   await expect(proposal.getByText("Applied")).toBeVisible();
   await expect(page.getByTestId("rf__node-online_assessment").getByText("45 min", { exact: true })).toBeVisible();
@@ -44,7 +44,7 @@ test("the free plan publishes 2 listings and keeps the third as a draft", async 
       await expect(page.getByText("Listing published")).toBeVisible();
     } else {
       await expect(page.getByText("Your plan allows 2 listings")).toBeVisible();
-      await expect(page.getByRole("link", { name: "See your plan" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "View your plan" })).toBeVisible();
       await expect(page.getByRole("link", { name: "contact us" })).toBeVisible();
     }
   }
@@ -69,7 +69,7 @@ test("chat keeps only one step, and approving the draft in chat shows the publis
 
   // A change is waiting: approving the draft doesn't skip it.
   await say("looks good to me");
-  await expect(page.getByRole("log").getByText(/isn't applied yet/)).toBeVisible();
+  await expect(page.getByRole("log").getByText(/is not applied yet/)).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
   await proposal.getByRole("button", { name: "Apply" }).click();
   await expect(proposal.getByText("Applied")).toBeVisible();
@@ -122,7 +122,7 @@ test("a job description can come from a file, and an applied change can be undon
   await expect(page.getByRole("button", { name: "Read more" })).toBeVisible();
 
   const takeHome = page.getByRole("button", { name: "Take-home assignment", exact: true });
-  await page.getByRole("button", { name: "Drop the take-home" }).click();
+  await page.getByRole("button", { name: "Remove the take-home assignment" }).click();
   const proposal = page.getByTestId("proposal").last();
   await proposal.getByRole("button", { name: "Apply" }).click();
   await expect(proposal.getByText("Applied")).toBeVisible();

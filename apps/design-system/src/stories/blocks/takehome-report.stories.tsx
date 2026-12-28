@@ -69,7 +69,7 @@ export const Document: Story = {
 export const Missed: Story = {
   args: {
     status: "missed", score: null, submission: null, items: [], filesRead: null, skipped: {}, rejections: [], deadline: "2026-12-17T18:30:00Z",
-    footer: <Button size="sm">Give more time</Button>,
+    footer: <Button size="sm">Extend deadline</Button>,
   },
 };
 

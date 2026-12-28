@@ -75,7 +75,7 @@ async def ensure_open(tx: Tx, job_id: uuid.UUID) -> None:
     """The board's decisions (advance, stop, extend) end when the listing closes."""
     if await repo.closure(tx, job_id) is not None:
         raise Problem(409, "listing_closed", "This listing is closed",
-                      detail="Candidates can't be moved on any more. Decide outcomes on the Outcome page.")
+                      detail="Candidates cannot be advanced any longer. Decide outcomes on the Outcome page.")
 
 
 async def is_closed(tx: Tx, job_id: uuid.UUID) -> bool:

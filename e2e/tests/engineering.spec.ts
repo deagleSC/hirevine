@@ -30,7 +30,7 @@ test("a roadmap card moves by drag and by keyboard, and each move is in the audi
   await dialog.getByLabel("Issue or pull request").fill("https://github.com/deagleSC/hirevine/pull/102");
   await dialog.getByRole("button", { name: "Add card" }).click();
   const card = page.getByRole("listitem").filter({ hasText: title });
-  await expect(column("Later").getByRole("listitem").first()).toContainText(title);
+  await expect(column("Coming soon").getByRole("listitem").first()).toContainText(title);
   await expect(card.getByRole("link", { name: "PR 102" })).toBeVisible();
 
   await card.dragTo(column("Doing"));
@@ -108,7 +108,7 @@ test("a vendor's figure typed in at 80% of its limit shows everywhere", async ({
   await type("3.2");
   const warning = page.getByText("Vercel: Active CPU this month is over 80% of the limit");
   await expect(warning).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main" })).toContainText("need a look");
+  await expect(page.getByRole("navigation", { name: "Main" })).toContainText("require review");
   await type("");
   await expect(warning).toHaveCount(0);
 });

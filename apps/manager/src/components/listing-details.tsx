@@ -103,13 +103,12 @@ export function ListingDetails({ listing, focus }: { listing: Listing; focus?: {
             <section aria-labelledby={ids.flags} className="flex flex-col gap-3">
               <FlagsHeading id={ids.flags} count={open.length} />
               <p className="text-sm text-muted-foreground">
-                These can screen people out for who they are rather than what they can do. Use the
-                suggested wording, edit the text, or keep the line with a reason. You can publish once each is resolved.
+                These requirements may exclude candidates for reasons unrelated to their ability. Use the suggested wording, edit the text, or keep the requirement with a justification. All items must be resolved before publishing.
               </p>
               <FlaggedLines
                 listing={listing}
                 testId="policy-flag"
-                disabled={dirty ? "Save or discard your edits before you use a suggestion." : undefined}
+                disabled={dirty ? "Save or discard your changes before applying a suggestion." : undefined}
                 onEdit={(f) => goTo(f.field === "title" ? "title" : "description")}
               />
             </section>
@@ -139,7 +138,7 @@ export function ListingDetails({ listing, focus }: { listing: Listing; focus?: {
             <Field>
               <FieldLabel htmlFor={ids.summary}>Summary</FieldLabel>
               <Textarea id={ids.summary} rows={2} value={form.summary} onChange={(e) => set("summary", e.target.value)} />
-              <FieldDescription>One or two lines shown on the job board.</FieldDescription>
+              <FieldDescription>A brief summary shown on the job board.</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor={ids.description}>Description</FieldLabel>
@@ -148,7 +147,7 @@ export function ListingDetails({ listing, focus }: { listing: Listing; focus?: {
           </FieldGroup>
           {listing.policy.confirmed.length ? (
             <section aria-labelledby="kept-heading" className="flex flex-col gap-2">
-              <h3 id="kept-heading" className="font-heading text-sm font-semibold">Kept with a reason</h3>
+              <h3 id="kept-heading" className="font-heading text-sm font-semibold">Kept with justification</h3>
               <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                 {listing.policy.confirmed.map((c) => (
                   <li key={c.key}>“{c.quote}”: {c.reason}</li>

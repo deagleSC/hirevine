@@ -42,7 +42,7 @@ async function publishWithAssessment(manager: Page, company: string) {
 
 async function openAssessment(candidate: Page) {
   await expect(candidate.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 30_000 });
-  await candidate.getByRole("link", { name: "Open the assessment" }).click();
+  await candidate.getByRole("link", { name: "Open assessment" }).click();
   await candidate.waitForURL(/\/assessment$/);
   await expect(candidate.getByRole("heading", { name: "Online assessment" })).toBeVisible();
   await candidate.getByRole("button", { name: "Start assessment" }).click();
@@ -84,7 +84,7 @@ test("a candidate takes the timed assessment, reconnects, submits, and the manag
 
   await candidate.getByRole("button", { name: "Submit assessment" }).click();
   const confirm = candidate.getByRole("dialog");
-  await expect(confirm.getByText(/questions have no answer yet/)).toBeVisible();
+  await expect(confirm.getByText(/questions are unanswered/)).toBeVisible();
   await confirm.getByRole("button", { name: "Submit", exact: true }).click();
   await expect(candidate.getByText("Assessment submitted")).toBeVisible();
 
@@ -93,7 +93,7 @@ test("a candidate takes the timed assessment, reconnects, submits, and the manag
   const sheet = await openCandidate(manager, row, /Meera Iyer/);
   const report = sheet.locator("[data-slot=card]", { hasText: "Online assessment" });
   await expect(report.getByText("AI graded")).toBeVisible();
-  await expect(report.getByText(/Handed in after/)).toBeVisible();
+  await expect(report.getByText(/Submitted after/)).toBeVisible();
   await expect(report.getByText("Reconnected 1 time")).toBeVisible();
   await expect(report.getByRole("list", { name: "Questions and answers" })).toBeVisible();
 });
@@ -114,12 +114,12 @@ test("when the time runs out, the saved answers are handed in", async ({ browser
   // grace for in-flight saves has passed, shows the attempt handed in by the time-out.
   sql(`update assessment.attempts set deadline_at = now() + interval '5 seconds' where application_id = '${applicationId}'`);
   await candidate.reload();
-  await expect(candidate.getByText("Time's up")).toBeVisible({ timeout: 15_000 });
-  await expect(candidate.getByText("Time ran out, and your saved answers were handed in")).toBeVisible({ timeout: 45_000 });
+  await expect(candidate.getByText("Time limit reached")).toBeVisible({ timeout: 15_000 });
+  await expect(candidate.getByText("Time limit reached. Your saved answers were submitted")).toBeVisible({ timeout: 45_000 });
   expect(sql(`select submitted_by || ' ' || (select count(*) from assessment.answers n where n.attempt_id = a.id)
               from assessment.attempts a where application_id = '${applicationId}'`)).toBe("timeout 2");
 
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
   const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "Online assessment" });
-  await expect(report.getByText("Time ran out: saved answers submitted")).toBeVisible();
+  await expect(report.getByText("Time limit reached: saved answers submitted")).toBeVisible();
 });

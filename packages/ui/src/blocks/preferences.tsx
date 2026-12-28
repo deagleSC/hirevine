@@ -117,7 +117,7 @@ export function PreferencesPanel() {
           value={(theme ?? "dark") as "light" | "dark" | "system"}
           onChange={setTheme}
           items={[
-            { value: "light", label: "Light", hint: "Best in bright surroundings", picture: <ThemePicture value="light" /> },
+            { value: "light", label: "Light", hint: "Suited to bright environments", picture: <ThemePicture value="light" /> },
             { value: "dark", label: "Dark", hint: "Reduced glare in low light", picture: <ThemePicture value="dark" /> },
             { value: "system", label: "System", hint: "Follows your device setting", picture: <ThemePicture value="system" /> },
           ]}

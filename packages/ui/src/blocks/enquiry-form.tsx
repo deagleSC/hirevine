@@ -19,8 +19,8 @@ const schema = z.object({
   name: short("Enter your name"),
   email: z.string().trim().email("Enter a valid email address").max(254, "Use at most 254 characters"),
   company: short("Enter your company's name"),
-  team_size: z.enum(TEAM_SIZES, { error: "Choose your company's size" }),
-  message: z.string().trim().min(1, "Tell us a little about your hiring").max(4000, "Use at most 4000 characters"),
+  team_size: z.enum(TEAM_SIZES, { error: "Select your company size" }),
+  message: z.string().trim().min(1, "Describe your hiring needs").max(4000, "Use at most 4000 characters"),
 });
 export type EnquiryValues = z.infer<typeof schema>;
 
@@ -52,14 +52,14 @@ export function EnquiryForm({ error, onSubmit }: { error?: string | null; onSubm
             <FieldError errors={[errors.company]} />
           </Field>
           <Field data-invalid={!!errors.team_size}>
-            <FieldLabel htmlFor={`${id}-size`}>People at your company</FieldLabel>
+            <FieldLabel htmlFor={`${id}-size`}>Company size</FieldLabel>
             <Controller
               control={control}
               name="team_size"
               render={({ field }) => (
                 <Select value={field.value ?? ""} onValueChange={field.onChange}>
                   <SelectTrigger id={`${id}-size`} ref={field.ref} onBlur={field.onBlur} aria-invalid={!!errors.team_size}>
-                    <SelectValue placeholder="Choose a size" />
+                    <SelectValue placeholder="Select a size" />
                   </SelectTrigger>
                   <SelectContent>
                     {TEAM_SIZES.map((s) => (
@@ -75,9 +75,9 @@ export function EnquiryForm({ error, onSubmit }: { error?: string | null; onSubm
           </Field>
         </div>
         <Field data-invalid={!!errors.message}>
-          <FieldLabel htmlFor={`${id}-message`}>What are you hiring for?</FieldLabel>
+          <FieldLabel htmlFor={`${id}-message`}>What are your hiring needs?</FieldLabel>
           <Textarea id={`${id}-message`} rows={5} className="min-h-28" maxLength={4000} aria-invalid={!!errors.message} {...register("message")} />
-          <FieldDescription>The roles, how many people apply, and what takes your team the most time.</FieldDescription>
+          <FieldDescription>For example, the roles you hire for, typical application volumes and your current challenges.</FieldDescription>
           <FieldError errors={[errors.message]} />
         </Field>
         {error ? <Note tone="danger" title={error} /> : null}

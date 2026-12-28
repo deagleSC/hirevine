@@ -25,15 +25,15 @@ export function WorkspacesPage() {
   return (
     <AdminShell title="Organisations">
       <div className="flex flex-col gap-6">
-        <PageIntro>Each hiring team's plan: listings used, the applicant cap and today's AI spend.</PageIntro>
+        <PageIntro>Plan usage for each organisation: listings, applicant limit and AI spend today.</PageIntro>
         <InputGroup className="max-w-md">
-          <InputGroupInput aria-label="Search organisations" placeholder="Name, or anyone's email there" value={q} onChange={(e) => setQ(e.target.value)} />
+          <InputGroupInput aria-label="Search organisations" placeholder="Name or a member's email address" value={q} onChange={(e) => setQ(e.target.value)} />
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>
         </InputGroup>
         <QueryState isPending={list.isPending} error={list.error} label="organisations" />
-        {rows?.length === 0 ? <Nothing title="No organisations match" description="Search by its name, or the email of someone there." /> : null}
+        {rows?.length === 0 ? <Nothing title="No matching organisations" description="Search by organisation name or a member's email address." /> : null}
         {rows?.length ? (
           <Table>
             <TableHeader>
@@ -41,7 +41,7 @@ export function WorkspacesPage() {
                 <TableHead>Organisation</TableHead>
                 <TableHead className="hidden md:table-cell">Admin</TableHead>
                 <TableHead className="w-48">Listings</TableHead>
-                <TableHead className="hidden sm:table-cell">Applicant cap</TableHead>
+                <TableHead className="hidden sm:table-cell">Applicant limit</TableHead>
                 <TableHead className="hidden lg:table-cell">AI today</TableHead>
                 <TableHead className="hidden lg:table-cell">Created</TableHead>
               </TableRow>

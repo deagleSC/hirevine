@@ -51,7 +51,7 @@ def parse_url(url: str) -> tuple[str, str]:
     review needs the repository itself."""
     m = _URL.match(url.strip())
     if not m or m.group("repo").lower() in {"settings", "pulls", "issues"}:
-        raise Rejected("not_a_repo", "That isn't a link to a GitHub repository. Paste a link like "
+        raise Rejected("not_a_repo", "That is not a link to a GitHub repository. Paste a link like "
                                      "https://github.com/your-name/your-project.")
     return m.group("owner"), m.group("repo")
 

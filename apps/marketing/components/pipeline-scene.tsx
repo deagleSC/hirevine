@@ -6,7 +6,7 @@ const STAGES: { icon: LucideIcon; name: string; detail: string }[] = [
   { icon: FileCode2, name: "Take-home", detail: "Build a payments API" },
   { icon: ListChecks, name: "Online assessment", detail: "45 minutes" },
   { icon: AudioLines, name: "AI interview", detail: "Schema design, mentoring" },
-  { icon: Mail, name: "Outcome", detail: "Everyone hears back" },
+  { icon: Mail, name: "Outcome", detail: "Feedback for every applicant" },
 ];
 
 const at = (ms: number) => ({ "--at": `${ms}ms` }) as CSSProperties;

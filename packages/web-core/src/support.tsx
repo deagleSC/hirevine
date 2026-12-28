@@ -49,8 +49,8 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
     <div className="grid gap-10 lg:grid-cols-2">
       <section aria-labelledby="support-new" className="flex max-w-xl flex-col gap-6">
         <div className="flex flex-col gap-1">
-          <h2 id="support-new" className="type-section">Write to us</h2>
-          <p className="text-muted-foreground">A person at Hirevine reads every message. The reply shows here and in your notifications.</p>
+          <h2 id="support-new" className="type-section">Submit a request</h2>
+          <p className="text-muted-foreground">Our support team reviews every request. Replies appear here and in your notifications.</p>
         </div>
         <SupportForm
           // A link with another topic starts the form again.
@@ -64,13 +64,13 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
       <section aria-labelledby="support-past" className="flex min-w-0 flex-col gap-6">
         <h2 id="support-past" className="type-section">Your requests</h2>
         {requests.isPending ? <Loading label="Loading your requests" /> : null}
-        {requests.error ? <Note tone="danger" title="Couldn't load your requests">{errorMessage(requests.error)}</Note> : null}
+        {requests.error ? <Note tone="danger" title="Unable to load your requests">{errorMessage(requests.error)}</Note> : null}
         {rows?.length === 0 ? (
           <Empty>
             <EmptyArt kind="chat" />
             <EmptyHeader>
               <EmptyTitle>No requests yet</EmptyTitle>
-              <EmptyDescription>What you send us, and our replies, show up here.</EmptyDescription>
+              <EmptyDescription>Your support requests and our replies appear here.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : null}
@@ -105,9 +105,9 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
 }
 
 const NEXT: Record<Detail["status"], string> = {
-  open: "We have your message. You'll get a notification when we reply.",
-  answered: "We've replied. If you need more, write below.",
-  resolved: "This is resolved. Writing below opens it again.",
+  open: "Your request has been received. You will be notified when we reply.",
+  answered: "We have replied. If you need further assistance, send a message below.",
+  resolved: "This request is resolved. Sending a message below reopens it.",
 };
 
 /** One request: where it stands, the conversation, and a box to write again. */
@@ -144,7 +144,7 @@ export function SupportRequestScreen({ api, requestId }: { api: ApiClient; reque
         messages={r.messages.map((m) => ({ ...m, author: m.sender === "you" ? "You" : "Hirevine support", mine: m.sender === "you" }))}
       />
       <SupportComposer
-        label={r.status === "open" ? "Add to your message" : "Write back"}
+        label={r.status === "open" ? "Add a message" : "Reply"}
         error={write.error ? errorMessage(write.error) : null}
         actions={[{ label: "Send message", onSend: (text) => write.mutateAsync(text).then(() => true, () => false) }]}
       />

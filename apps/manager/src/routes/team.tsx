@@ -29,8 +29,8 @@ type Invite = Schemas["TeamInvite"];
 type Role = Member["role"];
 
 const ROLES: Record<Role, { label: string; can: string }> = {
-  member: { label: "Member", can: "Creates listings, reviews candidates and decides." },
-  admin: { label: "Admin", can: "Everything a member does, and manages the team and the organisation's name." },
+  member: { label: "Member", can: "Creates listings, reviews candidates and makes decisions." },
+  admin: { label: "Admin", can: "Has all member permissions, and manages the team and organisation details." },
 };
 
 /** What the server said, with how to put it right when it said that too. */
@@ -81,7 +81,7 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
           {error ? <Note tone="danger" title={error} /> : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>
-              {children ? "Cancel" : "Keep as it is"}
+              {children ? "Cancel" : "Keep invitation"}
             </Button>
             {destructive ? (
               <HoldButton action={action} onConfirm={() => void submit()} busy={busy} disabled={disabled} />
@@ -115,11 +115,11 @@ function InviteDialog({ open, organisation, onClose, onMade }: { open: boolean; 
         url,
         email: i.email,
         subject: `Join ${organisation} on Hirevine`,
-        body: `Hi,\n\nHere is your invite to ${organisation}'s hiring team on Hirevine:\n${url}\n\nSign up with this email address. The link works once, until ${until}.`,
+        body: `Hello,\n\nYou have been invited to join ${organisation}'s hiring team on Hirevine:\n${url}\n\nPlease sign up with this email address. The link can be used once and expires on ${until}.`,
       },
-      title: "Send this invite",
-      description: "Hirevine doesn't email it for you yet. Copy the link, or open a message in your email app.",
-      hint: `Shown only now. It works once, until ${until}. If it gets lost, invite them again: the new link replaces it.`,
+      title: "Send this invitation",
+      description: "Hirevine does not send this email automatically. Copy the link, or open a draft in your email application.",
+      hint: `This link is shown only once. It can be used once and expires on ${until}. If it is lost, send a new invitation, which replaces it.`,
     });
     setEmail("");
     setRole("member");
@@ -127,9 +127,9 @@ function InviteDialog({ open, organisation, onClose, onMade }: { open: boolean; 
   return (
     <ActionDialog
       open={open}
-      title="Invite someone"
-      description={`They join ${organisation} and see all of its listings and candidates.`}
-      action="Make the link"
+      title="Invite member"
+      description={`The new member joins ${organisation} and has access to all of its listings and candidates.`}
+      action="Generate link"
       disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
       onClose={onClose}
       onConfirm={invite}
@@ -137,7 +137,7 @@ function InviteDialog({ open, organisation, onClose, onMade }: { open: boolean; 
       <Field>
         <FieldLabel htmlFor={`${id}-email`}>Work email</FieldLabel>
         <Input id={`${id}-email`} type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <FieldDescription>Only this address can use the link.</FieldDescription>
+        <FieldDescription>The link can only be used with this address.</FieldDescription>
       </Field>
       <Field>
         <FieldLabel htmlFor={`${id}-role`}>Role</FieldLabel>
@@ -162,8 +162,8 @@ function RenameDialog({ open, name, onClose }: { open: boolean; name: string; on
   return (
     <ActionDialog
       open={open}
-      title="Rename your organisation"
-      description="Candidates see this name on listings you publish from now on."
+      title="Rename organisation"
+      description="Shown to candidates on listings published from now on."
       action="Save name"
       disabled={!value.trim() || value.trim() === name}
       onClose={onClose}
@@ -196,9 +196,9 @@ function MemberDialog({ asking, onClose, onMade }: { asking: Asking; onClose: ()
     return (
       <ActionDialog
         open
-        title={`Make ${member.display_name} ${to === "admin" ? "an admin" : "a member"}?`}
-        description={to === "admin" ? "They'll be able to invite and remove people, change roles and rename the organisation." : "They keep working on listings and candidates, and can't manage the team any more."}
-        action={to === "admin" ? "Make admin" : "Make member"}
+        title={`Change ${member.display_name}'s role to ${to === "admin" ? "admin" : "member"}?`}
+        description={to === "admin" ? "Admins can invite and remove members, change roles and rename the organisation." : "The member retains access to listings and candidates but can no longer manage the team."}
+        action={to === "admin" ? "Change to admin" : "Change to member"}
         onClose={onClose}
         onConfirm={() => changed(api.PATCH("/v1/identity/team/members/{user_id}", { ...path, body: { role: to } }))}
       />
@@ -210,7 +210,7 @@ function MemberDialog({ asking, onClose, onMade }: { asking: Asking; onClose: ()
         open
         destructive
         title={`Remove ${member.display_name}?`}
-        description="They're signed out and lose access within 15 minutes. Their listings, notes and decisions stay with your organisation."
+        description="The member is signed out and loses access within 15 minutes. Their listings, notes and decisions remain with your organisation."
         action="Remove"
         onClose={onClose}
         onConfirm={() => changed(api.DELETE("/v1/identity/team/members/{user_id}", path))}
@@ -220,9 +220,9 @@ function MemberDialog({ asking, onClose, onMade }: { asking: Asking; onClose: ()
   return (
     <ActionDialog
       open
-      title={`Make a password link for ${member.display_name}?`}
-      description="You send them the link, and they choose the new password. Their current one works until they do."
-      action="Make the link"
+      title={`Reset ${member.display_name}'s password?`}
+      description="Generates a link for you to send to the member, who then sets a new password. The current password remains valid until then."
+      action="Generate link"
       onClose={onClose}
       onConfirm={async () => {
         const made = await unwrap(api.POST("/v1/identity/team/members/{user_id}/password-reset", path));
@@ -232,12 +232,12 @@ function MemberDialog({ asking, onClose, onMade }: { asking: Asking; onClose: ()
           link: {
             url,
             email: made.email,
-            subject: "Choose a new Hirevine password",
-            body: `Hi ${member.display_name},\n\nUse this link to choose a new Hirevine password:\n${url}\n\nIt works once, until ${until}.`,
+            subject: "Set a new Hirevine password",
+            body: `Hello ${member.display_name},\n\nUse this link to set a new Hirevine password:\n${url}\n\nThe link can be used once and expires on ${until}.`,
           },
-          title: "Send this link to its owner",
-          description: `Send it to ${made.email} and nowhere else: whoever opens it can take over the account.`,
-          hint: `Shown only now. It works once, until ${until}. A new link replaces it.`,
+          title: "Send this link to the account owner",
+          description: `Send it only to ${made.email}. Anyone who opens it can take control of the account.`,
+          hint: `This link is shown only once. It can be used once and expires on ${until}. Generating a new link replaces it.`,
         });
       }}
     />
@@ -251,7 +251,7 @@ function CancelInvite({ invite }: { invite: Invite }) {
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["team"] }),
   });
   return (
-    <Button variant="outline" size="sm" className="max-md:h-11" disabled={cancel.isPending} aria-label={`Cancel the invite for ${invite.email}`} onClick={() => cancel.mutate()}>
+    <Button variant="outline" size="sm" className="max-md:h-11" disabled={cancel.isPending} aria-label={`Cancel the invitation for ${invite.email}`} onClick={() => cancel.mutate()}>
       Cancel
     </Button>
   );
@@ -278,14 +278,14 @@ export function TeamPage() {
       actions={
         team.data ? (
           <Button size="sm" onClick={() => setInviting(true)}>
-            <UserPlus aria-hidden /> Invite someone
+            <UserPlus aria-hidden /> Invite member
           </Button>
         ) : null
       }
     >
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <p className="text-muted-foreground">Everyone at {organisation} works on the same listings and candidates.</p>
+          <p className="text-muted-foreground">All members of {organisation} have access to the same listings and candidates.</p>
           {team.data ? (
             <Button variant="outline" size="sm" className="max-md:h-11" onClick={() => setRenaming(true)}>
               Rename organisation
@@ -301,7 +301,7 @@ export function TeamPage() {
         ) : null}
         {team.data ? (
           <section className="flex flex-col gap-3" aria-labelledby="people">
-            <h2 id="people" className="type-section">People</h2>
+            <h2 id="people" className="type-section">Members</h2>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -340,10 +340,10 @@ export function TeamPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => setAsking({ what: "role", member: m })}>
-                              {m.role === "admin" ? "Make member" : "Make admin"}
+                              {m.role === "admin" ? "Change to member" : "Change to admin"}
                             </DropdownMenuItem>
                             {m.status === "active" ? (
-                              <DropdownMenuItem onSelect={() => setAsking({ what: "password", member: m })}>Password link</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setAsking({ what: "password", member: m })}>Reset password</DropdownMenuItem>
                             ) : null}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onSelect={() => setAsking({ what: "remove", member: m })}>
@@ -367,7 +367,7 @@ export function TeamPage() {
                 <TableRow>
                   <TableHead>Email</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead className="hidden sm:table-cell">Works until</TableHead>
+                  <TableHead className="hidden sm:table-cell">Expires</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>

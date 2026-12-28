@@ -19,7 +19,7 @@ import { ManagerShell } from "./routes/shell";
 import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
 
-const TAGLINE = "Hiring that shows its work.";
+const TAGLINE = "Transparent, evidence-based hiring.";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -223,8 +223,8 @@ export const router = createRouter({
   routeTree,
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
-  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to your listings" />,
-  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to your listings" />,
+  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to listings" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to listings" />,
 });
 
 declare module "@tanstack/react-router" {

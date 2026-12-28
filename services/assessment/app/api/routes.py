@@ -145,7 +145,7 @@ async def submit(attempt_id: uuid.UUID, request: Request,
         if a["status"] == "in_progress":
             a = await domain.submit(tx, _bus(request), a, by="candidate")
         elif a["status"] in ("invited", "missed", "closed"):
-            raise Problem(409, "not_in_progress", "This assessment hasn't started")
+            raise Problem(409, "not_in_progress", "This assessment has not started")
         return await _view(tx, a, grace)
 
 

@@ -52,7 +52,7 @@ export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
       crumbs={[{ title: "Enquiries", href: "/enquiries" }]}
       actions={
         e ? (
-          <InviteOrganisation enquiry={e} trigger={<Button size="sm">{e.status === "invited" ? "Invite again" : "Invite them"}</Button>} />
+          <InviteOrganisation enquiry={e} trigger={<Button size="sm">{e.status === "invited" ? "Send another invitation" : "Invite to Hirevine"}</Button>} />
         ) : null
       }
     >
@@ -68,7 +68,7 @@ export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
                 </Button>
               ) : null}
               <Button variant="ghost" size="sm" disabled={status.isPending} onClick={() => status.mutate(e.status === "closed" ? "new" : "closed")}>
-                {e.status === "closed" ? "Open again" : "Close"}
+                {e.status === "closed" ? "Reopen" : "Close"}
               </Button>
             </div>
             {status.error ? <Note tone="danger" title={errorMessage(status.error)} /> : null}
@@ -79,15 +79,15 @@ export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
               ]}
             />
             <SupportComposer
-              label="Note for other admins"
-              hint="What you talked about, or what to do next. They never see it."
+              label="Internal note"
+              hint="Record what was discussed or the next step. Visible to Hirevine administrators only."
               error={note.error ? errorMessage(note.error) : null}
               actions={[{ label: "Add note", onSend: (text) => note.mutateAsync(text).then(() => true, () => false) }]}
             />
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Who wrote</CardTitle>
+              <CardTitle>Contact details</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 text-sm">
               <dl className="flex flex-col gap-4">
@@ -99,10 +99,10 @@ export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
               </dl>
               <Button asChild variant="outline">
                 <a href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent("Hirevine for " + e.company)}`}>
-                  <Mail aria-hidden /> Write to them
+                  <Mail aria-hidden /> Send an email
                 </a>
               </Button>
-              <p className="text-muted-foreground">Nobody has checked these details.</p>
+              <p className="text-muted-foreground">These details have not been verified.</p>
             </CardContent>
           </Card>
         </div>

@@ -107,7 +107,7 @@ export function NotificationBell({ items, unread, onMarkAllRead, onOpen, onOpenC
             {!live ? <p className="text-xs text-muted-foreground">Updates every 30 seconds</p> : null}
           </div>
           <Button variant="ghost" size="sm" onClick={onMarkAllRead} disabled={!unread}>
-            <CheckCheck aria-hidden /> Mark all read
+            <CheckCheck aria-hidden /> Mark all as read
           </Button>
         </div>
         {shown.length ? (
@@ -123,7 +123,7 @@ export function NotificationBell({ items, unread, onMarkAllRead, onOpen, onOpenC
             ))}
           </ul>
         ) : (
-          <p className="border-b px-4 py-6 text-sm text-muted-foreground">Nothing yet. New applications, results and invites show up here.</p>
+          <p className="border-b px-4 py-6 text-sm text-muted-foreground">No notifications. New applications, results and invitations appear here.</p>
         )}
         <PopoverClose asChild>
           <div>

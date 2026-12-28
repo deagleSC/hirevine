@@ -114,17 +114,17 @@ function useGlide<T extends HTMLElement>(key: unknown) {
 
 function failure(message: string): { title: string; detail: string; retry: boolean } {
   if (message.includes("ai_budget_reached")) {
-    return { title: "Hirevine's AI has reached today's limit", detail: "Your listing and this conversation are saved. The assistant is back after midnight IST.", retry: false };
+    return { title: "The daily AI limit has been reached", detail: "Your listing and this conversation have been saved. The assistant is available again after midnight IST.", retry: false };
   }
   if (message.includes("rate_limited")) {
-    return { title: "That's a lot of messages in a short time", detail: "Wait a minute, then try again.", retry: true };
+    return { title: "Too many messages in a short period", detail: "Please wait a minute, then try again.", retry: true };
   }
   if (message.includes("turn_in_progress")) {
-    return { title: "The last reply is still being written", detail: "Give it a moment, then try again.", retry: true };
+    return { title: "The previous reply is still in progress", detail: "Please wait a moment, then try again.", retry: true };
   }
   // The service's own words are plain sentences; anything else (a network error, a page of HTML) isn't for reading.
   const own = /^[A-Z][^{}<>]{8,200}\.$/.test(message) ? message : "Check your connection and try again.";
-  return { title: "That message didn't go through", detail: own, retry: true };
+  return { title: "Your message was not sent", detail: own, retry: true };
 }
 
 /** The JD-to-pipeline assistant: AI Elements conversation and composer over the builder's stream. */
@@ -286,14 +286,14 @@ function Chat({
     <div className={hero ? "flex min-h-0 flex-1 flex-col justify-center overflow-y-auto" : "flex min-h-0 flex-1 flex-col"}>
       {hero ? (
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-1.5 px-4 pb-5 text-center">
-          <h2 className="type-page">Who are you hiring?</h2>
-          <p className="text-muted-foreground">Paste a job description or attach one. You get a listing and a hiring pipeline to edit.</p>
+          <h2 className="type-page">Create a listing</h2>
+          <p className="text-muted-foreground">Paste or attach a job description to generate a listing and a hiring pipeline that you can edit.</p>
         </div>
       ) : (
         <Conversation className="min-h-0" aria-live="off" aria-label="Conversation">
           <ConversationContent className="mx-auto w-full max-w-3xl gap-6">
             {empty ? (
-              <ConversationEmptyState title="Ask for a change" description="Try “Make the assessment 45 minutes” or “Drop the take-home”." />
+              <ConversationEmptyState title="Request a change" description="For example, “Set the assessment to 45 minutes” or “Remove the take-home assignment”." />
             ) : null}
             {messages.map((m) => {
               const live = working && m.id === last?.id;
@@ -348,9 +348,9 @@ function Chat({
             {trouble ? (
               <TryAgain title={trouble.title} onRetry={trouble.retry ? retry : undefined}>{trouble.detail}</TryAgain>
             ) : unanswered ? (
-              <TryAgain stopped title={last.role === "user" ? "This message has no reply yet" : "You stopped this reply"} onRetry={retry} />
+              <TryAgain stopped title={last.role === "user" ? "This message has not been answered" : "Response stopped"} onRetry={retry} />
             ) : null}
-            <FollowUps items={followUps} onPick={(s) => { send(s); input(); }} label="What you could ask next" />
+            <FollowUps items={followUps} onPick={(s) => { send(s); input(); }} label="Suggested next steps" />
           </ConversationContent>
           <ConversationFollow turn={asked.length} />
           <ConversationScrollButton />
@@ -383,7 +383,7 @@ function Chat({
               ref={textarea}
               autoFocus={hero}
               className={hero ? "min-h-28" : undefined}
-              placeholder={file ? "Add anything else, or just send it…" : hero ? "Paste the job description…" : start ? "Paste the job description, or answer above…" : "Ask for a change, like “drop the take-home”…"}
+              placeholder={file ? "Add further details, or send…" : hero ? "Paste the job description…" : start ? "Paste the job description, or respond above…" : "Request a change, such as “remove the take-home assignment”…"}
               aria-label="Message the assistant"
             />
           </PromptInputBody>
@@ -401,7 +401,7 @@ function Chat({
         {fileError ? <p role="alert" className="text-sm text-destructive">{fileError}</p> : null}
         {hero ? (
           <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-            <span className="text-muted-foreground">Or start from an example:</span>
+            <span className="text-muted-foreground">Start from an example:</span>
             <FollowUps
               className="justify-center"
               label="Example job descriptions"

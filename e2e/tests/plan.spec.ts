@@ -32,13 +32,13 @@ test("the third listing is refused until an admin grants one, and the grant show
   await publish(manager);
   const refusal = manager.getByRole("dialog");
   await expect(refusal.getByText("Your plan allows 2 listings")).toBeVisible();
-  await expect(refusal.getByRole("link", { name: "See your plan" })).toBeVisible();
+  await expect(refusal.getByRole("link", { name: "View your plan" })).toBeVisible();
   await manager.keyboard.press("Escape");
   const thirdUrl = manager.url();
 
   await manager.goto(`${MANAGER}/plan`);
   await expect(manager.getByText("2 of 2", { exact: true })).toBeVisible();
-  await expect(manager.getByText("All used")).toBeVisible();
+  await expect(manager.getByText("Limit reached")).toBeVisible();
 
   // An admin finds the organisation and grants one listing, with a reason.
   const creds = JSON.parse(readFileSync(new URL("../.admin.json", import.meta.url), "utf8"));
@@ -52,7 +52,7 @@ test("the third listing is refused until an admin grants one, and the grant show
   await admin.getByLabel("Search organisations").fill(company);
   await admin.getByRole("link", { name: company }).click();
   await expect(admin.getByRole("heading", { name: company })).toBeVisible();
-  await admin.getByRole("button", { name: "Grant listings" }).click();
+  await admin.getByRole("button", { name: "Adjust listing quota" }).click();
   const grant = admin.getByRole("dialog");
   await expect(grant.getByRole("button", { name: "Grant 1" })).toBeDisabled();
   await grant.getByLabel("Reason").fill("Pilot customer: one more listing for the launch");
@@ -102,9 +102,9 @@ test("an admin hides a listing; it leaves the board and the manager sees why", a
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`${CANDIDATE}/jobs`);
   await visitor.getByRole("searchbox").fill(company);
-  await expect(visitor.getByText("No jobs match that search")).toBeVisible();
+  await expect(visitor.getByText("No matching jobs")).toBeVisible();
 
   await manager.goto(listingUrl);
-  await expect(manager.getByText("Hirevine has hidden this listing")).toBeVisible();
+  await expect(manager.getByText("This listing has been hidden by Hirevine")).toBeVisible();
   await expect(manager.getByText("Asks candidates to pay a registration fee")).toBeVisible();
 });

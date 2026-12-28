@@ -44,7 +44,7 @@ export const Sections: Story = {
     nav: [
       { title: "Overview", href: "#home", icon: House, active: true },
       { title: "Listings", href: "#listings", icon: ListChecks },
-      { title: "Observability", href: "#observability", icon: BarChart3, group: "Engineering", count: 2, countLabel: "need a look" },
+      { title: "Observability", href: "#observability", icon: BarChart3, group: "Engineering", count: 2, countLabel: "require review" },
     ],
   },
 };
@@ -64,7 +64,7 @@ export const EmptyPage: Story = {
           <EmptyArt kind="pipeline" />
           <EmptyHeader>
             <EmptyTitle>No applications yet</EmptyTitle>
-            <EmptyDescription>When you apply to a job on Hirevine, every step and its deadline shows up here.</EmptyDescription>
+            <EmptyDescription>When you apply for a job, its stages and deadlines appear here.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>

@@ -77,7 +77,7 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
       subheader={
         loadedQueue && summary && !summary.closure ? (
           <QueueNav previous={stop(before)} next={stop(after)} Link={NoteLink}>
-            {place >= 0 ? `${place + 1} of ${queue.length} waiting on you` : queue.length ? `${queue.length} waiting on you` : "Nobody is waiting on you"}
+            {place >= 0 ? `${place + 1} of ${queue.length} awaiting your decision` : queue.length ? `${queue.length} awaiting your decision` : "No pending decisions"}
           </QueueNav>
         ) : null
       }

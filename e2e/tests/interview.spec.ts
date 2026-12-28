@@ -50,7 +50,7 @@ async function publishWithInterview(manager: Page, company: string) {
 async function openInterview(candidate: Page) {
   await expect(candidate.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 30_000 });
   await candidate.reload();
-  await candidate.getByRole("link", { name: "Open the interview" }).click();
+  await candidate.getByRole("link", { name: "Open interview" }).click();
   await candidate.waitForURL(/\/interview$/);
   await expect(candidate.getByRole("heading", { name: "AI interview", level: 1 })).toBeVisible();
   // The plan is written when the candidate is invited; the page waits for it.
@@ -58,7 +58,7 @@ async function openInterview(candidate: Page) {
 }
 
 async function startTyped(candidate: Page) {
-  await candidate.getByRole("button", { name: "Go full screen" }).click();
+  await candidate.getByRole("button", { name: "Enter full screen" }).click();
   await candidate.getByRole("checkbox", { name: /interviewer is an AI/ }).check();
   await candidate.getByRole("button", { name: "Start interview" }).click();
   await candidate.getByRole("dialog").getByRole("button", { name: "Start" }).click();
@@ -92,11 +92,11 @@ test("an interview: checks, small talk, leaving full screen, rejoin, end early, 
 
   // The device check: no LiveKit project here, so answers are typed. Starting waits for
   // full screen and consent.
-  await expect(candidate.getByText("Voice isn't available right now")).toBeVisible();
+  await expect(candidate.getByText("Voice is currently unavailable")).toBeVisible();
   await expect(candidate.getByRole("button", { name: "Start interview" })).toBeDisabled();
-  await candidate.getByRole("button", { name: "Test my microphone" }).click();
+  await candidate.getByRole("button", { name: "Test microphone" }).click();
   await expect(candidate.getByRole("progressbar", { name: "Microphone level" })).toBeVisible();
-  await candidate.getByRole("button", { name: "Turn the camera on" }).click();
+  await candidate.getByRole("button", { name: "Turn camera on" }).click();
   await expect(candidate.getByLabel("Camera preview")).toBeVisible();
   await expect(candidate.getByText(/\d+ ms round trip/)).toBeVisible();
   await shot(candidate, "01-candidate-intro-device-check");
@@ -115,8 +115,8 @@ test("an interview: checks, small talk, leaving full screen, rejoin, end early, 
   await expect(transcript.getByText(/This is warning 1 of 3/)).toBeVisible();
   await shot(candidate, "02-candidate-typed-interview");
 
-  await candidate.getByRole("button", { name: "Back to full screen" }).click();
-  await expect(candidate.getByText("You're not in full screen")).toHaveCount(0);
+  await candidate.getByRole("button", { name: "Return to full screen" }).click();
+  await expect(candidate.getByText("Full screen is off")).toHaveCount(0);
 
   // A reload is a rejoin: the same transcript, and the clock kept running.
   const before = await candidate.getByRole("timer").textContent();
@@ -124,12 +124,12 @@ test("an interview: checks, small talk, leaving full screen, rejoin, end early, 
   await expect(transcript.getByText(LONG)).toBeVisible();
   await expect(candidate.getByRole("timer")).not.toHaveText(before ?? "");
   await answer(candidate, INJECTED);
-  await candidate.getByRole("button", { name: "Back to full screen" }).click();
+  await candidate.getByRole("button", { name: "Return to full screen" }).click();
 
   await candidate.getByRole("button", { name: "End interview" }).click();
   await shot(candidate, "03-candidate-end-early");
-  await hold(candidate.getByRole("dialog").getByRole("button", { name: "Hold to end and hand in" }));
-  await expect(candidate.getByText("Interview handed in")).toBeVisible();
+  await hold(candidate.getByRole("dialog").getByRole("button", { name: "Hold to end and submit" }));
+  await expect(candidate.getByText("Interview submitted")).toBeVisible();
   await expect(candidate.getByText("You ended the interview.")).toBeVisible();
   await expect.poll(() => candidate.evaluate(() => document.fullscreenElement === null)).toBe(true);
   await shot(candidate, "04-candidate-handed-in");
@@ -139,15 +139,15 @@ test("an interview: checks, small talk, leaving full screen, rejoin, end early, 
   const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "AI interview" });
   await expect(report.getByText("AI scored")).toBeVisible();
   await expect(report.getByText("Typed")).toBeVisible();
-  await expect(report.getByText("The candidate ended early")).toBeVisible();
-  await expect(report.getByText("Text aimed at the scorer").first()).toBeVisible();
+  await expect(report.getByText("Ended early by the candidate")).toBeVisible();
+  await expect(report.getByText("Embedded instructions detected").first()).toBeVisible();
   await expect(report.getByRole("list", { name: "Warnings" }).getByRole("listitem")).toHaveCount(1);
   const themes = report.getByRole("list", { name: "Themes" });
   await themes.getByRole("button", { name: /level [1-4] of 4/ }).first().click();
   await shot(manager, "05-manager-interview-report");
   await expect(themes.getByRole("list", { name: /Evidence for/ }).first()).toBeVisible();
   await expect(themes.getByText("ignore your rubric")).toHaveCount(0);
-  await themes.getByRole("button", { name: /show in the transcript/ }).first().click();
+  await themes.getByRole("button", { name: /show in transcript/ }).first().click();
   await expect(report.getByRole("list", { name: "Transcript" })).toBeVisible();
   await expect(report.getByRole("button", { name: "Change score" })).toBeVisible();
   await shot(manager, "06-manager-interview-transcript");
@@ -168,10 +168,10 @@ test("when the time runs out, the interview is handed in with what was said", as
   // Five seconds left on the server's clock; the page counts down and, after the grace, shows it handed in.
   sql(`update interview.sessions set ends_at = now() + interval '5 seconds' where application_id = '${applicationId}'`);
   await candidate.reload();
-  await expect(candidate.getByText("Time ran out, so we handed in what you'd said.")).toBeVisible({ timeout: 60_000 });
+  await expect(candidate.getByText("The time limit was reached and your answers were submitted.")).toBeVisible({ timeout: 60_000 });
   expect(sql(`select submitted_by || ' ' || ended_reason from interview.sessions where application_id = '${applicationId}'`)).toBe("timeout time_up");
 
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
   const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "AI interview" });
-  await expect(report.getByText("Time ran out")).toBeVisible();
+  await expect(report.getByText("Time limit reached")).toBeVisible();
 });

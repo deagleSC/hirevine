@@ -38,17 +38,17 @@ function HowItWorks({ a }: { a: Attempt }) {
         <TaskSteps
           label="How the assessment works"
           steps={[
-            { icon: Play, title: `Start when you're ready`, detail: `Pick a quiet moment with a steady connection. The ${a.time_limit_minutes}-minute clock runs from the moment you press Start and doesn't pause.` },
-            { icon: ListChecks, title: `Answer ${a.question_count} questions`, detail: `${a.mcq_count} multiple choice and ${a.open_count} in your own words. Go back and forth as you like: every answer saves itself.` },
-            { icon: Send, title: "Submit, or let the time run out", detail: "Either way, what you've saved is handed in, and someone on the hiring team reviews it." },
+            { icon: Play, title: "Start when you are ready", detail: `Choose a quiet place with a stable connection. The ${a.time_limit_minutes}-minute timer begins when you select Start and cannot be paused.` },
+            { icon: ListChecks, title: `Answer ${a.question_count} questions`, detail: `${a.mcq_count} multiple-choice and ${a.open_count} written. You can move between questions freely, and answers are saved automatically.` },
+            { icon: Send, title: "Submit before the time limit", detail: "If time runs out, your saved answers are submitted automatically. The hiring team reviews every submission." },
           ]}
         />
       </PaneSection>
       <Note tone="info" title="If you lose your connection">
-        Your answers stay on this device and save when you're back. Come back before the time is up and you'll pick up where you were.
+        Your answers are kept on this device and saved once you reconnect. Return before the time limit to continue where you left off.
       </Note>
       <p className="text-sm text-muted-foreground">
-        Written answers are read against what a strong answer covers, not their length or polish.
+        Written answers are assessed on content, not on length or style.
       </p>
     </>
   );
@@ -60,7 +60,7 @@ function QuestionView({ q, value, onChange }: { q: Question; value: LocalAnswer 
     <section aria-labelledby={`${id}-prompt`} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">
-          Question {q.number} · {q.kind === "mcq" ? "Choose one" : "Answer in a few sentences"}
+          Question {q.number} · {q.kind === "mcq" ? "Select one option" : "Answer in a few sentences"}
         </p>
         <h2 id={`${id}-prompt`} className="font-heading text-xl font-semibold leading-snug whitespace-pre-wrap">
           {q.prompt}
@@ -125,8 +125,8 @@ function Running({ s }: { s: ReturnType<typeof useAttempt> }) {
     return (
       <AppPane>
         <div className="flex flex-col gap-4">
-          <Note tone="warning" title="Time's up">
-            Handing in the answers saved so far. This takes a few seconds.
+          <Note tone="warning" title="Time limit reached">
+            Submitting your saved answers. This takes a few seconds.
           </Note>
           <SaveStatus state={s.saveState} />
         </div>
@@ -173,14 +173,14 @@ function Running({ s }: { s: ReturnType<typeof useAttempt> }) {
             <DialogTitle>Submit your assessment?</DialogTitle>
             <DialogDescription>
               {blank
-                ? `${blank} of ${a.questions.length} questions have no answer yet. You can't change your answers after you submit.`
-                : "Every question has an answer. You can't change them after you submit."}
+                ? `${blank} of ${a.questions.length} questions are unanswered. Answers cannot be changed after submission.`
+                : "All questions are answered. Answers cannot be changed after submission."}
             </DialogDescription>
           </DialogHeader>
           {submitError ? <Note tone="danger" title={errorMessage(submitError)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Keep going</Button>
+              <Button variant="outline">Return to assessment</Button>
             </DialogClose>
             <Button
               disabled={submitting}
@@ -226,8 +226,8 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
     if (s.error) {
       return (
         <AppPane>
-          <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment isn't ready yet" : "Couldn't load your assessment"}>
-            {isProblem(s.error, "not_found") ? "It appears here a moment after you're invited. This page updates by itself." : errorMessage(s.error)}
+          <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment is not ready yet" : "Unable to load your assessment"}>
+            {isProblem(s.error, "not_found") ? "It becomes available shortly after you are invited. This page updates automatically." : errorMessage(s.error)}
           </Note>
         </AppPane>
       );
@@ -287,7 +287,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
           </div>
           {attempt.status === "preparing" ? (
             <Note tone="info" title="Your questions are being prepared">
-              This usually takes a few minutes, and this page updates by itself.
+              This usually takes a few minutes. This page updates automatically.
             </Note>
           ) : null}
           <HowItWorks a={attempt} />
@@ -297,14 +297,14 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
         <AppPane>
           <div className="flex flex-col gap-4">
             {attempt.status === "submitted" ? (
-              <Note tone="success" title={attempt.submitted_by === "timeout" ? "Time ran out, and your saved answers were handed in" : "Assessment submitted"}>
-                {attempt.submitted_at ? `Handed in ${dateTime(attempt.submitted_at)}. ` : ""}
-                The hiring team reviews it next. You'll get a notification when there's news.
+              <Note tone="success" title={attempt.submitted_by === "timeout" ? "Time limit reached. Your saved answers were submitted" : "Assessment submitted"}>
+                {attempt.submitted_at ? `Submitted ${dateTime(attempt.submitted_at)}. ` : ""}
+                The hiring team will review it next. You will be notified of any update.
               </Note>
             ) : attempt.status === "missed" ? (
-              <Note tone="warning" title="The time to start this assessment has passed">
-                {attempt.window_closes_at ? `It had to be started by ${dateTime(attempt.window_closes_at)}. ` : ""}
-                The hiring team can see that it wasn't taken.
+              <Note tone="warning" title="The start window for this assessment has closed">
+                {attempt.window_closes_at ? `It was available until ${dateTime(attempt.window_closes_at)}. ` : ""}
+                The hiring team can see that it was not completed.
               </Note>
             ) : (
               <Note tone="info" title="This assessment is closed">
@@ -313,7 +313,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
             )}
             <Button asChild variant="outline" className="w-fit">
               <Link to="/applications/$applicationId" params={{ applicationId }}>
-                <CircleCheck aria-hidden /> Back to the application
+                <CircleCheck aria-hidden /> Back to application
               </Link>
             </Button>
           </div>

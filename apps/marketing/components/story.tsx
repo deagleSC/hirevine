@@ -101,7 +101,7 @@ function Interview() {
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-violet text-violet-foreground"><Bot className="size-4" aria-hidden /></span>
         <p className="rounded-lg bg-card px-4 py-3 shadow-raised-sm text-sm">And if two retries arrive at the same moment?</p>
       </div>
-      <p className="text-sm text-muted-foreground">Kept as text. No audio is stored.</p>
+      <p className="text-sm text-muted-foreground">Stored as text. No audio is retained.</p>
     </Picture>
   );
 }
@@ -114,7 +114,7 @@ function Decision() {
           <p key={stage} className="flex justify-between border-b pb-3"><span className="text-muted-foreground">{stage}</span><span className="font-semibold tabular-nums">{score}</span></p>
         ))}
       </div>
-      <p className="text-sm text-muted-foreground">The AI suggests: advance. Nothing moves until you confirm.</p>
+      <p className="text-sm text-muted-foreground">AI recommendation: advance. No action is taken until you confirm.</p>
       <div className="relative flex justify-end gap-2 pt-2">
         <Button asChild variant="outline"><span>Stop</span></Button>
         <Button asChild><span>Advance</span></Button>
@@ -140,18 +140,18 @@ function Outcome() {
       <p className="text-sm">You explained how you kept those payments safe when requests were retried, and what you traded away for it.</p>
       <p className="text-sm font-semibold">Where you could grow</p>
       <p className="text-sm">Say more about how you tested the system under load.</p>
-      <p className="border-t pt-4 text-sm text-muted-foreground">Read and edited by the hiring team. Sent to every applicant at the same moment.</p>
+      <p className="border-t pt-4 text-sm text-muted-foreground">Reviewed by the hiring team. Sent to every applicant at the same time.</p>
     </Picture>
   );
 }
 
 const STEPS = [
-  { title: "The line arrives", body: "It’s one line in a full resume, among everything else the applicant chose to share.", picture: <Resume covered={false} /> },
-  { title: "The name goes", body: "Name, email and phone are covered before any model reads the page.", picture: <Resume covered /> },
-  { title: "The line earns a score", body: "It’s tied to one of your criteria. If the quote isn’t in the resume, the score is zero.", picture: <Score /> },
-  { title: "The interviewer asks about it", body: "The same line becomes a question, and the answer joins the evidence.", picture: <Interview /> },
-  { title: "A person decides", body: "The AI suggests. Someone on your team advances or stops, and says why.", picture: <Decision /> },
-  { title: "The candidate hears why", body: "The line comes back once more, as a reason in their outcome.", picture: <Outcome /> },
+  { title: "The resume is received", body: "One line in a full resume, among everything else the applicant chose to share.", picture: <Resume covered={false} /> },
+  { title: "Personal details are removed", body: "Name, email address and phone number are redacted before any model reads the page.", picture: <Resume covered /> },
+  { title: "The evidence is scored", body: "Each score is linked to one of your criteria. If the quote is not in the resume, the score is zero.", picture: <Score /> },
+  { title: "The interview follows up", body: "The same line prompts a question, and the answer is added to the evidence.", picture: <Interview /> },
+  { title: "Your team decides", body: "The AI makes a recommendation. A member of your team decides and records the reason.", picture: <Decision /> },
+  { title: "The candidate receives feedback", body: "The same evidence appears as a reason in their outcome.", picture: <Outcome /> },
 ];
 
 export function Story() {

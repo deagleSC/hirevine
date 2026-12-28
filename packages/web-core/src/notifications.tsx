@@ -260,7 +260,7 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground">Opening a notification marks it read.</p>
+        <p className="text-muted-foreground">Notifications are marked as read when opened.</p>
         <Button
           variant="outline"
           size="sm"
@@ -270,7 +270,7 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
             void post({});
           }}
         >
-          <CheckCheck aria-hidden /> Mark all read
+          <CheckCheck aria-hidden /> Mark all as read
         </Button>
       </div>
       {pages.status === "loading" ? (
@@ -280,7 +280,7 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
           <Skeleton className="h-16" />
         </div>
       ) : null}
-      {pages.status === "error" ? <Note tone="danger" title="Couldn't load your notifications">Try again in a minute.</Note> : null}
+      {pages.status === "error" ? <Note tone="danger" title="Unable to load your notifications">Please try again in a minute.</Note> : null}
       {pages.status === "ready" && !pages.items.length ? (
         <Empty>
           <EmptyArt kind="list" />
@@ -310,7 +310,7 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
       {pages.hasMore ? (
         <div>
           <Button variant="outline" size="sm" onClick={() => void pages.more()} disabled={pages.loadingMore}>
-            Show more
+            Load more
           </Button>
         </div>
       ) : null}

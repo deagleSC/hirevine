@@ -22,8 +22,8 @@ export function ResetPassword({ user }: { user: User }) {
     onSuccess: (data) => {
       const url = `${data.user.role === "candidate" ? APP_URLS.candidate : APP_URLS.manager}/reset-password#${data.token}`;
       const until = dateTime(data.expires_at);
-      const body = `Hi ${data.user.display_name},\n\nUse this link to choose a new Hirevine password:\n${url}\n\nIt works once, until ${until}. If you didn't ask for it, ignore this message and your password stays the same.`;
-      setMade({ until, link: { url, email: data.user.email, subject: "Choose a new Hirevine password", body } });
+      const body = `Hello ${data.user.display_name},\n\nUse this link to set a new Hirevine password:\n${url}\n\nThe link can be used once and expires on ${until}. If you did not request this, you can ignore this message and your password will not change.`;
+      setMade({ until, link: { url, email: data.user.email, subject: "Set a new Hirevine password", body } });
     },
   });
   if (user.role === "admin" || user.status !== "active") return null;
@@ -32,15 +32,15 @@ export function ResetPassword({ user }: { user: User }) {
       <ReasonDialog
         trigger={<Button variant="ghost" size="sm">Reset password</Button>}
         title={`Reset ${user.display_name}'s password?`}
-        description="You get a link to send them, and they choose the new password. Their current one works until they do."
-        confirmLabel="Make the link"
+        description="Generates a link for you to send to the user, who then sets a new password. The current password remains valid until then."
+        confirmLabel="Generate link"
         onConfirm={(reason) => create.mutateAsync(reason)}
       />
       <LinkDialog
         link={made?.link ?? null}
-        title="Send this link to its owner"
-        description={`Email it to ${user.email} and nowhere else: whoever opens it can take over the account.`}
-        hint={`Shown only now. It works once, until ${made?.until ?? ""}. A new link replaces it.`}
+        title="Send this link to the account owner"
+        description={`Send it only to ${user.email}. Anyone who opens it can take control of the account.`}
+        hint={`This link is shown only once. It can be used once and expires on ${made?.until ?? ""}. Generating a new link replaces it.`}
         onClose={() => setMade(null)}
       />
     </>

@@ -114,7 +114,7 @@ function Chat({ empty = false }: { empty?: boolean }) {
                 </MessageContent>
               </Message>
               <Message from="user">
-                <MessageContent><ReadMore>Make the online assessment 45 minutes</ReadMore></MessageContent>
+                <MessageContent><ReadMore>Set the online assessment to 45 minutes</ReadMore></MessageContent>
               </Message>
               <Message from="assistant">
                 <MessageContent className="w-full">
@@ -122,7 +122,7 @@ function Chat({ empty = false }: { empty?: boolean }) {
                   <Suggestion />
                 </MessageContent>
               </Message>
-              <FollowUps items={["Drop the take-home", "Make the AI interview 30 minutes"]} onPick={() => {}} />
+              <FollowUps items={["Remove the take-home assignment", "Set the AI interview to 30 minutes"]} onPick={() => {}} />
             </>
           )}
         </ConversationContent>
@@ -149,13 +149,13 @@ export const States: Story = {
   render: () => (
     <div className="flex max-w-xl flex-col gap-6">
       <ChatProgress steps={[{ id: "a", label: "Drafting the listing", status: "running" }]} working />
-      <TryAgain stopped title="You stopped this reply" onRetry={() => {}} />
-      <TryAgain title="That message didn't go through" onRetry={() => {}}>Check your connection and try again.</TryAgain>
+      <TryAgain stopped title="Response stopped" onRetry={() => {}} />
+      <TryAgain title="Your message was not sent" onRetry={() => {}}>Check your connection and try again.</TryAgain>
       <ChatCard icon={<Send className="size-4 text-muted-foreground" aria-hidden />} title="Before you publish">
         <Checklist
           items={[
             { id: "a", label: "Job title", done: true },
-            { id: "b", label: "1 line may screen people out", done: false, action: { label: "See the line", onClick: () => {} } },
+            { id: "b", label: "1 line may screen people out", done: false, action: { label: "View requirement", onClick: () => {} } },
           ]}
         />
       </ChatCard>

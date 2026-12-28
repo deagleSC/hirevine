@@ -132,34 +132,34 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
   }, [micReport, speaker, cameraReport, screen.on, rtt, supported, s.voice_available, onReport]);
 
   return (
-    <PaneSection title="Your setup" description="The interview is a voice call. Headphones help.">
+    <PaneSection title="Device check" description="The interview is a voice call. Headphones are recommended.">
       <div>
         <ul className="grid gap-x-8 gap-y-6 lg:grid-cols-2" aria-label="Device check">
           <Check ok={supported}>
             <span className="font-medium">Browser</span>
             <span className="block text-muted-foreground">
-              {supported ? `${browserName()} supports voice.` : "This browser can't do a voice interview. Use a recent Chrome, Edge, Firefox or Safari."}
+              {supported ? `${browserName()} is supported.` : "This browser does not support voice interviews. Use a recent version of Chrome, Edge, Firefox or Safari."}
             </span>
           </Check>
           <Check ok={mic.state === "listening" ? mic.heard || null : mic.state === "blocked" || mic.state === "missing" ? false : null}>
             <span className="font-medium">Microphone</span>
             <span className="block text-muted-foreground">
               {mic.state === "idle" || mic.state === "asking"
-                ? "Allow the microphone when your browser asks, then say a few words."
+                ? "Allow microphone access when prompted, then say a few words."
                 : mic.state === "blocked"
-                  ? "The microphone is blocked. Allow it in your browser's site settings and try again."
+                  ? "Microphone access is blocked. Allow it in your browser's site settings and try again."
                   : mic.state === "missing"
-                    ? "No microphone was found. Plug one in and try again."
+                    ? "No microphone was detected. Connect one and try again."
                     : mic.heard
-                      ? "We can hear you."
-                      : "Say a few words at your normal volume."}
+                      ? "Your microphone is working."
+                      : "Speak at your normal volume."}
             </span>
             {mic.state === "listening" ? (
               <Progress value={Math.round(mic.level * 100)} className="mt-2 h-2 max-w-xs" aria-label="Microphone level" />
             ) : null}
             {mic.state !== "listening" && supported ? (
               <Button variant="outline" size="sm" className="mt-2" onClick={() => void mic.start()} disabled={mic.state === "asking"}>
-                {mic.state === "asking" ? <Spinner /> : <Mic aria-hidden />} {mic.state === "idle" || mic.state === "asking" ? "Test my microphone" : "Try again"}
+                {mic.state === "asking" ? <Spinner /> : <Mic aria-hidden />} {mic.state === "idle" || mic.state === "asking" ? "Test microphone" : "Try again"}
               </Button>
             ) : null}
           </Check>
@@ -167,10 +167,10 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
             <span className="font-medium">Speakers or headphones</span>
             <span className="block text-muted-foreground">
               {speaker === "ok"
-                ? "You can hear the interviewer."
+                ? "Your audio output is working."
                 : speaker === "not_heard"
-                  ? "Turn the volume up or connect headphones, then play the chime again."
-                  : "Play a short chime. Headphones work best and stop the interviewer hearing itself."}
+                  ? "Increase the volume or connect headphones, then play the test sound again."
+                  : "Play a test sound. Headphones are recommended to prevent echo."}
             </span>
             {supported ? (
               <span className="mt-2 flex flex-wrap items-center gap-2">
@@ -185,9 +185,9 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
                     setSpeaker((v) => (v === "ok" ? v : "skipped"));
                   }}
                 >
-                  <Volume2 aria-hidden /> Play the chime
+                  <Volume2 aria-hidden /> Play test sound
                 </Button>
-                <span className="text-sm">Did you hear it?</span>
+                <span className="text-sm">Did you hear the sound?</span>
                 <Button variant={speaker === "ok" ? "default" : "ghost"} size="sm" onClick={() => setSpeaker("ok")} aria-pressed={speaker === "ok"}>
                   Yes
                 </Button>
@@ -201,10 +201,10 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
             <span className="font-medium">Camera</span> <span className="text-muted-foreground">(optional)</span>
             <span className="block text-muted-foreground">
               {camera.state === "blocked"
-                ? "The camera is blocked. Allow it in your browser's site settings, or carry on without it."
+                ? "Camera access is blocked. Allow it in your browser's site settings, or continue without it."
                 : camera.state === "missing"
-                  ? "No camera was found. You can carry on without one."
-                  : "Only you see it, as in any call. Video is never sent or recorded."}
+                  ? "No camera was detected. You can continue without one."
+                  : "Visible only to you. Video is never transmitted or recorded."}
             </span>
             {camera.stream ? <CameraPreview stream={camera.stream} /> : null}
             {supported ? (
@@ -216,7 +216,7 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
                 onClick={() => (camera.state === "on" ? camera.stop() : void camera.start())}
               >
                 {camera.state === "asking" ? <Spinner /> : camera.state === "on" ? <CameraOff aria-hidden /> : <Camera aria-hidden />}
-                {camera.state === "on" ? "Turn the camera off" : "Turn the camera on"}
+                {camera.state === "on" ? "Turn camera off" : "Turn camera on"}
               </Button>
             ) : null}
           </Check>
@@ -226,11 +226,11 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
               {rtt === undefined ? (
                 "Checking…"
               ) : rtt === null ? (
-                "We couldn't reach Hirevine. Check your connection."
+                "Unable to reach Hirevine. Check your connection."
               ) : (
                 <span className="inline-flex items-center gap-1">
                   <Wifi className="size-3.5" aria-hidden /> {rtt} ms round trip.
-                  {rtt >= 800 ? " That's slow for voice, so the interviewer may lag." : " Good for voice."}
+                  {rtt >= 800 ? " This is slow for voice, and responses may be delayed." : " Suitable for voice."}
                 </span>
               )}
             </span>
@@ -239,11 +239,11 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
             <Check ok={screen.on ? true : null}>
               <span className="font-medium">Full screen</span>
               <span className="block text-muted-foreground">
-                {screen.on ? "You're in full screen. Stay in it until the interview ends." : "The interview runs in full screen, so close anything else you have open first."}
+                {screen.on ? "Full screen is on. Remain in full screen until the interview ends." : "The interview runs in full screen. Close other applications before you begin."}
               </span>
               {!screen.on ? (
                 <Button variant="outline" size="sm" className="mt-2" onClick={() => void screen.enter()}>
-                  <Maximize aria-hidden /> Go full screen
+                  <Maximize aria-hidden /> Enter full screen
                 </Button>
               ) : null}
             </Check>
@@ -251,8 +251,8 @@ function DeviceCheck({ s, camera, screen, onReport }: { s: Session; camera: Came
         </ul>
         {!s.voice_available ? (
           <div className="mt-4">
-            <Note tone="info" title="Voice isn't available right now">
-              You'll type your answers instead. They're scored the same way.
+            <Note tone="info" title="Voice is currently unavailable">
+              You can type your answers instead. They are scored in the same way.
             </Note>
           </div>
         ) : null}
@@ -284,15 +284,15 @@ function Intro({
   const mode: Mode = s.voice_available ? "voice" : "typed";
   const missing = [
     mode === "voice" && !report?.voice_ok ? "check your microphone" : null,
-    screen.supported && !screen.on ? "go full screen" : null,
-    !agreed ? "tick the box" : null,
+    screen.supported && !screen.on ? "enter full screen" : null,
+    !agreed ? "accept the terms" : null,
   ].filter(Boolean);
   return (
     <AppPane
       foot={
         <>
           <span className="text-sm text-muted-foreground" role="status">
-            {missing.length ? `First, ${missing.join(", then ")}.` : "Ready when you are. The clock starts when you confirm."}
+            {missing.length ? `To continue, ${missing.join(", then ")}.` : "You are ready to begin. The timer starts when you confirm."}
           </span>
           <Button className="max-sm:w-full" disabled={missing.length > 0 || starting} onClick={() => setConfirming(true)}>
             {starting ? <Spinner /> : <Play aria-hidden />} Start interview
@@ -309,32 +309,32 @@ function Intro({
         <TaskSteps
           label="How the interview works"
           steps={[
-            { icon: Mic, title: "Check your setup", detail: "Find a quiet place and test your microphone below. The clock isn't running yet." },
+            { icon: Mic, title: "Check your devices", detail: "Find a quiet place and test your microphone below. The timer has not started." },
             {
               icon: MessagesSquare,
-              title: `Talk for ${s.duration_minutes} minutes`,
-              detail: `An AI interviewer asks about ${s.themes} topics from your experience and follows up on your answers. Ask it to repeat a question or give you a moment.`,
+              title: `Speak for ${s.duration_minutes} minutes`,
+              detail: `An AI interviewer covers ${s.themes} topics from your experience and asks follow-up questions. You can ask it to repeat a question or to pause briefly.`,
             },
-            { icon: UserRoundCheck, title: "A person reviews it", detail: "The hiring team reads a transcript and how the AI scored each topic, with quotes from your answers. No audio or video is kept." },
+            { icon: UserRoundCheck, title: "Reviewed by the hiring team", detail: "The hiring team reviews the transcript and the AI score for each topic, with quotes from your answers. No audio or video is stored." },
           ]}
         />
       </PaneSection>
-      <Note tone="warning" title="What can end the interview early">
+      <Note tone="warning" title="Conditions that end the interview early">
         <ul className="flex list-disc flex-col gap-1 pl-4">
-          <li>Three warnings of the same kind. You get one for leaving this page{screen.supported ? " or full screen" : ""}, for abusive language, or for talking at length about something else.</li>
-          <li>One minute of silence. The interviewer checks you're there after 30 seconds.</li>
-          <li>The clock, which doesn't pause. If your connection drops, come straight back to this page to carry on.</li>
+          <li>Three warnings of the same type. A warning is issued for leaving this page{screen.supported ? " or full screen" : ""}, abusive language, or extended off-topic discussion.</li>
+          <li>One minute of silence. The interviewer checks in after 30 seconds.</li>
+          <li>The time limit, which cannot be paused. If your connection drops, return to this page immediately to continue.</li>
         </ul>
       </Note>
       <DeviceCheck s={s} camera={camera} screen={screen} onReport={setReport} />
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          The AI never asks about age, family, health, religion or other personal matters, and you don't need to share them.
+          The AI does not ask about age, family, health, religion or other personal matters, and you are not required to share them.
         </p>
         <div className="flex items-start gap-3">
           <Checkbox id={`${uid}-agree`} className="mt-0.5" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
           <label htmlFor={`${uid}-agree`} className="text-sm">
-            I understand the interviewer is an AI, that what I say is transcribed for the hiring team, and that leaving this page is flagged.
+            I understand that the interviewer is an AI, that my answers are transcribed for the hiring team, and that leaving this page is recorded.
           </label>
         </div>
       </div>
@@ -343,13 +343,13 @@ function Intro({
           <DialogHeader>
             <DialogTitle>Start the interview?</DialogTitle>
             <DialogDescription>
-              The {s.duration_minutes}-minute clock starts now and doesn't pause.
-              {mode === "voice" ? " The interviewer joins in a few seconds and speaks first." : " The first question appears straight away."}
+              The {s.duration_minutes}-minute timer starts now and cannot be paused.
+              {mode === "voice" ? " The interviewer joins within a few seconds and speaks first." : " The first question appears immediately."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Not yet</Button>
+              <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Button onClick={() => onStart(mode, report)}>
               <Play aria-hidden /> Start
@@ -397,7 +397,7 @@ function TypedAnswer({
         if (text.trim() && !send.isPending) send.mutate();
       }}
     >
-      {send.error && !isProblem(send.error, "stale_question") ? <Note tone="danger" title="That wasn't sent">{errorMessage(send.error)}</Note> : null}
+      {send.error && !isProblem(send.error, "stale_question") ? <Note tone="danger" title="Your answer was not sent">{errorMessage(send.error)}</Note> : null}
       <Field>
         <FieldLabel htmlFor={`${uid}-answer`} className="sr-only">
           Your answer
@@ -417,11 +417,11 @@ function TypedAnswer({
             }
           }}
         />
-        <FieldDescription>Answer as you would out loud: a few sentences, with a real example where you can. Ctrl+Enter sends.</FieldDescription>
+        <FieldDescription>Answer in a few sentences, with a specific example where possible. Press Ctrl+Enter to send.</FieldDescription>
       </Field>
       <div>
         <Button type="submit" disabled={!text.trim() || send.isPending}>
-          {send.isPending ? <Spinner /> : <Send aria-hidden />} {send.isPending ? "The interviewer is thinking" : "Send answer"}
+          {send.isPending ? <Spinner /> : <Send aria-hidden />} {send.isPending ? "The interviewer is preparing a response" : "Send answer"}
         </Button>
       </div>
     </form>
@@ -509,11 +509,11 @@ function Running({
   }, [secondsLeft !== null && secondsLeft <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const notice = over ? (
-    <Note tone="info" title="The interview is over">{ENDED[s.ended_reason ?? ""] ?? ""} It has been handed in.</Note>
+    <Note tone="info" title="The interview has ended">{ENDED[s.ended_reason ?? ""] ?? ""} It has been submitted.</Note>
   ) : inVoice && !inRoom ? (
-    <Note tone="warning" title={dropped ? "You're disconnected" : "You're not in the call"}>
+    <Note tone="warning" title={dropped ? "You have been disconnected" : "You are not connected to the call"}>
       <span className="flex flex-col items-start gap-2">
-        <span>The clock is still running. Rejoin to carry on where you left off.</span>
+        <span>The timer is still running. Rejoin to continue where you left off.</span>
         <Button
           size="sm"
           disabled={rejoin.isPending}
@@ -522,21 +522,21 @@ function Running({
             rejoin.mutate();
           }}
         >
-          {rejoin.isPending ? <Spinner /> : <RotateCcw aria-hidden />} Rejoin the call
+          {rejoin.isPending ? <Spinner /> : <RotateCcw aria-hidden />} Rejoin call
         </Button>
         {rejoin.error ? <span>{errorMessage(rejoin.error)}</span> : null}
       </span>
     </Note>
   ) : room.needsTap && inRoom ? (
-    <Note tone="info" title="Your browser is holding the sound back">
+    <Note tone="info" title="Your browser has blocked audio">
       <Button size="sm" onClick={() => void room.startAudio()}>
-        <Volume2 aria-hidden /> Tap to hear the interviewer
+        <Volume2 aria-hidden /> Enable audio
       </Button>
     </Note>
   ) : screen.supported && !screen.on ? (
-    <Note tone="warning" title="You're not in full screen">
+    <Note tone="warning" title="Full screen is off">
       <Button size="sm" onClick={() => void screen.enter()}>
-        <Maximize aria-hidden /> Back to full screen
+        <Maximize aria-hidden /> Return to full screen
       </Button>
     </Note>
   ) : null;
@@ -583,15 +583,15 @@ function Running({
       <Dialog open={ending && !over} onOpenChange={setEnding}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>End the interview now?</DialogTitle>
-            <DialogDescription>Your answers so far are handed in and scored. You can't come back to it.</DialogDescription>
+            <DialogTitle>End the interview?</DialogTitle>
+            <DialogDescription>Your answers so far will be submitted and scored. You cannot return to the interview.</DialogDescription>
           </DialogHeader>
           {end.error ? <Note tone="danger" title={errorMessage(end.error)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Keep going</Button>
+              <Button variant="outline">Continue interview</Button>
             </DialogClose>
-            <HoldButton icon={<PhoneOff aria-hidden />} action="End and hand in" busy={end.isPending} onConfirm={() => end.mutate()} />
+            <HoldButton icon={<PhoneOff aria-hidden />} action="End and submit" busy={end.isPending} onConfirm={() => end.mutate()} />
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -600,13 +600,13 @@ function Running({
 }
 
 const ENDED: Record<string, string> = {
-  completed: "The interviewer finished its questions.",
+  completed: "The interviewer completed all questions.",
   ended_early: "You ended the interview.",
-  time_up: "Time ran out, so we handed in what you'd said.",
-  conduct: "It ended after three warnings about language.",
-  off_topic: "It ended after three warnings about going off topic.",
-  integrity: "It ended after three warnings for leaving the interview screen.",
-  inactivity: "It closed because we didn't hear from you for a minute.",
+  time_up: "The time limit was reached and your answers were submitted.",
+  conduct: "The interview ended after three language warnings.",
+  off_topic: "The interview ended after three off-topic warnings.",
+  integrity: "The interview ended after three warnings for leaving the interview screen.",
+  inactivity: "The interview closed after one minute without a response.",
 };
 /** Endings the interviewer says out loud: the call stays up while it does. */
 const SPOKEN = new Set(["completed", "conduct", "off_topic", "integrity", "inactivity"]);
@@ -686,7 +686,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
     );
   }
   const startError = start.error ? (
-    <Note tone="danger" title={isProblem(start.error, "budget_exceeded") ? "Interviews are paused" : "The interview didn't start"}>
+    <Note tone="danger" title={isProblem(start.error, "budget_exceeded") ? "Interviews are paused" : "Unable to start the interview"}>
       {errorMessage(start.error)}
     </Note>
   ) : null;
@@ -699,26 +699,26 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
         {q.isPending ? (
           <Skeleton className="h-72" />
         ) : (q.error instanceof ApiError && q.error.status === 404) || s?.status === "preparing" ? (
-          <Note tone="info" title="Your interview is being prepared">This takes a few seconds. This page updates by itself.</Note>
+          <Note tone="info" title="Your interview is being prepared">This takes a few seconds. This page updates automatically.</Note>
         ) : q.error ? (
-          <Note tone="danger" title="Couldn't load your interview">{errorMessage(q.error)}</Note>
+          <Note tone="danger" title="Unable to load your interview">{errorMessage(q.error)}</Note>
         ) : s ? (
           <>
             {s.status === "submitted" ? (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <CircleCheck className="size-5 text-success-foreground" aria-hidden /> Interview handed in
+                    <CircleCheck className="size-5 text-success-foreground" aria-hidden /> Interview submitted
                   </CardTitle>
                   <CardDescription>
-                    {ENDED[s.ended_reason ?? ""] ?? ""} {s.submitted_at ? `Handed in ${dateTime(s.submitted_at)}.` : ""}
+                    {ENDED[s.ended_reason ?? ""] ?? ""} {s.submitted_at ? `Submitted ${dateTime(s.submitted_at)}.` : ""}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="text-sm">Thank you. The hiring team reads it next. You'll get a notification here when there's news.</CardContent>
+                <CardContent className="text-sm">Thank you. The hiring team will review it next. You will be notified here of any update.</CardContent>
                 <CardFooter>
                   <Button asChild variant="outline">
                     <Link to="/applications/$applicationId" params={{ applicationId }}>
-                      Back to the application
+                      Back to application
                     </Link>
                   </Button>
                 </CardFooter>
@@ -726,7 +726,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
             ) : null}
             {s.status === "missed" ? (
               <Note tone="warning" title="The interview window has closed">
-                {s.window_closes_at ? `It closed ${dateTime(s.window_closes_at)}. ` : ""}Contact the hiring team if you think this is wrong.
+                {s.window_closes_at ? `It closed ${dateTime(s.window_closes_at)}. ` : ""}Contact the hiring team if you believe this is incorrect.
               </Note>
             ) : null}
             {s.status === "closed" ? <Note tone="info" title="This interview is closed">You withdrew this application.</Note> : null}

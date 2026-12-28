@@ -14,7 +14,7 @@ export interface RecommendationProps {
 
 function gap(score: number, threshold: number) {
   const d = Math.round(score) - threshold;
-  if (d === 0) return `right at your threshold of ${threshold}`;
+  if (d === 0) return `equal to your threshold of ${threshold}`;
   return `${Math.abs(d)} ${Math.abs(d) === 1 ? "point" : "points"} ${d > 0 ? "above" : "below"} your threshold of ${threshold}`;
 }
 
@@ -35,7 +35,7 @@ export function Recommendation({ recommendation, score, threshold, overridden, d
       <Icon className="mt-0.5 size-5 shrink-0" aria-hidden />
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-xs font-medium">{overridden ? "Based on your score" : "AI recommendation"}</p>
-        <p className="font-heading text-lg leading-tight font-semibold">{advance ? "Advance this candidate" : "Don't advance this candidate"}</p>
+        <p className="font-heading text-lg leading-tight font-semibold">{advance ? "Advance this candidate" : "Do not advance this candidate"}</p>
         {score != null && threshold != null ? (
           <p className="text-sm">
             Scored {Math.round(score)}, {gap(score, threshold)}.
@@ -43,7 +43,7 @@ export function Recommendation({ recommendation, score, threshold, overridden, d
         ) : null}
         <p className="flex items-center gap-1.5 text-sm">
           <UserRound className="size-3.5 shrink-0" aria-hidden />
-          {decided === "advanced" ? "Already advanced to the next step." : decided === "stopped" ? "Already stopped at this step." : "The decision is yours."}
+          {decided === "advanced" ? "Advanced to the next stage." : decided === "stopped" ? "Stopped at this stage." : "The final decision is yours."}
         </p>
       </div>
     </div>

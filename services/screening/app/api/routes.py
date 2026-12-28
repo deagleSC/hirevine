@@ -31,7 +31,7 @@ UPLOAD_PATH = "/v1/screening/uploads"
 Candidate = require_role("candidate")
 Manager = require_role("manager")
 
-UNREADABLE = ("We couldn't find any text in this file. It may be a scan or a picture: upload a PDF or Word file "
+UNREADABLE = ("We could not find any text in this file. It may be a scan or a picture: upload a PDF or Word file "
               "whose text you can select.")
 
 
@@ -60,7 +60,7 @@ async def start_upload(body: schemas.NewResume, request: Request,
                        principal: Principal = Candidate) -> schemas.ResumeUpload:
     """Start a resume upload: returns a short-lived URL the browser sends the file to."""
     await ratelimit.hit(_db(request), f"upload:{principal.user_id}", ratelimit.Limit(
-        _settings(request).uploads_per_hour, timedelta(hours=1), "That's a lot of uploads. Try again in a while."))
+        _settings(request).uploads_per_hour, timedelta(hours=1), "Too many uploads. Please try again later."))
     suffix = PurePath(body.filename).suffix.lower()
     if suffix not in (".pdf", ".docx"):
         raise Problem(422, "unsupported_file", "Upload a PDF or Word (.docx) file")
@@ -112,7 +112,7 @@ async def complete_upload(resume_id: uuid.UUID, request: Request,
     try:
         data = await _storage(request).get(row["storage_key"])
     except ObjectNotFound:
-        raise Problem(409, "not_uploaded", "The file hasn't arrived yet. Try the upload again.") from None
+        raise Problem(409, "not_uploaded", "The file has not arrived yet. Try the upload again.") from None
     try:
         parsed = parse.parse(data, _settings(request).resume_max_bytes)
         kind = parse.sniff(data)
@@ -156,7 +156,7 @@ async def ai_account(caller: str = require_service("admin")) -> dict[str, float 
     try:
         return await account()
     except (httpx.HTTPError, KeyError, TypeError, ValueError):
-        raise Problem(503, "model_provider_unavailable", "The model provider didn't answer") from None
+        raise Problem(503, "model_provider_unavailable", "The model provider did not answer") from None
 
 
 @internal.get("/resumes/{resume_id}", response_model=schemas.InternalResume)

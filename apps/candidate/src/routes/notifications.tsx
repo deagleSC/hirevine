@@ -11,7 +11,7 @@ export function NotificationsPage() {
         baseUrl={API_URL || window.location.origin}
         fetch={fetcher}
         Link={NoteLink}
-        emptyText="Invites to your next steps, deadline changes and updates on your applications show up here."
+        emptyText="Invitations to your next steps, deadline changes and application updates appear here."
       />
     </CandidateShell>
   );

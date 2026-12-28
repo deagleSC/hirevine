@@ -26,7 +26,7 @@ function useAtLeast(px: number) {
 }
 
 const TITLE = "Ask about candidates";
-const ABOUT = "Where people are, who is waiting on you, and how they scored.";
+const ABOUT = "Ask about candidate progress, pending decisions and scores.";
 
 /** "Ask about candidates" answers questions about one listing's pipeline. Where there's room for
  *  both it sits on the left of the page, with a draggable border like the listing editor's; on smaller screens it

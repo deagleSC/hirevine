@@ -21,7 +21,7 @@ const AssessmentPage = lazy(() => import("./routes/assessment").then((m) => ({ d
 const InterviewPage = lazy(() => import("./routes/interview").then((m) => ({ default: m.InterviewPage })));
 const TakeHomePage = lazy(() => import("./routes/takehome").then((m) => ({ default: m.TakeHomePage })));
 
-const TAGLINE = "Apply once, see every step, and get feedback that cites your own work.";
+const TAGLINE = "Track every stage of your application and receive feedback based on your own work.";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -57,8 +57,8 @@ function SignUp() {
       mode="sign-up"
       role="candidate"
       tagline={TAGLINE}
-      title="Create your candidate account"
-      description="Free for candidates, always."
+      title="Create a candidate account"
+      description="Free for candidates."
       marketingUrl={APP_URLS.marketing}
       onDone={() => void navigate({ to: safeRedirect(redirect) })}
       switchLink={
@@ -243,8 +243,8 @@ export const router = createRouter({
   routeTree,
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
-  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/jobs" homeLabel="See open roles" />,
-  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/jobs" homeLabel="See open roles" />,
+  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/jobs" homeLabel="View open roles" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/jobs" homeLabel="View open roles" />,
 });
 
 declare module "@tanstack/react-router" {

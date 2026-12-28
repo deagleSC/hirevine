@@ -71,13 +71,13 @@ def respond(msgs: list[BaseMessage]) -> dict[str, Any]:
     if re.search(r"wait|need.*\b(me|us|you)\b|decide|decision|action|review|stuck", q):
         mine = [c for c in active if c.get("waiting_on") == "you"]
         if not mine:
-            return {"answer": "Nobody is waiting on you right now."}
-        return {"answer": f"{len(mine)} waiting on you:\n\n" + "\n".join(_line(c) for c in mine)}
+            return {"answer": "No candidates are awaiting your decision."}
+        return {"answer": f"{len(mine)} awaiting your decision:\n\n" + "\n".join(_line(c) for c in mine)}
 
     if re.search(r"withdr", q):
         gone = [c for c in rows if c["status"] == "withdrawn"]
-        return {"answer": "Nobody has withdrawn." if not gone else
-                f"{len(gone)} withdrew:\n\n" + "\n".join(f"- [[{c['id']}]]" for c in gone)}
+        return {"answer": "No candidates have withdrawn." if not gone else
+                f"{len(gone)} withdrawn:\n\n" + "\n".join(f"- [[{c['id']}]]" for c in gone)}
 
     stage = next((t for t, pat in STAGE_WORDS.items() if re.search(pat, q)), None)
     if re.search(r"top|best|highest|strongest|ranked|rank", q):
@@ -85,22 +85,23 @@ def respond(msgs: list[BaseMessage]) -> dict[str, Any]:
         scored = sorted((c for c in active if "score" in c.get("stages", {}).get(key, {})),
                         key=lambda c: -c["stages"][key]["score"])[:5]
         if not scored:
-            return {"answer": f"Nobody has a {STAGE_NAMES[key].lower()} score yet."}
+            return {"answer": f"No candidate has a {STAGE_NAMES[key].lower()} score yet."}
         return {"answer": f"Highest {STAGE_NAMES[key].lower()} scores:\n\n" + "\n".join(
             f"- [[{c['id']}]]: {c['stages'][key]['score']}" for c in scored)}
 
     if stage:
         here = [c for c in active if c.get("now_at") == stage]
         if not here:
-            return {"answer": f"Nobody is at {STAGE_NAMES[stage].lower()} right now."}
+            return {"answer": f"No candidates are at {STAGE_NAMES[stage].lower()}."}
         return {"answer": f"{len(here)} at {STAGE_NAMES[stage].lower()}:\n\n" + "\n".join(_line(c) for c in here)}
 
     by_step = counts.get("active_by_current_step", {})
     lines = [f"- {STAGE_NAMES.get(k, k)}: {v}" for k, v in by_step.items()]
     waiting = counts.get("active_waiting_on", {}).get("you", 0)
-    return {"answer": f"{counts.get('active', 0)} active candidates ({counts.get('withdrawn', 0)} withdrew), "
-                      f"{waiting} waiting on you.\n\n" + "\n".join(lines)
-                      + "\n\nTry asking who is waiting on you, who scored highest, or about one candidate by name."}
+    return {"answer": f"{counts.get('active', 0)} active candidates ({counts.get('withdrawn', 0)} withdrawn), "
+                      f"{waiting} awaiting your decision.\n\n" + "\n".join(lines)
+                      + "\n\nYou can ask who is awaiting your decision, who scored highest, "
+                      "or about a candidate by name."}
 
 
 def install() -> None:

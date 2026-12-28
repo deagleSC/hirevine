@@ -15,10 +15,10 @@ export function builderFollowUps(listing: Listing | undefined, asked: string[]):
   const resume = find<ResumeNode>("resume_analysis");
   return pick(
     [
-      listing.can_publish && asked.length > 1 && "Publish it",
-      assessment && assessment.time_limit_minutes < 45 && "Make the online assessment 45 minutes",
-      find("take_home") ? "Drop the take-home" : "Add a take-home",
-      interview && interview.duration_minutes < 30 && "Make the AI interview 30 minutes",
+      listing.can_publish && asked.length > 1 && "Publish listing",
+      assessment && assessment.time_limit_minutes < 45 && "Set the online assessment to 45 minutes",
+      find("take_home") ? "Remove the take-home assignment" : "Add a take-home assignment",
+      interview && interview.duration_minutes < 30 && "Set the AI interview to 30 minutes",
       resume && resume.threshold < 70 && "Raise the resume threshold to 70",
       !assessment && "Add an online assessment",
       !interview && "Add an AI interview",
@@ -34,11 +34,11 @@ export function candidateFollowUps(board: Board | undefined, asked: string[], ab
   if (!board?.total) return [];
   return pick(
     [
-      about && `Why did ${about} get that score?`,
-      board.waiting > 0 && "Who is waiting on me?",
-      "Who scored highest on the resume?",
-      "Give me a summary",
-      board.withdrawn > 0 && "Who withdrew?",
+      about && `Explain the score for ${about}`,
+      board.waiting > 0 && "Which candidates are awaiting my decision?",
+      "Which candidates have the highest resume scores?",
+      "Summarise this listing",
+      board.withdrawn > 0 && "Which candidates have withdrawn?",
     ],
     asked,
   );

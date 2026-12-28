@@ -54,7 +54,7 @@ class AuthService:
             return await self.create_account(email=email, password=password, display_name=display_name, role=role,
                                              organisation=None, user_agent=user_agent)
         if not invite_code:
-            raise Problem(403, "invite_required", "Hiring accounts open from an invite",
+            raise Problem(403, "invite_required", "Hiring accounts require an invitation",
                           detail="Contact us to bring your team on, or ask an admin of your organisation for a link.")
         async with self.db.transaction() as tx:
             await teams.open_invite(tx, invite_code)
@@ -89,13 +89,13 @@ class AuthService:
             limited = await accounts.hit_ip_limit(tx, ip, s.sign_in_attempts_per_ip, s.sign_in_window_minutes)
             user = await accounts.find_user_by_email(tx, email)
         if limited:
-            raise Problem(429, "rate_limited", "Too many sign-in attempts. Try again in a few minutes")
+            raise Problem(429, "rate_limited", "Too many sign-in attempts. Please try again in a few minutes")
         # Verify outside the transaction: argon2 is deliberately slow.
         ok = passwords.verify_password(user["password_hash"] if user else None, password)
         if user is None:
             raise _bad_credentials()
         if user["locked_until"] and user["locked_until"] > datetime.now(UTC):
-            raise Problem(423, "account_locked", "Too many failed attempts. Try again in a few minutes")
+            raise Problem(423, "account_locked", "Too many failed attempts. Please try again in a few minutes")
         if not ok:
             # Committed before the error is raised, so the failure counts towards the lockout.
             async with self.db.transaction() as tx:
@@ -105,8 +105,8 @@ class AuthService:
             raise Problem(403, "account_disabled", "This account is suspended",
                           detail="Contact Hirevine support if you think this is a mistake.")
         if user["role"] == "manager" and user["workspace_id"] is None:
-            raise Problem(403, "no_organisation", "You're no longer part of an organisation on Hirevine",
-                          detail="Ask an admin there for a new invite if you should be.")
+            raise Problem(403, "no_organisation", "You are no longer part of an organisation on Hirevine",
+                          detail="Ask an admin there for a new invitation if you should be.")
         async with self.db.transaction() as tx:
             rehash = passwords.hash_password(password) if passwords.needs_rehash(user["password_hash"]) else None
             await accounts.record_successful_login(tx, user["id"], rehash)
@@ -159,7 +159,7 @@ class AuthService:
         if user is None:
             raise Problem(404, "not_found", "No such user")
         if user["role"] == "admin":
-            raise Problem(409, "admin_account", "Admin passwords can't be reset here")
+            raise Problem(409, "admin_account", "Admin passwords cannot be reset here")
         if user["status"] != "active":
             raise Problem(409, "account_disabled", "This account is suspended. Reinstate it first")
         await accounts.insert_password_reset(tx, user_id, token_hash, expires)
@@ -193,7 +193,7 @@ def _check_password(password: str) -> None:
 
 
 def _bad_credentials() -> Problem:
-    return Problem(401, "invalid_credentials", "The email or password is not right")
+    return Problem(401, "invalid_credentials", "The email or password is incorrect")
 
 
 def _session_ended() -> Problem:

@@ -26,13 +26,13 @@ test("closing a listing freezes outcomes and one release reaches every candidate
 
   // While the listing is open the outcome page is live: scores move, and candidates see nothing.
   await manager.getByRole("link", { name: "Outcome", exact: true }).click();
-  await expect(manager.getByText("Live scores")).toBeVisible();
+  await expect(manager.getByText("Provisional scores")).toBeVisible();
   await expect(manager.getByRole("row", { name: /Meera Iyer/ })).toBeVisible();
 
   // Close now: Meera's take-home hadn't started, so it ends; scores freeze and the messages are drafted.
   await manager.getByRole("button", { name: "Close listing" }).click();
   const dialog = manager.getByRole("dialog");
-  await dialog.getByLabel("Stop now").check();
+  await dialog.getByLabel("End now").check();
   await dialog.getByRole("button", { name: "Close listing" }).click();
   await expect(dialog).toBeHidden();
   await expect(manager.getByText("Ready to release")).toBeVisible({ timeout: 90_000 });
@@ -42,8 +42,8 @@ test("closing a listing freezes outcomes and one release reaches every candidate
 
   // Nothing reaches candidates before release.
   await meera.reload();
-  await expect(meera.getByText("You've been shortlisted")).toHaveCount(0);
-  await expect(meera.getByText("Your application has ended")).toHaveCount(0);
+  await expect(meera.getByText("You have been shortlisted")).toHaveCount(0);
+  await expect(meera.getByText("Your application was not successful")).toHaveCount(0);
 
   // Meera: shortlist her (the message is drafted again for the new decision).
   await meeraRow.getByRole("link", { name: /Meera Iyer/ }).click();
@@ -67,16 +67,16 @@ test("closing a listing freezes outcomes and one release reaches every candidate
   await manager.getByRole("button", { name: "Release outcomes" }).click();
   const release = manager.getByRole("dialog");
   await expect(release.getByText(/1 shortlisted and 1 not selected/)).toBeVisible();
-  await release.getByLabel("Type the listing's title to confirm").fill(title);
+  await release.getByLabel("Enter the listing title to confirm").fill(title);
   await release.getByRole("button", { name: /Release to 2/ }).click();
   await expect(manager.getByText(/^Released /)).toBeVisible();
 
   // Both candidates get their decision at once: feedback, no score, no rank.
   await expect(meera.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 30_000 });
   await meera.reload();
-  await expect(meera.getByText("You've been shortlisted", { exact: true })).toBeVisible();
+  await expect(meera.getByText("You have been shortlisted", { exact: true })).toBeVisible();
   await ravi.reload();
-  await expect(ravi.getByText("Your application has ended")).toBeVisible();
+  await expect(ravi.getByText("Your application was not successful")).toBeVisible();
   await expect(ravi.getByText("Thank you again for applying.")).toBeVisible();
   for (const page of [meera, ravi]) {
     await expect(page.getByText(/percentile|ranked|\b\d+ of \d+\b|score/i)).toHaveCount(0);

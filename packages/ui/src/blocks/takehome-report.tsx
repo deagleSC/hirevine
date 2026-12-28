@@ -73,16 +73,16 @@ export interface TakeHomeReportProps {
 }
 
 const FLAGS: Record<string, string> = {
-  possible_injection: "Instructions aimed at the reviewer",
-  flagged_quote: "Quote from a flagged line ignored",
-  no_evidence: "A level without a quote was dropped",
-  partial_review: "Large repository: part was read",
+  possible_injection: "Embedded instructions detected",
+  flagged_quote: "Quote from a flagged line excluded",
+  no_evidence: "A rating without supporting evidence was removed",
+  partial_review: "Large repository: partially reviewed",
 };
 
 const NEEDS_REVIEW: Record<string, string> = {
-  submission_unavailable: "The repository or document couldn't be fetched for review: review it by hand.",
-  nothing_to_review: "Nothing readable was found in the submission: review it by hand.",
-  model_failed: "The AI review didn't finish: review it by hand.",
+  submission_unavailable: "The repository or document could not be retrieved. Review it manually.",
+  nothing_to_review: "No readable content was found in the submission. Review it manually.",
+  model_failed: "The AI review was not completed. Review the submission manually.",
 };
 
 const SKIPPED: Record<string, string> = {
@@ -90,7 +90,7 @@ const SKIPPED: Record<string, string> = {
   lock_file: "lock",
   binary_or_generated: "binary or generated",
   large_file: "very large",
-  over_budget: "past the reading limit",
+  over_budget: "beyond the review limit",
   empty: "empty",
 };
 
@@ -124,16 +124,16 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
     status === "reviewed"
       ? (threshold != null ? `Threshold ${threshold}.` : "")
       : status === "needs_review"
-        ? (NEEDS_REVIEW[props.reason ?? ""] ?? "Couldn't be reviewed automatically: review it by hand.")
+        ? (NEEDS_REVIEW[props.reason ?? ""] ?? "Automatic review was unsuccessful. Review the submission manually.")
         : status === "submitted"
           ? props.reason === "waiting_budget"
-            ? "Handed in. The review waits for tomorrow's AI budget."
-            : "Handed in. Reviewing…"
+            ? "Submitted. Review resumes when the daily AI budget resets."
+            : "Submitted. Review in progress…"
           : status === "missed"
-            ? "The deadline passed without a hand-in."
+            ? "The deadline passed without a submission."
             : status === "closed"
               ? "Closed: the candidate withdrew."
-              : "Waiting for the candidate.";
+              : "Awaiting the candidate.";
   const skipped = Object.entries(props.skipped ?? {}).filter(([, n]) => n > 0);
   return (
     <Card>
@@ -150,7 +150,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
         <CardDescription>{description}</CardDescription>
         <CardAction>
           {override ? (
-            <Badge variant="outline">Changed by you</Badge>
+            <Badge variant="outline">Adjusted by your team</Badge>
           ) : score !== null ? (
             <Badge variant="violet">
               <Sparkles aria-hidden /> AI reviewed
@@ -164,7 +164,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
         ) : null}
         {override ? (
           <p className="text-sm text-muted-foreground">
-            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Your note: {override.note}
+            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Note: {override.note}
           </p>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
@@ -208,7 +208,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
                   ) : null}
                 </span>
                 <span className="text-muted-foreground">
-                  Handed in {fmt(submission.submittedAt)}. This commit is what was reviewed; later pushes are ignored.
+                  Submitted {fmt(submission.submittedAt)}. Only this commit was reviewed. Later changes are not considered.
                 </span>
               </>
             ) : (
@@ -217,7 +217,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
                   <FileText className="size-4" aria-hidden />
                   <span className="font-medium">{submission.filename ?? "Document"}</span>
                 </span>
-                <span className="text-muted-foreground">Handed in {fmt(submission.submittedAt)}.</span>
+                <span className="text-muted-foreground">Submitted {fmt(submission.submittedAt)}.</span>
               </>
             )}
             {props.filesRead != null ? (
@@ -235,10 +235,10 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
         {rejections.length ? (
           <Collapsible>
             <CollapsibleTrigger className="text-sm text-link hover:opacity-80">
-              {rejections.length} {rejections.length === 1 ? "try was" : "tries were"} refused before this
+              {rejections.length} {rejections.length === 1 ? "attempt was" : "attempts were"} rejected before this submission
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <ul className="mt-2 flex flex-col gap-1.5 text-sm" aria-label="Refused tries">
+              <ul className="mt-2 flex flex-col gap-1.5 text-sm" aria-label="Rejected attempts">
                 {rejections.map((r, i) => (
                   <li key={i} className="flex gap-2">
                     <XCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -255,7 +255,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
 
         {props.injectionFlags?.length ? (
           <div className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
-            <p className="font-medium">Text aimed at the reviewer was found and not followed:</p>
+            <p className="font-medium">Text intended to influence the review was detected and disregarded:</p>
             <ul className="mt-1 list-disc pl-4">
               {props.injectionFlags.slice(0, 3).map((f, i) => (
                 <li key={i}>
@@ -281,7 +281,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
                 </CollapsibleContent>
               </Collapsible>
             ) : null}
-            <p className="mt-1 text-xs">These lines were hidden from the AI and can't count as evidence. Check them if they look like ordinary content.</p>
+            <p className="mt-1 text-xs">These lines were excluded from the AI review and do not count as evidence. Check whether they are legitimate content.</p>
           </div>
         ) : null}
 
@@ -320,7 +320,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-muted-foreground">No quote from the submission shows this.</p>
+                      <p className="text-muted-foreground">No supporting evidence in the submission.</p>
                     )}
                     {it.feedback ? <p>{it.feedback}</p> : null}
                   </CollapsibleContent>

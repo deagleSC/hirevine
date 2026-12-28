@@ -146,8 +146,8 @@ async def answer(session_id: uuid.UUID, body: schemas.InterviewAnswerIn, request
         view = await _view(tx, row, s)
     if what == "closed":
         if row["submitted_by"] == "timeout":
-            raise Problem(409, "time_up", "Time is up: your interview was handed in.", session_status=view.status)
-        raise Problem(409, "not_in_progress", "This interview isn't running.", session_status=view.status)
+            raise Problem(409, "time_up", "Time is up: your interview was submitted.", session_status=view.status)
+        raise Problem(409, "not_in_progress", "This interview is not running.", session_status=view.status)
     return view
 
 
@@ -158,7 +158,7 @@ async def end(session_id: uuid.UUID, request: Request, principal: Principal = Ca
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         row = await _mine(tx, principal, session_id=session_id)
         if row["status"] == "invited":
-            raise Problem(409, "not_in_progress", "This interview hasn't started")
+            raise Problem(409, "not_in_progress", "This interview has not started")
         row = await domain.end_early(tx, _bus(request), row, s.grace_seconds)
         return await _view(tx, row, s)
 

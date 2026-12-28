@@ -101,7 +101,7 @@ async def _allowed(tx: Tx, t: dict[str, Any]) -> list[str]:
 async def _limit(request: Request, principal: Principal) -> None:
     await ratelimit.hit(_db(request), f"takehome:{principal.user_id}", ratelimit.Limit(
         _settings(request).takehome_tries_per_hour, timedelta(hours=1),
-        "That's a lot of tries. Wait a while, then hand it in again."))
+        "Too many attempts. Please wait, then submit again."))
 
 
 # ---- candidates -----------------------------------------------------------------------------------

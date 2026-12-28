@@ -145,7 +145,7 @@ export function OutcomeLetter({ title, company, decision, body, steps = [], foot
     <Card>
       <CardHeader>
         <CardDescription>{company ? `${company} · ${title}` : title}</CardDescription>
-        <CardTitle className="font-heading text-xl">{shortlisted ? "You've been shortlisted" : "Your application has ended"}</CardTitle>
+        <CardTitle className="font-heading text-xl">{shortlisted ? "You have been shortlisted" : "Your application was not successful"}</CardTitle>
         <CardAction>
           <Badge variant={shortlisted ? "success" : "secondary"}>
             {shortlisted ? <ThumbsUp aria-hidden /> : <Flag aria-hidden />}
@@ -157,7 +157,7 @@ export function OutcomeLetter({ title, company, decision, body, steps = [], foot
         <LetterBody body={body} />
         {steps.length ? (
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">Steps you completed</p>
+            <p className="text-sm font-medium">Completed steps</p>
             <ul className="flex flex-wrap gap-2" aria-label="Steps">
               {steps.map((s) => (
                 <li key={s.label}>

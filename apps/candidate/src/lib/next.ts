@@ -17,9 +17,9 @@ export interface Task {
 }
 
 export const TASKS: Partial<Record<Stage["node_type"], Task>> = {
-  take_home: { title: "Take-home assignment", open: "Open the take-home", resume: "Open the take-home", to: "/applications/$applicationId/take-home", verb: "Due", work: "about" },
-  online_assessment: { title: "Online assessment", open: "Open the assessment", resume: "Resume the assessment", to: "/applications/$applicationId/assessment", verb: "Start by", work: "timed" },
-  ai_interview: { title: "AI interview", open: "Open the interview", resume: "Rejoin the interview", to: "/applications/$applicationId/interview", verb: "Start by", work: "timed" },
+  take_home: { title: "Take-home assignment", open: "Open assignment", resume: "Open assignment", to: "/applications/$applicationId/take-home", verb: "Due", work: "about" },
+  online_assessment: { title: "Online assessment", open: "Open assessment", resume: "Resume assessment", to: "/applications/$applicationId/assessment", verb: "Start by", work: "timed" },
+  ai_interview: { title: "AI interview", open: "Open interview", resume: "Rejoin interview", to: "/applications/$applicationId/interview", verb: "Start by", work: "timed" },
 };
 
 export const running = (s: Stage) => s.status_text === "In progress";
@@ -41,15 +41,15 @@ const day = (d: string) => shortDate(`${d}T12:00:00+05:30`);
 /** When to expect the decision, from the date the hiring team set. Says so when they set none, or are late. */
 export function expect(a: Application, now = Date.now()) {
   const team = a.company || "The hiring team";
-  if (!a.reply_by) return `${team} hasn't given a date for its decision. You'll get a notification here as soon as anything changes.`;
-  if (a.reply_by < today(now)) return `${team} aimed to decide by ${day(a.reply_by)} and is running late. You'll still get a decision, and a notification here.`;
-  return `${team} expects to decide by ${day(a.reply_by)}. You'll get a notification here.`;
+  if (!a.reply_by) return `${team} has not provided a decision date. You will be notified here of any update.`;
+  if (a.reply_by < today(now)) return `${team} expected to decide by ${day(a.reply_by)} and is delayed. You will still receive a decision and be notified here.`;
+  return `${team} expects to decide by ${day(a.reply_by)}. You will be notified here.`;
 }
 
 /** One line for a card in the list. */
 export function shortExpect(a: Application, now = Date.now()) {
   if (!a.reply_by) return null;
-  return a.reply_by < today(now) ? `Running late: decision was expected by ${day(a.reply_by)}` : `Decision expected by ${day(a.reply_by)}`;
+  return a.reply_by < today(now) ? `Delayed: decision was expected by ${day(a.reply_by)}` : `Decision expected by ${day(a.reply_by)}`;
 }
 
 /** The stage after the current one, when there is one before the outcome. */
@@ -60,10 +60,10 @@ export function following(a: Application) {
 }
 
 const HANDED_IN: Partial<Record<Stage["node_type"], string>> = {
-  resume_analysis: "Your resume is with the hiring team",
-  take_home: "Your take-home is with the hiring team",
-  online_assessment: "Your assessment is with the hiring team",
-  ai_interview: "Your interview is with the hiring team",
+  resume_analysis: "Your resume is under review",
+  take_home: "Your take-home assignment is under review",
+  online_assessment: "Your assessment is under review",
+  ai_interview: "Your interview is under review",
 };
 
 /** The heading and the plain answer to "what now?" for the stage an application is at. */
@@ -73,34 +73,34 @@ export function whatNow(a: Application): { title: string; body: string[] } {
   if (s.state === "action") {
     if (s.node_type === "online_assessment")
       return running(s)
-        ? { title: "Your assessment is running", body: ["Go back to it before the time is up. Your saved answers are waiting."] }
-        : { title: "Take the online assessment", body: ["Read how it works first. The clock starts only when you press Start."] };
+        ? { title: "Your assessment is in progress", body: ["Return before the time limit expires. Your answers have been saved."] }
+        : { title: "Complete the online assessment", body: ["Review the instructions first. The timer starts only when you select Start."] };
     if (s.node_type === "ai_interview")
       return running(s)
-        ? { title: "Your interview is running", body: ["Go back to it before the time is up. It picks up where you left off."] }
-        : { title: "Take the AI interview", body: ["A voice call with an AI interviewer. You check your microphone first, and the clock starts only when you press Start."] };
+        ? { title: "Your interview is in progress", body: ["Return before the time limit expires. The interview resumes where you left off."] }
+        : { title: "Complete the AI interview", body: ["A voice call with an AI interviewer. You can test your microphone first, and the timer starts only when you select Start."] };
     if (s.node_type === "take_home")
-      return { title: "Do the take-home", body: ["Read the brief, do the work in your own time, then hand in a public GitHub repository or a document."] };
-    return { title: "This step is waiting for you", body: ["You'll get a notification here when it opens."] };
+      return { title: "Complete the take-home assignment", body: ["Review the brief, complete the work at your own pace, then submit a public GitHub repository or a document."] };
+    return { title: "This step is pending", body: ["You will be notified here when it opens."] };
   }
   if (s.state === "missed")
     return {
-      title: "The deadline passed",
+      title: "The deadline has passed",
       body: [
         s.node_type === "take_home"
-          ? "The hiring team can still give you more time. You'll get a notification here if they do."
-          : "The hiring team can see that this step wasn't taken, and decides what happens next.",
+          ? "The hiring team can still extend the deadline. You will be notified here if they do."
+          : "The hiring team can see that this step was not completed and will decide on next steps.",
         expect(a),
       ],
     };
   if (s.state === "waiting")
-    return { title: "You've finished every step", body: ["The hiring team compares everyone and decides. Everybody who applied hears back at the same time, with feedback on their own work.", expect(a)] };
+    return { title: "You have completed every step", body: ["The hiring team is reviewing all candidates. Every applicant receives a decision and individual feedback at the same time.", expect(a)] };
   return {
-    title: HANDED_IN[s.node_type] ?? "You're with the hiring team",
+    title: HANDED_IN[s.node_type] ?? "Your application is under review",
     body: [
       next
-        ? `Someone there reads it and decides whether you go on to the ${next.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}${next.minutes ? ` (about ${duration(next.minutes)})` : ""}. There's nothing for you to do.`
-        : "Someone there reads it and makes the final decision. There's nothing for you to do.",
+        ? `The hiring team will review it and decide whether you proceed to the ${next.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}${next.minutes ? ` (about ${duration(next.minutes)})` : ""}. There is nothing for you to do.`
+        : "The hiring team will review it and make the final decision. No action is required from you.",
       expect(a),
     ],
   };

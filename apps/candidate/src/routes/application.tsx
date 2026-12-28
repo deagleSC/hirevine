@@ -42,7 +42,7 @@ const STATE: Record<StageState, { variant: "info" | "success" | "warning" | "sec
   withdrawn: { variant: "secondary", icon: LogOut },
 };
 
-/** Where the candidate stands on a stage, in their words ("Under review", "Your turn"). Stops are never
+/** Where the candidate stands on a stage, in their words ("Under review", "Action required"). Stops are never
  *  shown here: the service reports them as "Under review" until feedback is released. */
 export function StateBadge({ state, text }: { state: StageState; text: string }) {
   const s = STATE[state];
@@ -115,7 +115,7 @@ function WhatNow({ a }: { a: Application }) {
         ) : look ? (
           <Button asChild variant="outline">
             <Link to="/applications/$applicationId/take-home" params={{ applicationId: a.id }}>
-              <FileCode aria-hidden /> View the take-home
+              <FileCode aria-hidden /> View assignment
             </Link>
           </Button>
         ) : null}
@@ -132,7 +132,7 @@ function Outcome({ applicationId }: { applicationId: string }) {
     queryFn: () => unwrap(api.GET("/v1/outcome/applications/{application_id}/mine", { params: { path: { application_id: applicationId } } })),
   });
   if (q.isPending) return <Skeleton className="h-48" />;
-  if (q.isError) return <Note tone="danger" title="Couldn't load your decision">{errorMessage(q.error)}</Note>;
+  if (q.isError) return <Note tone="danger" title="Unable to load your decision">{errorMessage(q.error)}</Note>;
   const o = q.data;
   return (
     <OutcomeLetter
@@ -172,7 +172,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
         {app.isPending ? (
           <Skeleton className="h-72" />
         ) : app.isError ? (
-          <Note tone="danger" title="Couldn't load this application">
+          <Note tone="danger" title="Unable to load this application">
             {errorMessage(app.error)}
           </Note>
         ) : a ? (
@@ -190,10 +190,10 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
                 </Link>
               </Button>
             </div>
-            {a.existing ? <Note tone="info" title="You'd already applied to this job, so here's that application." /> : null}
+            {a.existing ? <Note tone="info" title="You have already applied for this job. Your existing application is shown below." /> : null}
             {a.status === "withdrawn" ? (
               <Note tone="info" title="You withdrew this application">
-                Nothing more will happen on it.
+                No further action will be taken.
               </Note>
             ) : a.outcome_released ? (
               <Outcome applicationId={applicationId} />
@@ -202,8 +202,8 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
             ) : null}
             <Card>
               <CardHeader>
-                <CardTitle>Your steps</CardTitle>
-                <CardDescription>Every step this job uses, in order.</CardDescription>
+                <CardTitle>Application progress</CardTitle>
+                <CardDescription>All stages of the hiring process for this role.</CardDescription>
               </CardHeader>
               <CardContent>
                 <ol aria-label="Application steps">
@@ -215,7 +215,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
             </Card>
             {a.status === "active" && !released ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-                <p>Changed your mind? Withdrawing also takes back your consent to AI processing.</p>
+                <p>Withdrawing your application also withdraws your consent to AI processing.</p>
                 <Button variant="outline" size="sm" onClick={() => setConfirm(true)}>
                   <LogOut aria-hidden />
                   Withdraw
@@ -230,13 +230,13 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
           <DialogHeader>
             <DialogTitle>Withdraw this application?</DialogTitle>
             <DialogDescription>
-              Every open step closes and the hiring team sees that you withdrew. You can't undo this or apply to this job again.
+              All open steps will close and the hiring team will be informed. This cannot be undone, and you will not be able to apply for this job again.
             </DialogDescription>
           </DialogHeader>
           {withdraw.error ? <Note tone="danger" title={errorMessage(withdraw.error)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Keep it</Button>
+              <Button variant="outline">Keep application</Button>
             </DialogClose>
             <HoldButton icon={<Ban aria-hidden />} action="Withdraw" busy={withdraw.isPending} onConfirm={() => withdraw.mutate()} />
           </DialogFooter>

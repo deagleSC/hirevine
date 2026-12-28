@@ -28,7 +28,7 @@ inbox = APIRouter(prefix="/v1/admin/support", tags=["admin"])
 Requester = require_role("manager", "candidate")
 
 HOUR, DAY = timedelta(hours=1), timedelta(days=1)
-TOO_MANY = "You've sent us a lot of messages. Give us a little time to answer, then try again."
+TOO_MANY = "Too many messages in a short period. Please allow us time to respond, then try again."
 NEW_REQUESTS = Limit(10, HOUR, TOO_MANY)
 FOLLOW_UPS = Limit(30, HOUR, TOO_MANY)
 # Generous, because an office, or a proxy in front of us, can look like one address.
@@ -41,7 +41,7 @@ def _reference(row: dict[str, Any]) -> str:
 
 
 def _missing() -> Problem:
-    return Problem(404, "not_found", "We can't find that request")
+    return Problem(404, "not_found", "We cannot find that request")
 
 
 # ---- the people asking ---------------------------------------------------------------------------

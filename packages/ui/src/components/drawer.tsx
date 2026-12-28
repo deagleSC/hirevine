@@ -152,8 +152,8 @@ function useDiscardGuard({ onFocusCapture, onEscapeKeyDown, onInteractOutside }:
             className="fixed top-1/2 left-1/2 z-50 flex w-full max-w-sm -translate-1/2 flex-col gap-4 rounded-xl bg-background p-6 shadow-2xl outline-none max-md:pt-6!"
           >
             <div className="flex flex-col gap-2">
-              <DialogPrimitive.Title className="type-section">Discard what you typed?</DialogPrimitive.Title>
-              <DialogPrimitive.Description className="text-sm text-muted-foreground">It hasn't been saved or sent.</DialogPrimitive.Description>
+              <DialogPrimitive.Title className="type-section">Discard your changes?</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="text-sm text-muted-foreground">Your changes have not been saved or sent.</DialogPrimitive.Description>
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button

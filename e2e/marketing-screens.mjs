@@ -135,7 +135,7 @@ async function outcomeScreens(tag) {
   await settle(page);
   await shoot(page, "outcome");
   await page.getByRole("button", { name: "Release outcomes" }).click();
-  await page.getByLabel("Type the listing's title to confirm").fill("Product Designer, Merchant Dashboard");
+  await page.getByLabel("Enter the listing title to confirm").fill("Product Designer, Merchant Dashboard");
   await page.getByRole("button", { name: /^Release to/ }).click();
   await page.getByText(/^Released /).waitFor();
   await releasedScreens(tag);

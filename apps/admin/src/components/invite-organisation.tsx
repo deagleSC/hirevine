@@ -37,8 +37,8 @@ export function InviteOrganisation({ trigger, enquiry }: {
     onSuccess: ({ invite, code }) => {
       const url = `${APP_URLS.manager}/sign-up#${code}`;
       const until = dateTime(invite.expires_at);
-      const body = `Hi,\n\nHere is your invite to bring ${invite.organisation} to Hirevine:\n${url}\n\nSign up with this email address. You'll be the first admin, and you can invite the rest of your team. The link works once, until ${until}.`;
-      setMade({ until, link: { url, email: invite.email, subject: `Your invite to Hirevine for ${invite.organisation}`, body } });
+      const body = `Hello,\n\nYou have been invited to set up ${invite.organisation} on Hirevine:\n${url}\n\nPlease sign up with this email address. You will be the first administrator and can then invite the rest of your team. The link can be used once and expires on ${until}.`;
+      setMade({ until, link: { url, email: invite.email, subject: `Your invitation to Hirevine for ${invite.organisation}`, body } });
       if (!enquiry) {
         setOrganisation("");
         setEmail("");
@@ -54,29 +54,29 @@ export function InviteOrganisation({ trigger, enquiry }: {
       <ReasonDialog
         trigger={trigger}
         title="Invite an organisation"
-        description="Makes a link for its first admin, who then invites the rest of the team. You send it to them."
-        confirmLabel="Make the link"
+        description="Generates an invitation link for the organisation's first administrator, who can then invite the rest of the team. You are responsible for sending it."
+        confirmLabel="Generate link"
         disabled={!ok}
         onConfirm={(reason) => create.mutateAsync(reason)}
       >
         <Field>
           <FieldLabel htmlFor={`${id}-organisation`}>Organisation</FieldLabel>
           <Input id={`${id}-organisation`} autoComplete="off" maxLength={120} value={organisation} onChange={(e) => setOrganisation(e.target.value)} />
-          <FieldDescription>Candidates see this name on its listings. Its admins can change it.</FieldDescription>
+          <FieldDescription>Shown to candidates on the organisation's listings. Its administrators can change it.</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-email`}>First admin&apos;s email</FieldLabel>
+          <FieldLabel htmlFor={`${id}-email`}>First administrator&apos;s email</FieldLabel>
           <Input id={`${id}-email`} type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <FieldDescription>Only this address can use the link.</FieldDescription>
+          <FieldDescription>The link can only be used with this address.</FieldDescription>
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field>
             <FieldLabel htmlFor={`${id}-listings`}>Listings</FieldLabel>
             <Input id={`${id}-listings`} type="number" inputMode="numeric" min={1} max={50} value={listings} onChange={(e) => setListings(e.target.value)} />
-            <FieldDescription>In all, from 1 to 50.</FieldDescription>
+            <FieldDescription>Total allowance, from 1 to 50.</FieldDescription>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-days`}>Works for</FieldLabel>
+            <FieldLabel htmlFor={`${id}-days`}>Valid for</FieldLabel>
             <Select value={days} onValueChange={setDays}>
               <SelectTrigger id={`${id}-days`} className="w-full">
                 <SelectValue />
@@ -94,9 +94,9 @@ export function InviteOrganisation({ trigger, enquiry }: {
       </ReasonDialog>
       <LinkDialog
         link={made?.link ?? null}
-        title="Send this invite"
-        description="Hirevine doesn't email it for you yet. Copy the link, or open a message in your email app."
-        hint={`Shown only now. It works once, until ${made?.until ?? ""}. If it gets lost, make another: the new link replaces it.`}
+        title="Send this invitation"
+        description="Hirevine does not send this email automatically. Copy the link, or open a draft in your email application."
+        hint={`This link is shown only once. It can be used once and expires on ${made?.until ?? ""}. If it is lost, generate a new one, which replaces it.`}
         onClose={() => setMade(null)}
       />
     </>

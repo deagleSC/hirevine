@@ -22,7 +22,7 @@ export function meterTone(m: Meter): "ok" | "near" | "full" {
 }
 
 const BAR = { ok: "bg-primary", near: "bg-warning-foreground", full: "bg-destructive" } as const;
-const LABEL = { ok: null, near: "Nearly used", full: "All used" } as const;
+const LABEL = { ok: null, near: "Approaching limit", full: "Limit reached" } as const;
 
 /** A usage bar with its figures in words, so the colour is never the only signal. */
 export function UsageMeter({ meter, className }: { meter: Meter; className?: string }) {

@@ -29,7 +29,7 @@ export const Open: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Notifications, 2 unread" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("Resume scored")).toBeInTheDocument();
-    await userEvent.click(body.getByRole("button", { name: /Mark all read/ }));
+    await userEvent.click(body.getByRole("button", { name: /Mark all as read/ }));
     await expect(args.onMarkAllRead).toHaveBeenCalled();
   },
 };

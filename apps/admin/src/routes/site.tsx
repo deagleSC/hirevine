@@ -59,7 +59,7 @@ function Counts({ title, about, heading, unit, rows, empty }: {
 
 function Days({ week }: { week: Week }) {
   return (
-    <Section title="Day by day" description="Days run midnight to midnight in India.">
+    <Section title="Day by day" description="Days follow India Standard Time (IST).">
       <Table>
         <TableHeader>
           <TableRow>
@@ -86,19 +86,19 @@ function Days({ week }: { week: Week }) {
 
 function Body({ week }: { week: Week }) {
   const { total, before } = week;
-  const was = (n: number) => `${count(n)} the week before`;
+  const was = (n: number) => `${count(n)} in the previous week`;
   const connected = !week.missing_setting;
-  const none = connected ? "No visits counted this week." : "They show here once PostHog is connected.";
+  const none = connected ? "No visits recorded this week." : "Available once PostHog is connected.";
   return (
     <>
       {week.missing_setting ? (
-        <Note tone="info" title="Visits aren't connected yet">
-          They show here once the admin service has <code className="font-mono text-xs">{week.missing_setting}</code>.{" "}
-          <Link to="/engineering/docs/read/$" params={{ _splat: "engineering/site-analytics.md" }} className="font-medium text-link hover:opacity-80">How to connect them</Link>
+        <Note tone="info" title="Visit tracking is not connected">
+          Visits appear here once the admin service is configured with <code className="font-mono text-xs">{week.missing_setting}</code>.{" "}
+          <Link to="/engineering/docs/read/$" params={{ _splat: "engineering/site-analytics.md" }} className="font-medium text-link hover:opacity-80">Setup instructions</Link>
         </Note>
       ) : week.error ? (
-        <Note tone="warning" title="PostHog didn't tell us about newer visits">
-          {week.error}. {week.read_at ? <>These are from <TimeAgo at={week.read_at} />.</> : null}
+        <Note tone="warning" title="Visit data may be out of date">
+          {week.error}. {week.read_at ? <>Last updated <TimeAgo at={week.read_at} />.</> : null}
         </Note>
       ) : null}
       <FigureStrip>
@@ -109,13 +109,13 @@ function Body({ week }: { week: Week }) {
       </FigureStrip>
       <Days week={week} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Counts title="Where visits came from" about="PostHog's groups, most visits first." heading="Source" unit="Visits" rows={week.sources} empty={none} />
-        <Counts title="Pages" about="The ten seen most." heading="Page" unit="Views" rows={week.pages} empty={none} />
+        <Counts title="Traffic sources" about="Grouped by PostHog channel, highest first." heading="Source" unit="Visits" rows={week.sources} empty={none} />
+        <Counts title="Pages" about="The ten most viewed pages." heading="Page" unit="Views" rows={week.pages} empty={none} />
       </div>
       {connected ? (
         <p className="text-sm text-muted-foreground">
           Clicks this week: {count(week.contact_clicks)} on “Contact us” and {count(week.sign_in_clicks)} on “Sign in”.
-          {week.read_at && !week.error ? <> Read from PostHog <TimeAgo at={week.read_at} />.</> : null}
+          {week.read_at && !week.error ? <> Updated from PostHog <TimeAgo at={week.read_at} />.</> : null}
         </p>
       ) : null}
     </>
@@ -147,15 +147,15 @@ export function SitePage({ week, onWeek }: { week?: string; onWeek: (week?: stri
         <PageIntro
           aside={
             <div className="flex items-center gap-2">
-              {go(-7, "The week before", <ChevronLeft />)}
+              {go(-7, "Previous week", <ChevronLeft />)}
               <p aria-live="polite" className="min-w-44 text-center text-sm font-medium">
                 {shown ? `${shortDate(midday(shown.first))} to ${fullDate(midday(shown.last))}` : "Loading"}
               </p>
-              {go(7, "The week after", <ChevronRight />, shown?.current)}
+              {go(7, "Next week", <ChevronRight />, shown?.current)}
             </div>
           }
         >
-          The public site, a week at a time. Only visitors who accept cookies are counted, so real visits are higher.
+          Weekly activity on the public website. Only visitors who accept cookies are counted, so actual traffic is higher.
         </PageIntro>
         <QueryState {...query} label="site visits" />
         {shown ? <Body week={shown} /> : null}

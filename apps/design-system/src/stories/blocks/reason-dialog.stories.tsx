@@ -58,7 +58,7 @@ export const Refused: Story = {
 
 /** Extra fields go above the reason: here, the listings to grant. */
 export const WithFields: Story = {
-  args: { trigger: <Button size="sm">Grant listings</Button>, title: "Grant listings", description: "Adds to this workspace's quota straight away.", confirmLabel: "Grant 1", destructive: false },
+  args: { trigger: <Button size="sm">Adjust listing quota</Button>, title: "Adjust listing quota", description: "Adds to this workspace's quota straight away.", confirmLabel: "Grant 1", destructive: false },
   render: function Render(args) {
     const [n, setN] = useState("1");
     return (

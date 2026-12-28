@@ -35,7 +35,7 @@ export function ModerateButton({ listing }: { listing: Listing }) {
     <ReasonDialog
       trigger={<Button variant="ghost" size="sm">Restore</Button>}
       title={`Restore ${name}?`}
-      description="It shows on the job board again and candidates can apply. The hiring team is told."
+      description="The listing returns to the job board and candidates can apply. The hiring team is notified."
       confirmLabel="Restore listing"
       onConfirm={(reason) => act.mutateAsync(reason)}
     />
@@ -43,7 +43,7 @@ export function ModerateButton({ listing }: { listing: Listing }) {
     <ReasonDialog
       trigger={<Button variant="ghost" size="sm">Hide</Button>}
       title={`Hide ${name}?`}
-      description="It leaves the job board and its page stops taking applications. Candidates who applied keep their applications. The hiring team is told, with your reason."
+      description="The listing is removed from the job board and stops accepting applications. Existing applications are not affected. The hiring team is notified, including your reason."
       confirmLabel="Hide listing"
       destructive
       onConfirm={(reason) => act.mutateAsync(reason)}

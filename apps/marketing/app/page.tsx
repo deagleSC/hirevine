@@ -69,7 +69,7 @@ function CandidateCard() {
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success text-success-foreground"><Check className="size-4" /></span>
         <span>
           <span className="block font-semibold">28 outcomes sent</span>
-          <span className="text-muted-foreground">Every applicant, with reasons</span>
+          <span className="text-muted-foreground">With reasons, to every applicant</span>
         </span>
       </div>
     </div>
@@ -88,7 +88,7 @@ export default function Home() {
           <span className="caret" aria-hidden />
         </h1>
         <p className="type-lead max-w-[31rem] text-muted-foreground">
-          AI does the screening. People make every decision. Every applicant hears back with reasons.
+          AI handles the screening. Your team makes every decision. Every applicant receives an outcome with clear reasons.
         </p>
         <nav aria-label="Choose your side" className="mt-2 flex max-w-[32.5rem] flex-col gap-4">
           {AUDIENCES.map((a) => (

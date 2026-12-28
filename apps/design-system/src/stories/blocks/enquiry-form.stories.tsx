@@ -24,6 +24,6 @@ export const Validation: Story = {
     await userEvent.type(canvas.getByLabelText("Work email"), "not-an-email");
     await userEvent.click(canvas.getByRole("button", { name: "Contact us" }));
     await expect(await canvas.findByText("Enter a valid email address")).toBeInTheDocument();
-    await expect(canvas.getByText("Choose your company's size")).toBeInTheDocument();
+    await expect(canvas.getByText("Select your company size")).toBeInTheDocument();
   },
 };

@@ -38,7 +38,7 @@ export function ReplyDate({ listingId, replyBy }: { listingId: string; replyBy: 
       unwrap(api.PUT("/v1/application/listings/{listing_id}/reply-date", { params: { path: { listing_id: listingId } }, body: { reply_by } })),
     onSuccess: ({ reply_by }) => {
       void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
-      toast.success(reply_by ? `Candidates now see "Decision expected by ${named(reply_by)}"` : "Candidates no longer see a date");
+      toast.success(reply_by ? `Decision date set to ${named(reply_by)}` : "Decision date removed");
       setOpen(false);
     },
   });
@@ -56,20 +56,20 @@ export function ReplyDate({ listingId, replyBy }: { listingId: string; replyBy: 
         <span className="flex items-start gap-2">
           <CalendarClock className={late ? "mt-0.5 size-4 shrink-0 text-warning-foreground" : "mt-0.5 size-4 shrink-0 text-muted-foreground"} aria-hidden />
           {late
-            ? `Candidates were told to expect a decision by ${named(replyBy)}, and now see that it's late.`
+            ? `Decision date passed on ${named(replyBy)}. Candidates see that the decision is delayed.`
             : replyBy
-              ? `Candidates see "Decision expected by ${named(replyBy)}".`
-              : "Candidates don't know when to expect a decision."}
+              ? `Decision date shared with candidates: ${named(replyBy)}.`
+              : "No decision date has been shared with candidates."}
         </span>
         <DialogTrigger asChild>
-          <Button variant="outline" size="sm">{replyBy ? "Change the date" : "Set a date"}</Button>
+          <Button variant="outline" size="sm">{replyBy ? "Change date" : "Set date"}</Button>
         </DialogTrigger>
       </div>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>When will candidates hear back?</DialogTitle>
+          <DialogTitle>Expected decision date</DialogTitle>
           <DialogDescription>
-            Everyone who applied sees this date on their application until you release the outcomes. Nothing happens by itself when it passes.
+            This date is shown to all applicants until you release the outcomes. No automatic action is taken when it passes.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -82,18 +82,18 @@ export function ReplyDate({ listingId, replyBy }: { listingId: string; replyBy: 
           <Field>
             <FieldLabel htmlFor={`${id}-date`}>Decision expected by</FieldLabel>
             <Input id={`${id}-date`} type="date" required min={day(Date.now())} value={value} onChange={(e) => setValue(e.target.value)} />
-            <FieldDescription>Give yourself room: you can move it, and candidates see if it slips.</FieldDescription>
+            <FieldDescription>You can change this date later. Candidates are informed if it passes without a decision.</FieldDescription>
           </Field>
         </form>
         {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
         <DialogFooter>
           {replyBy ? (
-            <Button variant="ghost" className="sm:mr-auto" disabled={save.isPending} onClick={() => save.mutate(null)}>Remove the date</Button>
+            <Button variant="ghost" className="sm:mr-auto" disabled={save.isPending} onClick={() => save.mutate(null)}>Remove date</Button>
           ) : null}
           <DialogClose asChild>
             <Button variant="outline">Cancel</Button>
           </DialogClose>
-          <Button type="submit" form={`${id}-form`} disabled={!value || save.isPending}>Tell candidates</Button>
+          <Button type="submit" form={`${id}-form`} disabled={!value || save.isPending}>Share with candidates</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

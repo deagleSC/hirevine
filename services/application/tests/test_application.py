@@ -410,7 +410,7 @@ async def test_a_missed_take_home_gets_one_extension(client: AsyncClient, servic
     assert r.json()["history"][-1]["note"].startswith("Deadline extended by 3 days")
     view = (await client.get(f"/v1/application/applications/mine/{app_id}",
                              headers=auth("candidate", candidate))).json()
-    assert view["current_stage"]["status_text"] == "Your turn"
+    assert view["current_stage"]["status_text"] == "Action required"
 
     again = await client.post(f"/v1/application/stage-runs/{run['id']}/extend", headers=manager, json={"days": 1})
     assert again.status_code == 409 and again.json()["code"] == "already_extended"

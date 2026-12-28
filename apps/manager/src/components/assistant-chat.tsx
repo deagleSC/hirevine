@@ -74,12 +74,12 @@ function chatFor(listingId: string, owner: string): Chat<UIMessage> {
 
 function failure(message: string): { title: string; detail: string; retry: boolean } {
   if (message.includes("ai_budget_reached")) {
-    return { title: "Hirevine's AI has reached today's limit", detail: "It's back after midnight IST.", retry: false };
+    return { title: "The daily AI limit has been reached", detail: "The assistant is available again after midnight IST.", retry: false };
   }
   if (message.includes("rate_limited")) {
-    return { title: "That's a lot of questions in a short time", detail: "Wait a minute, then try again.", retry: true };
+    return { title: "Too many questions in a short period", detail: "Please wait a minute, then try again.", retry: true };
   }
-  return { title: "That question didn't go through", detail: "Check your connection and try again.", retry: true };
+  return { title: "Your question was not sent", detail: "Check your connection and try again.", retry: true };
 }
 
 /** The conversation inside `AssistantDock`. It carries the chat library and Markdown, so it downloads when it opens. */
@@ -129,7 +129,7 @@ function Questions({ listingId, owner }: { listingId: string; owner: string }) {
             <ConversationEmptyState
               icon={<Sparkles className="size-8" aria-hidden />}
               title="Ask about these candidates"
-              description="Answers come from this listing's pipeline as it is now. The assistant reads; it never moves or stops anyone."
+              description="Answers are based on the current state of this listing's pipeline. The assistant has read-only access and never advances or stops candidates."
             />
           ) : null}
           {messages.map((m, i) => {
@@ -166,7 +166,7 @@ function Questions({ listingId, owner }: { listingId: string; owner: string }) {
           {trouble ? (
             <TryAgain title={trouble.title} onRetry={trouble.retry ? retry : undefined}>{trouble.detail}</TryAgain>
           ) : unanswered ? (
-            <TryAgain stopped title={last.role === "user" ? "This question has no answer yet" : "You stopped this answer"} onRetry={retry} />
+            <TryAgain stopped title={last.role === "user" ? "This question has not been answered" : "Response stopped"} onRetry={retry} />
           ) : null}
           <FollowUps items={followUps} onPick={ask} label="Suggested questions" />
         </ConversationContent>
@@ -183,7 +183,7 @@ function Questions({ listingId, owner }: { listingId: string; owner: string }) {
           }}
         >
           <PromptInputBody>
-            <PromptInputTextarea ref={textarea} placeholder="Who is waiting on me? Why did someone score low?" aria-label="Ask about these candidates" />
+            <PromptInputTextarea ref={textarea} placeholder="For example: Which candidates are awaiting my decision?" aria-label="Ask about these candidates" />
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools />
@@ -197,7 +197,7 @@ function Questions({ listingId, owner }: { listingId: string; owner: string }) {
           </PromptInputFooter>
         </PromptInput>
         <p className="text-xs text-muted-foreground">
-          Candidates' names and contact details aren't sent to the AI. Check a candidate's page before you decide.
+          Candidate names and contact details are not shared with the AI. Review the candidate's page before you decide.
         </p>
       </div>
     </div>

@@ -79,21 +79,21 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
             return domain.candidate_view(existing, await repo.runs_for(tx, [existing["id"]]), existing=True)
 
     await ratelimit.hit(db, f"apply:{candidate_id}", Limit(settings.applies_per_hour, timedelta(hours=1),
-                                                           "You've applied to a lot of jobs in the last hour. "
-                                                           "Try again a little later."))
+                                                           "You have applied to a lot of jobs in the last hour. "
+                                                           "Please try again a little later."))
     if body.consent.version != settings.consent_version:
         raise Problem(409, "consent_outdated", "The notice has changed since you opened this page",
                       detail="Reload the page, read the notice and apply again.")
     listing = await services.listing(body.listing_id)
     if listing is None or listing.status == "draft":
-        raise Problem(404, "listing_not_found", "This job isn't on Hirevine")
+        raise Problem(404, "listing_not_found", "This job is not on Hirevine")
     if listing.status != "published" or listing.hidden:
-        raise Problem(409, "listing_closed", "This job is no longer taking applications")
+        raise Problem(409, "listing_closed", "This job is no longer accepting applications")
     resume = await services.resume(body.resume_id, candidate_id)
     if resume is None or resume.candidate_id != candidate_id:
         raise Problem(404, "resume_not_found", "Upload your resume again")
     if resume.status != "ready":
-        raise Problem(409, "resume_not_ready", resume.reason or "This resume couldn't be read. Upload another file.")
+        raise Problem(409, "resume_not_ready", resume.reason or "This resume could not be read. Upload another file.")
     who = await services.user(candidate_id)
 
     fields = {
@@ -106,7 +106,7 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
         "willing_to_relocate": body.willing_to_relocate,
     }
     closed = Problem(409, "applications_closed", "This job has reached its applicant limit",
-                     detail="It is no longer taking applications.")
+                     detail="It is no longer accepting applications.")
     # The plan service admits the applicant first (one place per candidate per listing). If the
     # application then isn't created, the place is given back.
     admitted = await services.admit(listing, candidate_id)
@@ -344,7 +344,7 @@ async def decide(listing_id: uuid.UUID, body: schemas.StageDecision, request: Re
                                                reason=f"Not scored yet ({sm.label_status(run['status'])})"))
             elif body.action == "stop" and run["status"] not in ("scored", "failed", "missed"):
                 skipped.append(schemas.Skipped(application_id=aid,
-                                               reason=f"Can't stop a {sm.label_status(run['status'])} stage"))
+                                               reason=f"Cannot stop a {sm.label_status(run['status'])} stage"))
             elif body.action == "advance":
                 await domain.advance(tx, _bus(request), app, run, by="manager", actor_id=principal.user_id,
                                      note=body.note)
@@ -367,7 +367,7 @@ async def override(run_id: uuid.UUID, body: schemas.Override, request: Request,
         app = await repo.get(tx, run["application_id"])
         assert app is not None
         if run["status"] not in ("scored", "failed"):
-            raise Problem(409, "not_overridable", "Only a scored stage, or one that couldn't be scored, can be changed")
+            raise Problem(409, "not_overridable", "Only a scored stage, or one where scoring failed, can be changed")
         await domain.override(tx, run, app, body, principal.user_id)
     return await detail(app["id"], request, principal)
 

@@ -54,7 +54,7 @@ export function ReasonDialog({
       setOpen(false);
       setReason("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof Error ? e.message : "An unexpected error occurred. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -92,10 +92,10 @@ export function ReasonDialog({
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={500}
                 rows={3}
-                placeholder="Why, for the audit log"
+                placeholder="Reason for the audit log"
                 aria-invalid={!!error || undefined}
               />
-              <FieldDescription>Kept in the audit log with your name.</FieldDescription>
+              <FieldDescription>Recorded in the audit log with your name.</FieldDescription>
               {error ? <FieldError>{error}</FieldError> : null}
             </Field>
           </FieldGroup>

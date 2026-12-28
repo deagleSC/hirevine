@@ -51,7 +51,7 @@ function ScoringFields<N extends { threshold: number; weight: number; auto_advan
       </div>
       <Field orientation="horizontal">
         <Switch id={id} checked={node.auto_advance} onCheckedChange={(auto_advance) => onChange({ ...node, auto_advance })} />
-        <FieldLabel htmlFor={id} className="font-normal">Move candidates on automatically when they pass</FieldLabel>
+        <FieldLabel htmlFor={id} className="font-normal">Advance candidates automatically when they meet the threshold</FieldLabel>
       </Field>
     </FieldSet>
   );
@@ -70,7 +70,7 @@ function ResumeFields({ node, onChange }: Props<ResumeNode>) {
     <FieldGroup>
       <FieldSet>
         <FieldLegend variant="label">Criteria</FieldLegend>
-        <FieldDescription>Each resume is scored against these. Weight runs from 1 (nice to have) to 5 (critical).</FieldDescription>
+        <FieldDescription>Each resume is scored against these criteria. Weight ranges from 1 (desirable) to 5 (critical).</FieldDescription>
         <ul className="flex flex-col gap-2">
           {node.criteria.map((c, i) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2">
@@ -116,12 +116,12 @@ function TakeHomeFields({ node, onChange }: Props<TakeHomeNode>) {
       <Field>
         <FieldLabel htmlFor={briefId}>Brief</FieldLabel>
         <Textarea id={briefId} rows={4} value={node.brief} onChange={(e) => onChange({ ...node, brief: e.target.value })} />
-        <FieldDescription>What candidates build. Hirevine adds the rubric and deadline to the brief they see.</FieldDescription>
+        <FieldDescription>Describe the assignment. The rubric and deadline are added to the brief shown to candidates.</FieldDescription>
       </Field>
       <NumberField label="Deadline" value={node.deadline_days} min={1} max={14} suffix="days"
         onChange={(deadline_days) => onChange({ ...node, deadline_days })} />
       <NumberField label="Expected effort" value={node.effort_hours ?? NaN} min={1} max={40} suffix="hours"
-        hint="Optional. Candidates see it beside the deadline, so they can plan."
+        hint="Optional. Shown to candidates with the deadline."
         onChange={(h) => onChange({ ...node, effort_hours: Number.isNaN(h) ? null : h })} />
       <FieldSet>
         <FieldLegend variant="label">Candidates can submit</FieldLegend>
@@ -129,7 +129,7 @@ function TakeHomeFields({ node, onChange }: Props<TakeHomeNode>) {
           {(["github", "document"] as const).map((t) => (
             <label key={t} className="flex items-center gap-1.5 text-sm">
               <Checkbox checked={node.submission_types.includes(t)} onCheckedChange={(v) => toggle(t, v === true)} />
-              {t === "github" ? "A GitHub repo" : "A document"}
+              {t === "github" ? "A GitHub repository" : "A document"}
             </label>
           ))}
         </div>
@@ -171,7 +171,7 @@ function AssessmentFields({ node, onChange }: Props<AssessmentNode>) {
         <NumberField label="Time limit" value={node.time_limit_minutes} min={10} max={120} suffix="minutes"
           onChange={(time_limit_minutes) => onChange({ ...node, time_limit_minutes })} />
         <NumberField label="Multiple choice share" value={node.mcq_share} min={0} max={100} suffix="%"
-          hint="The rest are short written answers." onChange={(mcq_share) => onChange({ ...node, mcq_share })} />
+          hint="The remainder are short written answers." onChange={(mcq_share) => onChange({ ...node, mcq_share })} />
         <NumberField label="Days to start" value={node.window_days} min={1} max={14} suffix="days"
           onChange={(window_days) => onChange({ ...node, window_days })} />
       </div>
@@ -203,7 +203,7 @@ function InterviewFields({ node, onChange }: Props<InterviewNode>) {
         <FieldLabel htmlFor={focusId}>Focus areas</FieldLabel>
         <Input id={focusId} value={node.focus_areas.join(", ")}
           onChange={(e) => onChange({ ...node, focus_areas: e.target.value.split(",").map((s) => s.trimStart()).filter((s, i, a) => s || i === a.length - 1) })} />
-        <FieldDescription>Comma separated, up to 8. The interviewer probes these first.</FieldDescription>
+        <FieldDescription>Comma separated, up to 8. The interviewer prioritises these topics.</FieldDescription>
       </Field>
       <Field>
         <FieldLabel htmlFor={contextId}>Context for the interviewer</FieldLabel>
@@ -229,8 +229,7 @@ export function StageFields({ node, onChange }: Props<PipelineNode>): ReactNode 
     case "outcome":
       return (
         <p className="text-sm text-muted-foreground">
-          The outcome combines each stage's score by its weight. You review the ranked list and release results to
-          every candidate at once. Nothing to set here yet.
+          The outcome combines each stage's score according to its weight. You review the ranked list and release results to all candidates at the same time. This stage has no settings.
         </p>
       );
   }

@@ -13,7 +13,7 @@ const FIELDS: Record<string, string> = {
   brief: "Brief",
   deadline_days: "Deadline",
   effort_hours: "Expected effort",
-  submission_types: "Hand in as",
+  submission_types: "Submission format",
   question_count: "Questions",
   mcq_share: "Multiple choice",
   time_limit_minutes: "Time limit",
@@ -48,7 +48,7 @@ const label = (type: string) => NODE_LABELS[type as NodeType] ?? type;
 /** The name of a criterion or rubric item in the pipeline the change was made against. */
 function itemName(def: Definition | undefined, node: string, id: string): string {
   const n = def?.nodes.find((x) => x.type === node) as { criteria?: Item[]; rubric?: Item[] } | undefined;
-  return [...(n?.criteria ?? []), ...(n?.rubric ?? [])].find((i) => i.id === id)?.name ?? "An item";
+  return [...(n?.criteria ?? []), ...(n?.rubric ?? [])].find((i) => i.id === id)?.name ?? "Item";
 }
 
 function lines(d: DiffEntry, def: Definition | undefined): ChangeLine[] {
@@ -56,12 +56,12 @@ function lines(d: DiffEntry, def: Definition | undefined): ChangeLine[] {
     const order = (v: unknown) => (v as string[]).map(label).join(", ");
     return [{ label: "Order", before: order(d.before), after: order(d.after) }];
   }
-  if (d.path === d.node) return [{ label: d.kind === "removed" ? "Taken out of the pipeline" : "Added to the pipeline with the usual settings" }];
+  if (d.path === d.node) return [{ label: d.kind === "removed" ? "Removed from the pipeline" : "Added to the pipeline with default settings" }];
   const [, list, id, leaf] = /\.(\w+)\[([^\]]+)\](?:\.(\w+))?$/.exec(d.path) ?? [];
   if (list && id && !leaf) {
     const what = list === "criteria" ? "Criterion" : "Rubric";
     const item = (d.after ?? d.before) as Item & { must_have?: boolean };
-    const name = `${item.name ?? "An item"}${item.must_have ? " (must-have)" : ""}`;
+    const name = `${item.name ?? "Item"}${item.must_have ? " (must-have)" : ""}`;
     return [{ label: what, ...(d.kind === "added" ? { after: name } : { before: name }) }];
   }
   if (id && leaf) {

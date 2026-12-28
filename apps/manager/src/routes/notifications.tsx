@@ -11,7 +11,7 @@ export function NotificationsPage() {
         baseUrl={API_URL || window.location.origin}
         fetch={fetcher}
         Link={NoteLink}
-        emptyText="New applications, scores and anything that needs you show up here."
+        emptyText="New applications, scores and items requiring your attention appear here."
       />
     </ManagerShell>
   );

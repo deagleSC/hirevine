@@ -17,7 +17,7 @@ export interface NeedsYouItem {
   href: string;
 }
 
-const NOTHING = "You're up to date. New scores and completed listings that require your review will appear here.";
+const NOTHING = "You are up to date. New scores and completed listings that require your review will appear here.";
 
 /** What only this person can move on, longest wait first. The first thing on a home page, and the only solid yellow in
  *  the apps: the longest wait is on it, and the ones behind it are tinted. With nothing waiting it turns green. */

@@ -50,7 +50,7 @@ export function JobBoardPage() {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h2 className="font-heading text-3xl font-semibold tracking-tight">Find your next role</h2>
-          <p className="text-muted-foreground">Every application gets a decision and feedback that quotes your own work.</p>
+          <p className="text-muted-foreground">Every application receives a decision and feedback based on your own work.</p>
         </div>
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -74,9 +74,9 @@ export function JobBoardPage() {
           <Empty>
             <EmptyArt kind="search" />
             <EmptyHeader>
-              <EmptyTitle>{query ? "No jobs match that search" : "No open jobs yet"}</EmptyTitle>
+              <EmptyTitle>{query ? "No matching jobs" : "No open jobs"}</EmptyTitle>
               <EmptyDescription>
-                {query ? "Try fewer words, or a city or company name." : "Jobs show up here as soon as a hiring team publishes one."}
+                {query ? "Try fewer keywords, or search by city or company." : "New roles appear here as soon as they are published."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -118,7 +118,7 @@ export function JobBoardPage() {
         {jobs.hasNextPage ? (
           <div>
             <Button variant="outline" size="sm" onClick={() => void jobs.fetchNextPage()} disabled={jobs.isFetchingNextPage}>
-              Show more
+              Load more
             </Button>
           </div>
         ) : null}
@@ -201,17 +201,17 @@ export function JobPage({ listingId }: { listingId: string }) {
               <div className="flex shrink-0 flex-wrap gap-2 max-sm:hidden">
                 {existing ? (
                   <Button asChild>
-                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
+                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
                   </Button>
                 ) : j.open ? (
                   <Button onClick={apply} data-testid="apply">Apply</Button>
                 ) : null}
               </div>
             </div>
-            {!j.open ? <Note tone="warning" title="This job is no longer taking applications" /> : null}
+            {!j.open ? <Note tone="warning" title="This job is no longer accepting applications" /> : null}
             {j.summary ? <p className="text-lg">{j.summary}</p> : null}
             <section className="flex flex-col gap-3">
-              <h3 className="font-heading text-xl font-semibold">How hiring works for this role</h3>
+              <h3 className="font-heading text-xl font-semibold">Hiring process</h3>
               <HiringSteps steps={j.steps} />
             </section>
             <section className="flex flex-col gap-3">
@@ -223,7 +223,7 @@ export function JobPage({ listingId }: { listingId: string }) {
               <div className={cn("sticky z-10 -mx-4 border-t bg-background px-4 py-3 sm:hidden", signedIn ? "-bottom-4 -mb-4" : "bottom-0")}>
                 {existing ? (
                   <Button asChild className="w-full">
-                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
+                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
                   </Button>
                 ) : (
                   <Button className="w-full" onClick={apply}>Apply</Button>

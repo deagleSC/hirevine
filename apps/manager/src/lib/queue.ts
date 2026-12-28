@@ -19,12 +19,12 @@ const stage = (p: Person) => (p.current ? STAGE_ORDER.indexOf(p.current.node_typ
 export const byStanding = (a: Person, b: Person) => stage(b) - stage(a) || (b.current?.score ?? -1) - (a.current?.score ?? -1);
 
 export const SORTS = {
-  waiting: "Waiting on you first",
+  waiting: "Awaiting your decision first",
   resume: "Highest resume score",
   newest: "Newest first",
   oldest: "Oldest first",
   name: "Name, A to Z",
-  notice: "Shortest notice",
+  notice: "Shortest notice period",
   ctc: "Lowest expected CTC",
 } as const;
 export type Sort = keyof typeof SORTS;

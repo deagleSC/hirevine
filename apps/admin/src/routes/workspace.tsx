@@ -20,7 +20,7 @@ import { AdminShell, PageIntro } from "../components/shell";
 import { QueryState } from "../components/states";
 import { dateTime, inr, shortDate } from "../lib/format";
 
-const SOURCE = { free_plan: "Free plan", admin: "Admin grant", invite_link: "Invite link", purchase: "Purchase" } as const;
+const SOURCE = { free_plan: "Free plan", admin: "Granted by Hirevine", invite_link: "Invitation", purchase: "Purchase" } as const;
 
 function NumberField({ label, hint, value, onChange, min, max, step }: {
   label: string; hint: string; value: string; onChange: (v: string) => void; min: number; max: number; step?: number;
@@ -65,9 +65,9 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
   return (
     <div className="flex flex-wrap gap-2">
       <ReasonDialog
-        trigger={<Button size="sm">Grant listings</Button>}
-        title="Grant listings"
-        description="Adds to this organisation's listing quota straight away. Use a negative number to correct a mistake."
+        trigger={<Button size="sm">Adjust listing quota</Button>}
+        title="Adjust listing quota"
+        description="Takes effect immediately. Enter a negative number to reduce the quota."
         confirmLabel={grantOk && Number(listings) < 0 ? `Remove ${-Number(listings)}` : `Grant ${grantOk ? listings : ""}`.trim()}
         disabled={!grantOk}
         onConfirm={(r) => grant.mutateAsync(r)}
@@ -75,10 +75,10 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
         <NumberField label="Listings" hint="Between -50 and 50." value={listings} onChange={setListings} min={-50} max={50} />
       </ReasonDialog>
       <ReasonDialog
-        trigger={<Button size="sm" variant="outline">Change applicant cap</Button>}
-        title="Change the applicant cap"
-        description="The most applicants each of this organisation's listings takes. Listings that were full reopen if the new cap is higher."
-        confirmLabel="Save cap"
+        trigger={<Button size="sm" variant="outline">Change applicant limit</Button>}
+        title="Change the applicant limit"
+        description="The maximum number of applicants for each of this organisation's listings. Listings that reached the previous limit reopen if the new one is higher."
+        confirmLabel="Save limit"
         disabled={!inRange(newCap, 1, 100000)}
         onConfirm={(r) => setCap.mutateAsync(r)}
       >
@@ -87,12 +87,12 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
       <ReasonDialog
         trigger={<Button size="sm" variant="outline">Change AI budget</Button>}
         title="Change the daily AI budget"
-        description="What this organisation's AI work may cost each day, in rupees. It resets at midnight IST."
+        description="The maximum daily cost of AI processing for this organisation, in rupees. Resets at midnight IST."
         confirmLabel="Save budget"
         disabled={!inRange(limit, 0, 1_000_000, false)}
         onConfirm={(r) => setBudget.mutateAsync(r)}
       >
-        <NumberField label="Rupees per day" hint="0 pauses AI work for this organisation." value={limit} onChange={setLimit} min={0} max={1_000_000} step={0.5} />
+        <NumberField label="Rupees per day" hint="Enter 0 to pause AI processing for this organisation." value={limit} onChange={setLimit} min={0} max={1_000_000} step={0.5} />
       </ReasonDialog>
     </div>
   );
@@ -121,7 +121,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 />
               }
             >
-              {d.members.length === 1 ? "1 person" : `${d.members.length} people`}, here since {shortDate(d.workspace.created_at)}.
+              {d.members.length === 1 ? "1 person" : `${d.members.length} people`}, member since {shortDate(d.workspace.created_at)}.
             </PageIntro>
             <FigureStrip>
               <StatCard
@@ -132,10 +132,10 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 hint={`${d.plan.plan_name} plan`}
               />
               <StatCard
-                label="Applicant cap"
+                label="Applicant limit"
                 icon={Users}
                 value={d.plan.applicant_cap}
-                hint={d.plan.applicant_cap === d.plan.plan_applicant_cap ? "The plan's cap" : `Changed from the plan's ${d.plan.plan_applicant_cap}`}
+                hint={d.plan.applicant_cap === d.plan.plan_applicant_cap ? "Included in the plan" : `Plan default: ${d.plan.plan_applicant_cap}`}
               />
               <StatCard
                 label="AI spend today"
@@ -145,11 +145,11 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
               />
             </FigureStrip>
             {!d.plan.budget.allowed ? (
-              <Note tone="warning" title="AI work is paused for today">
-                {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget is spent." : "This organisation's daily AI budget is spent."} It resets at midnight IST.
+              <Note tone="warning" title="AI processing is paused for today">
+                {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget has been reached." : "This organisation's daily AI budget has been reached."} It resets at midnight IST.
               </Note>
             ) : null}
-            <Section title="People" description="Its admins invite and remove people themselves. Reset a password here when none of them can sign in.">
+            <Section title="Members" description="The organisation's administrators manage its members. Reset a password here only when no administrator can sign in.">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -183,7 +183,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 </TableBody>
               </Table>
             </Section>
-            <Section title="Quota history" description="Every grant that makes up the quota, with who gave it and why.">
+            <Section title="Quota history" description="All changes to the listing quota and applicant limit, with their source and reason.">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -207,9 +207,9 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                   {d.plan.cap_changes.map((c) => (
                     <TableRow key={c.created_at}>
                       <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(c.created_at)}</TableCell>
-                      <TableCell className="tabular-nums">Cap {c.applicant_cap}</TableCell>
+                      <TableCell className="tabular-nums">Limit {c.applicant_cap}</TableCell>
                       <TableCell>
-                        <Badge variant="info">Cap change</Badge>
+                        <Badge variant="info">Limit change</Badge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">{c.reason}</TableCell>
                     </TableRow>
@@ -217,7 +217,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 </TableBody>
               </Table>
             </Section>
-            <Section title="Listings" description="Applicants against the cap, and moderation.">
+            <Section title="Listings" description="Applicant usage and moderation.">
               {d.listings.length ? (
                 <Table>
                   <TableHeader>

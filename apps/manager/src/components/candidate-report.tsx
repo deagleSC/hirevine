@@ -27,10 +27,10 @@ type Report = Schemas["Report"];
 
 const FLAG_LABELS: Record<string, string> = {
   possible_injection: "Possible prompt injection",
-  flagged_quote: "Quote from a flagged line dropped",
-  no_evidence: "Claim without evidence dropped",
-  missing_must_have: "Missing a must-have",
-  lower_confidence_language: "Not in English: check by hand",
+  flagged_quote: "Quote from a flagged line excluded",
+  no_evidence: "Unsupported claim excluded",
+  missing_must_have: "Missing an essential requirement",
+  lower_confidence_language: "Not in English: manual review required",
 };
 
 /** What the team already decided at a stage, for the recommendation banner. */
@@ -87,9 +87,9 @@ function OverrideForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: D
           <Input id={`${uid}-score`} type="number" min={0} max={100} inputMode="numeric" value={score} onChange={(e) => setScore(e.target.value)} className="w-28" />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${uid}-note`}>Why</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-note`}>Reason</FieldLabel>
           <Textarea id={`${uid}-note`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-          <FieldDescription>Kept in the audit trail beside the AI's score.</FieldDescription>
+          <FieldDescription>Recorded in the audit trail with the AI score.</FieldDescription>
         </Field>
       </FieldGroup>
       {save.error ? <Note tone="danger" title={errorMessage(save.error)}>{save.error instanceof ApiError ? save.error.detail : null}</Note> : null}
@@ -115,7 +115,7 @@ function ExtendForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: Det
   return (
     <form
       className="flex flex-col gap-3"
-      aria-label="Give more time"
+      aria-label="Extend deadline"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) save.mutate();
@@ -126,19 +126,19 @@ function ExtendForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: Det
           <FieldLabel htmlFor={`${uid}-days`}>Extra days (1 to 14)</FieldLabel>
           <Input id={`${uid}-days`} type="number" min={1} max={14} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} className="w-28" />
           <FieldDescription>
-            Counted from now{run.status === "invited" ? ", or from the current deadline if that's later" : ""}. Each candidate can get one extension.
+            Calculated from today{run.status === "invited" ? ", or from the current deadline if later" : ""}. One extension is available per candidate.
           </FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor={`${uid}-why`}>Note (optional)</FieldLabel>
           <Textarea id={`${uid}-why`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-          <FieldDescription>Kept in the history. The candidate is told the new deadline, not the note.</FieldDescription>
+          <FieldDescription>Recorded in the history. The candidate is notified of the new deadline but does not see the note.</FieldDescription>
         </Field>
       </FieldGroup>
       {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
       <div>
         <Button type="submit" size="sm" disabled={!valid || save.isPending}>
-          <CalendarPlus aria-hidden /> Extend the deadline
+          <CalendarPlus aria-hidden /> Extend deadline
         </Button>
       </div>
     </form>
@@ -178,18 +178,18 @@ export function ResumeStage({ d, listingId }: StageProps) {
   };
   return (
     <div className="flex flex-col gap-6">
-      {r && r.status === "running" ? <Note tone="ai" title="Resume analysis is running">This updates by itself.</Note> : null}
+      {r && r.status === "running" ? <Note tone="ai" title="Resume analysis in progress">This page updates automatically.</Note> : null}
       {r && r.status === "needs_review" ? (
-        <Note tone="warning" title="The AI couldn't score this resume">
-          {r.reason ?? "Read it and give it a score yourself."}
+        <Note tone="warning" title="This resume could not be scored automatically">
+          {r.reason ?? "Review the resume and enter a score manually."}
         </Note>
       ) : null}
       {report.error && !(report.error instanceof ApiError && report.error.status === 404) ? (
         <Note tone="danger" title={errorMessage(report.error)} />
       ) : null}
       {r && r.injection_flags.length ? (
-        <Note tone="warning" title="Instructions found in the resume">
-          The resume contains text aimed at the AI. It was treated as resume content and not followed.
+        <Note tone="warning" title="Embedded instructions detected in the resume">
+          The resume contains text intended to influence the AI. It was treated as resume content and disregarded.
           <ul className="mt-1 list-disc pl-4">
             {r.injection_flags.map((f, i) => (
               <li key={i}>
@@ -245,7 +245,7 @@ export function ResumeStage({ d, listingId }: StageProps) {
           <section className="flex flex-col gap-2 @4xl:sticky @4xl:top-0" aria-labelledby="resume-heading">
             <div className="flex flex-wrap items-center gap-2">
               <h3 id="resume-heading" className="font-medium">
-                Resume as the AI saw it
+                Resume as processed by the AI
               </h3>
               {Object.entries(r.redaction_counts)
                 .filter(([, v]) => v > 0)
@@ -332,7 +332,7 @@ export function TakeHomeStage({ d, listingId }: StageProps) {
               ) : null}
               {thRun.extendable ? (
                 <Button variant={thRun.status === "missed" ? "default" : "outline"} size="sm" onClick={() => setThForm((f) => (f === "extend" ? null : "extend"))}>
-                  <CalendarPlus aria-hidden /> {thForm === "extend" ? "Cancel" : "Give more time"}
+                  <CalendarPlus aria-hidden /> {thForm === "extend" ? "Cancel" : "Extend deadline"}
                 </Button>
               ) : null}
             </>
@@ -486,7 +486,7 @@ function StageLoading() {
 
 function StageError({ error }: { error: unknown }) {
   if (error instanceof ApiError && error.status === 404) {
-    return <Note tone="info" title="Nothing to show yet">The report appears here once the candidate reaches this step.</Note>;
+    return <Note tone="info" title="No report available">The report becomes available once the candidate reaches this stage.</Note>;
   }
   return <Note tone="danger" title={errorMessage(error)} />;
 }
@@ -498,7 +498,7 @@ export function DetailsStage({ d }: { d: Detail }) {
     <div className="grid items-start gap-6 @3xl:grid-cols-2">
       <section className="flex flex-col gap-3 panel p-5" aria-labelledby="answers-heading">
         <h3 id="answers-heading" className="font-medium">
-          Their answers
+          Application answers
         </h3>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
           <dt className="text-muted-foreground">Current CTC</dt>

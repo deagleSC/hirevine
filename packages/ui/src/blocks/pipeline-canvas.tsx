@@ -92,7 +92,7 @@ function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
                 {data.title}
               </button>
             </CardTitle>
-            {data.changed ? <Badge variant="violet">Changed</Badge> : null}
+            {data.changed ? <Badge variant="violet">Adjusted</Badge> : null}
           </div>
           {data.description ? <CardDescription className="text-xs">{data.description}</CardDescription> : null}
         </CardHeader>

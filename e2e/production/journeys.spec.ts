@@ -89,13 +89,13 @@ async function openStage(link: string) {
 async function settleScore(name: string) {
   await manager.goto(`${listingUrl}/candidates`);
   const row = manager.getByRole("row", { name: new RegExp(name) });
-  await expect(row.getByText(/^(Scored|Couldn't score)$/)).toBeVisible({ timeout: SCORED_MS });
-  if (await row.getByText("Couldn't score").isVisible()) {
+  await expect(row.getByText(/^(Scored|Scoring failed)$/)).toBeVisible({ timeout: SCORED_MS });
+  if (await row.getByText("Scoring failed").isVisible()) {
     test.info().annotations.push({ type: "scored by hand", description: name });
     const page = await openCandidate(manager, row, new RegExp(name));
     await page.getByRole("button", { name: "Change score" }).click();
     await page.getByLabel("Your score (0 to 100)").fill("60");
-    await page.getByLabel("Why", { exact: true }).fill("Read the evidence and scored it by hand");
+    await page.getByLabel("Reason", { exact: true }).fill("Read the evidence and scored it by hand");
     await page.getByRole("button", { name: "Save score" }).click();
     await expect(page.getByRole("button", { name: "Save score" })).toBeHidden();
     await manager.goto(`${listingUrl}/candidates`);
@@ -116,7 +116,7 @@ test("the public site, the job board and all three sign-in pages load", async ()
   await expect(visitor.getByRole("searchbox")).toBeVisible();
   // Hiring accounts are by invitation: without a link there is nothing to fill in.
   await visitor.goto(`${MANAGER}/sign-up`);
-  await expect(visitor.getByRole("heading", { name: "Hiring accounts open from an invite" })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "Hiring accounts require an invitation" })).toBeVisible();
   await expect(visitor.getByLabel("Password")).toHaveCount(0);
   for (const app of [MANAGER, CANDIDATE, ADMIN]) {
     await visitor.goto(`${app}/sign-in`);
@@ -155,7 +155,7 @@ test("candidates: two people find the job on the board and apply", async () => {
 test("manager: reads the scored resume with its evidence, asks about candidates, advances one and stops one", async () => {
   const row = await settleScore("Meera Iyer");
   const report = await openCandidate(manager, row, /Meera Iyer/);
-  await expect(report.getByText("Resume as the AI saw it")).toBeVisible();
+  await expect(report.getByText("Resume as processed by the AI")).toBeVisible();
   await expect(report.getByRole("note", { name: "AI recommendation" })).toBeVisible();
   await expect(report.locator("blockquote").first()).toBeVisible();
   // What the AI saw has no name or contact details.
@@ -166,31 +166,31 @@ test("manager: reads the scored resume with its evidence, asks about candidates,
   await assistant.getByLabel("Ask about these candidates").fill("How did Meera Iyer do on the resume step?");
   await assistant.getByLabel("Ask about these candidates").press("Enter");
   await expect(assistant.getByText(/Meera/).nth(1)).toBeVisible({ timeout: 90_000 });
-  await expect(assistant.getByText("That question didn't go through")).toHaveCount(0);
+  await expect(assistant.getByText("Your question was not sent")).toHaveCount(0);
 
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
   const other = await settleScore("Ravi Kumar");
   await other.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
-  await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Not enough backend experience for this role");
+  await manager.getByRole("dialog").getByLabel(/^Reason/).fill("Not enough backend experience for this role");
   await hold(manager.getByRole("dialog").getByRole("button", { name: "Hold to stop" }));
   await expect(manager.getByRole("dialog")).toBeHidden();
 });
 
 test("take-home: the candidate hands in a document and it is reviewed", async () => {
-  await openStage("Open the take-home");
+  await openStage("Open assignment");
   await meera.waitForURL(/\/take-home$/);
   await meera.getByRole("tab", { name: "Document" }).click();
-  await meera.getByLabel("Document to hand in").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
-  await meera.getByRole("button", { name: "Hand in", exact: true }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
-  await expect(meera.getByText("Take-home handed in")).toBeVisible({ timeout: 60_000 });
+  await meera.getByLabel("Document to submit").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
+  await meera.getByRole("button", { name: "Submit", exact: true }).click();
+  await meera.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await expect(meera.getByText("Assignment submitted")).toBeVisible({ timeout: 60_000 });
   await settleScore("Meera Iyer");
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
 });
 
 test("online assessment: the candidate answers, reconnects, submits, and it is graded", async () => {
-  await openStage("Open the assessment");
+  await openStage("Open assessment");
   await meera.waitForURL(/\/assessment$/);
   await meera.getByRole("button", { name: "Start assessment" }).click();
   await expect(meera.getByRole("timer")).toBeVisible();
@@ -229,12 +229,12 @@ test("AI interview: voice is offered; a typed interview is held, ended and score
     }
     return route.fulfill({ response, json: body });
   });
-  await openStage("Open the interview");
+  await openStage("Open interview");
   await meera.waitForURL(/\/interview$/);
   await expect(meera.getByText("How it works", { exact: true })).toBeVisible({ timeout: 90_000 });
   // E2E_VOICE=off is for rehearsing this suite against a local stack, which has no LiveKit project.
   if (process.env.E2E_VOICE !== "off") expect(voiceOffered, "voice interviews should be switched on").toBe(true);
-  await meera.getByRole("button", { name: "Go full screen" }).click();
+  await meera.getByRole("button", { name: "Enter full screen" }).click();
   await meera.getByRole("checkbox", { name: /interviewer is an AI/ }).check();
   await meera.getByRole("button", { name: "Start interview" }).click();
   await meera.getByRole("dialog").getByRole("button", { name: "Start" }).click();
@@ -250,8 +250,8 @@ test("AI interview: voice is offered; a typed interview is held, ended and score
   }
   await shot(meera, "05-candidate-interview");
   await meera.getByRole("button", { name: "End interview" }).click();
-  await hold(meera.getByRole("dialog").getByRole("button", { name: "Hold to end and hand in" }));
-  await expect(meera.getByText("Interview handed in")).toBeVisible();
+  await hold(meera.getByRole("dialog").getByRole("button", { name: "Hold to end and submit" }));
+  await expect(meera.getByText("Interview submitted")).toBeVisible();
 
   const row = await settleScore("Meera Iyer");
   const report = await openCandidate(manager, row, /Meera Iyer/);
@@ -279,7 +279,7 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   await admin.getByRole("link", { name: "Organisations" }).click();
   await admin.getByLabel("Search organisations").fill(COMPANY);
   await admin.getByRole("link", { name: COMPANY }).click();
-  await admin.getByRole("button", { name: "Grant listings" }).click();
+  await admin.getByRole("button", { name: "Adjust listing quota" }).click();
   await admin.getByRole("dialog").getByLabel("Reason").fill(GRANT);
   await admin.getByRole("dialog").getByRole("button", { name: "Grant 1" }).click();
   await expect(admin.getByRole("dialog")).toBeHidden();
@@ -299,7 +299,7 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   const visitor = await person("visitor");
   await visitor.goto(`${CANDIDATE}/jobs`);
   await visitor.getByRole("searchbox").fill(COMPANY);
-  await expect(visitor.getByText("No jobs match that search")).toBeVisible();
+  await expect(visitor.getByText("No matching jobs")).toBeVisible();
   await visitor.context().close();
   await listing.getByRole("button", { name: "Restore" }).click();
   await admin.getByRole("dialog").getByLabel("Reason").fill(GRANT);
@@ -318,7 +318,7 @@ test("outcome: the manager closes the listing and releases, and both candidates 
   await manager.goto(`${listingUrl}/outcome`);
   await manager.getByRole("button", { name: "Close listing" }).click();
   const dialog = manager.getByRole("dialog");
-  await dialog.getByLabel("Stop now").check();
+  await dialog.getByLabel("End now").check();
   await dialog.getByRole("button", { name: "Close listing" }).click();
   await expect(manager.getByText("Ready to release")).toBeVisible({ timeout: SCORED_MS });
   await manager.getByRole("row", { name: /Meera Iyer/ }).getByRole("link", { name: /Meera Iyer/ }).click();
@@ -328,13 +328,13 @@ test("outcome: the manager closes the listing and releases, and both candidates 
   await expect(manager.getByText("Ready to release")).toBeVisible({ timeout: SCORED_MS });
   await shot(manager, "08-manager-ready-to-release");
   await manager.getByRole("button", { name: "Release outcomes" }).click();
-  await manager.getByRole("dialog").getByLabel("Type the listing's title to confirm").fill(title);
+  await manager.getByRole("dialog").getByLabel("Enter the listing title to confirm").fill(title);
   await manager.getByRole("dialog").getByRole("button", { name: /Release to 2/ }).click();
   await expect(manager.getByText(/^Released /)).toBeVisible();
 
   for (const [page, url, decision] of [
-    [meera, meeraApplication, "You've been shortlisted"],
-    [ravi, ravi.url(), "Your application has ended"],
+    [meera, meeraApplication, "You have been shortlisted"],
+    [ravi, ravi.url(), "Your application was not successful"],
   ] as const) {
     await expect(async () => {
       await page.goto(url);

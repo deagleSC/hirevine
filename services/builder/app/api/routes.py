@@ -101,7 +101,7 @@ async def read_document(request: Request, principal: Principal = Manager) -> sch
     """The text of a job description in a PDF, Word or text file, to send with a message. The file isn't kept."""
     settings: Settings = request.app.state.settings
     await ratelimit.hit(_db(request), f"builder-documents:{principal.user_id}", ratelimit.Limit(
-        settings.documents_per_hour, timedelta(hours=1), "That's a lot of files. Try again in a while."))
+        settings.documents_per_hour, timedelta(hours=1), "Too many files. Please try again later."))
     limit = settings.document_max_bytes
     data = bytearray()
     async for chunk in request.stream():
@@ -114,7 +114,7 @@ async def read_document(request: Request, principal: Principal = Manager) -> sch
         raise Problem(422, "unreadable_file", str(exc), detail="Attach a PDF, Word or text file.") from exc
     text = "\n".join(parsed.lines)
     if len(text) < MIN_JD_CHARS:
-        raise Problem(422, "no_text", "There's hardly any text in that file",
+        raise Problem(422, "no_text", "There is hardly any text in that file",
                       detail="It may be a scan. Paste the job description instead.")
     if len(text) > 20_000:
         raise Problem(422, "too_long", "That file is too long for a job description",
@@ -141,10 +141,10 @@ async def send_message(thread_id: uuid.UUID, body: schemas.SendMessage, request:
     settings: Settings = request.app.state.settings
     db = _db(request)
     await ratelimit.hit(db, f"builder-turn:{principal.user_id}", ratelimit.Limit(
-        settings.turns_per_minute, timedelta(minutes=1), "That's a lot of messages at once. Wait a moment."))
+        settings.turns_per_minute, timedelta(minutes=1), "Too many messages in a short period. Please wait a moment."))
     await ratelimit.hit(db, f"builder-turns:{workspace_id}", ratelimit.Limit(
         settings.turns_per_day, timedelta(days=1), "Your workspace has used today's builder messages. "
-        "Try again tomorrow, or edit the listing in the form."))
+        "Please try again tomorrow, or edit the listing in the form."))
     try:
         await budget.require(request.app.state.budget, workspace_id)
     except budget.BudgetExceeded as exc:
@@ -227,11 +227,11 @@ class Turn:
             yield stream.finish()
         except (httpx.HTTPError, TimeoutError):
             log.exception("builder turn could not reach a service")
-            yield stream.error("We couldn't reach the listing service. Try again in a moment.")
+            yield stream.error("We could not reach the listing service. Please try again in a moment.")
             yield stream.finish()
         except Exception:
             log.exception("builder turn failed")
-            yield stream.error("Something went wrong while working on that. Try again.")
+            yield stream.error("Something went wrong while working on that. Please try again.")
             yield stream.finish()
         finally:
             await asyncio.shield(self._release(listing_id or (state.get("created") or {}).get("id")))
@@ -301,10 +301,10 @@ async def ask_pipeline(listing_id: uuid.UUID, body: schemas.AskPipeline, request
     settings: Settings = request.app.state.settings
     db = _db(request)
     await ratelimit.hit(db, f"assistant-turn:{principal.user_id}", ratelimit.Limit(
-        settings.questions_per_minute, timedelta(minutes=1), "That's a lot of questions at once. Wait a moment."))
+        settings.questions_per_minute, timedelta(minutes=1), "Too many questions in a short period. Please wait."))
     await ratelimit.hit(db, f"assistant-turns:{workspace_id}", ratelimit.Limit(
         settings.questions_per_day, timedelta(days=1),
-        "Your workspace has asked today's questions. Try again tomorrow."))
+        "Your workspace has asked today's questions. Please try again tomorrow."))
     try:
         await budget.require(request.app.state.budget, workspace_id)
     except budget.BudgetExceeded as exc:
@@ -343,10 +343,10 @@ async def _ask(db: Database, bus: EventBus, principal: Principal, listing_id: uu
         yield stream.error(exc.title)
     except (httpx.HTTPError, TimeoutError):
         log.exception("pipeline assistant could not reach a service")
-        yield stream.error("We couldn't read the candidates just now. Try again in a moment.")
+        yield stream.error("We could not read the candidates at this time. Please try again in a moment.")
     except Exception:
         log.exception("pipeline assistant failed")
-        yield stream.error("Something went wrong while answering that. Try again.")
+        yield stream.error("Something went wrong while answering that. Please try again.")
     yield stream.finish()
 
 
@@ -374,7 +374,7 @@ async def approve(thread_id: uuid.UUID, proposal_id: uuid.UUID, request: Request
         if row["status"] in ("applied", "approved"):
             return schemas.Decision(proposal=_proposal(row), listing_version=row["applied_version"])
         if row["status"] != "pending":
-            raise Problem(409, "proposal_closed", "This change can't be applied any more",
+            raise Problem(409, "proposal_closed", "This change cannot be applied any longer",
                           detail="It was replaced by a newer suggestion or turned down.", status_now=row["status"])
         row = await threads.decide(tx, proposal_id, "approved", by=principal.user_id)
         await bus.publish(tx, bus.event("pipeline.patch.approved", subject=row["listing_id"], workspace_id=workspace_id,
@@ -423,7 +423,7 @@ async def undo(thread_id: uuid.UUID, proposal_id: uuid.UUID, request: Request,
     if row["status"] == "undone":
         return schemas.Decision(proposal=_proposal(row))
     if row["status"] != "applied" or row["applied_version"] is None:
-        raise Problem(409, "proposal_closed", "There's nothing to undo: this change isn't applied",
+        raise Problem(409, "proposal_closed", "There is nothing to undo: this change is not applied",
                       status_now=row["status"])
     try:
         result = await BUILDER_TOOLS.call("undo_pipeline_version", {

@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { CONTACT_EMAIL } from "@/lib/site";
 
-const FAILED = `We couldn't send that. Try again in a minute, or email ${CONTACT_EMAIL}.`;
+const FAILED = `Your message could not be sent. Please try again in a minute, or email ${CONTACT_EMAIL}.`;
 
 /** A hiring team asks to use Hirevine. It goes to our own list of enquiries, not to support. next.config.ts passes the
  *  request on to the API, so it stays on this address. */
@@ -33,8 +33,8 @@ export function Enquiry() {
   if (sentTo) {
     return (
       <div role="status">
-        <Note tone="success" title="Thank you, we have your message">
-          <p>A person reads every one. We&apos;ll write to {sentTo}, and if it&apos;s a fit you&apos;ll get a link to set up your organisation.</p>
+        <Note tone="success" title="Thank you. Your enquiry has been received">
+          <p>Our team reviews every enquiry. We will contact you at {sentTo}, and if Hirevine is a good fit you will receive a link to set up your organisation.</p>
         </Note>
       </div>
     );

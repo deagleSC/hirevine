@@ -21,14 +21,14 @@ from app.repo import audit, enquiries
 public = APIRouter(prefix="/v1/enquiries", tags=["enquiries"])
 desk = APIRouter(prefix="/v1/admin/enquiries", tags=["admin"])
 
-TOO_MANY = "You've written to us a few times already. Give us a little time to answer, then try again."
+TOO_MANY = "Too many enquiries in a short period. Please allow us time to respond, then try again."
 # Generous, because an office, or a proxy in front of us, can look like one address.
 PER_IP = Limit(20, timedelta(hours=1), TOO_MANY)
 PER_EMAIL = Limit(5, timedelta(days=1), TOO_MANY)
 
 
 def missing() -> Problem:
-    return Problem(404, "not_found", "We can't find that enquiry")
+    return Problem(404, "not_found", "We cannot find that enquiry")
 
 
 @public.post("", status_code=204, operation_id="enquiry_create")

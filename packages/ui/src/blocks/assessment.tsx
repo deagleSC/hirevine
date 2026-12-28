@@ -14,7 +14,7 @@ export function formatClock(seconds: number): string {
 
 function inWords(seconds: number): string {
   const m = Math.ceil(seconds / 60);
-  return m <= 1 ? "Less than a minute left" : `${m} minutes left`;
+  return m <= 1 ? "Less than one minute remaining" : `${m} minutes remaining`;
 }
 
 export interface AssessmentTimerProps {
@@ -31,7 +31,7 @@ export function AssessmentTimer({ secondsLeft, className }: AssessmentTimerProps
   const [announce, setAnnounce] = useState("");
   const said = useRef<Set<string>>(new Set());
   useEffect(() => {
-    for (const [mark, words] of [[300, "5 minutes left"], [60, "1 minute left"]] as const) {
+    for (const [mark, words] of [[300, "5 minutes remaining"], [60, "1 minute remaining"]] as const) {
       if (secondsLeft <= mark && secondsLeft > mark - 30 && !said.current.has(words)) {
         said.current.add(words);
         setAnnounce(words);
@@ -48,7 +48,7 @@ export function AssessmentTimer({ secondsLeft, className }: AssessmentTimerProps
         className,
       )}
       role="timer"
-      aria-label={`Time left: ${inWords(secondsLeft)}`}
+      aria-label={`Time remaining: ${inWords(secondsLeft)}`}
     >
       <Clock className="size-4" aria-hidden />
       <span aria-hidden>{formatClock(secondsLeft)}</span>
@@ -65,7 +65,7 @@ const SAVE: Record<SaveState, { icon: typeof CloudCheck; words: string; classNam
   saved: { icon: CloudCheck, words: "All answers saved" },
   saving: { icon: LoaderCircle, words: "Saving…", className: "[&>svg]:animate-spin" },
   offline: { icon: CloudOff, words: "Offline: answers are kept on this device and saved when you reconnect", className: "rounded-md bg-warning px-2 py-0.5 text-warning-foreground" },
-  error: { icon: CircleAlert, words: "Couldn't save just now. Retrying…", className: "rounded-md bg-warning px-2 py-0.5 text-warning-foreground" },
+  error: { icon: CircleAlert, words: "Unable to save. Retrying…", className: "rounded-md bg-warning px-2 py-0.5 text-warning-foreground" },
 };
 
 /** Where the candidate's answers are: saved on the server, on the way, or held on the device while offline. */

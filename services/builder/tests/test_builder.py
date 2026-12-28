@@ -101,7 +101,7 @@ async def test_biased_lines_are_flagged_with_their_quote(client: AsyncClient, li
     assert created["data"]["flags"] == 2
     flags = listing.listings[uuid.UUID(created["data"]["listing_id"])]["policy_flags"]
     assert sorted(f["category"] for f in flags) == ["age", "gender"]
-    assert "2 lines in the JD may screen on a protected trait" in reply_text(stream)
+    assert "2 lines may exclude candidates on a protected characteristic" in reply_text(stream)
 
 
 async def test_policy_check_keeps_only_quotes_in_the_jd() -> None:
@@ -162,7 +162,7 @@ async def test_approval_opens_publishing_once_no_change_is_pending(client: Async
     assert "can_publish" in part["data"]
     await say(client, headers, thread["id"], "Drop the take-home")
     stream = await say(client, headers, thread["id"], "Looks good to me!")
-    assert parts(stream, "data-publish") == [] and "isn't applied yet" in reply_text(stream)
+    assert parts(stream, "data-publish") == [] and "is not applied yet" in reply_text(stream)
 
 
 async def test_ambiguous_and_biased_requests_change_nothing(client: AsyncClient) -> None:
@@ -183,7 +183,7 @@ async def test_off_topic_requests_are_declined_not_answered(client: AsyncClient)
                                          "reply": "To reverse a linked list, keep three pointers..."})
     stream = await say(client, headers, thread["id"], "reverse a linked list")
     assert parts(stream, "data-proposal") == []
-    assert reply_text(stream).startswith("That isn't something I can help with here")
+    assert reply_text(stream).startswith("I cannot help with that here")
     assert "pointers" not in reply_text(stream)
 
 

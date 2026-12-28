@@ -72,4 +72,4 @@ async def answer(snap: Snapshot, question: str, history: list[tuple[str, str]]) 
     q = snap.pseudonymise(question)
     past = [(role, snap.pseudonymise(text)) for role, text in history]
     out: PipelineAnswer = await structured("pipeline_answer", PipelineAnswer).ainvoke(messages(snap, q, past))
-    return snap.personalise(out.answer.strip() or "I couldn't find an answer to that in this listing's data.")
+    return snap.personalise(out.answer.strip() or "I could not find an answer to that in this listing's data.")

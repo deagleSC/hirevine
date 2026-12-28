@@ -18,7 +18,7 @@ import { shortDate } from "../lib/format";
 type Invite = Schemas["AdminInvite"];
 
 const STATUS: Record<Invite["status"], { label: string; variant: "info" | "success" | "secondary" | "warning" }> = {
-  open: { label: "Waiting", variant: "info" },
+  open: { label: "Pending", variant: "info" },
   accepted: { label: "Joined", variant: "success" },
   cancelled: { label: "Cancelled", variant: "secondary" },
   expired: { label: "Expired", variant: "warning" },
@@ -32,10 +32,10 @@ function Cancel({ invite }: { invite: Invite }) {
   });
   return (
     <ReasonDialog
-      trigger={<Button variant="ghost" size="sm" aria-label={`Cancel the invite for ${invite.email}`}>Cancel</Button>}
-      title={`Cancel the invite for ${invite.email}?`}
-      description="Its link stops working straight away."
-      confirmLabel="Cancel invite"
+      trigger={<Button variant="ghost" size="sm" aria-label={`Cancel the invitation for ${invite.email}`}>Cancel</Button>}
+      title={`Cancel the invitation for ${invite.email}?`}
+      description="The invitation link stops working immediately."
+      confirmLabel="Cancel invitation"
       destructive
       onConfirm={(reason) => cancel.mutateAsync(reason)}
     />
@@ -46,11 +46,11 @@ function Cancel({ invite }: { invite: Invite }) {
 export function InvitesPage() {
   const { list: invites, rows } = usePages(["invites"], (query) => unwrap(api.GET("/v1/admin/invites", { params: { query } })));
   return (
-    <AdminShell title="Invites" actions={<InviteOrganisation trigger={<Button size="sm">Invite an organisation</Button>} />}>
+    <AdminShell title="Invitations" actions={<InviteOrganisation trigger={<Button size="sm">Invite an organisation</Button>} />}>
       <div className="flex flex-col gap-6">
-        <PageIntro>Each link starts an organisation and makes one person its first admin. They invite the rest of their team.</PageIntro>
+        <PageIntro>Each link creates an organisation and assigns its first administrator, who can then invite the rest of the team.</PageIntro>
         <QueryState isPending={invites.isPending} error={invites.error} label="invites" />
-        {rows?.length === 0 ? <Nothing title="No invites yet" description="Make one, then send its link to the person." /> : null}
+        {rows?.length === 0 ? <Nothing title="No invitations yet" description="Create an invitation, then send the link to the recipient." /> : null}
         {rows?.length ? (
           <Table>
             <TableHeader>
@@ -58,8 +58,8 @@ export function InvitesPage() {
                 <TableHead>Organisation</TableHead>
                 <TableHead>Listings</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Until</TableHead>
-                <TableHead className="hidden sm:table-cell">Made</TableHead>
+                <TableHead className="hidden md:table-cell">Expires</TableHead>
+                <TableHead className="hidden sm:table-cell">Created</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>

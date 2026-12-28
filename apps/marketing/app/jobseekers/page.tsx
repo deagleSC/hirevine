@@ -11,33 +11,33 @@ import { CONTAINER, JOBSEEKERS, LINKS } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Jobs with clear steps and real feedback",
-  description: "See every step before you apply, take each one on your own schedule, and hear back with reasons from every role. Free for jobseekers.",
+  description: "See every step before you apply, take each one on your own schedule, and receive reasons with every outcome. Free for jobseekers.",
   path: JOBSEEKERS,
   share: "jobseekers",
 });
 
 // `from` is how far through the list each step reaches the middle of the window, when each is 48vh tall.
 const STEPS = [
-  { title: "See every step first", body: "Each job page lists the steps that company uses, before you apply.", screen: "phone-job", alt: "A job page with its hiring steps listed", from: "0%" },
+  { title: "Review the process first", body: "Each job page lists the steps that company uses, before you apply.", screen: "phone-job", alt: "A job page with its hiring steps listed", from: "0%" },
   { title: "Apply with your resume", body: "Upload a PDF or Word file and read exactly how it will be assessed.", screen: "phone-apply", alt: "The application form with resume upload", from: "33%" },
-  { title: "Talk about your own work", body: "A short spoken interview about your projects. You start it when you’re ready.", screen: "phone-interview", alt: "A spoken interview with the AI interviewer and a live transcript", from: "49%" },
-  { title: "Hear back, with reasons", body: "Every applicant gets an outcome and feedback written for them.", screen: "phone-outcome", alt: "A released outcome with what stood out and where to grow", from: "65%" },
+  { title: "Discuss your own work", body: "A short spoken interview about your projects. You start it when you’re ready.", screen: "phone-interview", alt: "A spoken interview with the AI interviewer and a live transcript", from: "49%" },
+  { title: "Receive an outcome with reasons", body: "Every applicant receives an outcome and individual feedback.", screen: "phone-outcome", alt: "A released outcome with what stood out and where to grow", from: "65%" },
 ];
 
 const DATA = [
-  { title: "Audio is never stored", body: "Your answers become text as you speak. No audio or video is kept." },
-  { title: "Names stay out of scoring", body: "Your name and contact details are removed before any AI reads your resume." },
-  { title: "Change your mind", body: "Withdraw an application, and your consent with it, any time before the outcome." },
+  { title: "Audio is never stored", body: "Your answers are transcribed as you speak. No audio or video is stored." },
+  { title: "Names are excluded from scoring", body: "Your name and contact details are removed before any AI reads your resume." },
+  { title: "Withdraw at any time", body: "Withdraw an application, and your consent with it, any time before the outcome." },
 ];
 
 const FAQ: FaqItem[] = [
   {
     q: "Is the interviewer a person?",
-    a: "No, and you’re told before you start. An AI asks the questions and follows up on what you say, about the role and the projects on your resume. A person on the hiring team reviews the result and makes the decision.",
+    a: "No, and this is made clear before you start. An AI asks about the role and the projects on your resume, and follows up on your answers. A member of the hiring team reviews the result and makes the decision.",
   },
   {
     q: "What do I need for the interview?",
-    a: "A current browser, a microphone and a quiet room. You check your microphone first, and the clock starts only when you press Start. You can ask the interviewer to repeat a question. Stay on the page, because leaving it earns a warning.",
+    a: "A current browser, a microphone and a quiet room. You test your microphone first, and the timer starts only when you select Start. You can ask the interviewer to repeat a question. Remain on the page, as leaving it results in a warning.",
   },
   {
     q: "Who sees my CTC and notice period?",
@@ -45,11 +45,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Will the AI judge my accent or how I write?",
-    a: "It’s instructed not to, and never asks about age, family, religion, health or nationality. Scores have to point to what you actually said or wrote.",
+    a: "It is instructed not to, and never asks about age, family, religion, health or nationality. Scores have to point to what you actually said or wrote.",
   },
   {
-    q: "When will I hear back?",
-    a: "When the hiring team releases outcomes, everyone who applied hears at the same moment. Until then you’ll see your progress, but not scores or rankings.",
+    q: "When will I receive a decision?",
+    a: "When the hiring team releases outcomes, every applicant is informed at the same time. Until then you can see your progress, but not scores or rankings.",
   },
   {
     q: "Does it cost anything?",
@@ -70,7 +70,7 @@ export default function JobseekersPage() {
               Know where you stand.
             </h1>
             <p className="type-lead max-w-[32.5rem] text-muted-foreground">
-              See every step before you apply, take each one on your own schedule, and get real feedback from every role.
+              See every step before you apply, take each one on your own schedule, and receive meaningful feedback from every role.
             </p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <BigButton href={LINKS.browseJobs}>Browse open roles</BigButton>
@@ -117,10 +117,10 @@ export default function JobseekersPage() {
 
         <Feature
           flip
-          eyebrow="Always know"
-          title="No more silence after you apply."
-          body="Your applications page shows where you stand in every role and what is due next. When the team decides, everyone hears at the same moment, with the reasons."
-          points={["Your next step and its deadline on top", "Feedback reviewed by the hiring team", "The same format for every applicant"]}
+          eyebrow="Full transparency"
+          title="Clear communication after you apply."
+          body="Your applications page shows the status of every application and what is due next. When the hiring team decides, every applicant is informed at the same time, with reasons."
+          points={["Your next step and its deadline first", "Feedback reviewed by the hiring team", "The same format for every applicant"]}
         >
           <div className="flex justify-center gap-6">
             <Phone name="phone-outcome" alt="A released outcome with what stood out and where to grow" />
@@ -143,7 +143,7 @@ export default function JobseekersPage() {
           <Faq items={FAQ} />
         </Row>
       </div>
-      <Closing title="Find a role with a clear process." action={{ label: "Browse open roles", href: LINKS.browseJobs }} />
+      <Closing title="Find your next role with a clear process." action={{ label: "Browse open roles", href: LINKS.browseJobs }} />
     </>
   );
 }

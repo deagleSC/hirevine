@@ -38,7 +38,7 @@ function StatusAction({ user }: { user: User }) {
     <ReasonDialog
       trigger={<Button variant="ghost" size="sm">Suspend</Button>}
       title={`Suspend ${user.display_name}?`}
-      description="They are signed out everywhere and can't sign in until reinstated. Their listings and applications stay as they are."
+      description="The user is signed out on all devices and cannot sign in until reinstated. Their listings and applications are not affected."
       confirmLabel="Suspend account"
       destructive
       onConfirm={(reason) => change.mutateAsync(reason)}
@@ -47,7 +47,7 @@ function StatusAction({ user }: { user: User }) {
     <ReasonDialog
       trigger={<Button variant="ghost" size="sm">Reinstate</Button>}
       title={`Reinstate ${user.display_name}?`}
-      description="They can sign in again straight away."
+      description="The user can sign in again immediately."
       confirmLabel="Reinstate account"
       onConfirm={(reason) => change.mutateAsync(reason)}
     />
@@ -65,7 +65,7 @@ export function UsersPage() {
   return (
     <AdminShell title="Users">
       <div className="flex flex-col gap-6">
-        <PageIntro>Find an account by name or email. Reset a password for someone who can't sign in, or suspend an account.</PageIntro>
+        <PageIntro>Search for an account by name or email address, reset a password or suspend access.</PageIntro>
         <InputGroup className="max-w-md">
           <InputGroupInput aria-label="Search users" placeholder="Name or email" value={q} onChange={(e) => setQ(e.target.value)} />
           <InputGroupAddon>
@@ -73,7 +73,7 @@ export function UsersPage() {
           </InputGroupAddon>
         </InputGroup>
         <QueryState isPending={users.isPending} error={users.error} label="users" />
-        {rows?.length === 0 ? <Nothing title="No one matches" description="Try part of their email address." /> : null}
+        {rows?.length === 0 ? <Nothing title="No matching users" description="Try part of the email address." /> : null}
         {rows?.length ? (
           <Table>
             <TableHeader>

@@ -15,7 +15,7 @@ import { dateTime } from "../lib/format";
 import { useListingTitles } from "../lib/titles";
 import { ManagerShell } from "./shell";
 
-const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invite link", purchase: "Purchase" } as const;
+const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invitation", purchase: "Purchase" } as const;
 
 type HistoryRow = { at: string; what: string; source: string; admin: boolean; reason: string };
 
@@ -42,7 +42,7 @@ export function PlanPage() {
     <ManagerShell title="Plan">
       <div className="flex flex-col gap-8">
         <div>
-          <p className="text-muted-foreground">What your organisation can publish, and how many people can apply to each listing.</p>
+          <p className="text-muted-foreground">Your organisation's listing quota and applicant limits.</p>
         </div>
         {usage.error ? <Note tone="danger" title={errorMessage(usage.error)} /> : null}
         {usage.isPending ? (
@@ -60,7 +60,7 @@ export function PlanPage() {
                 value={`${u.listings_used} of ${u.listings_quota}`}
                 action={<Badge variant="outline">{u.plan_name} plan</Badge>}
                 meter={{ used: u.listings_used, limit: u.listings_quota, unit: "listings" }}
-                hint={left ? `You can publish ${left} more.` : "Every listing is in use. Closing one doesn't free it up."}
+                hint={left ? `You can publish ${left} more.` : "All listings have been used. Closing a listing does not restore the quota."}
               />
               <StatCard
                 label="Applicants per listing"
@@ -68,15 +68,15 @@ export function PlanPage() {
                 value={u.applicant_cap}
                 hint={
                   u.applicant_cap !== u.plan_applicant_cap
-                    ? `Raised from the plan's ${u.plan_applicant_cap} by Hirevine.`
-                    : "A listing stops taking applications when it reaches this."
+                    ? `Increased by Hirevine from the plan default of ${u.plan_applicant_cap}.`
+                    : "Listings stop accepting applications when they reach this limit."
                 }
               />
             </FigureStrip>
             {!left ? (
-              <Note tone="info" title="Need more listings?">
+              <Note tone="info" title="Need additional listings?">
                 <p>
-                  Hirevine can add listings to your organisation.{" "}
+                  Contact Hirevine to increase your listing quota.{" "}
                   <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
                     Contact us
                   </Link>
@@ -84,7 +84,7 @@ export function PlanPage() {
               </Note>
             ) : null}
             {u.listings.length ? (
-              <Section title="Applicants by listing" description="Published listings and how close each is to its cap.">
+              <Section title="Applicants by listing" description="Applicant usage for each published listing.">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -108,7 +108,7 @@ export function PlanPage() {
                           >
                             {titles[l.listing_id] ?? "Listing"}
                           </Link>
-                          {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Full: not taking applications</div> : null}
+                          {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Limit reached: not accepting applications</div> : null}
                         </TableCell>
                         <TableCell>
                           <UsageMeter meter={{ used: l.applicants, limit: l.cap, unit: "applicants" }} />
@@ -119,7 +119,7 @@ export function PlanPage() {
                 </Table>
               </Section>
             ) : null}
-            <Section title="History" description="Everything that makes up your plan, including changes Hirevine made for you.">
+            <Section title="History" description="All changes to your plan, including adjustments made by Hirevine.">
               <Table data-testid="plan-history">
                 <TableHeader>
                   <TableRow>

@@ -78,8 +78,8 @@ function PublishButton({ listing, open, setOpen, onPublished, onFix }: {
           <DialogTitle>{blocked ? "Not ready to publish" : "Publish this listing?"}</DialogTitle>
           <DialogDescription>
             {blocked
-              ? "Fix these first. Your draft is saved."
-              : `Candidates can apply as soon as it's live. They go through pipeline version ${listing.current_version}.`}
+              ? "Resolve the following items. Your draft has been saved."
+              : `Candidates can apply as soon as the listing is published. They follow pipeline version ${listing.current_version}.`}
           </DialogDescription>
         </DialogHeader>
         {blocked ? (
@@ -208,7 +208,7 @@ function PipelinePane({ listing, view }: { listing: Listing; view: PipelineView 
             notice={
               save.error ? (
                 <Note tone="danger" title={errorMessage(save.error)}>
-                  {isProblem(save.error, "version_conflict") ? "We loaded the latest version. Make your change again." : (save.error as { detail?: string }).detail}
+                  {isProblem(save.error, "version_conflict") ? "The latest version has been loaded. Please make your change again." : (save.error as { detail?: string }).detail}
                 </Note>
               ) : save.isSuccess && !dirty ? (
                 <p className="text-sm text-muted-foreground" role="status">Saved as version {listing.current_version}.</p>
@@ -227,7 +227,7 @@ function VersionsPane({ listingId }: { listingId: string }) {
   const { list: versions, rows } = usePages(["versions", listingId], (query) =>
     unwrap(api.GET("/v1/listing/listings/{listing_id}/versions", { params: { path: { listing_id: listingId }, query } })),
   );
-  const SOURCE: Record<Schemas["VersionSummary"]["source"], string> = { draft: "Drafted by the assistant", chat: "Changed in chat", form: "Edited by hand" };
+  const SOURCE: Record<Schemas["VersionSummary"]["source"], string> = { draft: "Drafted by the assistant", chat: "Edited with the assistant", form: "Edited manually" };
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
       {versions.error ? <Note tone="danger" title={errorMessage(versions.error)} /> : null}
@@ -362,7 +362,7 @@ function Assistant({ listing, onPoint, onShow, onFix, onPublished, onProposals }
       notice={
         decide.error ? (
           <Note tone="warning" title={errorMessage(decide.error)}>
-            {isProblem(decide.error, "version_conflict") ? "Ask again and I'll suggest it against the latest version." : null}
+            {isProblem(decide.error, "version_conflict") ? "Ask again to receive a suggestion based on the latest version." : null}
           </Note>
         ) : null
       }
@@ -375,22 +375,20 @@ function LockedNote({ listing }: { listing: Listing }) {
   if (listing.status === "closed") {
     return (
       <Note tone="info" title={`Closed${listing.closed_at ? ` ${shortDate(listing.closed_at)}` : ""}`}>
-        It's off the job board and takes no more applications. The outcome page has the frozen scores and the messages to
-        release.
+        This listing has been removed from the job board and no longer accepts applications. Final scores and outcome messages are available on the Outcome page.
       </Note>
     );
   }
   if (listing.locked) {
     return (
-      <Note tone="info" title="Candidates have applied, so this listing is locked">
-        Everyone goes through the pipeline they applied to, so the details and stages can't change now. To hire with a
-        different pipeline, start a new listing.
+      <Note tone="info" title="This listing is locked because candidates have applied">
+        Details and stages cannot be changed once candidates have applied. To use a different pipeline, create a new listing.
       </Note>
     );
   }
   return (
-    <Note tone="info" title="Published listings can't change">
-      Candidates apply to the pipeline as it was published. To hire with a different pipeline, start a new listing.
+    <Note tone="info" title="Published listings cannot be changed">
+      Candidates apply to the pipeline as published. To use a different pipeline, create a new listing.
     </Note>
   );
 }
@@ -465,8 +463,8 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
           ) : null}
           {data.hidden ? (
             <div className="border-b p-2 md:px-4">
-              <Note tone="warning" title="Hirevine has hidden this listing">
-                It's off the job board and isn't taking applications.{data.hidden_reason ? ` Reason: ${data.hidden_reason}` : ""}
+              <Note tone="warning" title="This listing has been hidden by Hirevine">
+                It has been removed from the job board and is not accepting applications.{data.hidden_reason ? ` Reason: ${data.hidden_reason}` : ""}
               </Note>
             </div>
           ) : null}

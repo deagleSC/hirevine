@@ -25,15 +25,15 @@ export const Contact: Story = {
     await userEvent.type(canvas.getByLabelText("Email"), "ravi@");
     await userEvent.click(canvas.getByRole("button", { name: "Send message" }));
     await expect(await canvas.findByText("Enter a valid email address")).toBeVisible();
-    await expect(canvas.getByText("Choose what it's about")).toBeVisible();
-    await expect(canvas.getByText("Write your message")).toBeVisible();
+    await expect(canvas.getByText("Topic is required")).toBeVisible();
+    await expect(canvas.getByText("Enter a message")).toBeVisible();
     await expect(onSubmit).not.toHaveBeenCalled();
   },
 };
 
 /** What was typed stays when sending fails. */
 export const Failed: Story = {
-  render: () => <SupportForm topic="problem" error="We couldn't reach Hirevine. Check your connection and try again." onSubmit={fn(async () => false)} />,
+  render: () => <SupportForm topic="problem" error="Unable to reach Hirevine. Check your connection and try again." onSubmit={fn(async () => false)} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Message"), "The page is blank");

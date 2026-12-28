@@ -42,7 +42,7 @@ const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
  *  than there is. "Time's up" once it has passed. */
 export function timeLeft(deadline: When, now: When = Date.now()) {
   const mins = Math.floor((new Date(deadline).getTime() - new Date(now).getTime()) / 60_000);
-  if (mins < 0) return "Time's up";
+  if (mins < 0) return "Time limit reached";
   if (mins >= 48 * 60) return `${plural(Math.floor(mins / 1440), "day")} left`;
   if (mins >= 60) return `${plural(Math.floor(mins / 60), "hour")} left`;
   return `${plural(Math.max(1, mins), "minute")} left`;
