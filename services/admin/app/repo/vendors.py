@@ -34,6 +34,11 @@ async def set_figure(tx: Tx, vendor: str, figure: str, value: float | None, limi
         "max_value = excluded.max_value", {"v": vendor, "f": figure, "n": value, "m": limit})
 
 
-async def database_mb(tx: Tx) -> float:
-    row = await tx.fetch_one("select pg_database_size(current_database()) / 1048576.0 as mb")
-    return round(float(row["mb"]), 1) if row else 0
+async def database(tx: Tx) -> dict[str, float]:
+    """How big our database is, and how many of its connections are taken."""
+    row = await tx.fetch_one(
+        "select pg_database_size(current_database()) / 1048576.0 as mb, "
+        "cast(current_setting('max_connections') as int) as most, "
+        "(select count(*) from pg_stat_activity where datname is not null) as open")
+    assert row is not None
+    return {"size_mb": round(float(row["mb"]), 1), "connections": int(row["open"]), "connections_limit": row["most"]}

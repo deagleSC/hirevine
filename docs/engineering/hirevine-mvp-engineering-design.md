@@ -596,7 +596,7 @@ The demo was built in ten numbered phases, 0 to 9, each ending in something demo
 
 ### **Engineering observability dashboard (MVP)**
 
-An "Engineering" area in the admin app shows every third-party dependency, its health, and usage against plan limits and cost, so the team sees a limit coming before pilot candidates hit it. Telemetry from Phase 0 already collects what it needs.
+The Observability pages of the admin app show every third-party dependency, its health, and usage against plan limits and cost, so the team sees a limit coming before pilot candidates hit it. Telemetry from Phase 0 already collects what it needs.
 
 | Dependency | Usage metrics to show | Limit to watch |
 | --- | --- | --- |
@@ -608,6 +608,7 @@ An "Engineering" area in the admin app shows every third-party dependency, its h
 | Langfuse | Traces and observations | Plan quota |
 | Sentry | Errors and events per project | Event quota |
 | GitHub Actions | CI minutes | Plan minutes |
+| PostHog | Events | Plan quota |
 
 It also shows internal metrics per service: request rate, p95 latency, error rate, outbox backlog, consumer lag, and AI cost per listing and per candidate.
 

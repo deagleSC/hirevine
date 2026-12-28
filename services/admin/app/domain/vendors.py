@@ -33,12 +33,15 @@ class Figure:
     note: str = ""
     # It starts from zero each month, so one typed in last month says nothing now.
     monthly: bool = False
+    # Shows how busy it is. There is no limit to run into, so nobody types it in.
+    activity: bool = False
 
 
 @dataclass(frozen=True)
 class Vendor:
     key: str
     name: str
+    category: str
     purpose: str
     dashboard: str
     status_page: str
@@ -46,51 +49,68 @@ class Vendor:
     # The setting that turns its live figures on, when one is needed.
     setting: str | None = None
     note: str = ""
+    # False when its status page has nothing a program can read. Then it's up if it answers our own questions.
+    status_api: bool = True
 
 
+HOSTING, AI, INSIGHT = "Hosting and data", "AI and voice", "Monitoring and analytics"
 VENDORS: tuple[Vendor, ...] = (
-    Vendor("vercel", "Vercel", "Hosts the four sites, the gateway and the services", "https://vercel.com/dashboard",
+    Vendor("vercel", "Vercel", HOSTING, "Hosts the four sites, the gateway and the services", "https://vercel.com/dashboard",
            "https://www.vercel-status.com", (
                Figure("deployments", "Deployments in the last 24 hours", "deployments", 100, "vercel.last_day"),
+               Figure("failed", "Failed deployments in the last 24 hours", "deployments", None, "vercel.failed_day",
+                      activity=True),
                Figure("cpu", "Active CPU this month", "hours", 4, monthly=True,
                       note="Vercel can pause a Hobby team that goes over"),
                Figure("invocations", "Function calls this month", "calls", 1_000_000, monthly=True),
                Figure("transfer", "Data transfer this month", "GB", 100, monthly=True),
            ), "ADMIN_VENDOR_VERCEL_TOKEN"),
-    Vendor("supabase", "Supabase", "The database and the uploaded files", "https://supabase.com/dashboard",
+    Vendor("supabase", "Supabase", HOSTING, "The database and the uploaded files", "https://supabase.com/dashboard",
            "https://status.supabase.com", (
                Figure("database", "Database size", "MB", 500, "database.size_mb"),
+               Figure("connections", "Database connections open now", "connections", None, "database.connections"),
                Figure("egress", "Data sent out this month", "GB", 5, monthly=True),
                Figure("files", "File storage", "GB", 1),
            )),
-    Vendor("inngest", "Inngest", "Background jobs and events", "https://app.inngest.com",
+    Vendor("inngest", "Inngest", HOSTING, "Background jobs and events", "https://app.inngest.com",
            "https://status.inngest.com", (
         Figure("executions", "Executions this month", "executions", 50_000, "inngest.executions",
                note="At the limit, background work stops until next month", monthly=True),
     ), "ADMIN_VENDOR_INNGEST_API_KEY"),
-    Vendor("openrouter", "OpenRouter", "The AI models", "https://openrouter.ai/activity",
+    Vendor("openrouter", "OpenRouter", AI, "The AI models", "https://openrouter.ai/activity",
            "https://status.openrouter.ai", (
         Figure("credit", "Account credit used", "USD", None, "openrouter.credit",
                note="Of all the credit ever bought. When it runs out, every AI step stops until someone adds more"),
         Figure("spend", "Spent on this key", "USD", None, "openrouter.used",
                note="The limit is the one set on the key"),
+        Figure("calls", "AI requests in the last 30 days", "requests", None, "ai.calls", activity=True),
+        Figure("cost", "Cost of those requests", "INR", None, "ai.cost_inr", activity=True,
+               note="Priced as the AI budgets are"),
     )),
-    Vendor("livekit", "LiveKit", "Voice interviews", "https://cloud.livekit.io", "https://status.livekit.io", (
+    Vendor("livekit", "LiveKit", AI, "Voice interviews", "https://cloud.livekit.io", "https://status.livekit.io", (
         Figure("minutes", "Voice minutes this month", "minutes", 1000, "voice.minutes",
                note="Counted from our finished interviews, so LiveKit's own count can be a little higher",
                monthly=True),
         Figure("inference", "Voice model credit used this month", "USD", 2.5, monthly=True),
     )),
-    Vendor("langfuse", "Langfuse", "Traces of AI calls", "https://cloud.langfuse.com",
+    Vendor("langfuse", "Langfuse", INSIGHT, "Traces of AI calls", "https://cloud.langfuse.com",
            "https://status.langfuse.com", (
         Figure("units", "Units this month", "units", 50_000, monthly=True),
     ), note="The services don't send anything to Langfuse yet"),
-    Vendor("sentry", "Sentry", "Errors in the sites and services", "https://sentry.io", "https://status.sentry.io", (
+    Vendor("sentry", "Sentry", INSIGHT, "Errors in the sites and services", "https://sentry.io",
+           "https://status.sentry.io", (
         Figure("errors", "Errors in the last 30 days", "errors", 5000, "sentry.errors"),
     ), "ADMIN_VENDOR_SENTRY_TOKEN"),
-    Vendor("github", "GitHub Actions", "Checks, migrations and deployments",
-           "https://github.com/deagleSC/hirevine/actions", "https://www.githubstatus.com",
-           note="Free without a limit, because the repository is public"),
+    Vendor("posthog", "PostHog", INSIGHT, "Visits to the marketing site", "https://eu.posthog.com",
+           "https://www.posthogstatus.com", (
+        Figure("events", "Events this month", "events", 1_000_000, "posthog.events", monthly=True,
+               note="From this project. The limit is for the whole PostHog organisation"),
+    ), "ADMIN_POSTHOG_API_KEY", status_api=False),
+    Vendor("github", "GitHub Actions", HOSTING, "Checks, migrations and deployments",
+           "https://github.com/deagleSC/hirevine/actions", "https://www.githubstatus.com", (
+        Figure("passed", "Recent runs on main that passed", "%", None, "github.pass_rate", activity=True,
+               note="Of the last 50 that finished"),
+    ), note="Free without a limit, because the repository is public"),
 )
 BY_KEY = {v.key: v for v in VENDORS}
 
@@ -99,6 +119,8 @@ INDICATORS: dict[str, Health] = {"none": "ok", "minor": "degraded", "maintenance
 # How each part of a Datadog status page is doing, from best to worst.
 PARTS: dict[str, Health] = {"operational": "ok", "maintenance": "degraded", "degraded": "degraded",
                             "partial_outage": "degraded", "major_outage": "down"}
+# How a GitHub run ends when something is wrong.
+FAILED = ("failure", "timed_out", "startup_failure")
 # Build states, in the words the page uses.
 BUILD = {"READY": "live", "ERROR": "failed", "CANCELED": "cancelled", "BLOCKED": "failed"}
 
@@ -113,8 +135,9 @@ class Vendors:
     def sources(self) -> list[str]:
         """Everything this class can ask now: every status page, and the APIs whose key is set."""
         on = {"vercel": self.s.vendor_vercel_token, "inngest": self.s.vendor_inngest_api_key,
-              "sentry": self.s.vendor_sentry_token and self.s.vendor_sentry_org, "github": True}
-        return [*(f"status:{v.key}" for v in VENDORS), *(k for k, v in on.items() if v)]
+              "sentry": self.s.vendor_sentry_token and self.s.vendor_sentry_org, "github": True,
+              "posthog": self.s.posthog_api_key and self.s.posthog_project_id}
+        return [*(f"status:{v.key}" for v in VENDORS if v.status_api), *(k for k, v in on.items() if v)]
 
     async def _get(self, url: str, token: str = "", params: Any = None) -> Any:
         headers = {"accept": "application/json", "user-agent": "admin-status-check"}
@@ -125,11 +148,20 @@ class Vendors:
         resp.raise_for_status()
         return resp.json()
 
+    async def _posthog(self) -> dict[str, Any]:
+        query = "select count() from events where timestamp >= toStartOfMonth(now())"
+        async with httpx.AsyncClient(timeout=TIMEOUT, transport=self.transport) as client:
+            resp = await client.post(f"{self.s.posthog_url}/api/projects/{self.s.posthog_project_id}/query/",
+                                     headers={"authorization": f"Bearer {self.s.posthog_api_key}"},
+                                     json={"query": {"kind": "HogQLQuery", "query": query}, "name": "admin events"})
+        resp.raise_for_status()
+        return {"events": int(resp.json()["results"][0][0])}
+
     async def fetch(self, source: str) -> dict[str, Any]:
         if source.startswith("status:"):
             return await self._status(BY_KEY[source.removeprefix("status:")])
         return await {"vercel": self._vercel, "inngest": self._inngest, "sentry": self._sentry,
-                      "github": self._github}[source]()
+                      "github": self._github, "posthog": self._posthog}[source]()
 
     async def _status(self, vendor: Vendor) -> dict[str, Any]:
         """Most status pages answer Statuspage's JSON. OpenRouter's is a Datadog page, which only has the file its own
@@ -153,13 +185,16 @@ class Vendors:
                                {"teamId": self.s.vercel_team_id, "limit": 100})
         rows = data["deployments"]
         since = (datetime.now(UTC) - timedelta(days=1)).timestamp() * 1000
-        return {"last_day": sum(1 for d in rows if d["created"] >= since), "deployments": [{
-            "project": d["name"], "state": BUILD.get(d.get("readyState") or d.get("state") or "", "building"),
+        states = [BUILD.get(d.get("readyState") or d.get("state") or "", "building") for d in rows]
+        return {"last_day": sum(1 for d in rows if d["created"] >= since),
+                "failed_day": sum(1 for d, s in zip(rows, states, strict=True)
+                                  if d["created"] >= since and s == "failed"), "deployments": [{
+            "project": d["name"], "state": state,
             "production": d.get("target") == "production", "at": d["created"] / 1000,
             "commit": (d.get("meta") or {}).get("githubCommitSha"),
             "message": ((d.get("meta") or {}).get("githubCommitMessage") or "").split("\n")[0][:120],
             "url": d.get("inspectorUrl"),
-        } for d in rows]}
+        } for d, state in zip(rows, states, strict=True)]}
 
     async def _inngest(self) -> dict[str, Any]:
         data = (await self._get("https://api.inngest.com/v2/account/usage", self.s.vendor_inngest_api_key))["data"]
@@ -182,7 +217,10 @@ class Vendors:
             latest.setdefault(run["name"], {
                 "name": run["name"], "result": run["conclusion"] or "running", "at": run["created_at"],
                 "commit": run["head_sha"], "url": run["html_url"]})
-        return {"workflows": list(latest.values())}
+        # A cancelled or skipped run says nothing about the code.
+        done = [r["conclusion"] for r in data["workflow_runs"] if r["conclusion"] in ("success", *FAILED)]
+        rate = round(100 * done.count("success") / len(done)) if done else None
+        return {"workflows": list(latest.values()), "pass_rate": rate}
 
 
 async def attempt(source: str, call: Any) -> tuple[str, dict[str, Any] | None, str | None]:

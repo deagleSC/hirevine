@@ -402,68 +402,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/roadmap": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Board
-         * @description Every card. Within a column they come in board order.
-         */
-        get: operations["admin_roadmap"];
-        put?: never;
-        /**
-         * Add
-         * @description Add a card at the top of a column. Returns the whole board.
-         */
-        post: operations["admin_roadmap_add"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/roadmap/{card_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit */
-        put: operations["admin_roadmap_edit"];
-        post?: never;
-        /** Remove */
-        delete: operations["admin_roadmap_remove"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/roadmap/{card_id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Move
-         * @description Put a card in a column, above `before`, or at the end without it (or when that card has since left).
-         */
-        post: operations["admin_roadmap_move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/site": {
         parameters: {
             query?: never;
@@ -2557,6 +2495,29 @@ export interface components {
             /** Workspace Default Limit Inr */
             workspace_default_limit_inr: number;
         };
+        /** AdminAttention */
+        AdminAttention: {
+            /**
+             * Area
+             * @description The part of Observability that explains it
+             * @enum {string}
+             */
+            area: "integrations" | "releases";
+            /** Detail */
+            detail: string;
+            /**
+             * Severe
+             * @description Something is down or used up, not only close to it
+             */
+            severe: boolean;
+            /** Title */
+            title: string;
+            /**
+             * Vendor
+             * @description The integration's key, when it is about one
+             */
+            vendor: string | null;
+        };
         /** AdminAuditEntry */
         AdminAuditEntry: {
             /** Action */
@@ -3033,6 +2994,11 @@ export interface components {
         };
         /** AdminObservability */
         AdminObservability: {
+            /**
+             * Attention
+             * @description What needs attention now, the severe first
+             */
+            attention: components["schemas"]["AdminAttention"][];
             /** Checked At */
             checked_at: string | null;
             /** Deployments */
@@ -3043,7 +3009,7 @@ export interface components {
             deployments_error: string | null;
             /**
              * Problems
-             * @description What needs a look now, in words
+             * @description Use `attention`
              */
             problems: string[];
             /** Vendors */
@@ -3093,101 +3059,6 @@ export interface components {
              * @enum {string}
              */
             status: "resolved" | "already_handled" | "failed";
-        };
-        /** AdminRoadmapBoard */
-        AdminRoadmapBoard: {
-            /** Items */
-            items: components["schemas"]["AdminRoadmapCard"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-        };
-        /** AdminRoadmapCard */
-        AdminRoadmapCard: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Link */
-            link: string | null;
-            /** Notes */
-            notes: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "later" | "next" | "doing" | "done";
-            /** Title */
-            title: string;
-            /**
-             * Track
-             * @enum {string}
-             */
-            track: "polish" | "run" | "prove" | "beyond";
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** AdminRoadmapEdit */
-        AdminRoadmapEdit: {
-            /**
-             * Link
-             * @description The issue or pull request
-             */
-            link?: string | null;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /** Title */
-            title: string;
-            /**
-             * Track
-             * @enum {string}
-             */
-            track: "polish" | "run" | "prove" | "beyond";
-        };
-        /** AdminRoadmapMove */
-        AdminRoadmapMove: {
-            /**
-             * Before
-             * @description The card it goes above. Left out, it goes last
-             */
-            before?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "later" | "next" | "doing" | "done";
-        };
-        /** AdminRoadmapNew */
-        AdminRoadmapNew: {
-            /**
-             * Link
-             * @description The issue or pull request
-             */
-            link?: string | null;
-            /**
-             * Notes
-             * @default
-             */
-            notes: string;
-            /**
-             * Status
-             * @default later
-             * @enum {string}
-             */
-            status: "later" | "next" | "doing" | "done";
-            /** Title */
-            title: string;
-            /**
-             * Track
-             * @enum {string}
-             */
-            track: "polish" | "run" | "prove" | "beyond";
         };
         /** AdminServiceHealth */
         AdminServiceHealth: {
@@ -3522,6 +3393,8 @@ export interface components {
         };
         /** AdminVendor */
         AdminVendor: {
+            /** Category */
+            category: string;
             /** Dashboard Url */
             dashboard_url: string;
             /** Figures */
@@ -3551,6 +3424,11 @@ export interface components {
         };
         /** AdminVendorFigure */
         AdminVendorFigure: {
+            /**
+             * Activity
+             * @description How busy it is, with no limit to run into. Always read live
+             */
+            activity: boolean;
             /** At */
             at: string | null;
             /**
@@ -8078,169 +7956,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOverview"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_add: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminRoadmapNew"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_edit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminRoadmapEdit"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    admin_roadmap_move: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                card_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdminRoadmapMove"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminRoadmapBoard"];
                 };
             };
             /** @description An error */
