@@ -8,3 +8,4 @@ export { initErrorTracking } from "./monitoring";
 export { reloadOnNewVersion } from "./new-version";
 export { newTraceparent } from "./trace";
 export { linkCode } from "./link";
+export { type CsvCell, downloadCsv } from "./csv";

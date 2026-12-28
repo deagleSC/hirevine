@@ -25,6 +25,8 @@ class Services(Protocol):
 
     async def decisions(self, listing_ids: list[uuid.UUID]) -> list[dict[str, Any]]: ...
 
+    async def plan(self, workspace_id: uuid.UUID) -> dict[str, Any] | None: ...
+
 
 class HttpServices:
     def __init__(self, settings: Settings) -> None:
@@ -54,3 +56,13 @@ class HttpServices:
             log.warning("outcome decisions unavailable (%s)", exc)
             return []
         return rows
+
+    async def plan(self, workspace_id: uuid.UUID) -> dict[str, Any] | None:
+        try:
+            resp = await call_internal(self.s, "plan", self.s.plan_url, "GET",
+                                       f"/internal/workspaces/{workspace_id}/plan")
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as exc:
+            log.warning("plan of %s unavailable (%s)", workspace_id, exc)
+            return None
