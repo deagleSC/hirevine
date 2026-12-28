@@ -122,7 +122,7 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
           <div className="flex max-w-2xl min-w-0 flex-col gap-6">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="type-section">{SUPPORT_TOPICS[r.topic]}</h2>
-              <SupportStatusBadge status={r.status} />
+              <SupportStatusBadge ours status={r.status} />
             </div>
             {status.error ? <Note tone="danger" title={errorMessage(status.error)} /> : null}
             <SupportThread

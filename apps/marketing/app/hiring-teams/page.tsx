@@ -151,8 +151,8 @@ export default function HiringTeamsPage() {
         </Row>
 
         <Row id="pricing" label="Pricing">
-          <div className="grid gap-12 md:grid-cols-2">
-            <div className="flex flex-col items-start gap-4">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="panel flex flex-col items-start gap-4 p-6">
               <div className="flex w-full items-baseline justify-between font-heading">
                 <h3 className="text-lg font-semibold">Preview</h3>
                 <span className="text-3xl font-bold">₹0</span>
@@ -165,7 +165,7 @@ export default function HiringTeamsPage() {
               </ul>
               <BigButton href={LINKS.contactUs}>Contact us</BigButton>
             </div>
-            <div className="flex flex-col gap-4">
+            <div className="well flex flex-col gap-4 p-6">
               <div className="flex items-baseline justify-between font-heading">
                 <h3 className="text-lg font-semibold">Team</h3>
                 <span className="text-3xl font-bold">Later</span>

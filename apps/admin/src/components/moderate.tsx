@@ -33,7 +33,7 @@ export function ModerateButton({ listing }: { listing: Listing }) {
   const name = listing.title || "this listing";
   return listing.hidden ? (
     <ReasonDialog
-      trigger={<Button variant="outline" size="sm">Restore</Button>}
+      trigger={<Button variant="ghost" size="sm">Restore</Button>}
       title={`Restore ${name}?`}
       description="It shows on the job board again and candidates can apply. The hiring team is told."
       confirmLabel="Restore listing"
@@ -41,7 +41,7 @@ export function ModerateButton({ listing }: { listing: Listing }) {
     />
   ) : (
     <ReasonDialog
-      trigger={<Button variant="outline" size="sm">Hide</Button>}
+      trigger={<Button variant="ghost" size="sm">Hide</Button>}
       title={`Hide ${name}?`}
       description="It leaves the job board and its page stops taking applications. Candidates who applied keep their applications. The hiring team is told, with your reason."
       confirmLabel="Hide listing"

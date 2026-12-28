@@ -49,7 +49,7 @@ export function Feature({ eyebrow, title, body, points, flip, children }: {
 /** A short fact that sits over a picture. */
 export function Chip({ icon: Icon, className, children }: { icon: LucideIcon; className?: string; children: ReactNode }) {
   return (
-    <span className={cn("lifted flex w-max items-center gap-2 rounded-full bg-card px-3 py-2 text-sm whitespace-nowrap", className)}>
+    <span className={cn("chip lifted flex w-max items-center gap-2 rounded-full bg-card px-3 py-2 text-sm whitespace-nowrap", className)}>
       <Icon className="size-4 shrink-0 text-link" aria-hidden />
       {children}
     </span>

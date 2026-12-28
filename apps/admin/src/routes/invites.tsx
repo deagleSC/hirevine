@@ -32,7 +32,7 @@ function Cancel({ invite }: { invite: Invite }) {
   });
   return (
     <ReasonDialog
-      trigger={<Button variant="outline" size="sm" aria-label={`Cancel the invite for ${invite.email}`}>Cancel</Button>}
+      trigger={<Button variant="ghost" size="sm" aria-label={`Cancel the invite for ${invite.email}`}>Cancel</Button>}
       title={`Cancel the invite for ${invite.email}?`}
       description="Its link stops working straight away."
       confirmLabel="Cancel invite"

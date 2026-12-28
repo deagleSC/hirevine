@@ -11,7 +11,7 @@ const LINE = "Built REST APIs in Python with FastAPI for payments at 3k requests
 
 function Line() {
   return (
-    <p className="story-line flex h-16 items-center gap-3 rounded-lg border border-primary bg-card px-4 text-sm font-medium">
+    <p className="story-line flex h-16 items-center gap-3 rounded-lg bg-card px-4 shadow-raised ring-1 ring-primary text-sm font-medium">
       <Quote className="size-4 shrink-0 text-link" aria-hidden />
       <span>{LINE}</span>
     </p>
@@ -73,7 +73,7 @@ function Score() {
         <p className="font-heading font-semibold">Python and FastAPI APIs</p>
         <p className="story-detail font-semibold tabular-nums">4 / 4</p>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-foreground/10"><div className="story-bar h-full rounded-full bg-primary" /></div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted shadow-well"><div className="story-bar h-full rounded-full bg-primary" /></div>
       <p className="story-detail flex items-center gap-2 text-sm text-muted-foreground"><Check className="size-4 text-success-foreground" aria-hidden /> The quote is in the resume, word for word</p>
       <div className="mt-4 flex flex-col gap-3 border-t pt-5 text-sm text-muted-foreground">
         {["PostgreSQL schema and data modelling", "Running services on AWS", "Mentored engineers"].map((c) => (
@@ -89,7 +89,7 @@ function Interview() {
     <Picture className={SLOT.high} above={<p className="font-heading text-lg font-semibold">AI interview</p>}>
       <div className="flex items-start gap-3 pt-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-violet text-violet-foreground"><Bot className="size-4" aria-hidden /></span>
-        <p className="rounded-lg border px-4 py-3 text-sm">You built payments APIs at 3k requests a second. How did you stop a retry from paying twice?</p>
+        <p className="rounded-lg bg-card px-4 py-3 shadow-raised-sm text-sm">You built payments APIs at 3k requests a second. How did you stop a retry from paying twice?</p>
       </div>
       <div className="story-detail flex items-start justify-end gap-3">
         <p className="rounded-lg bg-secondary px-4 py-3 text-sm text-secondary-foreground">
@@ -99,7 +99,7 @@ function Interview() {
       </div>
       <div className="story-detail flex items-start gap-3" style={{ "--after": "8%" } as CSSProperties}>
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-violet text-violet-foreground"><Bot className="size-4" aria-hidden /></span>
-        <p className="rounded-lg border px-4 py-3 text-sm">And if two retries arrive at the same moment?</p>
+        <p className="rounded-lg bg-card px-4 py-3 shadow-raised-sm text-sm">And if two retries arrive at the same moment?</p>
       </div>
       <p className="text-sm text-muted-foreground">Kept as text. No audio is stored.</p>
     </Picture>
@@ -170,7 +170,7 @@ export function Story() {
                 <h3 className="font-heading text-lg font-semibold">{s.title}</h3>
                 <p className="mt-1 text-muted-foreground">{s.body}</p>
               </div>
-              <div aria-hidden className={cn("story-frame overflow-hidden rounded-xl border bg-card p-5 sm:px-6", i > 0 && "later")}>{s.picture}</div>
+              <div aria-hidden className={cn("story-frame overflow-hidden panel p-5 sm:px-6", i > 0 && "later")}>{s.picture}</div>
             </li>
           ))}
           <li aria-hidden className="story-traveller scene-only"><div><Line /></div></li>

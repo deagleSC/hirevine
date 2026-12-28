@@ -30,7 +30,7 @@ export function ResetPassword({ user }: { user: User }) {
   return (
     <>
       <ReasonDialog
-        trigger={<Button variant="outline" size="sm">Reset password</Button>}
+        trigger={<Button variant="ghost" size="sm">Reset password</Button>}
         title={`Reset ${user.display_name}'s password?`}
         description="You get a link to send them, and they choose the new password. Their current one works until they do."
         confirmLabel="Make the link"

@@ -50,7 +50,7 @@ function CandidateCard() {
           {SCORES.map((s, i) => (
             <div key={s.stage} className="grid grid-cols-[6rem_minmax(0,1fr)_1.75rem] items-center gap-2.5">
               <span className="text-muted-foreground">{s.stage}</span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <span className="h-1.5 overflow-hidden rounded-full bg-muted shadow-well">
                 <span className="fill block h-full rounded-full bg-primary" style={{ width: `${s.score}%`, ...at(300 + i * 180) }} />
               </span>
               <span className="text-right font-semibold tabular-nums">{s.score}</span>
@@ -90,9 +90,9 @@ export default function Home() {
         <p className="type-lead max-w-[31rem] text-muted-foreground">
           AI does the screening. People make every decision. Every applicant hears back with reasons.
         </p>
-        <nav aria-label="Choose your side" className="mt-2 flex max-w-[32.5rem] flex-col border-t">
+        <nav aria-label="Choose your side" className="mt-2 flex max-w-[32.5rem] flex-col gap-4">
           {AUDIENCES.map((a) => (
-            <Link key={a.href} href={a.href} className="group flex items-center justify-between border-b py-4.5 font-heading text-xl font-semibold hover:text-link">
+            <Link key={a.href} href={a.href} className="lift panel group flex items-center justify-between px-5 py-4.5 font-heading text-xl font-semibold hover:text-link">
               {a.label}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>

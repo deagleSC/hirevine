@@ -132,7 +132,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">{SUPPORT_TOPICS[r.topic]}</TableCell>
                   <TableCell>
-                    <SupportStatusBadge status={r.status} />
+                    <SupportStatusBadge ours status={r.status} />
                   </TableCell>
                   <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
                     <TimeAgo at={show === "open" ? r.waiting_since : r.updated_at} />

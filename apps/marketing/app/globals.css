@@ -51,7 +51,7 @@ html {
 
 /* Floating things over a screen: chips, the notice, a phone. */
 @utility lifted {
-  box-shadow: var(--shadow-card), 0 8px 24px rgb(0 0 0 / 0.18);
+  @apply shadow-raised-lg;
 }
 
 .device {
@@ -115,6 +115,9 @@ html:not(.dark) .on-dark {
   from { transform: scaleY(0); }
 }
 /* On load, words and pictures only move, so they can be read from the first frame. */
+@keyframes mk-settle {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+}
 @keyframes mk-arrive {
   from { transform: translateY(16px); }
 }
@@ -140,8 +143,33 @@ html:not(.dark) .on-dark {
 /* What is further down (components/arrive.tsx). */
 [data-arrive="waiting"] > * { opacity: 0; }
 [data-arrive="arrived"] > * { animation: mk-rise var(--motion-arrive) var(--motion-ease) backwards; }
+/* A chip settles on its picture once the picture is in place. */
+[data-arrive="arrived"] .chip { animation: mk-settle var(--motion-slow) var(--motion-spring) var(--motion-arrive) backwards; }
 [data-arrive="arrived"] > :nth-child(2) { animation-delay: var(--motion-arrive-step); }
 [data-arrive="arrived"] > :nth-child(n + 3) { animation-delay: calc(2 * var(--motion-arrive-step)); }
+
+/* An answer opens and closes at its own height, where the browser can. */
+.answer::details-content {
+  block-size: 0;
+  overflow: clip;
+}
+.answer[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .answer { interpolate-size: allow-keywords; }
+  .answer::details-content {
+    transition: block-size var(--motion-slow) var(--motion-ease), content-visibility var(--motion-slow) allow-discrete;
+  }
+}
+
+/* The header lies flat at the top of a page and lifts off it once the page moves under it. */
+@supports (animation-timeline: scroll()) {
+  @keyframes mk-lift { to { box-shadow: 0 1px 0 var(--border), 0 8px 20px -12px var(--depth-shade); } }
+  .site-header {
+    animation: mk-lift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 4rem;
+  }
+}
 
 /* The product screen under the hiring headline leans back, as in the design. */
 @media (min-width: 40rem) {

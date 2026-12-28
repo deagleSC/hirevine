@@ -29,7 +29,7 @@ export function PipelineScene() {
       aria-label="An example: a job description for a Senior Backend Engineer becomes a pipeline of five stages: resume analysis, take-home, online assessment, AI interview and outcome."
       className="relative mx-auto w-full max-w-120 lg:mr-0"
     >
-      <div className="rounded-xl border bg-background p-5 pb-16 lg:mr-14">
+      <div className="well p-5 pb-16 lg:mr-14">
         <p className="font-heading font-semibold">Senior Backend Engineer, Payments</p>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Design APIs in <From ms={250}>Python</From>, own our <From ms={400}>PostgreSQL</From> schema, run services on{" "}
@@ -41,7 +41,7 @@ export function PipelineScene() {
         <span className="flow absolute top-8 bottom-8 left-[2.1875rem] w-px bg-primary" style={at(700)} />
         {STAGES.map(({ icon: Icon, name, detail }, i) => (
           <div key={name} className="rise relative flex items-center gap-3.5 py-2" style={at(600 + i * 130)}>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-foreground shadow-raised-sm">
               <Icon className="size-4" />
             </span>
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">

@@ -39,11 +39,12 @@ const STATUS = {
   resolved: { label: "Resolved", variant: "secondary", icon: CircleCheck },
 } as const;
 
-/** Where a support request stands: open waits on Hirevine, answered waits on the person, resolved is closed. */
-export function SupportStatusBadge({ status }: { status: SupportStatus }) {
+/** Where a support request stands: open waits on Hirevine, answered waits on the person, resolved is closed. On
+ *  Hirevine's own side an open one is work waiting, so it's amber there. */
+export function SupportStatusBadge({ status, ours = false }: { status: SupportStatus; ours?: boolean }) {
   const { label, variant, icon: Icon } = STATUS[status];
   return (
-    <Badge variant={variant}>
+    <Badge variant={ours && status === "open" ? "warning" : variant}>
       <Icon aria-hidden /> {label}
     </Badge>
   );

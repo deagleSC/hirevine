@@ -36,7 +36,7 @@ function StatusAction({ user }: { user: User }) {
   if (user.role === "admin" || (me.status === "signed-in" && me.user.id === user.id)) return null;
   return user.status === "active" ? (
     <ReasonDialog
-      trigger={<Button variant="outline" size="sm">Suspend</Button>}
+      trigger={<Button variant="ghost" size="sm">Suspend</Button>}
       title={`Suspend ${user.display_name}?`}
       description="They are signed out everywhere and can't sign in until reinstated. Their listings and applications stay as they are."
       confirmLabel="Suspend account"
@@ -45,7 +45,7 @@ function StatusAction({ user }: { user: User }) {
     />
   ) : (
     <ReasonDialog
-      trigger={<Button variant="outline" size="sm">Reinstate</Button>}
+      trigger={<Button variant="ghost" size="sm">Reinstate</Button>}
       title={`Reinstate ${user.display_name}?`}
       description="They can sign in again straight away."
       confirmLabel="Reinstate account"

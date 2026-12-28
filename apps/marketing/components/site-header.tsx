@@ -25,7 +25,7 @@ export function SiteHeader() {
 
   const audiences = AUDIENCES.map((a) => ({ ...a, current: pathname === a.href }));
   return (
-    <header className="sticky top-0 z-40 bg-background">
+    <header className="site-header sticky top-0 z-40 bg-background">
       <div className={`${CONTAINER} flex h-16 items-center gap-2`}>
         <Link href="/" className="flex min-h-11 items-center gap-2 font-heading text-lg font-bold tracking-tight">
           <HirevineMark size={28} />
