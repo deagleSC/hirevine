@@ -29,7 +29,7 @@ import {
 } from "@hirevine/ui/components/dropdown-menu";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
-import { errorMessage, isProblem, unwrap, unwrapPage } from "@hirevine/web-core";
+import { errorMessage, isProblem, unwrap } from "@hirevine/web-core";
 import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
@@ -225,7 +225,7 @@ function PipelinePane({ listing, view }: { listing: Listing; view: PipelineView 
 
 function VersionsPane({ listingId }: { listingId: string }) {
   const { list: versions, rows } = usePages(["versions", listingId], (query) =>
-    unwrapPage(api.GET("/v1/listing/listings/{listing_id}/versions", { params: { path: { listing_id: listingId }, query } })),
+    unwrap(api.GET("/v1/listing/listings/{listing_id}/versions", { params: { path: { listing_id: listingId }, query } })),
   );
   const SOURCE: Record<Schemas["VersionSummary"]["source"], string> = { draft: "Drafted by the assistant", chat: "Changed in chat", form: "Edited by hand" };
   return (

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { UsageMeter } from "@hirevine/ui/blocks/stat-card";
-import { unwrapPage } from "@hirevine/web-core";
+import { unwrap } from "@hirevine/web-core";
 import { ShowMore, useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
@@ -19,7 +19,7 @@ export function WorkspacesPage() {
   const query = useDebounced(q);
   const { list, rows } = usePages(
     ["workspaces", query],
-    (page) => unwrapPage(api.GET("/v1/admin/workspaces", { params: { query: { q: query, ...page } } })),
+    (page) => unwrap(api.GET("/v1/admin/workspaces", { params: { query: { q: query, ...page } } })),
     { keepPrevious: true },
   );
   return (

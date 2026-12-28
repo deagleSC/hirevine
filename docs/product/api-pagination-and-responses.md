@@ -174,7 +174,7 @@ and the review order itself. The default limit is 200 applicants a listing, but 
 - The outcome report splits the same way: `GET /v1/outcome/listings/{id}/summary` for its status, weights and counts, and
   `…/candidates?page=` for the table. A candidate's outcome says who is before and after them (`queue`).
 - Failed jobs: `GET /v1/admin/jobs` counts each service's (`failed`), and `…/jobs/{service}/failures` pages through them.
-- `/board`, the whole outcome report and the `failures` inside `/v1/admin/jobs` stay until the new screens are live, then go.
+- `/board`, the whole outcome report and the `failures` inside `/v1/admin/jobs` were removed in step 6.
 - Worth doing at once: the server searches every stage of every candidate again for each row. Grouping them first fixes
   that without changing the response.
 
@@ -197,13 +197,13 @@ Every list with a bare array changes shape, and services and apps don't go live 
 | 3. Bare arrays (built) | The 16 operations return `items`. Admin users, organisations, listings and invites, support requests, applications and versions page, with the "Show more" button the other lists use. Titles come from the new `ids` filter | No bare array is left in the API document; row 51 can be reached in admin users |
 | 4. Error codes (built) | The table above, one service at a time | Each `code` has one status, except the cases listed below |
 | 5. Candidates, outcome and failed jobs (built) | The new endpoints, then the screens once those are live: every project deploys at once, so in one release a screen could ask for an endpoint that isn't there yet | A listing with 1,000 candidates opens with 25 rows, and "select all" still reaches everyone waiting |
-| 6. Clean up | Remove the array support from step 2, `/board` and the other answers step 5 replaced | A search for it finds nothing |
+| 6. Clean up (built) | Remove the array support from step 2, `/board` and the other answers step 5 replaced | A search for it finds nothing |
 
 - **Pull requests:** step 2 is a small one that has to be live first. Steps 1 and 3 to 5 fit the project's rule of one main
   pull request, if it is merged step by step; otherwise each step is its own. Step 6 is small.
 - **Open tabs:** one loaded before step 2 fails on the changed lists until it is reloaded. Leaving a few days between steps
   2 and 3 keeps that rare.
-- **Going back:** steps 2 to 4 can be reverted alone. Step 5 keeps `/board` until its screens are proven.
+- **Going back:** steps 2 to 4 can be reverted alone. Steps 5 and 6 go back together: the old screens need what step 6 removed.
 - **Built differently in step 3:** a candidate's home page reads every application, 100 a request, because "Your turn" on
   one page would miss a deadline on an older one. The two limits on short lists (100 team invites, 200 listings on an
   organisation's page) still cut without saying so.
@@ -222,6 +222,6 @@ Every list with a bare array changes shape, and services and apps don't go live 
 
 | Risk | What we do |
 | --- | --- |
-| Moving the board's filters and sorts to SQL changes who shows where | Compared on 600 made-up candidates: 84 combinations of filter, search and sort give the same people in the same order. `test_candidates.py` keeps checking it against `/board` |
+| Moving the board's filters and sorts to SQL changes who shows where | Compared on 600 made-up candidates: 84 combinations of filter, search and sort give the same people in the same order. `test_candidates.py` keeps checking the order |
 | Bulk decisions miss people on other pages | "Select all" uses the queue, never the page on screen |
 | Tests and scripts read arrays directly | The application, admin, listing and screening tests and `scripts/demo` change in step 3 |

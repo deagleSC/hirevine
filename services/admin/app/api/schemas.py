@@ -266,7 +266,6 @@ class AdminServiceJobs(BaseModel):
     service: str
     reachable: bool
     failed: int = Field(0, description="Jobs that failed after their retries; `/jobs/{service}/failures` lists them")
-    failures: list[AdminFailure] = Field([], deprecated=True, description="The newest 200, until no app reads them")
     outbox_unsent: int = 0
     outbox_oldest: datetime | None = None
     outbox_last_error: str | None = None

@@ -15,27 +15,20 @@ export async function unwrap<T>(p: Answer<T>): Promise<T> {
   throw await ApiError.from(response);
 }
 
-/** The rows of a list. Services are moving from a bare array to `{ items }`, and an app can be live before or after
- *  the service it calls, so this reads both. Once every list has `items`, use `unwrap`. */
-export async function unwrapList<T>(p: Answer<T[] | { items: T[] }>): Promise<T[]> {
-  const body = await unwrap(p);
-  return Array.isArray(body) ? body : body.items;
+/** The rows of a list, for one that comes whole or is only needed in part. */
+export async function unwrapList<T>(p: Answer<{ items: T[] }>): Promise<T[]> {
+  return (await unwrap(p)).items;
 }
 
+/** One page of a list, with the cursor for the next. */
 export type Page<T> = { items: T[]; next_cursor: string | null };
 
-/** One page of a list, with the cursor for the next. A bare array, as `unwrapList` explains, is the last page. */
-export async function unwrapPage<T>(p: Answer<T[] | Page<T>>): Promise<Page<T>> {
-  const body = await unwrap(p);
-  return Array.isArray(body) ? { items: body, next_cursor: null } : body;
-}
-
 /** Every row of a list that pages, for the few screens that need all of them at once. */
-export async function unwrapAll<T>(load: (query: { cursor?: string; limit: number }) => Answer<T[] | Page<T>>): Promise<T[]> {
+export async function unwrapAll<T>(load: (query: { cursor?: string; limit: number }) => Answer<Page<T>>): Promise<T[]> {
   const rows: T[] = [];
   let cursor: string | null = null;
   do {
-    const page: Page<T> = await unwrapPage(load({ limit: 100, ...(cursor ? { cursor } : {}) }));
+    const page: Page<T> = await unwrap(load({ limit: 100, ...(cursor ? { cursor } : {}) }));
     rows.push(...page.items);
     cursor = page.next_cursor;
   } while (cursor);

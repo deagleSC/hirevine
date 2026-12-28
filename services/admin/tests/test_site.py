@@ -46,9 +46,9 @@ async def site(settings: Settings, db: Database, dispatcher: RecordingDispatcher
     keyed = settings.model_copy(update={"posthog_project_id": "123", "posthog_api_key": "query-only"})
     app = build_app(keyed, db, EventBus(keyed, db, CONSUMERS, dispatcher=dispatcher), down,  # type: ignore[arg-type]
                     site_visits=SiteVisits(keyed, web))
-    down.on("identity", "GET", "/internal/admin/sign-ups", [
+    down.on("identity", "GET", "/internal/admin/sign-ups", {"items": [
         {"day": MONDAY.isoformat(), "role": "manager", "n": 2},
-        {"day": LAST_WEEK.isoformat(), "role": "candidate", "n": 4}])
+        {"day": LAST_WEEK.isoformat(), "role": "candidate", "n": 4}]})
     web.answers = {ANSWER: results(
         (MONDAY, "visits", "", 30), (LAST_WEEK, "visits", "", 12),
         (MONDAY, "source", "Organic Search", 20), (MONDAY, "source", "Direct", 10), (LAST_WEEK, "source", "Direct", 12),
@@ -117,7 +117,8 @@ async def test_a_later_read_corrects_recent_days_and_a_failed_one_keeps_our_copy
 
 async def test_without_a_key_our_own_figures_still_show(
         client: AsyncClient, down: FakeDownstream, web: FakeWeb) -> None:
-    down.on("identity", "GET", "/internal/admin/sign-ups", [{"day": MONDAY.isoformat(), "role": "manager", "n": 1}])
+    down.on("identity", "GET", "/internal/admin/sign-ups",
+            {"items": [{"day": MONDAY.isoformat(), "role": "manager", "n": 1}]})
     body = (await client.get(PATH, headers=auth())).json()
     assert body["missing_setting"] == "ADMIN_POSTHOG_API_KEY" and body["total"]["hiring_sign_ups"] == 1
     assert web.calls == []

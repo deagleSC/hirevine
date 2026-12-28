@@ -1,11 +1,12 @@
-"""The candidates table and the review queue: the same people in the same order as sorting the whole board, a page at a
-time."""
+"""The candidates table and the review queue: the same people in the same order as sorting the whole listing here,
+a page at a time."""
 
 from __future__ import annotations
 
 import json
 import random
 import uuid
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,7 +15,8 @@ from httpx import AsyncClient
 
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 
-from tests.conftest import auth
+from app.config import Settings
+from tests.conftest import auth, outcome_token
 
 STAGES = ["resume_analysis", "take_home", "online_assessment", "ai_interview", "outcome"]
 STATUSES = ["invited", "in_progress", "submitted", "scored", "failed", "missed", "stopped"]
@@ -93,12 +95,16 @@ async def whole(client: AsyncClient, url: str, headers: dict[str, str], **params
         page += 1
 
 
-async def test_pages_hold_the_same_people_in_the_same_order_as_the_board(client: AsyncClient, db: Database) -> None:
+async def test_pages_hold_everyone_in_the_order_asked_for(client: AsyncClient, db: Database,
+                                                          settings: Settings) -> None:
     workspace = uuid.uuid4()
     listing = await fill(db, workspace, 80)
     me, url = auth("manager", workspace_id=workspace), f"/v1/application/listings/{listing}"
-    board = (await client.get(f"{url}/board", headers=me)).json()
-    applied = sorted(board["rows"], key=lambda r: (r["applied_at"], r["application_id"]))
+    # The listing whole, as other services read it.
+    snapshot = await client.get(f"/internal/listings/{listing}/snapshot", params={"workspace_id": str(workspace)},
+                                headers=outcome_token(settings))
+    everyone = [{k: v for k, v in r.items() if k != "stages"} for r in snapshot.json()["rows"]]
+    applied = sorted(everyone, key=lambda r: (r["applied_at"], r["application_id"]))
 
     for sort, key in SORTS.items():
         assert await whole(client, f"{url}/candidates", me, sort=sort) == sorted(applied, key=key), sort
@@ -124,7 +130,9 @@ async def test_pages_hold_the_same_people_in_the_same_order_as_the_board(client:
 
     summary = (await client.get(f"{url}/candidates/summary", headers=me)).json()
     waiting = [r for r in applied if waits(r)]
-    assert summary == {"listing_id": str(listing), "total": 80, "waiting": len(waiting), "counts": board["counts"],
+    counts = Counter("withdrawn" if r["status"] == "withdrawn" else r["current"]["node_type"] if r["current"]
+                     else "none" for r in applied)
+    assert summary == {"listing_id": str(listing), "total": 80, "waiting": len(waiting), "counts": counts,
                        "recommended": sum(r["current"]["status"] == "scored"
                                           and r["current"]["recommendation"] == "advance" for r in waiting),
                        "closure": None, "reply_by": None}

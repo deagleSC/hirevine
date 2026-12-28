@@ -249,23 +249,6 @@ async def candidates_queue(listing_id: uuid.UUID, request: Request, show: schema
     return schemas.CandidatesQueue(items=[domain.queue_row(r) for r in rows[:limit]], next_cursor=more)
 
 
-@public.get("/listings/{listing_id}/board", response_model=schemas.Board, operation_id="application_board",
-            deprecated=True)
-async def board(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.Board:
-    """Every candidate for a listing at once. Being replaced by `/candidates`, `/candidates/summary` and
-    `/candidates/queue`: it goes once no app that reads it is live."""
-    async with _db(request).transaction(principal.claims()) as tx:
-        apps = await repo.for_job(tx, listing_id)
-        runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
-        closure, reply_by = await _closing(tx, listing_id, principal)
-    rows = [domain.board_row(a, runs[a["id"]]) for a in apps]
-    counts: dict[str, int] = {}
-    for row in rows:
-        key = "withdrawn" if row.status == "withdrawn" else (row.current.node_type if row.current else "none")
-        counts[key] = counts.get(key, 0) + 1
-    return schemas.Board(listing_id=listing_id, rows=rows, counts=counts, closure=closure, reply_by=reply_by)
-
-
 @public.put("/listings/{listing_id}/reply-date", response_model=schemas.ReplyDate,
             operation_id="application_set_reply_date")
 async def set_reply_date(listing_id: uuid.UUID, body: schemas.ReplyDate, request: Request,

@@ -7,7 +7,7 @@ import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { unwrap, unwrapPage } from "@hirevine/web-core";
+import { unwrap } from "@hirevine/web-core";
 import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
@@ -45,7 +45,7 @@ function Cancel({ invite }: { invite: Invite }) {
 
 /** Invites to start an organisation, and whether they were used. An organisation's own invites are its admins'. */
 export function InvitesPage() {
-  const { list: invites, rows } = usePages(["invites"], (query) => unwrapPage(api.GET("/v1/admin/invites", { params: { query } })));
+  const { list: invites, rows } = usePages(["invites"], (query) => unwrap(api.GET("/v1/admin/invites", { params: { query } })));
   return (
     <AdminShell title="Invites" actions={<InviteOrganisation trigger={<Button size="sm">Invite an organisation</Button>} />}>
       <div className="flex flex-col gap-6">

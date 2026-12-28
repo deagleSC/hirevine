@@ -128,7 +128,7 @@ async function api() {
     if (!res.ok) throw new Error(`could not sign in as ${process.env.SPEED_EMAIL}: ${res.status}`);
     token = (await res.json()).access_token;
     const list = await (await fetch(`${SITES.gateway}/v1/listing/listings`, { headers: { authorization: `Bearer ${token}` } })).json();
-    listing = (list.items ?? list)[0]?.id;
+    listing = list.items[0]?.id;
   }
   const id = listing ?? "00000000-0000-4000-8000-000000000000";
   const requests = [

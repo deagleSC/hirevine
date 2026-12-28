@@ -206,8 +206,10 @@ async def test_a_failed_consumer_shows_on_the_jobs_route_and_retries(settings: S
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         ping_id = (await c.post("/v1/template/pings", headers=headers)).json()["id"]
         await inline.dispatcher.drain()  # type: ignore[attr-defined]
-        jobs = (await c.get("/internal/jobs", headers=admin)).json()
-        mine = [f for f in jobs["failures"] if f["consumer"] == "record-ping"]
+        failed = (await c.get("/internal/jobs", headers=admin)).json()["failed"]
+        listed = (await c.get("/internal/jobs/failures", headers=admin)).json()["items"]
+        assert failed == len(listed)
+        mine = [f for f in listed if f["consumer"] == "record-ping"]
         assert len(mine) == 1 and "TimeoutError: database was slow" in mine[0]["error"]
         assert (await c.get(f"/v1/template/pings/{ping_id}", headers=headers)).json()["delivered"] is False
 
@@ -216,8 +218,8 @@ async def test_a_failed_consumer_shows_on_the_jobs_route_and_retries(settings: S
         assert (await c.get(f"/v1/template/pings/{ping_id}", headers=headers)).json()["deliveries"] == 1
         again = await c.post(f"/internal/jobs/{mine[0]['id']}/retry", headers=admin)
         assert again.json()["status"] == "already_handled"
-        jobs = (await c.get("/internal/jobs", headers=admin)).json()
-        assert not [f for f in jobs["failures"] if f["id"] == mine[0]["id"]]
+        listed = (await c.get("/internal/jobs/failures", headers=admin)).json()["items"]
+        assert not [f for f in listed if f["id"] == mine[0]["id"]]
         assert (await c.get("/internal/jobs", headers=auth("admin"))).status_code in (401, 403)
 
 
