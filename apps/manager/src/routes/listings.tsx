@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BriefcaseBusiness, Plus, Send, UserCheck } from "lucide-react";
+import { Plus, Send, UserCheck } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { NeedsYou, type NeedsYouItem } from "@hirevine/ui/blocks/needs-you";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Progress } from "@hirevine/ui/components/progress";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
@@ -104,11 +104,9 @@ export function ListingsPage() {
           </div>
         ) : null}
         {listings.isSuccess && items.length === 0 ? (
-          <Empty className="border">
+          <Empty>
+            <EmptyArt kind="pipeline" />
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BriefcaseBusiness aria-hidden />
-              </EmptyMedia>
               <EmptyTitle>No listings yet</EmptyTitle>
               <EmptyDescription>
                 Paste a job description and Hirevine drafts the listing and a five-step hiring pipeline for you to check and publish.

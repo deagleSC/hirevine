@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, LifeBuoy, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -92,7 +92,6 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
         <QueryState isPending={inbox.isPending} error={inbox.error} label="support requests" />
         {inbox.isSuccess && !items.length ? (
           <Nothing
-            icon={LifeBuoy}
             title={filtered ? "No requests match" : show === "open" ? "Nothing is waiting" : "No requests here yet"}
             description={filtered ? "Try another name, address or reference." : "New messages show up here and are counted beside Support in the sidebar."}
           />

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Building2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
@@ -33,7 +33,7 @@ export function WorkspacesPage() {
           </InputGroupAddon>
         </InputGroup>
         <QueryState isPending={list.isPending} error={list.error} label="organisations" />
-        {rows?.length === 0 ? <Nothing icon={Building2} title="No organisations match" description="Search by its name, or the email of someone there." /> : null}
+        {rows?.length === 0 ? <Nothing title="No organisations match" description="Search by its name, or the email of someone there." /> : null}
         {rows?.length ? (
           <Table>
             <TableHeader>

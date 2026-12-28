@@ -183,6 +183,9 @@ export async function applyAsNewCandidate(browser: Browser, company: string, nam
   return candidate;
 }
 
+/** Presses and holds a button that asks for it, such as "Hold to withdraw", until it acts. */
+export const hold = (button: Locator) => button.click({ delay: 1_100 });
+
 /** The manager advances the candidate once their resume is scored. */
 export async function advanceWhenScored(manager: Page, listingUrl: string, name = "Meera Iyer") {
   await manager.goto(`${listingUrl}/candidates`);

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, draftFromJd, openCandidate, publish, resolveFlags, signUp } from "./helpers";
+import { advanceWhenScored, applyAsNewCandidate, draftFromJd, hold, openCandidate, publish, resolveFlags, signUp } from "./helpers";
 
 // Phase 6 exit check: the AI interview works end to end without voice. A manager publishes a listing whose
 // pipeline is resume → AI interview → outcome, advances a candidate, and the candidate runs the device check
@@ -128,7 +128,7 @@ test("an interview: checks, small talk, leaving full screen, rejoin, end early, 
 
   await candidate.getByRole("button", { name: "End interview" }).click();
   await shot(candidate, "03-candidate-end-early");
-  await candidate.getByRole("dialog").getByRole("button", { name: "End and hand in" }).click();
+  await hold(candidate.getByRole("dialog").getByRole("button", { name: "Hold to end and hand in" }));
   await expect(candidate.getByText("Interview handed in")).toBeVisible();
   await expect(candidate.getByText("You ended the interview.")).toBeVisible();
   await expect.poll(() => candidate.evaluate(() => document.fullscreenElement === null)).toBe(true);

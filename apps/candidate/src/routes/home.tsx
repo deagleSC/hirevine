@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BriefcaseBusiness, ChevronRight, CircleCheck, Search } from "lucide-react";
+import { ChevronRight, CircleCheck, Search } from "lucide-react";
 
 import { NeedsYou } from "@hirevine/ui/blocks/needs-you";
 import { Note } from "@hirevine/ui/blocks/note";
@@ -8,7 +8,7 @@ import { STAGES } from "@hirevine/ui/blocks/stage-badge";
 import { StepBar, TaskTime } from "@hirevine/ui/blocks/task";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { errorMessage, unwrapAll } from "@hirevine/web-core";
 import { useAuth } from "@hirevine/web-core/react";
@@ -104,10 +104,8 @@ export function HomePage() {
           </Note>
         ) : apps.data.length === 0 ? (
           <Empty>
+            <EmptyArt kind="pipeline" />
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BriefcaseBusiness aria-hidden />
-              </EmptyMedia>
               <EmptyTitle>No applications yet</EmptyTitle>
               <EmptyDescription>When you apply to a job on Hirevine, every step and its deadline shows up here.</EmptyDescription>
             </EmptyHeader>

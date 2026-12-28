@@ -1,5 +1,4 @@
-import { ChevronLeft, ChevronsUpDown, CircleUserRound, LifeBuoy, LogOut, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ChevronLeft, ChevronsUpDown, CircleUserRound, LifeBuoy, LogOut, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { Fragment, useState, type ComponentType, type ReactNode } from "react";
 
 import { Avatar, AvatarFallback } from "@hirevine/ui/components/avatar";
@@ -9,8 +8,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@hirevine/ui/components/dropdown-menu";
@@ -32,9 +29,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@hirevine/ui/components/sidebar";
-import { useMotion } from "@hirevine/ui/hooks/use-motion";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
-import { chooseMotion, type MotionLevel } from "@hirevine/ui/lib/motion";
 import { cn } from "@hirevine/ui/lib/utils";
 
 import { HirevineMark } from "./hirevine-mark";
@@ -86,12 +81,10 @@ export interface SupportLink {
   active?: boolean;
 }
 
-/** Who is signed in, the theme, how much moves, contacting support and sign out: from the sidebar's foot, or the phone's Account tab. */
-function UserMenuContent({ user, onSignOut, side, support, Link = PlainLink }: { user: ShellUser; onSignOut: () => void; side: "top" | "right" | "bottom"; support?: SupportLink; Link?: LinkComponent }) {
-  const { theme, setTheme } = useTheme();
-  const motion = useMotion();
+/** Who is signed in, their preferences, contacting support and sign out: from the sidebar's foot, or the phone's Account tab. */
+function UserMenuContent({ user, onSignOut, side, preferencesHref, support, Link }: { user: ShellUser; onSignOut: () => void; side: "top" | "right" | "bottom"; preferencesHref: string; support?: SupportLink; Link: LinkComponent }) {
   return (
-    <DropdownMenuContent className="min-w-56 rounded-lg" side={side} align="end" sideOffset={4}>
+    <DropdownMenuContent className="min-w-56" side={side} align="end" sideOffset={8}>
       <DropdownMenuLabel className="font-normal">
         <div className="grid text-sm leading-tight">
           <span className="truncate font-medium">{user.name}</span>
@@ -99,27 +92,12 @@ function UserMenuContent({ user, onSignOut, side, support, Link = PlainLink }: {
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      <DropdownMenuLabel className="text-xs text-muted-foreground">Theme</DropdownMenuLabel>
-      <DropdownMenuRadioGroup value={theme ?? "dark"} onValueChange={setTheme}>
-        <DropdownMenuRadioItem value="light">
-          <Sun aria-hidden /> Light
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="dark">
-          <Moon aria-hidden /> Dark
-        </DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="system">
-          <Monitor aria-hidden /> System
-        </DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuLabel className="text-xs text-muted-foreground">Motion</DropdownMenuLabel>
-      <DropdownMenuRadioGroup value={motion} onValueChange={(level) => chooseMotion(level as MotionLevel)}>
-        <DropdownMenuRadioItem value="full">Full</DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="reduced">Reduced</DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="off">Off</DropdownMenuRadioItem>
-      </DropdownMenuRadioGroup>
-      <DropdownMenuSeparator />
       <DropdownMenuGroup>
+        <DropdownMenuItem asChild>
+          <Link href={preferencesHref}>
+            <SlidersHorizontal aria-hidden /> User preferences
+          </Link>
+        </DropdownMenuItem>
         {support ? (
           <DropdownMenuItem asChild>
             <Link href={support.href}>
@@ -127,10 +105,11 @@ function UserMenuContent({ user, onSignOut, side, support, Link = PlainLink }: {
             </Link>
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem onSelect={onSignOut}>
-          <LogOut aria-hidden /> Sign out
-        </DropdownMenuItem>
       </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={onSignOut}>
+        <LogOut aria-hidden /> Sign out
+      </DropdownMenuItem>
     </DropdownMenuContent>
   );
 }
@@ -139,12 +118,12 @@ const TAB =
   "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset";
 
 /** The phone's way around an app with a few destinations: they stay in reach of a thumb instead of behind a menu. */
-function TabBar({ nav, user, onSignOut, support, Link }: { nav: NavItem[]; user: ShellUser; onSignOut: () => void; support?: SupportLink; Link: LinkComponent }) {
+function TabBar({ nav, user, onSignOut, preferencesHref, support, Link }: { nav: NavItem[]; user: ShellUser; onSignOut: () => void; preferencesHref: string; support?: SupportLink; Link: LinkComponent }) {
   return (
     <nav aria-label="Main" className="flex shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
       {nav.map((item) => (
         <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined} className={cn(TAB, item.active && "text-foreground")}>
-          {item.active ? <span aria-hidden className="motion-tab-line absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" /> : null}
+          {item.active ? <span aria-hidden className="marker-nav motion-tab-line absolute inset-x-6 top-0 h-1 rounded-b-full bg-primary" /> : null}
           <span className="relative">
             <item.icon className="size-5" aria-hidden />
             {item.count ? (
@@ -162,13 +141,16 @@ function TabBar({ nav, user, onSignOut, support, Link }: { nav: NavItem[]; user:
           <CircleUserRound className="size-5" aria-hidden />
           Account
         </DropdownMenuTrigger>
-        <UserMenuContent user={user} onSignOut={onSignOut} side="top" support={support} Link={Link} />
+        <UserMenuContent user={user} onSignOut={onSignOut} side="top" preferencesHref={preferencesHref} support={support} Link={Link} />
       </DropdownMenu>
     </nav>
   );
 }
 
-function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut: () => void }) {
+/** Beside the current page in the sidebar. It slides from the last page to this one (styles/motion.css). */
+const Marker = () => <span aria-hidden className="marker-nav absolute top-1/2 -left-2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary max-md:hidden" />;
+
+function UserMenu({ user, onSignOut, preferencesHref, Link }: { user: ShellUser; onSignOut: () => void; preferencesHref: string; Link: LinkComponent }) {
   const { isMobile } = useSidebar();
   return (
     <SidebarMenu>
@@ -186,7 +168,7 @@ function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut: () => void 
               <ChevronsUpDown className="ml-auto size-4" aria-hidden />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
-          <UserMenuContent user={user} onSignOut={onSignOut} side={isMobile ? "bottom" : "right"} />
+          <UserMenuContent user={user} onSignOut={onSignOut} side={isMobile ? "bottom" : "right"} preferencesHref={preferencesHref} Link={Link} />
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
@@ -199,6 +181,8 @@ export interface AppShellProps {
   nav: NavItem[];
   user: ShellUser;
   onSignOut: () => void;
+  /** The app's page with `PreferencesPanel`, opened from the user menu. */
+  preferencesHref?: string;
   /** Shows "Contact support": at the foot of the sidebar, and in the phone's Account tab. */
   support?: SupportLink;
   /** The page's name: its only main heading, and the browser tab's title. */
@@ -264,9 +248,9 @@ function navGroups(nav: NavItem[], product: string) {
   return [...groups].filter(([, items]) => items.length);
 }
 
-/** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (theme
- *  options and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
-export function AppShell({ product, nav, user, onSignOut, support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, onOpenChange, fill = false, phoneNav = "menu" }: AppShellProps) {
+/** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (preferences
+ *  and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
+export function AppShell({ product, nav, user, onSignOut, preferencesHref = "/preferences", support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, onOpenChange, fill = false, phoneNav = "menu" }: AppShellProps) {
   useTabTitle(tabTitle ?? title);
   const [open, setOpen] = useState(defaultOpen);
   const hideMenu = phoneNav === "menu" ? "" : "max-md:hidden";
@@ -298,6 +282,7 @@ export function AppShell({ product, nav, user, onSignOut, support, title, tabTit
               <SidebarMenu>
                 {items.map((item) => (
                   <SidebarMenuItem key={item.href}>
+                    {item.active ? <Marker /> : null}
                     <SidebarMenuButton asChild isActive={item.active} tooltip={item.title}>
                       <Link href={item.href}>
                         <item.icon aria-hidden />
@@ -320,6 +305,7 @@ export function AppShell({ product, nav, user, onSignOut, support, title, tabTit
           {support ? (
             <SidebarMenu>
               <SidebarMenuItem>
+                {support.active ? <Marker /> : null}
                 <SidebarMenuButton asChild isActive={support.active} tooltip="Contact support">
                   <Link href={support.href}>
                     <LifeBuoy aria-hidden />
@@ -329,7 +315,7 @@ export function AppShell({ product, nav, user, onSignOut, support, title, tabTit
               </SidebarMenuItem>
             </SidebarMenu>
           ) : null}
-          <UserMenu user={user} onSignOut={onSignOut} />
+          <UserMenu user={user} onSignOut={onSignOut} preferencesHref={preferencesHref} Link={Link} />
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
@@ -350,7 +336,7 @@ export function AppShell({ product, nav, user, onSignOut, support, title, tabTit
             {children}
           </div>
         )}
-        {phoneNav === "tabs" ? <TabBar nav={nav} user={user} onSignOut={onSignOut} support={support} Link={Link} /> : null}
+        {phoneNav === "tabs" ? <TabBar nav={nav} user={user} onSignOut={onSignOut} preferencesHref={preferencesHref} support={support} Link={Link} /> : null}
       </SidebarInset>
     </SidebarProvider>
   );

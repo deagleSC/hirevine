@@ -12,8 +12,6 @@ import { SORTS, STAGE_ORDER, type Filter, type Sort } from "./lib/queue";
 import type { CandidatesSearch } from "./routes/candidates";
 import { ListingsPage } from "./routes/listings";
 import { NotificationsPage } from "./routes/notifications";
-import { PlanPage } from "./routes/plan";
-import { PlatformPage } from "./routes/platform";
 import { ManagerShell } from "./routes/shell";
 import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
@@ -177,6 +175,9 @@ const signUpRoute = createRoute({
   },
 });
 const TeamPage = lazy(() => import("./routes/team").then((m) => ({ default: m.TeamPage })));
+const PlanPage = lazy(() => import("./routes/plan").then((m) => ({ default: m.PlanPage })));
+const PlatformPage = lazy(() => import("./routes/platform").then((m) => ({ default: m.PlatformPage })));
+const PreferencesPage = lazy(() => import("./routes/preferences").then((m) => ({ default: m.PreferencesPage })));
 
 const supportRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -209,6 +210,7 @@ const supportRequestRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  createRoute({ getParentRoute: () => rootRoute, path: "/preferences", component: () => <Protected><PreferencesPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <Protected><ListingsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/listings/new", component: () => <Protected><NewListingPage /></Protected> }),
   listingRoute,
@@ -233,6 +235,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
+  defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to your listings" />,
   defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to your listings" />,
 });

@@ -11,6 +11,7 @@ import { ApplicationPage } from "./routes/application";
 import { HomePage } from "./routes/home";
 import { JobBoardPage, JobPage } from "./routes/jobs";
 import { NotificationsPage } from "./routes/notifications";
+import { PreferencesPage } from "./routes/preferences";
 import { CandidateShell } from "./routes/shell";
 import { SupportPage, SupportRequestPage } from "./routes/support";
 
@@ -205,6 +206,7 @@ const supportRequestRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  createRoute({ getParentRoute: () => rootRoute, path: "/preferences", component: () => <Protected><PreferencesPage /></Protected> }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/",
@@ -239,6 +241,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
+  defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/jobs" homeLabel="See open roles" />,
   defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/jobs" homeLabel="See open roles" />,
 });

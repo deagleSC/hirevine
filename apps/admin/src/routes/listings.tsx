@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BriefcaseBusiness, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
@@ -45,7 +45,7 @@ export function ListingsPage() {
         <TabsContent value={show} className="flex flex-col gap-6">
           <QueryState isPending={listings.isPending} error={listings.error} label="listings" />
           {rows?.length === 0 ? (
-            <Nothing icon={BriefcaseBusiness} title={show === "hidden" ? "No hidden listings" : "No listings match"} description="Only published and closed listings can be moderated." />
+            <Nothing title={show === "hidden" ? "No hidden listings" : "No listings match"} description="Only published and closed listings can be moderated." />
           ) : null}
           {rows?.length ? (
             <Table>

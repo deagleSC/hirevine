@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Search, Users } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -73,7 +73,7 @@ export function UsersPage() {
           </InputGroupAddon>
         </InputGroup>
         <QueryState isPending={users.isPending} error={users.error} label="users" />
-        {rows?.length === 0 ? <Nothing icon={Users} title="No one matches" description="Try part of their email address." /> : null}
+        {rows?.length === 0 ? <Nothing title="No one matches" description="Try part of their email address." /> : null}
         {rows?.length ? (
           <Table>
             <TableHeader>

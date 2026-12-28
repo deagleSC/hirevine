@@ -13,6 +13,7 @@ import { IntegrationsPage } from "./routes/integrations";
 import { InvitesPage } from "./routes/invites";
 import { ListingsPage } from "./routes/listings";
 import { ObservabilityPage } from "./routes/observability";
+import { PreferencesPage } from "./routes/preferences";
 import { ReleasesPage } from "./routes/releases";
 import { ServicesPage } from "./routes/services";
 import { SitePage } from "./routes/site";
@@ -153,6 +154,7 @@ const moved = (path: string, to: "/observability" | "/observability/services") =
   createRoute({ getParentRoute: () => rootRoute, path, beforeLoad: () => { throw redirect({ to, replace: true }); } });
 
 const routeTree = rootRoute.addChildren([
+  page("/preferences", PreferencesPage),
   page("/", HomePage),
   supportRoute,
   supportRequestRoute,
@@ -177,6 +179,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
+  defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to the overview" />,
   defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to the overview" />,
 });

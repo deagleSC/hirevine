@@ -2,10 +2,7 @@ import { mkdirSync } from "node:fs";
 
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import {
-  advanceWhenScored, applyAsNewCandidate, CANDIDATE, draftFromJd, MANAGER, openCandidate, publish, resolveFlags,
-  SCORED_MS, signUp,
-} from "../tests/helpers";
+import { advanceWhenScored, applyAsNewCandidate, CANDIDATE, draftFromJd, hold, MANAGER, openCandidate, publish, resolveFlags, SCORED_MS, signUp } from "../tests/helpers";
 
 // The production journeys: one hiring round on the deployed apps, with real models, as a manager, two candidates and
 // an admin. Each test is one step of the same round, so a failure names the step that broke and the rest are skipped.
@@ -176,7 +173,7 @@ test("manager: reads the scored resume with its evidence, asks about candidates,
   await other.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
   await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Not enough backend experience for this role");
-  await manager.getByRole("dialog").getByRole("button", { name: "Stop" }).click();
+  await hold(manager.getByRole("dialog").getByRole("button", { name: "Hold to stop" }));
   await expect(manager.getByRole("dialog")).toBeHidden();
 });
 
@@ -253,7 +250,7 @@ test("AI interview: voice is offered; a typed interview is held, ended and score
   }
   await shot(meera, "05-candidate-interview");
   await meera.getByRole("button", { name: "End interview" }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "End and hand in" }).click();
+  await hold(meera.getByRole("dialog").getByRole("button", { name: "Hold to end and hand in" }));
   await expect(meera.getByText("Interview handed in")).toBeVisible();
 
   const row = await settleScore("Meera Iyer");
@@ -297,7 +294,7 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   await expect(listing).toHaveCount(1);
   await listing.getByRole("button", { name: "Hide" }).click();
   await admin.getByRole("dialog").getByLabel("Reason").fill(GRANT);
-  await admin.getByRole("dialog").getByRole("button", { name: "Hide listing" }).click();
+  await hold(admin.getByRole("dialog").getByRole("button", { name: "Hold to hide listing" }));
   await expect(listing.getByText("Hidden", { exact: true })).toBeVisible();
   const visitor = await person("visitor");
   await visitor.goto(`${CANDIDATE}/jobs`);

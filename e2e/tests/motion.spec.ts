@@ -15,13 +15,14 @@ const arrival = (page: Page) => page.locator(".motion-page").evaluate((el) => pa
 
 async function choose(page: Page, name: "Full" | "Reduced" | "Off") {
   await page.getByRole("button", { name: /Asha Rao/ }).click();
-  await page.getByRole("menuitemradio", { name, exact: true }).click();
+  await page.getByRole("menuitem", { name: "User preferences" }).click();
+  await page.getByRole("radiogroup", { name: "Motion" }).getByRole("radio", { name, exact: true }).click();
 }
 
-test("someone turns motion off in the user menu, and it stays off", async ({ page }) => {
+test("someone turns motion off in User preferences, and it stays off", async ({ page }) => {
   await signUp(page, `Still ${Date.now()}`);
   await expect(level(page)).toHaveAttribute("data-motion", "full");
-  expect(await arrival(page)).toBe(0.2);
+  expect(await arrival(page)).toBe(0.3);
 
   await choose(page, "Off");
   await expect(level(page)).toHaveAttribute("data-motion", "off");
@@ -37,7 +38,7 @@ test("someone turns motion off in the user menu, and it stays off", async ({ pag
   expect(await arrival(page)).toBe(0);
   await page.getByRole("link", { name: "Team" }).click();
   await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
-  expect(await arrival(page)).toBe(0.2);
+  expect(await arrival(page)).toBe(0.3);
 
   // Their own choice wins over the device's.
   await page.emulateMedia({ reducedMotion: "reduce" });

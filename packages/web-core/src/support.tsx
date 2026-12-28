@@ -1,14 +1,14 @@
 // Contact support for signed-in people: write to Hirevine, see past requests, and read and answer the replies.
 // The manager and candidate apps show the same screens inside their own shells.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, LifeBuoy } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 import type { ApiClient, Schemas } from "@hirevine/api-client";
 import type { LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { Note } from "@hirevine/ui/blocks/note";
 import { SUPPORT_TOPICS, SupportComposer, SupportForm, SupportStatusBadge, SupportThread, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 
 import { errorMessage } from "./errors";
@@ -67,10 +67,8 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
         {requests.error ? <Note tone="danger" title="Couldn't load your requests">{errorMessage(requests.error)}</Note> : null}
         {rows?.length === 0 ? (
           <Empty>
+            <EmptyArt kind="chat" />
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <LifeBuoy aria-hidden />
-              </EmptyMedia>
               <EmptyTitle>No requests yet</EmptyTitle>
               <EmptyDescription>What you send us, and our replies, show up here.</EmptyDescription>
             </EmptyHeader>

@@ -105,7 +105,7 @@ function CostPerCandidate({ days }: { days: number }) {
                   </TableBody>
                 </Table>
               ) : (
-                <Nothing icon={UserRound} title="No candidate costs in this period" description="Costs show here once candidates apply and their stages are scored." />
+                <Nothing title="No candidate costs in this period" description="Costs show here once candidates apply and their stages are scored." />
               )}
             </CardContent>
           </Card>
@@ -198,7 +198,7 @@ export function AiUsagePage() {
                         </TableBody>
                       </Table>
                     ) : (
-                      <Nothing icon={Sparkles} title="No AI work in this period" description="Listing drafts and resume scoring show here as they run." />
+                      <Nothing title="No AI work in this period" description="Listing drafts and resume scoring show here as they run." />
                     )}
                   </CardContent>
                 </TabsContent>

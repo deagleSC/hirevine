@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import {
@@ -78,6 +78,7 @@ export function AnalyticsPage() {
         {overview.isPending ? <Loading label="Loading analytics" /> : null}
         {o && o.listings === 0 ? (
           <Empty>
+            <EmptyArt kind="chart" />
             <EmptyHeader>
               <EmptyTitle>No analytics yet</EmptyTitle>
               <EmptyDescription>Publish a listing. Numbers appear here as candidates apply and move through it.</EmptyDescription>
@@ -172,6 +173,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
         {report.isPending ? <Loading label="Loading analytics" /> : null}
         {r && r.applicants === 0 ? (
           <Empty>
+            <EmptyArt kind="chart" />
             <EmptyHeader>
               <EmptyTitle>Nobody has applied yet</EmptyTitle>
               <EmptyDescription>Share the listing. The funnel, stage times and score spread fill in as people apply.</EmptyDescription>

@@ -1,15 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowRight, Plus, Trash2 } from "lucide-react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@hirevine/ui/components/button";
 import { ButtonGroup } from "@hirevine/ui/components/button-group";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 
 const meta = {
   title: "Components/Button",
   component: Button,
   args: { children: "Publish listing" },
   argTypes: {
-    variant: { control: "select", options: ["default", "secondary", "outline", "ghost", "destructive", "link"] },
+    variant: { control: "select", options: ["default", "secondary", "outline", "ghost", "destructive", "attention", "link"] },
     size: { control: "select", options: ["xs", "sm", "default", "lg"] },
   },
 } satisfies Meta<typeof Button>;
@@ -31,6 +33,26 @@ export const Variants: Story = {
       <Button variant="link">View pipeline</Button>
     </div>
   ),
+};
+const removed = fn();
+const quick = userEvent.setup({ delay: null });
+
+/** For the last step of something hard to undo. It fills while held and acts when full; letting go cancels. */
+export const HoldToConfirm: Story = {
+  render: () => <HoldButton action="Remove member" icon={<Trash2 aria-hidden />} onConfirm={removed} />,
+  play: async ({ canvasElement }) => {
+    removed.mockClear();
+    const button = within(canvasElement).getByRole("button", { name: "Hold to remove member" });
+    // A short press does nothing.
+    await quick.click(button);
+    await expect(removed).not.toHaveBeenCalled();
+    // Held with the keyboard until it is full.
+    button.focus();
+    await quick.keyboard("{Enter>}");
+    await waitFor(() => expect(removed).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    await quick.keyboard("{/Enter}");
+    await expect(removed).toHaveBeenCalledTimes(1);
+  },
 };
 export const Sizes: Story = {
   render: () => (

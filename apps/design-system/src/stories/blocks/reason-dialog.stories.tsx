@@ -7,6 +7,14 @@ import { Button } from "@hirevine/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 
+/** Holds a button until it acts: a destructive action isn't set off by a click. */
+async function hold(button: HTMLElement) {
+  button.focus();
+  await userEvent.keyboard("{Enter>}");
+  await new Promise((done) => setTimeout(done, 1000));
+  await userEvent.keyboard("{/Enter}");
+}
+
 const meta = {
   title: "Blocks/Reason dialog",
   component: ReasonDialog,
@@ -27,11 +35,11 @@ export const NeedsAReason: Story = {
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Hide" }));
-    const confirm = await body.findByRole("button", { name: "Hide listing" });
+    const confirm = await body.findByRole("button", { name: "Hold to hide listing" });
     await expect(confirm).toBeDisabled();
     await userEvent.type(body.getByLabelText("Reason"), "Asks candidates for a fee");
     await expect(confirm).toBeEnabled();
-    await userEvent.click(confirm);
+    await hold(confirm);
     await waitFor(() => expect(args.onConfirm).toHaveBeenCalledWith("Asks candidates for a fee"));
   },
 };
@@ -43,7 +51,7 @@ export const Refused: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Hide" }));
     await userEvent.type(await body.findByLabelText("Reason"), "Testing");
-    await userEvent.click(body.getByRole("button", { name: "Hide listing" }));
+    await hold(body.getByRole("button", { name: "Hold to hide listing" }));
     await expect(await body.findByText("You can't change your own account here")).toBeVisible();
   },
 };

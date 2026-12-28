@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptInvite, ADMIN, adminPage, CANDIDATE, candidateSignUp, MANAGER, PASSWORD, signUp, testEmail } from "./helpers";
+import { acceptInvite, ADMIN, adminPage, CANDIDATE, candidateSignUp, hold, MANAGER, PASSWORD, signUp, testEmail } from "./helpers";
 
 // Hiring accounts open only from an invite: Hirevine brings an organisation's first admin on, who brings the rest.
 // And someone who forgot their password gets back in with a link from an admin.
@@ -91,7 +91,7 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
   await admin.getByRole("button", { name: "Done" }).click();
   await admin.getByRole("button", { name: `Cancel the invite for ${cancelled}` }).click();
   await admin.getByLabel("Reason").fill("Wrong address");
-  await admin.getByRole("button", { name: "Cancel invite" }).click();
+  await hold(admin.getByRole("button", { name: "Hold to cancel invite" }));
   await expect(admin.getByRole("row", { name: new RegExp(cancelled) })).toContainText("Cancelled");
   await visitor.goto("about:blank");
   await visitor.goto(dead);
@@ -139,7 +139,7 @@ test("an admin runs their team: invites, roles, a lost password and removal", as
   // Removed, they are signed out and can't get back in.
   await admin.getByRole("button", { name: "Actions for Vikram Iyer" }).click();
   await admin.getByRole("menuitem", { name: "Remove" }).click();
-  await admin.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await hold(admin.getByRole("dialog").getByRole("button", { name: "Hold to remove" }));
   await expect(admin.getByRole("row", { name: /Vikram Iyer/ })).toHaveCount(0);
   await member.reload();
   await expect(member).toHaveURL(/\/sign-in/);
