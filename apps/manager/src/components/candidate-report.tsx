@@ -43,7 +43,7 @@ function flagLabel(f: string) {
 /** The redacted resume, line-numbered, so every quote in the score card can be found. */
 function ResumeText({ report, highlight }: { report: Report; highlight: number | null }) {
   return (
-    <ScrollArea className="h-[32rem] rounded-md border">
+    <ScrollArea className="h-[32rem] well">
       <ol className="p-3 font-mono text-xs leading-relaxed">
         {report.redacted_lines.map((line, i) => {
           const n = i + 1;
@@ -496,7 +496,7 @@ export function DetailsStage({ d }: { d: Detail }) {
   return (
     <div className="@container">
     <div className="grid items-start gap-6 @3xl:grid-cols-2">
-      <section className="flex flex-col gap-3 rounded-xl border p-5" aria-labelledby="answers-heading">
+      <section className="flex flex-col gap-3 panel p-5" aria-labelledby="answers-heading">
         <h3 id="answers-heading" className="font-medium">
           Their answers
         </h3>
@@ -513,7 +513,7 @@ export function DetailsStage({ d }: { d: Detail }) {
           <dd>{d.fields.willing_to_relocate == null ? "–" : d.fields.willing_to_relocate ? "Yes" : "No"}</dd>
         </dl>
       </section>
-      <section className="flex flex-col gap-3 rounded-xl border p-5" aria-labelledby="history-heading">
+      <section className="flex flex-col gap-3 panel p-5" aria-labelledby="history-heading">
         <h3 id="history-heading" className="font-medium">
           History
         </h3>

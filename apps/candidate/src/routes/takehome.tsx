@@ -49,7 +49,7 @@ function HowReviewed({ t }: { t: TakeHome }) {
   const total = t.rubric.reduce((sum, r) => sum + Math.max(r.weight, 0), 0) || 1;
   return (
     <PaneSection title="How it's reviewed" description="An AI reads your work against these points and quotes the parts it relies on. The hiring team reads those quotes and decides.">
-      <ul className="divide-y rounded-lg border">
+      <ul className="rows">
         {t.rubric.map((r) => (
           <li key={r.name} className="flex items-baseline justify-between gap-4 px-4 py-3">
             <div className="min-w-0">

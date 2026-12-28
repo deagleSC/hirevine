@@ -94,7 +94,7 @@ const SKIPPED: Record<string, string> = {
   empty: "empty",
 };
 
-const LEVEL_TONE = ["bg-muted", "bg-danger-foreground", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
+const LEVEL_TONE = ["bg-muted", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
 
 function Level({ level, label }: { level: number; label: string }) {
   return (
@@ -186,7 +186,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
         </div>
 
         {submission ? (
-          <section aria-label="Submission" className="flex flex-col gap-1 rounded-md border p-3 text-sm">
+          <section aria-label="Submission" className="flex flex-col gap-1 well p-3 text-sm">
             {submission.kind === "github" ? (
               <>
                 <span className="flex flex-wrap items-center gap-2">

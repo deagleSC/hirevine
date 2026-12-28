@@ -22,7 +22,7 @@ const ATTEMPTS: [string, string][] = [
 
 function Question({ q, n }: { q: PoolQuestion; n: number }) {
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3">
+    <li className="flex flex-col gap-2 panel p-4">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-muted-foreground tabular-nums">{n}.</span>
         <Badge variant="outline">{q.skill || "General"}</Badge>

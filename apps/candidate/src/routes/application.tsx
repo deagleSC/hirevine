@@ -33,7 +33,7 @@ import { CandidateShell } from "./shell";
 type StageState = Stage["state"];
 
 const STATE: Record<StageState, { variant: "info" | "success" | "warning" | "secondary" | "outline"; icon: LucideIcon }> = {
-  action: { variant: "info", icon: CircleDot },
+  action: { variant: "warning", icon: CircleDot },
   review: { variant: "outline", icon: Hourglass },
   waiting: { variant: "outline", icon: CircleDashed },
   done: { variant: "success", icon: CircleCheck },
@@ -63,8 +63,8 @@ function Step({ stage, last }: { stage: Stage; last: boolean }) {
       <span
         aria-hidden
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-full border bg-background",
-          upcoming && "text-muted-foreground",
+          "flex size-9 shrink-0 items-center justify-center rounded-full",
+          upcoming ? "bg-muted text-muted-foreground shadow-well" : stage.state === "action" ? "bg-attention text-attention-foreground shadow-raised-sm" : "bg-card shadow-raised-sm",
         )}
       >
         <meta.icon className="size-4" />
@@ -88,11 +88,11 @@ function WhatNow({ a }: { a: Application }) {
   const act = s.state === "action" && task;
   const look = !act && s.node_type === "take_home" && ["missed", "review"].includes(s.state);
   return (
-    <Card>
+    <Card className={act ? "surface-attention" : undefined}>
       <CardHeader>
         <CardDescription className="flex flex-wrap items-center gap-2">
           <StageBadge type={s.node_type} />
-          <StateBadge state={s.state} text={s.status_text} />
+          {act ? <span className="font-medium">{s.status_text}</span> : <StateBadge state={s.state} text={s.status_text} />}
         </CardDescription>
         <CardTitle className="font-heading text-xl">
           <h3>{title}</h3>
@@ -106,7 +106,7 @@ function WhatNow({ a }: { a: Application }) {
           ))}
         </div>
         {act ? (
-          <Button asChild className="max-sm:w-full">
+          <Button asChild variant="attention" size="lg" className="max-sm:w-full">
             <Link to={task.to} params={{ applicationId: a.id }}>
               {running(s) ? <Play aria-hidden /> : null}
               {running(s) ? task.resume : task.open}

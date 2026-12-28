@@ -92,7 +92,7 @@ const ENDED: Record<string, string> = {
   inactivity: "Closed after a minute without an answer",
 };
 
-const LEVEL_TONE = ["bg-muted", "bg-danger-foreground", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
+const LEVEL_TONE = ["bg-muted", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
 
 function Level({ level, label }: { level: number; label: string }) {
   return (

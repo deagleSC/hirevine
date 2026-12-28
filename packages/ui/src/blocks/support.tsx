@@ -157,9 +157,10 @@ export function SupportThread({ messages, now }: { messages: SupportThreadMessag
         <li
           key={m.id}
           className={cn(
-            "w-11/12 rounded-lg border p-4",
-            m.mine && !m.note && "ml-auto border-transparent bg-secondary text-secondary-foreground",
-            m.note && "ml-auto border-dashed",
+            "w-11/12 rounded-xl p-4",
+            m.mine && !m.note && "ml-auto bg-secondary text-secondary-foreground shadow-raised-sm",
+            m.note && "ml-auto border border-dashed",
+            !m.mine && !m.note && "bg-card shadow-raised-sm",
           )}
         >
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

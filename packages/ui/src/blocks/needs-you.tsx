@@ -36,11 +36,8 @@ export function NeedsYou({ items, Link, empty = NOTHING }: { items: NeedsYouItem
         <li
           key={i.id}
           className={cn(
-            "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl px-5 py-4",
-            // What the detail holds, such as a deadline, is written in the panel's own ink.
-            n === 0
-              ? "bg-attention text-attention-foreground shadow-raised [--foreground:var(--attention-foreground)] [--muted-foreground:var(--attention-foreground)]"
-              : "bg-warning text-warning-foreground shadow-raised-sm [--foreground:var(--warning-foreground)] [--muted-foreground:var(--warning-foreground)]",
+            "flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4",
+            n === 0 ? "surface-attention" : "surface-warning",
           )}
         >
           <i.icon className="size-6 shrink-0" aria-hidden />

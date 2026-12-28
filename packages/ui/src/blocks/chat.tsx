@@ -180,7 +180,7 @@ export function ChatCard({ icon, title, badge, children, footer, className, ...p
   icon?: ReactNode; title: ReactNode; badge?: ReactNode; children?: ReactNode; footer?: ReactNode; className?: string; "data-testid"?: string;
 }) {
   return (
-    <section className={cn("flex w-full flex-col gap-3 rounded-lg border bg-card p-3 text-card-foreground", className)} {...props}>
+    <section className={cn("flex w-full flex-col gap-3 panel p-3", className)} {...props}>
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
         {icon}
         <h2 className="min-w-0">{title}</h2>
@@ -316,7 +316,7 @@ export function FlaggedLine({ category, where, line, fix, reason, busy = false, 
   "data-testid"?: string;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm" {...props}>
+    <div className="flex flex-col gap-2 panel p-3 text-sm" {...props}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="warning">{category}</Badge>
         <span className="text-muted-foreground">{where}</span>

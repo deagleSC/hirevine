@@ -75,7 +75,7 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
           </Empty>
         ) : null}
         {rows?.length ? (
-          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+          <ul className="rows">
             {rows.map((r) => (
               <li key={r.id}>
                 <Link

@@ -4,13 +4,13 @@ import { useId, useState } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Field, FieldDescription, FieldLabel } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { done, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -123,7 +123,7 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
             >
               {d.members.length === 1 ? "1 person" : `${d.members.length} people`}, here since {shortDate(d.workspace.created_at)}.
             </PageIntro>
-            <div className="motion-list grid gap-6 md:grid-cols-3">
+            <FigureStrip>
               <StatCard
                 label="Listings"
                 icon={BriefcaseBusiness}
@@ -143,136 +143,118 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 value={inr(d.plan.budget.workspace_spent_inr)}
                 meter={{ used: d.plan.budget.workspace_spent_inr, limit: d.plan.budget.workspace_limit_inr, unit: "rupees", format: inr }}
               />
-            </div>
+            </FigureStrip>
             {!d.plan.budget.allowed ? (
               <Note tone="warning" title="AI work is paused for today">
                 {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget is spent." : "This organisation's daily AI budget is spent."} It resets at midnight IST.
               </Note>
             ) : null}
-            <Card>
-              <CardHeader>
-                <CardTitle>People</CardTitle>
-                <CardDescription>Its admins invite and remove people themselves. Reset a password here when none of them can sign in.</CardDescription>
-              </CardHeader>
-              <CardContent>
+            <Section title="People" description="Its admins invite and remove people themselves. Reset a password here when none of them can sign in.">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead className="hidden sm:table-cell">Joined</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {d.members.map((m) => (
+                    <TableRow key={m.id}>
+                      <TableCell className="max-w-40 sm:max-w-80">
+                        <div className="truncate font-medium">{m.display_name}</div>
+                        <div className="truncate text-xs text-muted-foreground" title={m.email}>{m.email}</div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant={m.role === "admin" ? "info" : "outline"}>{m.role === "admin" ? "Admin" : "Member"}</Badge>
+                          {m.status === "disabled" ? <Badge variant="warning">Suspended</Badge> : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden text-muted-foreground sm:table-cell">{shortDate(m.joined_at)}</TableCell>
+                      <TableCell className="text-right">
+                        <ResetPassword user={{ ...m, role: "manager" }} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
+            <Section title="Quota history" description="Every grant that makes up the quota, with who gave it and why.">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>When</TableHead>
+                    <TableHead>Listings</TableHead>
+                    <TableHead>Source</TableHead>
+                    <TableHead className="hidden md:table-cell">Reason</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {d.plan.grants.map((g) => (
+                    <TableRow key={g.id}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(g.created_at)}</TableCell>
+                      <TableCell className="tabular-nums">{g.listings > 0 ? `+${g.listings}` : g.listings}</TableCell>
+                      <TableCell>
+                        <Badge variant={g.source === "admin" ? "info" : "outline"}>{SOURCE[g.source]}</Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{g.reason}</TableCell>
+                    </TableRow>
+                  ))}
+                  {d.plan.cap_changes.map((c) => (
+                    <TableRow key={c.created_at}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(c.created_at)}</TableCell>
+                      <TableCell className="tabular-nums">Cap {c.applicant_cap}</TableCell>
+                      <TableCell>
+                        <Badge variant="info">Cap change</Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{c.reason}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
+            <Section title="Listings" description="Applicants against the cap, and moderation.">
+              {d.listings.length ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
                       <TableHead>Role</TableHead>
-                      <TableHead className="hidden sm:table-cell">Joined</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="hidden w-48 sm:table-cell">Applicants</TableHead>
                       <TableHead>
                         <span className="sr-only">Actions</span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {d.members.map((m) => (
-                      <TableRow key={m.id}>
-                        <TableCell className="max-w-40 sm:max-w-80">
-                          <div className="truncate font-medium">{m.display_name}</div>
-                          <div className="truncate text-xs text-muted-foreground" title={m.email}>{m.email}</div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1.5">
-                            <Badge variant={m.role === "admin" ? "info" : "outline"}>{m.role === "admin" ? "Admin" : "Member"}</Badge>
-                            {m.status === "disabled" ? <Badge variant="warning">Suspended</Badge> : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden text-muted-foreground sm:table-cell">{shortDate(m.joined_at)}</TableCell>
-                        <TableCell className="text-right">
-                          <ResetPassword user={{ ...m, role: "manager" }} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {d.listings.map((l) => {
+                      const usage = d.plan.listings.find((u) => u.listing_id === l.id);
+                      return (
+                        <TableRow key={l.id}>
+                          <TableCell className="font-medium">
+                            {titles[l.id]}
+                            {l.hidden_reason ? <div className="text-xs font-normal text-muted-foreground">Hidden: {l.hidden_reason}</div> : null}
+                          </TableCell>
+                          <TableCell>
+                            <ListingStatus listing={l} />
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell">
+                            {usage ? <span className="tabular-nums">{usage.applicants} of {usage.cap}</span> : <span className="text-muted-foreground">–</span>}
+                          </TableCell>
+                          <TableCell className="text-right">{l.status !== "draft" ? <ModerateButton listing={l} /> : null}</TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Quota history</CardTitle>
-                <CardDescription>Every grant that makes up the quota, with who gave it and why.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>When</TableHead>
-                      <TableHead>Listings</TableHead>
-                      <TableHead>Source</TableHead>
-                      <TableHead className="hidden md:table-cell">Reason</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {d.plan.grants.map((g) => (
-                      <TableRow key={g.id}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(g.created_at)}</TableCell>
-                        <TableCell className="tabular-nums">{g.listings > 0 ? `+${g.listings}` : g.listings}</TableCell>
-                        <TableCell>
-                          <Badge variant={g.source === "admin" ? "info" : "outline"}>{SOURCE[g.source]}</Badge>
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">{g.reason}</TableCell>
-                      </TableRow>
-                    ))}
-                    {d.plan.cap_changes.map((c) => (
-                      <TableRow key={c.created_at}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(c.created_at)}</TableCell>
-                        <TableCell className="tabular-nums">Cap {c.applicant_cap}</TableCell>
-                        <TableCell>
-                          <Badge variant="info">Cap change</Badge>
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">{c.reason}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Listings</CardTitle>
-                <CardDescription>Applicants against the cap, and moderation.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {d.listings.length ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="hidden w-48 sm:table-cell">Applicants</TableHead>
-                        <TableHead>
-                          <span className="sr-only">Actions</span>
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {d.listings.map((l) => {
-                        const usage = d.plan.listings.find((u) => u.listing_id === l.id);
-                        return (
-                          <TableRow key={l.id}>
-                            <TableCell className="font-medium">
-                              {titles[l.id]}
-                              {l.hidden_reason ? <div className="text-xs font-normal text-muted-foreground">Hidden: {l.hidden_reason}</div> : null}
-                            </TableCell>
-                            <TableCell>
-                              <ListingStatus listing={l} />
-                            </TableCell>
-                            <TableCell className="hidden sm:table-cell">
-                              {usage ? <span className="tabular-nums">{usage.applicants} of {usage.cap}</span> : <span className="text-muted-foreground">–</span>}
-                            </TableCell>
-                            <TableCell className="text-right">{l.status !== "draft" ? <ModerateButton listing={l} /> : null}</TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No listings yet.</p>
-                )}
-              </CardContent>
-            </Card>
+              ) : (
+                <p className="text-sm text-muted-foreground">No listings yet.</p>
+              )}
+            </Section>
           </>
         ) : null}
       </div>

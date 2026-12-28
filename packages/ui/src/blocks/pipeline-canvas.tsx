@@ -72,7 +72,7 @@ function StageNode({ data }: NodeProps<Node<StageData, "stage">>) {
       <Handle id="left" type="target" position={Position.Left} isConnectable={false} className="opacity-0" />
       <Card
         className={cn(
-          "relative w-[264px] gap-2 py-4 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring/60",
+          "relative w-[264px] gap-2 py-4 shadow-raised-sm transition-shadow focus-within:ring-2 focus-within:ring-ring/60",
           data.selected && "ring-2 ring-ring",
           data.highlighted && "ring-2 ring-violet-foreground",
           data.drawIn !== undefined && "motion-full:animate-in motion-full:fade-in motion-full:slide-in-from-top-4 motion-full:fill-mode-backwards motion-full:duration-(--motion-slow)",

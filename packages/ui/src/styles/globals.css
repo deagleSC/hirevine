@@ -87,6 +87,22 @@
   @apply rounded-xl bg-muted shadow-well;
 }
 /* On something that opens when it's pressed: it rises to meet the pointer and gives under it. */
+@utility surface-attention {
+  /* What waits on this person. Everything written on it takes its ink, quiet text included. */
+  @apply rounded-xl bg-attention text-attention-foreground shadow-raised;
+  --foreground: var(--attention-foreground);
+  --muted-foreground: var(--attention-foreground);
+}
+@utility surface-warning {
+  /* The same, further back in the queue. */
+  @apply rounded-xl bg-warning text-warning-foreground shadow-raised-sm;
+  --foreground: var(--warning-foreground);
+  --muted-foreground: var(--warning-foreground);
+}
+@utility rows {
+  /* A list of links or records on one panel, divided by hairlines. */
+  @apply divide-y overflow-hidden rounded-xl bg-card text-card-foreground shadow-raised;
+}
 @utility lift {
   transition: box-shadow var(--motion-base) var(--motion-ease), translate var(--motion-base) var(--motion-spring), background-color var(--motion-base) var(--motion-ease);
   &:hover,

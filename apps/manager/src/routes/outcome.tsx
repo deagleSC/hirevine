@@ -554,7 +554,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         <FieldDescription>Plain text. Lines starting with "- " show as a list.</FieldDescription>
                       </Field>
                     ) : (
-                      <LetterBody body={m.body} className="rounded-md border p-4" />
+                      <LetterBody body={m.body} className="well p-4" />
                     )}
                     {edit.error || redraft.error ? <Note tone="danger" title={errorMessage(edit.error ?? redraft.error)} /> : null}
                     {editable ? (

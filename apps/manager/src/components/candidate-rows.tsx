@@ -74,7 +74,7 @@ function CandidateRow({ listingId, person, row, why }: { listingId: string; pers
             <>
               <StageBadge type={row.current.node_type} short />
               <StageStatusBadge status={row.current.status} />
-              {mine ? <span className="text-xs text-warning-foreground">Waiting on you</span> : null}
+              {mine ? <span className="text-xs font-medium text-warning-foreground">Waiting on you</span> : null}
             </>
           ) : null}
         </div>
@@ -115,7 +115,7 @@ export function CandidateRows({ listingId, people, closed, why }: {
   });
   return (
     <div className="flex w-full flex-col gap-2">
-      <ul className="divide-y rounded-lg border bg-card">
+      <ul className="rows">
         {(all ? people : people.slice(0, FIRST)).map((p) => (
           <CandidateRow key={p.id} listingId={listingId} person={p} row={rows.get(p.id)} why={why && people.length === 1} />
         ))}

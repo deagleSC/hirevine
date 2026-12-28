@@ -4,7 +4,6 @@ import { Clock, Handshake, Inbox, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
@@ -21,7 +20,8 @@ import {
   VolumeChart,
 } from "@hirevine/ui/blocks/analytics";
 import { Note } from "@hirevine/ui/blocks/note";
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -87,7 +87,7 @@ export function AnalyticsPage() {
         ) : null}
         {o && o.listings > 0 ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <FigureStrip>
               <StatCard label="Applicants" icon={Users} value={o.applicants} hint={`${o.applicants_in_period} in the last ${o.days} days`} />
               <StatCard label="In your pipelines" icon={Inbox} value={o.in_pipeline} hint={`${o.released} have their outcome`} />
               <StatCard label="AI agreement" icon={Handshake} value={pct(o.agreement.rate)}
@@ -95,7 +95,7 @@ export function AnalyticsPage() {
               <StatCard label="Publish to release" icon={Clock}
                 value={o.median_days_to_release == null ? "–" : `${o.median_days_to_release} days`}
                 hint={`Median over ${o.listings} listing${o.listings === 1 ? "" : "s"}, ${o.live} live`} />
-            </div>
+            </FigureStrip>
             <div className="motion-list grid gap-6 xl:grid-cols-2">
               <ChartCard title="Applications" description={`Across every listing, last ${o.days} days (IST).`}>
                 <VolumeChart days={o.applications_per_day} />
@@ -104,48 +104,43 @@ export function AnalyticsPage() {
                 <FunnelChart steps={o.funnel} />
               </ChartCard>
             </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Listings</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Listing</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Applicants</TableHead>
-                      <TableHead>Furthest stage</TableHead>
-                      <TableHead className="text-right">Completion</TableHead>
-                      <TableHead className="text-right">AI agreement</TableHead>
-                      <TableHead className="text-right">Shortlisted</TableHead>
+            <Section title="Listings">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Listing</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Applicants</TableHead>
+                    <TableHead>Furthest stage</TableHead>
+                    <TableHead className="text-right">Completion</TableHead>
+                    <TableHead className="text-right">AI agreement</TableHead>
+                    <TableHead className="text-right">Shortlisted</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {o.rows.map((r) => (
+                    <TableRow key={r.listing_id} className="cursor-pointer"
+                      onClick={() => void navigate({ to: "/listings/$listingId/analytics", params: { listingId: r.listing_id } })}>
+                      <TableCell className="font-medium">
+                        <Link to="/listings/$listingId/analytics" params={{ listingId: r.listing_id }} className="hover:opacity-80"
+                          onClick={(e) => e.stopPropagation()}>
+                          {titles[r.listing_id] ?? "Listing"}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{status(r.times)}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {r.applicants}
+                        {r.withdrawn ? <span className="text-muted-foreground"> ({r.withdrawn} withdrew)</span> : null}
+                      </TableCell>
+                      <TableCell>{r.furthest_node ? `${r.furthest_node} (${r.furthest_node_reached})` : "–"}</TableCell>
+                      <TableCell className="text-right tabular-nums">{pct(r.completion_rate)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{pct(r.agreement_rate)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.shortlisted ?? "–"}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {o.rows.map((r) => (
-                      <TableRow key={r.listing_id} className="cursor-pointer"
-                        onClick={() => void navigate({ to: "/listings/$listingId/analytics", params: { listingId: r.listing_id } })}>
-                        <TableCell className="font-medium">
-                          <Link to="/listings/$listingId/analytics" params={{ listingId: r.listing_id }} className="hover:opacity-80"
-                            onClick={(e) => e.stopPropagation()}>
-                            {titles[r.listing_id] ?? "Listing"}
-                          </Link>
-                        </TableCell>
-                        <TableCell>{status(r.times)}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {r.applicants}
-                          {r.withdrawn ? <span className="text-muted-foreground"> ({r.withdrawn} withdrew)</span> : null}
-                        </TableCell>
-                        <TableCell>{r.furthest_node ? `${r.furthest_node} (${r.furthest_node_reached})` : "–"}</TableCell>
-                        <TableCell className="text-right tabular-nums">{pct(r.completion_rate)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{pct(r.agreement_rate)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.shortlisted ?? "–"}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
           </>
         ) : null}
       </div>
@@ -182,7 +177,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
         ) : null}
         {r && r.applicants > 0 ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <FigureStrip>
               <StatCard label="Applicants" icon={Users} value={r.applicants}
                 meter={cap ? { used: r.applicants, limit: cap, unit: "applicants", label: "Applicants against the cap" } : undefined}
                 hint={r.withdrawn ? `${r.withdrawn} withdrew` : undefined} />
@@ -193,7 +188,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
                 hint={r.outcome ? `${r.outcome.not_selected} not selected${r.outcome.released ? ", released" : ", not released yet"}` : "After you close the listing"} />
               <StatCard label="Time to decide" icon={Clock} value={duration(r.nodes[0]?.median_hours_in_node)}
                 hint="Median from applying to your resume decision" />
-            </div>
+            </FigureStrip>
             <div className="motion-list grid gap-6 xl:grid-cols-3">
               <ChartCard title="Funnel" className="xl:col-span-2" description="Applied, then reached and completed each stage, then shortlisted.">
                 <FunnelChart steps={r.funnel} />

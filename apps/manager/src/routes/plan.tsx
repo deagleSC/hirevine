@@ -3,11 +3,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Users } from "lucide-react";
 
 import { Badge } from "@hirevine/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -53,7 +53,7 @@ export function PlanPage() {
         ) : null}
         {u ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-2">
+            <FigureStrip>
               <StatCard
                 label="Listings"
                 icon={BriefcaseBusiness}
@@ -72,7 +72,7 @@ export function PlanPage() {
                     : "A listing stops taking applications when it reaches this."
                 }
               />
-            </div>
+            </FigureStrip>
             {!left ? (
               <Note tone="info" title="Need more listings?">
                 <p>
@@ -84,77 +84,65 @@ export function PlanPage() {
               </Note>
             ) : null}
             {u.listings.length ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Applicants by listing</CardTitle>
-                  <CardDescription>Published listings and how close each is to its cap.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Role</TableHead>
-                        <TableHead className="w-64">Applicants</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {u.listings.map((l) => (
-                        <TableRow
-                          key={l.listing_id}
-                          className="cursor-pointer"
-                          onClick={() => void navigate({ to: "/listings/$listingId/candidates", params: { listingId: l.listing_id } })}
-                        >
-                          <TableCell className="font-medium">
-                            <Link
-                              to="/listings/$listingId/candidates"
-                              params={{ listingId: l.listing_id }}
-                              onClick={(e) => e.stopPropagation()}
-                              className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                            >
-                              {titles[l.listing_id] ?? "Listing"}
-                            </Link>
-                            {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Full: not taking applications</div> : null}
-                          </TableCell>
-                          <TableCell>
-                            <UsageMeter meter={{ used: l.applicants, limit: l.cap, unit: "applicants" }} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            ) : null}
-            <Card>
-              <CardHeader>
-                <CardTitle>History</CardTitle>
-                <CardDescription>Everything that makes up your plan, including changes Hirevine made for you.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table data-testid="plan-history">
+              <Section title="Applicants by listing" description="Published listings and how close each is to its cap.">
+                <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>When</TableHead>
-                      <TableHead>Change</TableHead>
-                      <TableHead className="hidden sm:table-cell">From</TableHead>
-                      <TableHead className="hidden md:table-cell">Note</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead className="w-64">Applicants</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {history.map((h) => (
-                      <TableRow key={`${h.at}-${h.what}`}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(h.at)}</TableCell>
-                        <TableCell className="font-medium tabular-nums">{h.what}</TableCell>
-                        <TableCell className="hidden sm:table-cell">
-                          <Badge variant={h.admin ? "info" : "outline"}>{h.source}</Badge>
+                    {u.listings.map((l) => (
+                      <TableRow
+                        key={l.listing_id}
+                        className="cursor-pointer"
+                        onClick={() => void navigate({ to: "/listings/$listingId/candidates", params: { listingId: l.listing_id } })}
+                      >
+                        <TableCell className="font-medium">
+                          <Link
+                            to="/listings/$listingId/candidates"
+                            params={{ listingId: l.listing_id }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                          >
+                            {titles[l.listing_id] ?? "Listing"}
+                          </Link>
+                          {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Full: not taking applications</div> : null}
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">{h.reason}</TableCell>
+                        <TableCell>
+                          <UsageMeter meter={{ used: l.applicants, limit: l.cap, unit: "applicants" }} />
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
+              </Section>
+            ) : null}
+            <Section title="History" description="Everything that makes up your plan, including changes Hirevine made for you.">
+              <Table data-testid="plan-history">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>When</TableHead>
+                    <TableHead>Change</TableHead>
+                    <TableHead className="hidden sm:table-cell">From</TableHead>
+                    <TableHead className="hidden md:table-cell">Note</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {history.map((h) => (
+                    <TableRow key={`${h.at}-${h.what}`}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(h.at)}</TableCell>
+                      <TableCell className="font-medium tabular-nums">{h.what}</TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant={h.admin ? "info" : "outline"}>{h.source}</Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{h.reason}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
           </>
         ) : null}
       </div>

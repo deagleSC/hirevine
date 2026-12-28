@@ -71,7 +71,7 @@ function List({ title, apps }: { title: string; apps: Application[] }) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <h2 className="type-section">{title}</h2>
-      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+      <ul className="rows">
         {apps.map((a) => (
           <Row key={a.id} a={a} />
         ))}

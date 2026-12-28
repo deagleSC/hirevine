@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { fullDate, shortDate } from "@hirevine/ui/lib/format";
 import { unwrap } from "@hirevine/web-core";
@@ -34,65 +34,53 @@ function Counts({ title, about, heading, unit, rows, empty }: {
   empty: string;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{about}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {rows.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{heading}</TableHead>
-                <TableHead className="text-right">{unit}</TableHead>
+    <Section title={title} description={about}>
+      {rows.length ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{heading}</TableHead>
+              <TableHead className="text-right">{unit}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.name}>
+                <TableCell className="max-w-0 truncate" title={r.name}>{r.name}</TableCell>
+                <TableCell className="w-24 text-right tabular-nums">{count(r.n)}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.name}>
-                  <TableCell className="max-w-0 truncate" title={r.name}>{r.name}</TableCell>
-                  <TableCell className="w-24 text-right tabular-nums">{count(r.n)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : <p className="text-sm text-muted-foreground">{empty}</p>}
-      </CardContent>
-    </Card>
+            ))}
+          </TableBody>
+        </Table>
+      ) : <p className="text-sm text-muted-foreground">{empty}</p>}
+    </Section>
   );
 }
 
 function Days({ week }: { week: Week }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Day by day</CardTitle>
-        <CardDescription>Days run midnight to midnight in India.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Day</TableHead>
-              {["Visits", "Enquiries", "Hiring sign-ups", "Candidate sign-ups"].map((h) => (
-                <TableHead key={h} className="text-right whitespace-normal">{h}</TableHead>
+    <Section title="Day by day" description="Days run midnight to midnight in India.">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Day</TableHead>
+            {["Visits", "Enquiries", "Hiring sign-ups", "Candidate sign-ups"].map((h) => (
+              <TableHead key={h} className="text-right whitespace-normal">{h}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {week.days.map((d) => (
+            <TableRow key={d.day}>
+              <TableCell className="whitespace-nowrap">{WEEKDAY.format(new Date(midday(d.day)))} {shortDate(midday(d.day))}</TableCell>
+              {[week.missing_setting ? null : d.visits, d.enquiries, d.hiring_sign_ups, d.candidate_sign_ups].map((n, i) => (
+                <TableCell key={i} className="text-right tabular-nums">{n === null ? "–" : count(n)}</TableCell>
               ))}
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {week.days.map((d) => (
-              <TableRow key={d.day}>
-                <TableCell className="whitespace-nowrap">{WEEKDAY.format(new Date(midday(d.day)))} {shortDate(midday(d.day))}</TableCell>
-                {[week.missing_setting ? null : d.visits, d.enquiries, d.hiring_sign_ups, d.candidate_sign_ups].map((n, i) => (
-                  <TableCell key={i} className="text-right tabular-nums">{n === null ? "–" : count(n)}</TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+          ))}
+        </TableBody>
+      </Table>
+    </Section>
   );
 }
 
@@ -113,12 +101,12 @@ function Body({ week }: { week: Week }) {
           {week.error}. {week.read_at ? <>These are from <TimeAgo at={week.read_at} />.</> : null}
         </Note>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <FigureStrip>
         <StatCard icon={Users} label="Visits" value={connected ? count(total.visits) : "–"} hint={connected ? was(before.visits) : "Not connected"} />
         <StatCard icon={Inbox} label="Enquiries" value={count(total.enquiries)} hint={was(before.enquiries)} />
         <StatCard icon={UserPlus} label="Hiring sign-ups" value={count(total.hiring_sign_ups)} hint={was(before.hiring_sign_ups)} />
         <StatCard icon={UserRound} label="Candidate sign-ups" value={count(total.candidate_sign_ups)} hint={was(before.candidate_sign_ups)} />
-      </div>
+      </FigureStrip>
       <Days week={week} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Counts title="Where visits came from" about="PostHog's groups, most visits first." heading="Source" unit="Visits" rows={week.sources} empty={none} />

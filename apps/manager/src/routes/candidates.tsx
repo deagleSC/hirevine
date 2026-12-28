@@ -236,7 +236,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
         {error ? <Note tone="danger" title={errorMessage(error)} /> : null}
 
         {picked.length ? (
-          <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 rounded-lg border bg-muted px-3 py-2" role="toolbar" aria-label="Selected candidates">
+          <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 panel px-4 py-2 shadow-raised-lg" role="toolbar" aria-label="Selected candidates">
             <span className="text-sm font-medium tabular-nums">{picked.length} selected</span>
             <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
             <div className="ml-auto flex gap-2">
@@ -327,7 +327,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
                   <TableCell>
                     {r.status === "withdrawn" ? <StageStatusBadge status="withdrawn" /> : r.current ? <StageStatusBadge status={r.current.status} /> : null}
                     {waiting(r, closed) ? (
-                      <span className="mt-0.5 block text-xs text-foreground">
+                      <span className="mt-0.5 block text-xs font-medium text-warning-foreground">
                         Waiting on you{r.current?.scored_at ? <>, <TimeAgo at={r.current.scored_at} /></> : null}
                       </span>
                     ) : null}

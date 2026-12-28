@@ -291,9 +291,9 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
         </Empty>
       ) : null}
       {pages.items.length ? (
-        <ul className="flex flex-col overflow-hidden rounded-lg border" data-testid="notification-list">
+        <ul className="rows" data-testid="notification-list">
           {pages.items.map((n) => (
-            <li key={n.id} className="border-b last:border-b-0">
+            <li key={n.id}>
               <NotificationItem
                 n={n}
                 Link={Link}
