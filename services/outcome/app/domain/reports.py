@@ -204,7 +204,7 @@ async def edit(tx: Tx, bus: EventBus, report: dict[str, Any], application_id: uu
     fields: dict[str, Any] = {}
     if body is not None:
         if not body.strip():
-            raise Problem(400, "empty_message", "The message can't be empty")
+            raise Problem(422, "empty_message", "The message can't be empty")
         fields.update(body=body.strip(), status="edited", edited_by=actor_id, edited_at=datetime.now(UTC),
                       claimed_at=None)
     if decision is not None and decision != msg["decision"]:

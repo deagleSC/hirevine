@@ -387,7 +387,7 @@ async def test_bad_documents_are_refused_with_the_reason(client: AsyncClient, db
     r = await upload(client, inv, "slides.pptx", b"PK\x03\x04")
     assert r.status_code == 422 and r.json()["code"] == "unsupported_file"
     r = await upload(client, inv, "huge.pdf", b"x" * (10 * 1024 * 1024 + 1))
-    assert r.status_code == 422 and r.json()["code"] == "file_too_large"
+    assert r.status_code == 413 and r.json()["code"] == "file_too_large"
     r = await upload(client, inv, "short.md", b"# Hi\n\nToo short to review.")
     assert r.status_code == 422 and r.json()["code"] == "unreadable_file"
     r = await upload(client, inv, "fake.pdf", b"\x00\x01\x02 binary pretending to be text" * 20)

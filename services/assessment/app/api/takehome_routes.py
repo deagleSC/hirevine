@@ -147,7 +147,7 @@ async def start_upload(takehome_id: uuid.UUID, body: schemas.NewDocument, reques
     await _limit(request, principal)
     s = _settings(request)
     if body.size_bytes > s.takehome_max_document_bytes:
-        raise Problem(422, "file_too_large", f"The file is larger than {s.takehome_max_document_bytes // 1048576} MB.")
+        raise Problem(413, "file_too_large", f"The file is larger than {s.takehome_max_document_bytes // 1048576} MB.")
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         t = await _mine(tx, principal, takehome_id=takehome_id)
         domain.check_open(t, "document", await _allowed(tx, t))

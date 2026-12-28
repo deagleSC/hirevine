@@ -218,7 +218,7 @@ async def set_reply_date(listing_id: uuid.UUID, body: schemas.ReplyDate, request
     if body.reply_by is not None and body.reply_by < datetime.now(IST).date():
         raise Problem(400, "date_passed", "Choose today or a later day")
     if principal.workspace_id is None:
-        raise Problem(403, "no_workspace", "Your account has no workspace")
+        raise Problem(409, "no_workspace", "This account has no workspace")
     async with _db(request).transaction(principal.claims()) as tx:
         await repo.set_reply_date(tx, principal.workspace_id, listing_id, body.reply_by)
     return body

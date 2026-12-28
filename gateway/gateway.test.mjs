@@ -29,6 +29,7 @@ test("internal routes are never exposed", () => {
   assert.equal(match(routes, "/internal/outbox/backlog"), null);
   const cfg = vercelConfig(routes);
   assert.equal(cfg.routes[0].status, 404);
+  assert.equal(cfg.overrides["404.json"].contentType, "application/problem+json");
   assert.match("/internal/anything", new RegExp(`^${cfg.routes[0].src}$`));
 });
 

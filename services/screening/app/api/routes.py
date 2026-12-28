@@ -65,7 +65,7 @@ async def start_upload(body: schemas.NewResume, request: Request,
     if suffix not in (".pdf", ".docx"):
         raise Problem(422, "unsupported_file", "Upload a PDF or Word (.docx) file")
     if body.size_bytes > _settings(request).resume_max_bytes:
-        raise Problem(422, "file_too_large", "The file is larger than 10 MB")
+        raise Problem(413, "file_too_large", "The file is larger than 10 MB")
     resume_id = uuid.uuid4()
     key = f"resumes/{principal.user_id}/{resume_id}{suffix}"
     content_type = schemas.CONTENT_TYPES[0] if suffix == ".pdf" else schemas.CONTENT_TYPES[1]

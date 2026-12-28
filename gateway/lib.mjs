@@ -34,5 +34,6 @@ export function vercelConfig(routes) {
       { handle: "filesystem" },
       { src: "/.*", status: 404, dest: "/404.json" },
     ],
+    overrides: { "404.json": { contentType: "application/problem+json" } }, // like every other error
   };
 }
