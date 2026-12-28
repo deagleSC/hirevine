@@ -80,23 +80,23 @@ VENDORS: tuple[Vendor, ...] = (
     Vendor("openrouter", "OpenRouter", AI, "The AI models", "https://openrouter.ai/activity",
            "https://status.openrouter.ai", (
         Figure("credit", "Account credit used", "USD", None, "openrouter.credit",
-               note="Of all the credit ever bought. When it runs out, every AI step stops until someone adds more"),
+               note="Of all credit purchased. When it runs out, AI work stops until more is added"),
         Figure("spend", "Spent on this key", "USD", None, "openrouter.used",
                note="The limit is the one set on the key"),
         Figure("calls", "AI requests in the last 30 days", "requests", None, "ai.calls", activity=True),
         Figure("cost", "Cost of those requests", "INR", None, "ai.cost_inr", activity=True,
-               note="Priced as the AI budgets are"),
+               note="Based on the model prices used for budgets"),
     )),
     Vendor("livekit", "LiveKit", AI, "Voice interviews", "https://cloud.livekit.io", "https://status.livekit.io", (
         Figure("minutes", "Voice minutes this month", "minutes", 1000, "voice.minutes",
-               note="Counted from our finished interviews, so LiveKit's own count can be a little higher",
+               note="Counted from completed interviews, so LiveKit's own count can be slightly higher",
                monthly=True),
         Figure("inference", "Voice model credit used this month", "USD", 2.5, monthly=True),
     )),
     Vendor("langfuse", "Langfuse", INSIGHT, "Traces of AI calls", "https://cloud.langfuse.com",
            "https://status.langfuse.com", (
         Figure("units", "Units this month", "units", 50_000, monthly=True),
-    ), note="The services don't send anything to Langfuse yet"),
+    ), note="The services do not send data to Langfuse yet"),
     Vendor("sentry", "Sentry", INSIGHT, "Errors in the sites and services", "https://sentry.io",
            "https://status.sentry.io", (
         Figure("errors", "Errors in the last 30 days", "errors", 5000, "sentry.errors"),
@@ -228,11 +228,12 @@ async def attempt(source: str, call: Any) -> tuple[str, dict[str, Any] | None, s
     try:
         return source, await asyncio.wait_for(call, 12), None
     except (TimeoutError, httpx.TimeoutException):
-        return source, None, "It didn't answer in time"
+        return source, None, "The provider did not respond in time"
     except httpx.HTTPStatusError as e:
         code = e.response.status_code
-        return source, None, "It refused our key" if code in (401, 403) else f"It answered with error {code}"
+        refused = code in (401, 403)
+        return source, None, "The access key was refused" if refused else f"The provider returned error {code}"
     except (httpx.HTTPError, Problem):
-        return source, None, "We couldn't reach it"
+        return source, None, "The provider could not be reached"
     except Exception:
-        return source, None, "It answered in a way we don't understand"
+        return source, None, "The provider's response could not be read"

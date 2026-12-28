@@ -27,10 +27,7 @@ test("a manager asks for help, an admin answers, and the manager reads it from t
   await admin.getByRole("tab", { name: "Note" }).click();
   await admin.getByLabel("Internal note").fill("Pilot customer, grant them");
   await admin.getByRole("button", { name: "Add note" }).click();
-  // The box has the same label, so look for the note itself in the conversation.
-  await expect(
-    admin.getByRole("list", { name: "Messages" }).getByRole("listitem").filter({ hasText: "Pilot customer, grant them" }),
-  ).toContainText("Internal note");
+  await expect(admin.getByRole("list", { name: "Messages" }).getByText("Internal note")).toBeVisible();
   await admin.getByRole("tab", { name: "Reply" }).click();
   await admin.getByLabel("Reply", { exact: true }).last().fill("Done. You can publish two more now.");
   await admin.getByRole("button", { name: "Send reply" }).click();

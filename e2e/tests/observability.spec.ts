@@ -33,9 +33,9 @@ test("every integration shows, and a metric entered at 80% of its limit raises a
     await expect(page.getByRole("dialog")).toHaveCount(0);
   };
   await enter("3.2");
-  await expect(menu).toContainText("need attention");
+  await expect(menu).toContainText("requiring action");
   await tabs.getByRole("link", { name: "Summary" }).click();
-  const alert = page.getByRole("region", { name: /Needs attention/ }).getByRole("listitem").filter({ hasText: "Active CPU this month is over 80% of its limit" });
+  const alert = page.getByRole("region", { name: /Action required/ }).getByRole("listitem").filter({ hasText: "Active CPU this month is over 80% of its limit" });
   await alert.getByRole("link", { name: "View integration for Vercel" }).click();
   // The link opens the integration it is about.
   await expect(page.getByRole("link", { name: "Dashboard of Vercel" })).toBeInViewport();

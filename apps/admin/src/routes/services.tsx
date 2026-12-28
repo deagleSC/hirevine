@@ -3,6 +3,7 @@ import { RotateCw } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
+import { Section } from "@hirevine/ui/blocks/section";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Button } from "@hirevine/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
@@ -100,28 +101,24 @@ function BackgroundJobs() {
   const stuck = jobs.data?.filter((s) => s.failed || s.outbox_last_error) ?? [];
   const unread = jobs.data?.filter((s) => !s.reachable).map((s) => s.service) ?? [];
   return (
-    <section aria-labelledby="jobs" className="flex flex-col gap-3">
-      <div>
-        <h2 id="jobs" className="text-lg font-semibold">Failed jobs</h2>
-        <p className="text-sm text-muted-foreground">Background work that stopped after its automatic retries. Retrying a job that has already completed has no effect.</p>
-      </div>
+    <Section title="Failed jobs" description="Background work that stopped after its automatic retries. Retrying a job that has already completed has no effect.">
       <QueryState isPending={jobs.isPending} error={jobs.data ? null : jobs.error} label="failed jobs" />
-      {unread.length ? <Note tone="warning" title={`Not included, because they didn't respond: ${unread.join(", ")}`} /> : null}
+      {unread.length ? <Note tone="warning" title={`Not included, because they did not respond: ${unread.join(", ")}`} /> : null}
       {jobs.data && !stuck.length ? (
-        <p className="rounded-lg bg-success px-4 py-3 text-sm text-success-foreground">No failed jobs.</p>
+        <p className="rounded-xl bg-success px-5 py-4 text-sm text-success-foreground shadow-raised-sm">No failed jobs. Background work is completing normally.</p>
       ) : null}
       {stuck.map((s) => (
-        <section key={s.service} aria-label={`Failed jobs in ${s.service}`} className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground md:p-6">
+        <section key={s.service} aria-label={`Failed jobs in ${s.service}`} className="flex flex-col gap-3 panel p-4 md:p-6">
           <h3 className="font-medium"><span className="capitalize">{s.service}</span> <span className="font-normal text-muted-foreground tabular-nums">{s.failed}</span></h3>
           {s.outbox_last_error ? (
-            <Note tone="warning" title="The last event couldn't be sent">
+            <Note tone="warning" title="The last event could not be sent">
               <span className="font-mono text-xs">{s.outbox_last_error}</span>
             </Note>
           ) : null}
           {s.failed ? <Failures service={s.service} failed={s.failed} /> : null}
         </section>
       ))}
-    </section>
+    </Section>
   );
 }
 
@@ -130,42 +127,36 @@ const seconds = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed
 function Services() {
   const services = useServices();
   return (
-    <section aria-labelledby="services" className="flex flex-col gap-3">
-      <div>
-        <h2 id="services" className="text-lg font-semibold">Service health</h2>
-        <p className="text-sm text-muted-foreground">Response times include the database. A service that has been idle takes a few seconds to start.</p>
-      </div>
+    <Section title="Service health" description="Response times include the database. A service that has been idle takes a few seconds to start.">
       <QueryState isPending={services.isPending} error={services.data ? null : services.error} label="services" />
       {services.data ? (
-        <div className="rounded-xl border bg-card p-2 text-card-foreground">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Service</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Response time</TableHead>
-                <TableHead className="text-right">Failed jobs</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">Events waiting</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Service</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Response time</TableHead>
+              <TableHead className="text-right">Failed jobs</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">Events waiting</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {services.data.map((s) => (
+              <TableRow key={s.service} className={s.state === "down" || s.failures ? "bg-warning/40" : undefined}>
+                <TableCell className="font-medium capitalize">{s.service}</TableCell>
+                <TableCell><StatusBadge status={s.state} /></TableCell>
+                <TableCell className="text-right tabular-nums">{s.ms === null ? "–" : seconds(s.ms)}</TableCell>
+                <TableCell className="text-right tabular-nums">{s.state === "down" ? "–" : s.failures}</TableCell>
+                <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                  {s.state === "down" ? "–" : s.outbox_unsent}
+                  {s.outbox_oldest ? <span className="text-muted-foreground"> since <TimeAgo at={s.outbox_oldest} /></span> : null}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {services.data.map((s) => (
-                <TableRow key={s.service} className={s.state === "down" || s.failures ? "bg-warning/40" : undefined}>
-                  <TableCell className="font-medium capitalize">{s.service}</TableCell>
-                  <TableCell><StatusBadge status={s.state} /></TableCell>
-                  <TableCell className="text-right tabular-nums">{s.ms === null ? "–" : seconds(s.ms)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{s.state === "down" ? "–" : s.failures}</TableCell>
-                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                    {s.state === "down" ? "–" : s.outbox_unsent}
-                    {s.outbox_oldest ? <span className="text-muted-foreground"> since <TimeAgo at={s.outbox_oldest} /></span> : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       ) : null}
-    </section>
+    </Section>
   );
 }
 
