@@ -1,5 +1,10 @@
 import { withoutCode } from "./link";
 
+let capture: ((error: unknown) => void) | undefined;
+
+/** A crash that a screen caught, which Sentry doesn't see by itself. */
+export const reportCrash = (error: unknown): void => capture?.(error);
+
 // Error tracking in the browser. Sentry is loaded only when a DSN is configured, so it costs nothing
 // in bundles for local development.
 export async function initErrorTracking(options: { dsn?: string; environment?: string; app: string }): Promise<void> {
@@ -23,4 +28,5 @@ export async function initErrorTracking(options: { dsn?: string; environment?: s
       return crumb;
     },
   });
+  capture = Sentry.captureException;
 }
