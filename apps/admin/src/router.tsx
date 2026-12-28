@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
-import { AuthPage, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, CrashScreen, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { AdminShell } from "./components/shell";
 import { QueryState } from "./components/states";
@@ -195,6 +195,7 @@ export const router = createRouter({
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to the overview" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to the overview" />,
 });
 
 declare module "@tanstack/react-router" {
