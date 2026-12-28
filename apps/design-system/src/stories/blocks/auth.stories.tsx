@@ -10,7 +10,7 @@ const meta = {
   parameters: { layout: "fullscreen" },
   args: { mode: "sign-in", title: "Sign in to Hirevine", description: "For hiring managers and their teams.", onSubmit: () => {} },
   render: (args) => (
-    <AuthLayout tagline="Transparent, evidence-based hiring.">
+    <AuthLayout tagline="Hiring that shows its work.">
       <AuthForm {...args} />
     </AuthLayout>
   ),
@@ -40,7 +40,7 @@ export const Invited: Story = {
 };
 export const NewPassword: Story = {
   render: () => (
-    <AuthLayout tagline="Transparent, evidence-based hiring.">
+    <AuthLayout tagline="Hiring that shows its work.">
       <NewPasswordForm error={null} onSubmit={() => {}} />
     </AuthLayout>
   ),

@@ -19,7 +19,7 @@ import { ManagerShell } from "./routes/shell";
 import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
 
-const TAGLINE = "Transparent, evidence-based hiring.";
+const TAGLINE = "Hiring that shows its work.";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
