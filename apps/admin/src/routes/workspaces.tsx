@@ -6,13 +6,12 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/compo
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { UsageMeter } from "@hirevine/ui/blocks/stat-card";
 import { unwrapPage } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { ShowMore, useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr, shortDate } from "../lib/format";
-import { useDebounced } from "../lib/use-debounced";
 
 export function WorkspacesPage() {
   const navigate = useNavigate();

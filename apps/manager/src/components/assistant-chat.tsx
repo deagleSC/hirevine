@@ -27,9 +27,8 @@ import { authFetch } from "@hirevine/web-core";
 import { auth } from "../api";
 import { API_URL } from "../env";
 import { answerParts } from "../lib/answers";
-import { useBoard } from "../lib/board";
+import { usePeople, useSummary } from "../lib/candidates";
 import { chats } from "../lib/chats";
-import { decidable } from "../lib/decisions";
 import { candidateFollowUps } from "../lib/follow-ups";
 import { CandidateRows } from "./candidate-rows";
 
@@ -94,7 +93,7 @@ export function AssistantChat(props: { listingId: string; owner: string }) {
 
 function Questions({ listingId, owner }: { listingId: string; owner: string }) {
   const { messages, sendMessage, regenerate, stop, status, error, clearError } = useChat({ chat: chatFor(listingId, owner) });
-  const board = useBoard(listingId).data;
+  const summary = useSummary(listingId).data;
   const textarea = useRef<HTMLTextAreaElement>(null);
   const working = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
@@ -113,11 +112,13 @@ function Questions({ listingId, owner }: { listingId: string; owner: string }) {
   const asked = messages.filter((m) => m.role === "user").map(text);
   // The one person the last answer was about, for "why did they get that score?".
   const named = last?.role === "assistant" ? answerParts(text(last)).flatMap((p) => ("people" in p ? p.people : [])) : [];
-  const about = named.length === 1 && board?.rows.find((r) => r.application_id === named[0]!.id)?.resume_score != null ? named[0]!.name : undefined;
-  const followUps = working || unanswered || error ? [] : candidateFollowUps(board && {
-    total: board.rows.length,
-    waiting: board.closure ? 0 : board.rows.filter((r) => decidable(r).stop).length,
-    withdrawn: board.rows.filter((r) => r.status === "withdrawn").length,
+  const only = named.length === 1 ? named[0]! : undefined;
+  const row = usePeople(listingId, only && !working ? [only.id] : []).data?.find((r) => r.application_id === only?.id);
+  const about = row?.resume_score != null ? only?.name : undefined;
+  const followUps = working || unanswered || error ? [] : candidateFollowUps(summary && {
+    total: summary.total,
+    waiting: summary.waiting,
+    withdrawn: summary.counts.withdrawn ?? 0,
   }, asked, about);
 
   return (
@@ -149,7 +150,7 @@ function Questions({ listingId, owner }: { listingId: string; owner: string }) {
                 <MessageContent className="w-full">
                   {answerParts(words).map((p, n) =>
                     "people" in p ? (
-                      <CandidateRows key={n} listingId={listingId} people={p.people} board={board} why={why} />
+                      <CandidateRows key={n} listingId={listingId} people={p.people} closed={!!summary?.closure} why={why} />
                     ) : (
                       <MessageResponse key={n} components={{ a: AnswerLink }}>{p.text}</MessageResponse>
                     ),

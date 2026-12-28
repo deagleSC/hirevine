@@ -168,7 +168,8 @@ and the review order itself. The default limit is 200 applicants a listing, but 
 
 - Numbered pages suit it: the table already shows "1 to 25 of 48", and scores change while people read, which breaks a
   cursor.
-- One decision accepts up to 200 names, so "select all" on a longer list has to send batches or say what it left out.
+- One decision accepts up to 200 names, so the app sends a longer list in batches. If a later batch fails, the page lists
+  who wasn't moved.
 - The pipeline assistant also reads the board and moves to the summary and `ids`.
 - The outcome report splits the same way: `GET /v1/outcome/listings/{id}/summary` for its status, weights and counts, and
   `…/candidates?page=` for the table. A candidate's outcome says who is before and after them (`queue`).
@@ -195,7 +196,7 @@ Every list with a bare array changes shape, and services and apps don't go live 
 | 2. Tolerant readers (built) | The three apps, the admin service and `scripts/demo` accept an array or `{ items }`. The three copies of `unwrap` become one in `web-core` | Live in production before step 3 merges |
 | 3. Bare arrays (built) | The 16 operations return `items`. Admin users, organisations, listings and invites, support requests, applications and versions page, with the "Show more" button the other lists use. Titles come from the new `ids` filter | No bare array is left in the API document; row 51 can be reached in admin users |
 | 4. Error codes (built) | The table above, one service at a time | Each `code` has one status, except the cases listed below |
-| 5. Candidates, outcome and failed jobs (endpoints built) | The new endpoints, then the screens once those are live: every project deploys at once, so in one release a screen could ask for an endpoint that isn't there yet | A listing with 1,000 candidates opens with 25 rows, and "select all" still reaches everyone waiting |
+| 5. Candidates, outcome and failed jobs (built) | The new endpoints, then the screens once those are live: every project deploys at once, so in one release a screen could ask for an endpoint that isn't there yet | A listing with 1,000 candidates opens with 25 rows, and "select all" still reaches everyone waiting |
 | 6. Clean up | Remove the array support from step 2, `/board` and the other answers step 5 replaced | A search for it finds nothing |
 
 - **Pull requests:** step 2 is a small one that has to be live first. Steps 1 and 3 to 5 fit the project's rule of one main

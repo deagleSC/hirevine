@@ -7,7 +7,8 @@ import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
+import { errorMessage, unwrap, unwrapList, unwrapPage } from "@hirevine/web-core";
+import { ShowMore, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
@@ -45,6 +46,52 @@ function RetryButton({ service, failure }: { service: string; failure: Failure }
   );
 }
 
+function Failures({ service, failed }: { service: string; failed: number }) {
+  // The count is in the key, so a job that fails or clears while the page is open refreshes the rows.
+  const { list, rows } = usePages(
+    ["jobs", service, failed],
+    (query) => unwrapPage(api.GET("/v1/admin/jobs/{service}/failures", { params: { path: { service }, query } })),
+    { keepPrevious: true },
+  );
+  if (!rows) return <QueryState isPending={list.isPending} error={list.error} label="failed jobs" />;
+  return (
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Event</TableHead>
+            <TableHead className="hidden md:table-cell">Consumer</TableHead>
+            <TableHead className="hidden lg:table-cell">Error</TableHead>
+            <TableHead className="hidden sm:table-cell">Failed</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((f) => (
+            <TableRow key={f.id}>
+              <TableCell className="font-mono text-xs">{f.event_type}</TableCell>
+              <TableCell className="hidden md:table-cell">{f.consumer}</TableCell>
+              <TableCell className="hidden max-w-xs truncate font-mono text-xs lg:table-cell" title={f.error}>
+                {f.error}
+              </TableCell>
+              <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
+                {dateTime(f.failed_at)}
+                {f.attempts > 1 ? ` · ${f.attempts} tries` : ""}
+              </TableCell>
+              <TableCell className="text-right">
+                <RetryButton service={service} failure={f} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <ShowMore list={list} />
+    </>
+  );
+}
+
 function ServiceCard({ jobs }: { jobs: Schemas["AdminServiceJobs"] }) {
   return (
     <Card>
@@ -52,13 +99,13 @@ function ServiceCard({ jobs }: { jobs: Schemas["AdminServiceJobs"] }) {
         <CardTitle className="capitalize">{jobs.service}</CardTitle>
         <CardDescription>
           {jobs.reachable
-            ? `${jobs.failures.length} failed · ${jobs.outbox_unsent} waiting to send${jobs.outbox_oldest ? ` since ${dateTime(jobs.outbox_oldest)}` : ""}`
+            ? `${jobs.failed} failed · ${jobs.outbox_unsent} waiting to send${jobs.outbox_oldest ? ` since ${dateTime(jobs.outbox_oldest)}` : ""}`
             : "Not reachable"}
         </CardDescription>
         <CardAction>
           {!jobs.reachable ? (
             <Badge variant="destructive">Down</Badge>
-          ) : jobs.failures.length ? (
+          ) : jobs.failed ? (
             <Badge variant="warning">Needs a look</Badge>
           ) : (
             <Badge variant="success">
@@ -67,46 +114,14 @@ function ServiceCard({ jobs }: { jobs: Schemas["AdminServiceJobs"] }) {
           )}
         </CardAction>
       </CardHeader>
-      {jobs.outbox_last_error || jobs.failures.length ? (
+      {jobs.outbox_last_error || jobs.failed ? (
         <CardContent className="flex flex-col gap-4">
           {jobs.outbox_last_error ? (
             <Note tone="warning" title="The outbox couldn't send its last event">
               <span className="font-mono text-xs">{jobs.outbox_last_error}</span>
             </Note>
           ) : null}
-          {jobs.failures.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead className="hidden md:table-cell">Consumer</TableHead>
-                  <TableHead className="hidden lg:table-cell">Error</TableHead>
-                  <TableHead className="hidden sm:table-cell">Failed</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jobs.failures.map((f) => (
-                  <TableRow key={f.id}>
-                    <TableCell className="font-mono text-xs">{f.event_type}</TableCell>
-                    <TableCell className="hidden md:table-cell">{f.consumer}</TableCell>
-                    <TableCell className="hidden max-w-xs truncate font-mono text-xs lg:table-cell" title={f.error}>
-                      {f.error}
-                    </TableCell>
-                    <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
-                      {dateTime(f.failed_at)}
-                      {f.attempts > 1 ? ` · ${f.attempts} tries` : ""}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <RetryButton service={jobs.service} failure={f} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : null}
+          {jobs.failed ? <Failures service={jobs.service} failed={jobs.failed} /> : null}
         </CardContent>
       ) : null}
     </Card>
@@ -115,7 +130,7 @@ function ServiceCard({ jobs }: { jobs: Schemas["AdminServiceJobs"] }) {
 
 export function JobsPage() {
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => unwrapList(api.GET("/v1/admin/jobs")), refetchInterval: 30_000 });
-  const failed = jobs.data?.reduce((n, s) => n + s.failures.length, 0) ?? 0;
+  const failed = jobs.data?.reduce((n, s) => n + s.failed, 0) ?? 0;
   return (
     <AdminShell title="Jobs and events">
       <div className="flex flex-col gap-6">

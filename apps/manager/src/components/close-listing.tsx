@@ -22,8 +22,7 @@ import { toast } from "@hirevine/ui/components/sonner";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { useBoard } from "../lib/board";
-import { reviewQueue } from "../lib/queue";
+import { useInStage, useQueue } from "../lib/candidates";
 
 type Mode = "wait" | "stop";
 
@@ -57,13 +56,10 @@ function useClose(listingId: string, onDone: () => void) {
   });
 }
 
-const IN_STAGE = ["invited", "in_progress", "submitted"];
-
 /** Who closing touches, by name: those still in a stage, and those the manager hasn't decided on. */
 function Affected({ listingId, undecided }: { listingId: string; undecided?: boolean }) {
-  const board = useBoard(listingId).data;
-  const inStage = (board?.rows ?? []).filter((r) => r.status === "active" && r.current && r.current.node_type !== "outcome" && IN_STAGE.includes(r.current.status));
-  const waiting = undecided ? reviewQueue(board) : [];
+  const inStage = useInStage(listingId).data ?? [];
+  const waiting = useQueue(listingId, { enabled: !!undecided }).data ?? [];
   if (!inStage.length && !waiting.length) return null;
   return (
     <div className="flex flex-col gap-3">

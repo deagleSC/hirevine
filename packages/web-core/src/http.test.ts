@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { done, unwrap, unwrapAll, unwrapList, unwrapPage } from "./http";
+import { done, unwrap, unwrapAll, unwrapList, unwrapNumbered, unwrapPage } from "./http";
 
 const ok = <T>(data: T) => Promise.resolve({ data, response: new Response(null, { status: 200 }) });
 const failed = (error: unknown) => Promise.resolve({ error, response: new Response(null, { status: 409 }) });
@@ -24,6 +24,18 @@ it("follows the pages to the end when a screen needs every row", async () => {
   });
   expect(rows).toEqual([1, 2, 3]);
   expect(asked).toEqual([{ limit: 100 }, { limit: 100, cursor: "a" }]);
+});
+
+it("reads every numbered page", async () => {
+  const asked: number[] = [];
+  const all = Array.from({ length: 250 }, (_, i) => i);
+  const load = (rows: number[]) => ({ page, page_size }: { page: number; page_size: number }) => {
+    asked.push(page);
+    return ok({ items: rows.slice((page - 1) * page_size, page * page_size), total: rows.length });
+  };
+  expect(await unwrapNumbered(load(all))).toEqual(all);
+  expect(await unwrapNumbered(load([]))).toEqual([]);
+  expect(asked).toEqual([1, 2, 3, 1]);
 });
 
 it("throws the service's problem with its code, detail and trace", async () => {

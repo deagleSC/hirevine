@@ -17,6 +17,7 @@ import { Note } from "@hirevine/ui/blocks/note";
 import { PeopleList } from "@hirevine/ui/blocks/people-list";
 import { QueueNav } from "@hirevine/ui/blocks/queue-nav";
 import { StageBadge, StageStatusBadge, type StageStatus, type StageType } from "@hirevine/ui/blocks/stage-badge";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
@@ -35,7 +36,7 @@ import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { toast } from "@hirevine/ui/components/sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { errorMessage, unwrap } from "@hirevine/web-core";
+import { errorMessage, unwrap, unwrapNumbered } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
@@ -45,7 +46,7 @@ import { useListing } from "../lib/listing";
 import { ManagerShell, NoteLink } from "./shell";
 
 type Row = Schemas["CandidateRow"];
-type Report = Schemas["OutcomeReport"];
+type Report = Schemas["OutcomeSummary"];
 
 const rel = (r: Row["relative"]) =>
   r ? { rank: r.rank, poolSize: r.pool_size, percentile: r.percentile ?? null, poolLabel: r.pool_label } : null;
@@ -59,10 +60,25 @@ function flagText(f: string) {
 
 function useReport(listingId: string, closed: boolean) {
   return useQuery({
-    queryKey: ["outcome", listingId],
-    queryFn: () => unwrap(api.GET("/v1/outcome/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
+    queryKey: ["outcome", listingId, "summary"],
+    queryFn: () => unwrap(api.GET("/v1/outcome/listings/{listing_id}/summary", { params: { path: { listing_id: listingId } } })),
     // Freezing and drafting run in the background once the listing closes: check every few seconds until done.
     refetchInterval: (q) => (q.state.data?.status === "drafting" || (closed && q.state.data?.status === "live") ? 4000 : false),
+  });
+}
+
+const loadCandidates = (listingId: string, query: { page: number; page_size?: number }) =>
+  api.GET("/v1/outcome/listings/{listing_id}/candidates", { params: { path: { listing_id: listingId }, query } });
+
+/** One page of the ranked table. The page before stays on screen while the next one loads. */
+function useCandidates(listingId: string, page: number, closed: boolean) {
+  return useQuery({
+    queryKey: ["outcome", listingId, "candidates", page],
+    queryFn: () => unwrap(loadCandidates(listingId, { page })),
+    placeholderData: (before, from) => (from?.queryKey[1] === listingId ? before : undefined),
+    // Until everyone on it has a decision (the scores froze) and a message (it's drafted), as the report does.
+    refetchInterval: (q) =>
+      closed && q.state.data?.items.some((c) => c.status === "active" && (!c.decision || c.message_status === "pending")) ? 4000 : false,
   });
 }
 
@@ -127,7 +143,12 @@ function ReleaseDialog({ report }: { report: Report }) {
   });
   const shortlist = report.counts?.shortlist ?? 0;
   const rest = report.counts?.not_selected ?? 0;
-  const told = report.candidates.filter((c) => c.decision && c.status !== "withdrawn");
+  const everyone = useQuery({
+    queryKey: ["outcome", report.listing_id, "everyone"],
+    enabled: open,
+    queryFn: () => unwrapNumbered((query) => loadCandidates(report.listing_id, query)),
+  });
+  const told = everyone.data?.filter((c) => c.decision && c.status !== "withdrawn");
   return (
     <Dialog
       open={open}
@@ -150,10 +171,16 @@ function ReleaseDialog({ report }: { report: Report }) {
             undone.
           </DialogDescription>
         </DialogHeader>
-        <PeopleList
-          label="Who gets a decision"
-          people={told.map((c) => ({ id: c.application_id, name: c.candidate_name, detail: <DecisionBadge decision={c.decision ?? null} /> }))}
-        />
+        {told ? (
+          <PeopleList
+            label="Who gets a decision"
+            people={told.map((c) => ({ id: c.application_id, name: c.candidate_name, detail: <DecisionBadge decision={c.decision ?? null} /> }))}
+          />
+        ) : everyone.error ? (
+          <Note tone="danger" title={errorMessage(everyone.error)} />
+        ) : (
+          <Skeleton className="h-24" />
+        )}
         <Field>
           <FieldLabel htmlFor={`${id}-title`}>Type the listing's title to confirm</FieldLabel>
           <Input id={`${id}-title`} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={report.listing_title} autoComplete="off" />
@@ -180,7 +207,10 @@ export function OutcomePage({ listingId }: { listingId: string }) {
   const navigate = useNavigate();
   const listing = useListing(listingId);
   const report = useReport(listingId, listing.data?.status === "closed");
+  const [page, setPage] = useState(1);
+  const table = useCandidates(listingId, page, listing.data?.status === "closed");
   const r = report.data;
+  const t = table.data;
   const l = listing.data;
   const frozen = r && r.status !== "live";
   const open = (id: string) =>
@@ -209,14 +239,15 @@ export function OutcomePage({ listingId }: { listingId: string }) {
             </p>
           ) : null}
         </div>
-        {report.error ? <Note tone="danger" title={errorMessage(report.error)} /> : null}
+        {report.error ?? table.error ? <Note tone="danger" title={errorMessage(report.error ?? table.error)} /> : null}
         {r ? <StatusNote report={r} listing={l} /> : null}
-        {report.isPending ? (
+        {report.isPending || table.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading outcomes">
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
-        ) : r && r.candidates.length ? (
+        ) : r && t?.items.length ? (
+          <div className="flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>
@@ -231,7 +262,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {r.candidates.map((c) => (
+              {t.items.map((c) => (
                 <TableRow key={c.application_id} className="cursor-pointer" onClick={() => open(c.application_id)}>
                   <TableCell>
                     <Link
@@ -269,7 +300,11 @@ export function OutcomePage({ listingId }: { listingId: string }) {
               ))}
             </TableBody>
           </Table>
-        ) : r ? (
+          <TablePager page={t.page} pages={Math.ceil(t.total / t.page_size)} onPage={setPage}>
+            {(t.page - 1) * t.page_size + 1} to {(t.page - 1) * t.page_size + t.items.length} of {t.total}
+          </TablePager>
+          </div>
+        ) : r && t ? (
           <p className="text-sm text-muted-foreground">No candidates.</p>
         ) : null}
       </div>
@@ -306,7 +341,8 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
   useEffect(() => setBody(m?.body ?? ""), [m?.body]);
   const onDone = (data: Schemas["CandidateOutcome"]) => {
     queryClient.setQueryData(key, data);
-    void queryClient.invalidateQueries({ queryKey: ["outcome", listingId], exact: true });
+    // Everything about the listing's outcomes but this candidate's, which just arrived.
+    void queryClient.invalidateQueries({ queryKey: ["outcome", listingId], predicate: (x) => x.queryKey[2] !== applicationId });
   };
   const edit = useMutation({
     mutationFn: (b: { decision?: OutcomeDecision; body?: string }) =>
@@ -332,10 +368,9 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
   const c = d?.candidate;
   const relative = c ? rel(c.relative) : null;
   const cited = new Set(m?.citations.map((x) => x.ref));
-  // The other messages to read, in the outcome table's order.
-  const people = (useReport(listingId, true).data?.candidates ?? []).filter((x) => x.decision && x.status !== "withdrawn");
-  const place = people.findIndex((x) => x.application_id === applicationId);
-  const stop = (x: Row | undefined) => (x ? { name: x.candidate_name, href: `/listings/${listingId}/outcome/${x.application_id}` } : undefined);
+  // The messages before and after this one, in the outcome table's order.
+  const queue = d?.queue;
+  const stop = (x: Schemas["QueueStop"] | null | undefined) => (x ? { name: x.candidate_name, href: `/listings/${listingId}/outcome/${x.application_id}` } : undefined);
 
   return (
     <ManagerShell
@@ -347,9 +382,9 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
         { title: "Outcome", href: `/listings/${listingId}/outcome` },
       ]}
       subheader={
-        place >= 0 ? (
-          <QueueNav previous={stop(people[place - 1])} next={stop(people[place + 1])} Link={NoteLink}>
-            {place + 1} of {people.length} messages
+        queue ? (
+          <QueueNav previous={stop(queue.previous)} next={stop(queue.next)} Link={NoteLink}>
+            {queue.place} of {queue.total} messages
           </QueueNav>
         ) : null
       }

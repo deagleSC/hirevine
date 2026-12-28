@@ -1,6 +1,7 @@
+import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Ban, ChevronRight, ChevronsRight, Search, Sparkles, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
 import { StageBadge, StageStatusBadge, STAGES } from "@hirevine/ui/blocks/stage-badge";
@@ -15,18 +16,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { errorMessage } from "@hirevine/web-core";
+import { useDebounced } from "@hirevine/web-core/pages";
 
 import { StopWaitingButton } from "../components/close-listing";
 import { DecisionDialog, type Decision, type DecisionResult } from "../components/decision-dialog";
 import { ListingShell } from "../components/listing-shell";
 import { ReplyDate } from "../components/reply-date";
-import { useBoard } from "../lib/board";
+import { loadQueue, useCandidates, useSummary } from "../lib/candidates";
 import { useOverview } from "../lib/overview";
 import { dateTime, lpa, NOTICE, shortDate } from "../lib/format";
-import { decidable } from "../lib/decisions";
-import { inFilter, matches, SORTS, sortRows, STAGE_ORDER, waiting, type Filter, type Row, type Sort } from "../lib/queue";
-
-const PAGE = 25;
+import { byStanding, SORTS, STAGE_ORDER, waiting, type Filter, type Person, type Row, type Sort } from "../lib/queue";
 
 function Recommendation({ row }: { row: Row }) {
   const r = row.current;
@@ -61,34 +60,56 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
   select?: string;
 }) {
   const navigate = useNavigate();
-  const board = useBoard(listingId);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(select?.split(",")));
+  const summary = useSummary(listingId);
   const [page, setPage] = useState(1);
+  const search = useDebounced(q.trim());
+  const table = useCandidates(listingId, { show, q: search, sort, page });
+  // Who is picked, by ID. It holds across searches and pages; the dialog names everyone in it.
+  const [picks, setPicks] = useState<Map<string, Person>>(new Map());
+  // The filter and search "select all" was last used on: its box stays ticked while that is what's shown.
+  const [allOf, setAllOf] = useState<string | null>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
-  const [result, setResult] = useState<DecisionResult | null>(null);
+  const [result, setResult] = useState<(DecisionResult & { people: Person[] }) | null>(null);
 
-  const all = useMemo(() => board.data?.rows ?? [], [board.data]);
-  const closure = board.data?.closure ?? null;
+  const total = summary.data?.total ?? 0;
+  const closure = summary.data?.closure ?? null;
   const closed = !!closure;
   const released = useOverview().data?.some((l) => l.listing_id === listingId && !!closure?.settled_at && l.to_release === 0) ?? false;
-  const rows = useMemo(
-    () => sortRows(all.filter((r) => inFilter(r, show, closed) && matches(r, q)), sort, closed),
-    [all, show, q, sort, closed],
-  );
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
-  const at = Math.min(page, pages);
-  const shown = rows.slice((at - 1) * PAGE, at * PAGE);
-  // Only people waiting on a decision can be picked: nobody mid-stage, at the outcome or withdrawn. The pick
-  // holds across searches and pages; the dialog names everyone in it.
-  const selectable = rows.filter((r) => waiting(r, closed));
-  const waitingCount = all.filter((r) => waiting(r, closed)).length;
-  const picked = sortRows(all.filter((r) => selected.has(r.application_id) && waiting(r, closed)), "waiting", closed);
-  const advanceable = picked.filter((r) => decidable(r).advance);
-  const recommended = sortRows(
-    all.filter((r) => waiting(r, closed) && r.current?.status === "scored" && r.current.recommendation === "advance"),
-    "waiting", closed,
-  );
-  const allOn = selectable.length > 0 && selectable.every((r) => selected.has(r.application_id));
+  const t = table.data;
+  const shown = t?.items ?? [];
+  // Only people waiting on a decision can be picked: nobody mid-stage, at the outcome or withdrawn.
+  const here = shown.filter((r) => waiting(r, closed));
+  const selectable = closed ? 0 : t?.waiting ?? 0;
+  const waitingCount = summary.data?.waiting ?? 0;
+  // Someone moved meanwhile, by a teammate or in another tab, is no longer picked.
+  const moved = new Set(shown.filter((r) => !waiting(r, closed)).map((r) => r.application_id));
+  const picked = closed ? [] : [...picks.values()].filter((p) => !moved.has(p.application_id)).sort(byStanding);
+  const advanceable = picked.filter((p) => p.current?.status === "scored");
+  const recommended = summary.data?.recommended ?? 0;
+  const view = `${show} ${search}`;
+  const allOn = here.every((r) => picks.has(r.application_id)) && selectable > 0 && (here.length === selectable || allOf === view);
+
+  const pick = useMutation({
+    mutationFn: async ({ only, ...narrow }: { show?: Filter; q?: string; only?: string[] }) => {
+      const queue = await loadQueue(listingId, narrow);
+      return only ? queue.filter((p) => only.includes(p.application_id)) : queue;
+    },
+    onSuccess: (people, { only, show, q }) => {
+      setPicks((s) => new Map([...s, ...people.map((p) => [p.application_id, p] as const)]));
+      if (!only) setAllOf(`${show} ${q}`);
+    },
+  });
+  const advanceRecommended = useMutation({
+    mutationFn: () => loadQueue(listingId),
+    onSuccess: (queue) => {
+      const people = queue.filter((p) => p.current.status === "scored" && p.current.recommendation === "advance");
+      if (people.length) setDecision({ action: "advance", people });
+    },
+  });
+  const clear = () => {
+    setPicks(new Map());
+    setAllOf(null);
+  };
 
   const look = (change: CandidatesSearch) => {
     setPage(1);
@@ -106,23 +127,27 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
   };
   const open = (id: string) =>
     void navigate({ to: "/listings/$listingId/candidates/$applicationId", params: { listingId, applicationId: id } });
-  const toggle = (id: string, on: boolean) =>
-    setSelected((s) => {
-      const n = new Set(s);
-      if (on) n.add(id);
-      else n.delete(id);
+  const toggle = (row: Row, on: boolean) => {
+    if (!on) setAllOf(null);
+    setPicks((s) => {
+      const n = new Map(s);
+      if (on) n.set(row.application_id, row);
+      else n.delete(row.application_id);
       return n;
     });
+  };
+  const { mutate: pickPeople } = pick;
   useEffect(() => {
     if (!select) return;
-    setSelected(new Set(select.split(",")));
+    pickPeople({ only: select.split(",") });
     // Taken: a reload or the back button shouldn't bring the selection back.
     void navigate({ to: "/listings/$listingId/candidates", params: { listingId }, search: {}, replace: true });
-  }, [select, listingId, navigate]);
+  }, [select, listingId, navigate, pickPeople]);
 
-  const counts = board.data?.counts ?? {};
+  const error = summary.error ?? table.error ?? pick.error ?? advanceRecommended.error;
+  const counts = summary.data?.counts ?? {};
   const filters: { id: Filter; label: string; n: number; icon?: typeof Users }[] = [
-    { id: "all", label: "All", n: all.length },
+    { id: "all", label: "All", n: total },
     ...(waitingCount || show === "waiting" ? [{ id: "waiting" as const, label: "Waiting on you", n: waitingCount }] : []),
     ...STAGE_ORDER.filter((t) => counts[t] || show === t).map((t) => ({ id: t, label: STAGES[t].short, n: counts[t] ?? 0, icon: STAGES[t].icon })),
   ];
@@ -135,10 +160,10 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
       actions={
         closure && closure.mode === "wait" && !closure.settled_at ? (
           <StopWaitingButton listingId={listingId} />
-        ) : recommended.length && !picked.length ? (
-          <Button size="sm" onClick={() => setDecision({ action: "advance", people: recommended })}>
+        ) : recommended && !picked.length ? (
+          <Button size="sm" disabled={advanceRecommended.isPending} onClick={() => advanceRecommended.mutate()}>
             <ChevronsRight aria-hidden />
-            Advance {recommended.length} recommended
+            Advance {recommended} recommended
           </Button>
         ) : null
       }
@@ -148,10 +173,10 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
           <p className="text-muted-foreground">
             Scores come from the pipeline's rubric. You decide who moves on; nobody is stopped without you.
           </p>
-          {all.length && !released ? <ReplyDate listingId={listingId} replyBy={board.data?.reply_by ?? null} /> : null}
+          {total && !released ? <ReplyDate listingId={listingId} replyBy={summary.data?.reply_by ?? null} /> : null}
         </div>
 
-        {all.length ? (
+        {total ? (
           <div className="flex flex-col gap-3">
             <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label="Filter candidates">
               {filters.map((f) => (
@@ -198,7 +223,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
           <Note tone="warning" title={`${result.skipped.length} not moved`}>
             <ul className="list-disc pl-4">
               {result.skipped.map((s) => {
-                const r = all.find((x) => x.application_id === s.application_id);
+                const r = result.people.find((x) => x.application_id === s.application_id);
                 return (
                   <li key={s.application_id}>
                     {r?.candidate_name ?? "A candidate"}: {s.reason}
@@ -208,12 +233,12 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
             </ul>
           </Note>
         ) : null}
-        {board.error ? <Note tone="danger" title={errorMessage(board.error)} /> : null}
+        {error ? <Note tone="danger" title={errorMessage(error)} /> : null}
 
         {picked.length ? (
           <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 rounded-lg border bg-muted px-3 py-2" role="toolbar" aria-label="Selected candidates">
             <span className="text-sm font-medium tabular-nums">{picked.length} selected</span>
-            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+            <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
             <div className="ml-auto flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setDecision({ action: "stop", people: picked })}>
                 <Ban aria-hidden /> Stop
@@ -227,13 +252,13 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
           </div>
         ) : null}
 
-        {board.isPending ? (
+        {summary.isPending || table.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading candidates">
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
-        ) : board.data && board.data.rows.length === 0 ? (
+        ) : summary.data?.total === 0 ? (
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -245,17 +270,17 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : rows.length ? (
+        ) : t && shown.length ? (
           <div className="flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
                   <Checkbox
-                    aria-label={`Select all ${selectable.length} waiting on you`}
+                    aria-label={`Select all ${selectable} waiting on you`}
                     checked={allOn}
-                    disabled={!selectable.length}
-                    onCheckedChange={(v) => setSelected(v ? new Set([...selected, ...selectable.map((r) => r.application_id)]) : new Set())}
+                    disabled={!selectable || pick.isPending}
+                    onCheckedChange={(v) => (v ? pick.mutate({ show, q: search }) : clear())}
                   />
                 </TableHead>
                 <TableHead>Candidate</TableHead>
@@ -275,15 +300,15 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
               {shown.map((r) => (
                 <TableRow
                   key={r.application_id}
-                  data-state={selected.has(r.application_id) ? "selected" : undefined}
+                  data-state={picks.has(r.application_id) ? "selected" : undefined}
                   className="cursor-pointer"
                   onClick={() => open(r.application_id)}
                 >
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       aria-label={`Select ${r.candidate_name}`}
-                      checked={selected.has(r.application_id)}
-                      onCheckedChange={(v) => toggle(r.application_id, v === true)}
+                      checked={picks.has(r.application_id)}
+                      onCheckedChange={(v) => toggle(r, v === true)}
                       disabled={!waiting(r, closed)}
                     />
                   </TableCell>
@@ -332,18 +357,18 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
               ))}
             </TableBody>
           </Table>
-          <TablePager page={at} pages={pages} onPage={setPage}>
-            {(at - 1) * PAGE + 1} to {Math.min(at * PAGE, rows.length)} of {rows.length}
+          <TablePager page={t.page} pages={Math.ceil(t.total / t.page_size)} onPage={setPage}>
+            {(t.page - 1) * t.page_size + 1} to {(t.page - 1) * t.page_size + shown.length} of {t.total}
           </TablePager>
           </div>
-        ) : (
+        ) : t ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">
-              {q ? `Nobody matches "${q}"${show === "all" ? "" : " in this group"}.` : show === "waiting" ? "Nobody is waiting on you." : "Nobody is at this stage."}
+              {search ? `Nobody matches "${search}"${show === "all" ? "" : " in this group"}.` : show === "waiting" ? "Nobody is waiting on you." : "Nobody is at this stage."}
             </p>
             <Button size="sm" variant="outline" onClick={() => look({ q: "", show: "all" })}>Show everyone</Button>
           </div>
-        )}
+        ) : null}
       </div>
 
       <DecisionDialog
@@ -351,8 +376,8 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
         decision={decision}
         onClose={() => setDecision(null)}
         onDone={(res) => {
-          setResult(res);
-          setSelected(new Set());
+          setResult({ ...res, people: decision?.people ?? [] });
+          clear();
           setDecision(null);
         }}
       />

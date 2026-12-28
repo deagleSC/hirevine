@@ -18,16 +18,16 @@ import {
   DialogTitle,
 } from "@hirevine/ui/components/dialog";
 import { toast } from "@hirevine/ui/components/sonner";
-import { errorMessage, unwrap } from "@hirevine/web-core";
+import { errorMessage } from "@hirevine/web-core";
 
-import { api } from "../api";
+import { decide as send } from "../lib/decide";
 import { MIN_NOTE } from "../lib/decisions";
 import { useListing } from "../lib/listing";
-import type { Row } from "../lib/queue";
+import type { Person } from "../lib/queue";
 import { scoredStep, suggestReasons, useReasons } from "../lib/reasons";
 
 export type Action = "advance" | "stop";
-export type Decision = { action: Action; people: Row[] };
+export type Decision = { action: Action; people: Person[] };
 export type DecisionResult = Schemas["StageDecisionResult"];
 
 /** Says what happened and who was told, wherever the manager goes next. */
@@ -70,13 +70,7 @@ function DecisionForm({ listingId, decision, onDone }: {
   const next = at >= 0 ? (nodes?.[at + 1]?.type as StageType | undefined) : undefined;
 
   const decide = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.POST("/v1/application/listings/{listing_id}/decisions", {
-          params: { path: { listing_id: listingId } },
-          body: { action, all_recommended: false, application_ids: chosen.map((p) => p.application_id), note },
-        }),
-      ),
+    mutationFn: () => send(listingId, action, chosen.map((p) => p.application_id), note),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ["board", listingId] });
       void queryClient.invalidateQueries({ queryKey: ["application"] });

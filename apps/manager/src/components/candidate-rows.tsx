@@ -2,14 +2,15 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import type { Schemas } from "@hirevine/api-client";
 import { EvidenceLine } from "@hirevine/ui/blocks/evidence-line";
 import { StageBadge, StageStatusBadge } from "@hirevine/ui/blocks/stage-badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { cn } from "@hirevine/ui/lib/utils";
+import { useDebounced } from "@hirevine/web-core/pages";
 
 import { addsToRow, type Mention } from "../lib/answers";
+import { usePeople } from "../lib/candidates";
 import { decidable } from "../lib/decisions";
 import type { Row } from "../lib/queue";
 import { scoredStep, telling, useReasons, type ReasonStep } from "../lib/reasons";
@@ -96,16 +97,19 @@ const FIRST = 5;
 
 /** The people an answer names, as rows with where they stand now, the reasons behind a score, and a way to
  *  pick them all in the candidates table. */
-export function CandidateRows({ listingId, people, board, why }: {
+export function CandidateRows({ listingId, people, closed, why }: {
   listingId: string;
   people: Mention[];
-  board?: Schemas["Board"];
+  /** The listing is closed: nobody can be moved, so there is nobody to pick. */
+  closed: boolean;
   /** The question asked why: open the reasons straight away. */
   why: boolean;
 }) {
   const [all, setAll] = useState(false);
-  const rows = new Map(board?.rows.map((r) => [r.application_id, r]));
-  const pickable = board?.closure ? [] : people.filter((p) => {
+  // The answer arrives a name at a time: ask once it pauses, not for each one.
+  const named = useDebounced(people.map((p) => p.id).join());
+  const rows = new Map(usePeople(listingId, named.split(",")).data?.map((r) => [r.application_id, r]));
+  const pickable = closed ? [] : people.filter((p) => {
     const row = rows.get(p.id);
     return !!row && decidable(row).stop;
   });
