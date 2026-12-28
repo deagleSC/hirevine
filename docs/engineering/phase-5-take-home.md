@@ -16,9 +16,10 @@
 
   The first two real runs failed: run 1 on citation validity (0.899) and spread (12.5), run 2 on spread (12.5, one item flipping a level on the document). One-line quotes fixed the first; three reviews with the median fixed the second. `pnpm eval:takehome` plants five instructions (README, code comment, forged end tag, docstring, polite claim) in the weak and partial submissions.
 
-  **Re-run on Dec 27, 2026:** the order, citations and injection checks passed every time, but the score spread passed in
-  only one of five runs (6.2 to 17.2 points, limit 10), mostly on the document hand-in. Pinning hosts didn't help
-  (12.5 to 18.8). It was the same before and after that day's prompt change.
+  **Steadier scores (Dec 28, 2026, prompt v2):** on Dec 27 the score spread passed in only one of five runs (6.2 to 17.2
+  points, limit 10), mostly because documents were judged as if code were missing. With their own instructions and the
+  average of five reviews, three runs of three pass: spread 2.5 to 4.4, Spearman 0.92 to 0.93, MAE 0.27 to 0.29 levels.
+  The test document scores 66 to 69 against a human 70.3; it was 16 to 52.
 
 ## What shipped
 
@@ -33,7 +34,7 @@ a document.
 | GitHub hand-in | `POST /v1/assessment/takehomes/{id}/github`. The link must be `https://github.com/owner/repo`. GitHub's API says whether it's public and how big it is, and the default branch's head commit is **pinned at hand-in**: later pushes change nothing. The review downloads that commit's tarball from codeload with a byte cap |
 | Document hand-in | Upload a PDF, DOCX or Markdown file (signed upload, as for resumes), then `POST /{id}/document`. Parsing moved to `hirevine_ai.documents` (shared with screening) and now reads Markdown; HTML comments count as hidden text |
 | Source filter | Skips build and vendor folders, lock files, binaries, minified files and files over 200 KB; keeps README first, then docs, code and config; turns notebooks into cell text; at most 200 files and 400k characters, after which the review is marked partial |
-| `takehome_review` graph | chunk → scan → retrieve → review → verify → aggregate. Each rubric item gets the most relevant numbered excerpts (BM25), is reviewed **three times independently** at levels 0 to 4 (Not shown, Attempted, Partly met, Met, Exceeded), and the median level counts (the first real run showed two reviews plus a tie-break left a 12.5 point spread). A level above 0 counts only with a quote found in the files ([ADR 0003](../adr/0003-quotes-must-verify.md)); a review with no valid quote is asked once more. Score = 100 × weighted mean level / 4. About 3 calls per rubric item |
+| `takehome_review` graph | chunk → scan → retrieve → review → verify → aggregate. Each rubric item gets the most relevant numbered excerpts (BM25), is reviewed **five times independently** at levels 0 to 4 (Not shown, Attempted, Partly met, Met, Exceeded), and their average counts toward the score, while the report shows the middle level (the middle of three left up to 17 points between runs). A document is judged as a written design, not as missing code. A level above 0 counts only with a quote found in the files ([ADR 0003](../adr/0003-quotes-must-verify.md)); a review with no valid quote is asked once more. Score = 100 × weighted mean level / 4. About 3 calls per rubric item |
 | Injection | Lines (comments included) that address the reviewer, claim a level or try to close the data tags are flagged and **replaced with `[REMOVED: TEXT AIMED AT THE REVIEWER]`** before the model sees them, so they can't steer a review or be evidence. The manager sees each flagged line |
 | Deadlines | Set from the invite's window. One accepted hand-in per take-home. The manager can **give more time** once per candidate (1 to 14 days, default 2), even after a miss |
 | Budget | Reviews check the daily AI budget and wait for midnight IST when it's spent; a cron every 30 minutes resumes them |
@@ -78,7 +79,7 @@ citations 1.0, order kept). Agreement with the labels isn't gated offline, becau
 words. The real run, with `MODEL_PROVIDER` and its key in `.env`:
 
 ```bash
-pnpm eval:takehome              # 5 submissions × 3 runs + 10 injection cases, about 270 model calls
+pnpm eval:takehome              # 5 submissions × 3 runs + 10 injection cases, about 625 model calls
 ```
 
 Gates: Spearman ≥ 0.8 and mean absolute error ≤ 0.75 levels against the labels, the strong submission first and the

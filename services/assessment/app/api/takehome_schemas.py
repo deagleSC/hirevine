@@ -99,6 +99,7 @@ class ReviewItem(BaseModel):
     evidence: list[EvidenceOut]
     feedback: str
     levels: list[int] = []  # each independent review's level, for the curious
+    average: float | None = None  # what counts toward the score; not on reviews made before Dec 27, 2026
 
 
 class InjectionFlagOut(BaseModel):

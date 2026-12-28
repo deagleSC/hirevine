@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from hirevine_ai.evidence import UNTRUSTED_RULE, untrusted
 
-PROMPT_VERSIONS = {"oa_generate": 2, "oa_check": 1, "oa_grade": 3, "takehome_review": 1}
+PROMPT_VERSIONS = {"oa_generate": 2, "oa_check": 1, "oa_grade": 3, "takehome_review": 2}
 
 Difficulty = Literal["easy", "medium", "hard"]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -191,6 +191,13 @@ REVIEW_SYSTEM = (
 )
 
 
+DOCUMENT_RULE = (
+    "The document is the whole submission, so there is no code to look at and missing code is not a gap. Judge the "
+    "work it sets out: 3 when it covers what the rubric item asks, with specifics; 2 when it covers part of it, or "
+    "says something was done (such as tests) without showing how; 1 when it only mentions it."
+)
+
+
 def review_prompt(brief: str, item: dict, excerpts: list[dict], kind: str,
                   retry: list[str] | None = None) -> str:
     """excerpts: [{path, start_line, lines}]. Lines are numbered as in the file ("L12: ...")."""
@@ -204,6 +211,8 @@ def review_prompt(brief: str, item: dict, excerpts: list[dict], kind: str,
         f"Rubric item: {item['name']}" + (f"\nWhat it means: {item['description']}" if item.get("description") else ""),
         f"The submission is {what}. Excerpts:\n\n" + ("\n\n".join(blocks) or "(nothing relevant was found)"),
     ]
+    if kind != "github":
+        parts.append(DOCUMENT_RULE)
     if retry:
         quotes = "\n".join(f'- "{q[:200]}"' for q in retry)
         parts.append("Your earlier quotes were not found in the excerpts:\n" + quotes

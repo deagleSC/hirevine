@@ -67,7 +67,7 @@ def _figure(vendor: Vendor, f: Figure, readings: dict[str, Any], typed: dict[str
     live = payload.get(name)
     value, at = (live, reading["read_at"]) if reading and live is not None else (
         (typed["value"], typed["value_at"]) if typed else (None, None))
-    limit = (typed or {}).get("max_value") or payload.get("limit") or f.limit
+    limit = (typed or {}).get("max_value") or payload.get(f"{name}_limit", payload.get("limit")) or f.limit
     now = datetime.now(UTC)
     typed_in = live is None and at is not None
     last_month = typed_in and f.monthly and (at.year, at.month) != (now.year, now.month)

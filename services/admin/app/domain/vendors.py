@@ -70,6 +70,8 @@ VENDORS: tuple[Vendor, ...] = (
     ), "ADMIN_VENDOR_INNGEST_API_KEY"),
     Vendor("openrouter", "OpenRouter", "The AI models", "https://openrouter.ai/activity",
            "https://status.openrouter.ai", (
+        Figure("credit", "Account credit used", "USD", None, "openrouter.credit",
+               note="Of all the credit ever bought. When it runs out, every AI step stops until someone adds more"),
         Figure("spend", "Spent on this key", "USD", None, "openrouter.used",
                note="The limit is the one set on the key"),
     )),

@@ -75,13 +75,20 @@ def test_when_every_attempt_hangs_the_call_fails_instead_of_waiting(monkeypatch:
     ({"limit": None, "limit_remaining": None, "usage_monthly": 1.5}, {"used": 1.5, "limit": None}),
     ({"limit": 10, "limit_remaining": 7.75, "usage_monthly": 40}, {"used": 2.25, "limit": 10}),
 ])
-def test_what_the_key_has_spent(monkeypatch: pytest.MonkeyPatch, key: dict, expected: dict) -> None:
+@pytest.mark.parametrize(("status", "credit"), [
+    (200, {"credit": 5.04, "credit_limit": 5}), (403, {"credit": None, "credit_limit": None})])
+def test_what_the_key_and_the_account_have_spent(monkeypatch: pytest.MonkeyPatch, key: dict, expected: dict,
+                                                 status: int, credit: dict) -> None:
     async def get(self: httpx.AsyncClient, url: str, headers: dict) -> httpx.Response:
-        assert (url, headers) == ("https://openrouter.ai/api/v1/key", {"authorization": "Bearer k"})
-        return httpx.Response(200, json={"data": key}, request=httpx.Request("GET", url))
+        assert headers == {"authorization": "Bearer k"}
+        request = httpx.Request("GET", url)
+        if url == "https://openrouter.ai/api/v1/credits":
+            return httpx.Response(status, json={"data": {"total_credits": 5, "total_usage": 5.04}}, request=request)
+        assert url == "https://openrouter.ai/api/v1/key"
+        return httpx.Response(200, json={"data": key}, request=request)
 
     monkeypatch.setattr(httpx.AsyncClient, "get", get)
-    assert asyncio.run(models.account(settings())) == expected
+    assert asyncio.run(models.account(settings())) == expected | credit
     assert asyncio.run(models.account(AISettings(model_provider="fake"))) == {}
 
 

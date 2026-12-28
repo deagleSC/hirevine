@@ -73,19 +73,20 @@ Prices checked on Dec 21, 2026, at about ₹92 to the dollar:
   default (₹2.2 within included minutes).
 
 Tokens per task were measured from the seeded runs (the fake model counts the real prompts' tokens; the demo's
-resumes and answers are shorter than real ones), then scaled to real lengths:
+resumes and answers are shorter than real ones), then scaled to real lengths. The take-home and interview rows were
+raised on Dec 27, 2026 by estimate, when both went from three scorings to five:
 
 | Candidate gets to | AI tokens (in / out) | AI cost | Voice | Total |
 | --- | --- | --- | --- | --- |
 | Resume analysis only | 4k / 0.8k | ₹0.08 | | ₹0.08 |
-| Take-home | + 30k / 3k (three reviews per rubric item) | + ₹0.52 | | ₹0.60 |
-| Online assessment | + 8k / 1.5k | + ₹0.16 | | ₹0.76 |
-| AI interview, typed | + 100k / 4k (25 turns, plan, three scorings) | + ₹1.55 | | ₹2.31 |
-| AI interview, voice, 20 minutes | same | same | ₹62 | about ₹64 |
+| Take-home | + 50k / 5k (five reviews per rubric item) | + ₹0.87 | | ₹0.95 |
+| Online assessment | + 8k / 1.5k | + ₹0.16 | | ₹1.11 |
+| AI interview, typed | + 105k / 6k (25 turns, plan, five scorings) | + ₹1.67 | | ₹2.78 |
+| AI interview, voice, 20 minutes | same | same | ₹62 | about ₹65 |
 | Outcome message | + 2k / 0.5k | + ₹0.05 | | |
 
 **What this means for the free plan.** The AI side is cheap: a workspace's ₹100 daily budget covers about 1,200
-resume screens or about 40 candidates through every typed stage, so the 200-applicant cap is the real limit, and
+resume screens or about 35 candidates through every typed stage, so the 200-applicant cap is the real limit, and
 the platform's ₹2,000 a day covers 20 busy workspaces. Voice is the cost: about ₹62 per 20-minute interview, and
 LiveKit's free Build plan includes 1,000 agent minutes a month (about 50 interviews) and 5 at once. Voice minutes
 are not counted against the AI budget today; the caps stay as they are for the demo and pilot, and the admin page

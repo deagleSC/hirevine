@@ -1262,6 +1262,17 @@
       },
       "ReviewItem": {
         "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
           "description": {
             "default": "",
             "title": "Description",

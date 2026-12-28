@@ -146,6 +146,7 @@ class InterviewThemeResult(BaseModel):
     level: int
     label: str
     levels: list[int] = []
+    average: float | None = None  # what counts toward the score; not on reports scored before Dec 27, 2026
     rationale: str
     evidence: list[InterviewEvidence]
 

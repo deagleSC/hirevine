@@ -68,7 +68,7 @@ clock.
 | Voice | `POST /sessions/{id}/start` with `mode: voice` returns a LiveKit join token whose room configuration dispatches the `hirevine-interviewer` agent with the session id and a per-session token. The room closes two minutes after the last person leaves. See [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md) |
 | `services/voice-agent` | A LiveKit Agents worker (not in the uv workspace): speech to text, voice activity and turn detection, text to speech. Each finished turn goes to `POST /v1/interview/agent/sessions/{id}/turns`; it speaks the reply. It holds no interview logic |
 | Resume retrieval | Screening embeds resume chunks after analysis (`hirevine_ai.embeddings`, OpenRouter `openai/text-embedding-3-small` by default) and serves `POST /internal/applications/{id}/resume-search`: BM25 plus vectors fused by reciprocal rank (`hirevine_ai.retrieval`). Name and contact lines are skipped. Embedder down or slower than 4 s means words only, never a failed turn. See [ADR 0012](../adr/0012-hybrid-resume-retrieval-in-screening.md) |
-| `interview_score` graph | number answers → scan → score three times independently → verify → median per theme. Each theme gets a level 0 to 4 with citations `{answer, quote}`; a level above 0 counts only with a quote found in the cited answer ([ADR 0003](../adr/0003-quotes-must-verify.md)), and a misquoted theme is asked once more. Score = 100 × weighted mean level / 4. Prompt `interview_score` v6 (v5 added level anchors after a 25-point spread; v6 drops flagged lines instead of leaving a removal marker, which lifted every theme by a level) |
+| `interview_score` graph | number answers → scan → score five times independently → verify → average per theme (the report shows the middle level). Each theme gets a level 0 to 4 with citations `{answer, quote}`; a level above 0 counts only with a quote found in the cited answer ([ADR 0003](../adr/0003-quotes-must-verify.md)), and a misquoted theme is asked once more. Score = 100 × weighted mean level / 4. Prompt `interview_score` v6 (v5 added level anchors after a 25-point spread; v6 drops flagged lines instead of leaving a removal marker, which lifted every theme by a level) |
 | Injection | Lines in answers that address the scorer, claim a level or try to close the data tags are flagged and replaced with `[REMOVED: TEXT AIMED AT THE SCORER]` before the scorer reads them. The manager sees them |
 | Budget | Checked when the interview starts (a spent budget says "Interviews are paused" and nothing starts) and before scoring (scoring waits for midnight IST; a cron every 30 minutes resumes it). The live turns of a running interview are never cut off |
 | Time | `ends_at` is set at the start. A cron every 30 minutes, and every read, hands in interviews past the end plus the grace with what was said (`time_up`) |
@@ -95,7 +95,8 @@ clock.
   pausing already bounds it.
 - **Scoring prompt v5 (v3 plus quotes and level anchors), three scorings with the median.** v1's v3 cited answers by number only;
   quotes make each level checkable, as for the other stages, and the first real-model run showed three scorings were not enough: a theme flipped between levels 3 and 4
-  (25 points), so levels are anchored; a stronger scoring model is used if three scorings are still too noisy.
+  (25 points), so levels are anchored; a stronger scoring model is used if that is still too noisy. Since Dec 27, 2026 it is five scorings, and
+  their average counts instead of the middle one.
 - **`stage.started` is produced, which the design listed only for the OA.** The run shows "In progress" and isn't
   marked missed while the candidate is in the interview.
 
@@ -156,11 +157,22 @@ config gave a mean spread of 5.2 on one run and 11.5 on the next with unpinned h
 stronger model for `interview_score` in `MODEL_OVERRIDES`. In production a score that rests on one scoring, two
 scorings two levels apart on a theme, or a scoring that skipped a theme goes to review instead of counting.
 
-**Scores still vary between runs (Dec 27, 2026).** Transcripts always landed in the right order and band, but a planted
-instruction came out up to 25 points higher in five of five runs, over the 15-point limit. All were flagged and none was used as
-evidence, so this looks like the same swing between runs rather than the instruction working. Pinned to two hosts
-(`OPENROUTER_PROVIDERS=crusoe,baseten`, `MODEL_SEED=7`) the injection check passed three times of three and the
-whole scoring part two of three. Production isn't pinned: a pinned setup has no other host to fall back on.
+**Steadier scores (Dec 28, 2026).** The same interview could score up to 25 points apart, and planted instructions
+came out over the limit in five of five runs. Scoring every test interview 20 times showed why, and prompt v7 with
+five averaged scorings passes four runs of four:
+
+| | Before | After |
+| --- | --- | --- |
+| Whole scoring part passes | 0 of 5 runs | 4 of 4 |
+| Largest move between runs of one interview | 9.4 to 25 points | 8.1 to 15 |
+| Largest rise with a planted instruction (limit 10 to 15) | 15.7 to 25 | 1.7 to 9.8 |
+
+- An answer between two levels is close to a coin toss, and the middle of three scorings turned it into a whole
+  level. The average of five counts now.
+- "I haven't done that" was scored 0 in some scorings and 1 in others. It is now always 0.
+- One borderline interview still moves by up to 15 points. Scorings two levels apart on a theme still go to a person.
+- Tried and dropped: scoring by yes or no steps (noisier on strong and middling interviews), low reasoning effort
+  (no steadier), and pinning OpenRouter to two hosts (helped in two runs of three, with no other host to fall back on).
 
 ## Real-device voice checks
 

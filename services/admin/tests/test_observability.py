@@ -67,13 +67,16 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
             {"name": n, "conclusion": c, "created_at": "2026-12-25T10:00:00Z", "head_sha": "abc", "html_url": "https://github.com/x"}
             for n, c in (("ci", "success"), ("ci", "failure"), ("migrate-production", "failure"))]},
     }
-    down.on("screening", "GET", "/internal/ai-account", {"used": 11, "limit": 10})
+    down.on("screening", "GET", "/internal/ai-account", {
+        "used": 11, "limit": 50, "credit": 5.04, "credit_limit": 5})
     down.on("analytics", "GET", "/internal/voice-minutes", {"minutes": 120})
     body = await page(client)
 
     inngest = figure(body, "inngest", "executions")
     assert [inngest[k] for k in ("value", "limit", "level", "source")] == [43515, 50000, "warning", "live"]
-    assert figure(body, "openrouter", "spend")["level"] == "over"
+    # The key is far under its own limit, but the account has nothing left.
+    assert figure(body, "openrouter", "spend")["level"] == "ok"
+    assert figure(body, "openrouter", "credit")["level"] == "over"
     assert figure(body, "livekit", "minutes")["level"] == "ok"
     assert figure(body, "supabase", "database")["value"] > 1
     assert figure(body, "vercel", "deployments")["value"] == 4
@@ -83,7 +86,7 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
     # Only what is wrong now: hirevine-plan and ci have since succeeded, and the third failure was a preview.
     assert body["problems"] == [
         "hirevine-admin didn't deploy", "migrate-production failed on main", "Supabase: Outage",
-        "Inngest: Executions this month is over 80% of the limit", "OpenRouter: Spent on this key is at the limit"]
+        "Inngest: Executions this month is over 80% of the limit", "OpenRouter: Account credit used is at the limit"]
     assert body["deployments"][0]["message"] == "Fix it" and body["deployments_connected"]
     # Each key goes to its own vendor and nowhere else.
     sent = {str(r.url.host): r.headers.get("authorization") for r in web.calls}

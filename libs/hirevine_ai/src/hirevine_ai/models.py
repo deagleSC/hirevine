@@ -96,20 +96,24 @@ def check(s: AISettings) -> str | None:
 
 
 async def account(settings: AISettings | None = None) -> dict[str, float | None]:
-    """What this service's OpenRouter key has spent, in US dollars, and its limit when it has one. Empty for any
-    other provider. The key itself never leaves the service that uses it."""
+    """What this service's OpenRouter key has spent, in US dollars, and its limit when it has one, and how much of the
+    account's bought credit is used. A key can be far under its limit while the account is empty, and then every call
+    fails. Empty for any other provider. The key itself never leaves the service that uses it."""
     s = settings or ai_settings()
     if s.model_provider != "openrouter" or not s.openrouter_api_key:
         return {}
     async with httpx.AsyncClient(timeout=8) as client:
-        resp = await client.get(f"{s.openrouter_base_url}/key",
-                                headers={"authorization": f"Bearer {s.openrouter_api_key}"})
+        headers = {"authorization": f"Bearer {s.openrouter_api_key}"}
+        resp, bought = await asyncio.gather(*(client.get(f"{s.openrouter_base_url}/{path}", headers=headers)
+                                              for path in ("key", "credits")))
     resp.raise_for_status()
     key = resp.json()["data"]
+    credit = bought.json()["data"] if bought.is_success else {}  # some keys may not ask about the account
+    account = {"credit": credit.get("total_usage"), "credit_limit": credit.get("total_credits")}
     if key.get("limit") is None:
-        return {"used": key["usage_monthly"], "limit": None}
+        return {"used": key["usage_monthly"], "limit": None, **account}
     # A limit may start again every day, week or month: what is left says how much of it is used.
-    return {"used": round(key["limit"] - key["limit_remaining"], 4), "limit": key["limit"]}
+    return {"used": round(key["limit"] - key["limit_remaining"], 4), "limit": key["limit"], **account}
 
 
 def _provider(s: AISettings) -> dict[str, object]:
