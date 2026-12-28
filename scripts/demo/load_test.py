@@ -91,11 +91,11 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
                 extra_refused = 400 <= exc.status < 500
                 print(f"applicant {args.cap + 1} refused: {exc.status} {exc.body[:120]}", flush=True)
 
-        # Every resume analysed: poll the board and note when each one was first seen scored.
+        # Every resume analysed: poll the candidates and note when each one was first seen scored.
         scored_at: dict[str, float] = {}
 
         async def all_scored() -> int:
-            rows = (await api.board(m, lid))["rows"]
+            rows = await api.candidates(m, lid)
             now = time.monotonic()
             for r in rows:
                 cur = r["current"]
@@ -134,7 +134,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         interview_errors = [repr(s)[:300] for s in statuses if isinstance(s, BaseException)]
 
         async def interviews_scored() -> int:
-            rows = {r["application_id"]: r for r in (await api.board(m, lid))["rows"]}
+            rows = {r["application_id"]: r for r in await api.candidates(m, lid)}
             return sum(1 for a in chosen if rows[a]["current"]["node_type"] == "ai_interview"
                        and rows[a]["current"]["status"] in ("scored", "failed"))
         try:

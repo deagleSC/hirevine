@@ -6,14 +6,13 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/compo
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
 import { unwrapPage } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { ShowMore, useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
-import { useDebounced } from "../lib/use-debounced";
 
 type Show = "all" | "hidden";
 

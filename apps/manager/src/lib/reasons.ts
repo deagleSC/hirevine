@@ -3,13 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import type { Row } from "./queue";
+import type { Person } from "./queue";
 
 export type ReasonStep = "ai_interview" | "take_home" | "resume_analysis";
 export type Reason = { id: string; name: string; score: number; max: number; quote: string; where?: string; why: string };
 
 /** The step whose score a person can be asked about, and where its reasons are. */
-export function scoredStep(row: Row): ReasonStep | null {
+export function scoredStep(row: Person): ReasonStep | null {
   const at = row.current;
   if (at?.score != null && (at.node_type === "take_home" || at.node_type === "ai_interview")) return at.node_type;
   return row.resume_score != null ? "resume_analysis" : null;
@@ -65,7 +65,7 @@ const WEAK = 0.5;
 
 /** Reasons to tap when deciding, each one true of everybody it would be written against. Criteria are only named
  *  for one person, and only from the step being decided. */
-export function suggestReasons(people: Row[], action: "advance" | "stop", evidence: Reason[] | undefined): string[] {
+export function suggestReasons(people: Person[], action: "advance" | "stop", evidence: Reason[] | undefined): string[] {
   const runs = people.map((p) => p.current).filter((r) => r != null);
   if (!runs.length || runs.length !== people.length) return [];
   const one = runs.length === 1 ? runs[0]! : null;

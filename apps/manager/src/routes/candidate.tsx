@@ -15,9 +15,8 @@ import { api } from "../api";
 import { AssessmentStage, DetailsStage, InterviewStage, ResumeStage, TakeHomeStage, type Detail } from "../components/candidate-report";
 import { DecisionDialog, type Decision } from "../components/decision-dialog";
 import { dateTime } from "../lib/format";
-import { useBoard } from "../lib/board";
+import { useQueue, useSummary } from "../lib/candidates";
 import { decidable } from "../lib/decisions";
-import { reviewQueue } from "../lib/queue";
 import { ManagerShell, NoteLink } from "./shell";
 
 /** The stages that have a report, in pipeline order. */
@@ -54,8 +53,9 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
     tabStrip.current?.querySelector('[data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [active, loaded]);
   // Everyone waiting on the manager, to go through without returning to the table.
-  const board = useBoard(listingId);
-  const queue = reviewQueue(board.data);
+  const summary = useSummary(listingId).data;
+  const loadedQueue = useQueue(listingId).data;
+  const queue = loadedQueue ?? [];
   const place = queue.findIndex((r) => r.application_id === applicationId);
   const before = place > 0 ? queue[place - 1] : undefined;
   const after = place >= 0 ? queue[place + 1] : queue[0];
@@ -75,7 +75,7 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
       ]}
       assistant={listingId}
       subheader={
-        board.data && !board.data.closure ? (
+        loadedQueue && summary && !summary.closure ? (
           <QueueNav previous={stop(before)} next={stop(after)} Link={NoteLink}>
             {place >= 0 ? `${place + 1} of ${queue.length} waiting on you` : queue.length ? `${queue.length} waiting on you` : "Nobody is waiting on you"}
           </QueueNav>

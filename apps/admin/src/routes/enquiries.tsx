@@ -14,7 +14,7 @@ import { api } from "../api";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { ENQUIRY_STATUS, type EnquiryStatus } from "../lib/enquiries";
-import { useDebounced } from "../lib/use-debounced";
+import { useDebounced } from "@hirevine/web-core/pages";
 
 export type EnquiryFilter = EnquiryStatus | "all";
 

@@ -380,12 +380,12 @@ async def seed(gateway: str, fresh: bool, hold_outcomes: bool = False) -> None:
         for (n, _, _), t in zip(CLOSED, done, strict=True):
             print(f"  {n}: {t}")
         await api.close(m, design["id"])
-        report = await api.poll(lambda: m.call("GET", f"/v1/outcome/listings/{design['id']}", "outcome"),
-                                lambda r: r["status"] in ("ready", "drafting") and r["candidates"],
-                                timeout=STAGE_TIMEOUT, every=2, what="outcome report")
+        await api.poll(lambda: m.call("GET", f"/v1/outcome/listings/{design['id']}/summary", "outcome"),
+                       lambda r: r["status"] in ("ready", "drafting"),
+                       timeout=STAGE_TIMEOUT, every=2, what="outcome report")
         # Shortlist the strongest interview (the team's call; the suggestion is only a suggestion).
-        best = max((c for c in report["candidates"] if c["reached_final"]), key=lambda c: c["absolute"] or 0,
-                   default=None)
+        ranked = await m.call("GET", f"/v1/outcome/listings/{design['id']}/candidates", "outcome candidates")
+        best = max((c for c in ranked["items"] if c["reached_final"]), key=lambda c: c["absolute"] or 0, default=None)
         if best is None:
             raise RuntimeError(f"nobody reached the outcome of {design['title']}, so nobody can be shortlisted")
         if best["decision"] != "shortlist":

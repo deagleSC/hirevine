@@ -9,7 +9,7 @@ import { Button } from "@hirevine/ui/components/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { ShowMore, usePages, useDebounced } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 import { unwrap, unwrapPage } from "@hirevine/web-core";
 
@@ -18,7 +18,6 @@ import { ResetPassword } from "../components/reset-password";
 import { AdminShell, PageIntro } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { shortDate } from "../lib/format";
-import { useDebounced } from "../lib/use-debounced";
 
 type User = Schemas["AdminUser"];
 

@@ -5,6 +5,8 @@ import { Button } from "@hirevine/ui/components/button";
 
 import type { Page } from "./http";
 
+export { useDebounced } from "./use-debounced";
+
 type Paged = { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => Promise<unknown> };
 
 /** `rows` is every row so far, or undefined until the first page is here. `load` gets the cursor to put in the query. */

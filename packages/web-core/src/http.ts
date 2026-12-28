@@ -42,6 +42,17 @@ export async function unwrapAll<T>(load: (query: { cursor?: string; limit: numbe
   return rows;
 }
 
+/** The same for a list with numbered pages. */
+export async function unwrapNumbered<T>(load: (query: { page: number; page_size: number }) => Answer<{ items: T[]; total: number }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1; ; page++) {
+    const { items, total } = await unwrap(load({ page, page_size: 100 }));
+    rows.push(...items);
+    // By page, not by rows: a list that shrinks meanwhile would otherwise never reach its first total.
+    if (page * 100 >= total) return rows;
+  }
+}
+
 /** For a call that answers 204: resolves when it succeeded, throws its problem otherwise. */
 export async function done(p: Answer<unknown>): Promise<void> {
   await unwrap(p.then((r) => (r.response.ok ? { ...r, data: null } : r)));

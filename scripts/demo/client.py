@@ -194,13 +194,22 @@ async def create_listing(m: Session, title: str, description: str, *, drop: tupl
     return await m.call("POST", f"/v1/listing/listings/{listing['id']}/publish", "publish")
 
 
-async def board(m: Session, listing_id: str) -> dict[str, Any]:
-    return await m.call("GET", f"/v1/application/listings/{listing_id}/board", "board")
+async def candidates(m: Session, listing_id: str) -> list[dict[str, Any]]:
+    """Everyone who applied, as the candidates table shows them."""
+    rows: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        body = await m.call("GET", f"/v1/application/listings/{listing_id}/candidates?sort=oldest&page_size=100"
+                                   f"&page={page}", "candidates")
+        rows += body["items"]
+        if page * 100 >= body["total"]:
+            return rows
+        page += 1
 
 
 async def row_for(m: Session, listing_id: str, application_id: str) -> dict[str, Any]:
-    rows = (await board(m, listing_id))["rows"]
-    return next(r for r in rows if r["application_id"] == application_id)
+    body = await m.call("GET", f"/v1/application/listings/{listing_id}/candidates?ids={application_id}", "candidates")
+    return body["items"][0]
 
 
 async def wait_for_stage(m: Session, listing_id: str, application_id: str, node_type: str,
@@ -222,7 +231,7 @@ async def close(m: Session, listing_id: str) -> Any:
 
 async def release_when_ready(m: Session, listing_id: str, title: str, timeout: float = 180) -> Any:
     async def get() -> dict[str, Any]:
-        return await m.call("GET", f"/v1/outcome/listings/{listing_id}", "outcome report")
+        return await m.call("GET", f"/v1/outcome/listings/{listing_id}/summary", "outcome summary")
     await poll(get, lambda r: r["status"] == "ready", timeout=timeout, every=2, what="outcome drafts")
     return await m.call("POST", f"/v1/outcome/listings/{listing_id}/release", "release",
                         json={"confirm_title": title})
