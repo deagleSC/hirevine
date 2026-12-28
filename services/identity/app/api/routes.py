@@ -316,7 +316,7 @@ async def admin_set_status(user_id: uuid.UUID, body: StatusChange, request: Requ
         if row is None:
             raise Problem(404, "not_found", "No such user")
         if row["role"] == "admin":
-            raise Problem(409, "admin_account", "Admin accounts can't be suspended here")
+            raise Problem(409, "admin_account", "Admin accounts cannot be suspended here")
         await accounts.set_status(tx, user_id, body.status)
         row = await accounts.admin_user(tx, user_id)
     assert row is not None

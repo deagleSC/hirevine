@@ -30,7 +30,7 @@ const ICONS: Record<NodeType, LucideIcon> = {
 
 const DESCRIPTIONS: Record<NodeType, string> = {
   resume_analysis: "Scores each resume against your criteria.",
-  take_home: "A short assignment candidates submit as a repo or document.",
+  take_home: "A short assignment submitted as a repository or document.",
   online_assessment: "A timed test of multiple-choice and short questions.",
   ai_interview: "An interview with Hirevine's AI interviewer, by voice.",
   outcome: "Combines the stage scores and ranks candidates for you to release.",
@@ -40,7 +40,7 @@ const DESCRIPTIONS: Record<NodeType, string> = {
 export const MIDDLE_TYPES = ["take_home", "online_assessment", "ai_interview"] as const;
 
 function scored(n: { threshold: number; weight: number; auto_advance: boolean }): string[] {
-  return [`Threshold ${n.threshold}`, `Weight ${n.weight}%`, n.auto_advance ? "Auto-advance" : "You review"];
+  return [`Threshold ${n.threshold}`, `Weight ${n.weight}%`, n.auto_advance ? "Auto-advance" : "Manual review"];
 }
 
 export function nodeDetails(node: PipelineNode): string[] {
@@ -58,7 +58,7 @@ export function nodeDetails(node: PipelineNode): string[] {
     case "ai_interview":
       return [`${node.duration_minutes} min`, `${node.focus_areas.length} focus areas`, ...scored(node)];
     case "outcome":
-      return ["Ranked shortlist", "You release results"];
+      return ["Ranked shortlist", "Released by your team"];
   }
 }
 

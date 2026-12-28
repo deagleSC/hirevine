@@ -50,7 +50,7 @@ function CandidateCard() {
           {SCORES.map((s, i) => (
             <div key={s.stage} className="grid grid-cols-[6rem_minmax(0,1fr)_1.75rem] items-center gap-2.5">
               <span className="text-muted-foreground">{s.stage}</span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <span className="h-1.5 overflow-hidden rounded-full bg-muted shadow-well">
                 <span className="fill block h-full rounded-full bg-primary" style={{ width: `${s.score}%`, ...at(300 + i * 180) }} />
               </span>
               <span className="text-right font-semibold tabular-nums">{s.score}</span>
@@ -69,7 +69,7 @@ function CandidateCard() {
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success text-success-foreground"><Check className="size-4" /></span>
         <span>
           <span className="block font-semibold">28 outcomes sent</span>
-          <span className="text-muted-foreground">Every applicant, with reasons</span>
+          <span className="text-muted-foreground">With reasons, to every applicant</span>
         </span>
       </div>
     </div>
@@ -88,11 +88,11 @@ export default function Home() {
           <span className="caret" aria-hidden />
         </h1>
         <p className="type-lead max-w-[31rem] text-muted-foreground">
-          AI does the screening. People make every decision. Every applicant hears back with reasons.
+          AI handles the screening. Your team makes every decision. Every applicant receives an outcome with clear reasons.
         </p>
-        <nav aria-label="Choose your side" className="mt-2 flex max-w-[32.5rem] flex-col border-t">
+        <nav aria-label="Choose your side" className="mt-2 flex max-w-[32.5rem] flex-col gap-4">
           {AUDIENCES.map((a) => (
-            <Link key={a.href} href={a.href} className="group flex items-center justify-between border-b py-4.5 font-heading text-xl font-semibold hover:text-link">
+            <Link key={a.href} href={a.href} className="lift panel group flex items-center justify-between px-5 py-4.5 font-heading text-xl font-semibold hover:text-link">
               {a.label}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>

@@ -50,7 +50,7 @@ export function LinkDialog({ link, title, description, hint, onClose }: {
         <DialogFooter>
           <Button asChild variant="outline">
             <a href={`mailto:${encodeURIComponent(link.email)}?subject=${encodeURIComponent(link.subject)}&body=${encodeURIComponent(link.body)}`}>
-              <Mail aria-hidden /> Open in email app
+              <Mail aria-hidden /> Open in email application
             </a>
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>

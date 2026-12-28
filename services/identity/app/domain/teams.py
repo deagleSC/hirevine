@@ -23,7 +23,7 @@ INVITE_DAYS = 14
 async def require_admin(tx: Tx, principal: Principal) -> uuid.UUID:
     """The organisation this person is an admin of, locked until the transaction ends."""
     if principal.workspace_id is None:
-        raise Problem(403, "forbidden", "Your account can't do this")
+        raise Problem(403, "forbidden", "Your account cannot do this")
     await teams.lock(tx, principal.workspace_id)
     if await teams.role_of(tx, principal.workspace_id, principal.user_id) != "admin":
         raise Problem(403, "admins_only", "Only an admin of your organisation can do this",
@@ -72,11 +72,11 @@ async def invite_person(tx: Tx, bus: EventBus, principal: Principal, *, email: s
 
 async def cancel(tx: Tx, row: dict[str, Any] | None) -> dict[str, Any]:
     if row is None:
-        raise Problem(404, "not_found", "No such invite")
+        raise Problem(404, "not_found", "No such invitation")
     if row["status"] == "accepted":
-        raise Problem(409, "invite_used", "This invite has been used, so it can't be cancelled")
+        raise Problem(409, "invite_used", "This invitation has been used, so it cannot be cancelled")
     if row["status"] == "cancelled":
-        raise Problem(409, "invite_cancelled", "This invite is already cancelled")
+        raise Problem(409, "invite_cancelled", "This invitation is already cancelled")
     return await teams.cancel_invite(tx, row["id"])
 
 
@@ -95,16 +95,16 @@ async def open_invite(tx: Tx, code: str, *, lock: bool = False) -> dict[str, Any
     """The invite behind a link's code, or the reason it can't be used."""
     row = await teams.find_invite(tx, hash_refresh_token(code), lock=lock)
     if row is None:
-        raise Problem(404, "invite_not_found", "This invite link isn't right",
+        raise Problem(404, "invite_not_found", "This invitation link is not valid",
                       detail="Part of it may be missing. Open the whole link from the message you got.")
     if row["status"] == "accepted":
-        raise Problem(409, "invite_used", "This invite has already been used",
-                      detail="An invite works once. If it was you, sign in instead.")
+        raise Problem(409, "invite_used", "This invitation has already been used",
+                      detail="Each invitation can be used once. If you have already used it, sign in instead.")
     if row["status"] == "cancelled":
-        raise Problem(410, "invite_cancelled", "This invite was cancelled",
+        raise Problem(410, "invite_cancelled", "This invitation was cancelled",
                       detail="A newer link may have replaced it. Ask the person who sent it.")
     if row["status"] == "expired":
-        raise Problem(410, "invite_expired", "This invite has expired",
+        raise Problem(410, "invite_expired", "This invitation has expired",
                       detail="Ask the person who sent it for a new one.")
     return row
 
@@ -115,7 +115,7 @@ async def accept(tx: Tx, bus: EventBus, *, code: str, email: str, password_hash:
     this commits, so two attempts at once open one account. Returns the user and the workspace."""
     invite = await open_invite(tx, code, lock=True)
     if invite["email"].lower() != email:
-        raise Problem(403, "invite_other_email", "This invite is for another email address",
+        raise Problem(403, "invite_other_email", "This invitation is for another email address",
                       detail=f"Sign up as {invite['email']} to use it.")
     await _must_be_free(tx, email)
     user = await accounts.find_user_by_email(tx, email)
@@ -154,7 +154,7 @@ async def create_organisation(tx: Tx, bus: EventBus, admin_id: uuid.UUID, name: 
 async def _colleague(tx: Tx, workspace_id: uuid.UUID, user_id: uuid.UUID) -> dict[str, Any]:
     row = await teams.member(tx, workspace_id, user_id)
     if row is None:
-        raise Problem(404, "not_found", "They aren't in your organisation")
+        raise Problem(404, "not_found", "They are not in your organisation")
     return row
 
 
@@ -180,7 +180,7 @@ async def remove(tx: Tx, bus: EventBus, principal: Principal, user_id: uuid.UUID
     """They're signed out at once, and an access token they still hold ends within 15 minutes. What they did stays."""
     workspace_id = await require_admin(tx, principal)
     if user_id == principal.user_id:
-        raise Problem(409, "own_account", "You can't remove yourself", detail="Ask another admin to do it.")
+        raise Problem(409, "own_account", "You cannot remove yourself", detail="Ask another admin to do it.")
     person = await _colleague(tx, workspace_id, user_id)
     if person["role"] == "admin":
         await _keep_an_admin(tx, workspace_id, user_id)

@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, CONTAINER, LINKS } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Contact support",
-  description: "Write to the people behind Hirevine: questions, problems with your account, or a request about your data.",
+  description: "Contact Hirevine support with questions, account issues or data requests.",
   path: "/contact",
 });
 
@@ -16,7 +16,7 @@ const link = "font-medium text-link hover:opacity-80";
 export default function ContactPage() {
   return (
     <>
-      <PageHeading title="Contact support" intro="A person reads every message, and we reply by email." />
+      <PageHeading title="Contact support" intro="Our support team reviews every message and replies by email." />
       <div className={`${CONTAINER} arrive pb-16 lg:pb-24`} style={{ "--at": "calc(2 * var(--motion-arrive-step))" } as CSSProperties}>
         <div className="grid gap-12 border-t pt-10 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-24">
           <Suspense>
@@ -26,15 +26,15 @@ export default function ContactPage() {
             <div className="flex flex-col gap-2">
               <h2 className="type-section text-foreground">Have an account?</h2>
               <p>
-                Write from the app instead: you&apos;ll see the reply there. Open{" "}
+                Submit your request from the application, where you can also see our reply. Open{" "}
                 <a href={LINKS.managerSupport} className={link}>support for hiring teams</a> or{" "}
                 <a href={LINKS.candidateSupport} className={link}>support for candidates</a>.
               </p>
             </div>
             <div className="flex flex-col gap-2">
-              <h2 className="type-section text-foreground">Rather use email?</h2>
+              <h2 className="type-section text-foreground">Prefer email?</h2>
               <p>
-                Write to <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>.
+                Contact <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>.
               </p>
             </div>
           </div>

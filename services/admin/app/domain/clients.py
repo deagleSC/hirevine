@@ -38,7 +38,7 @@ class Downstream:
         try:
             resp = await call_internal(self.s, service, self._url(service), method, path, json=json)
         except httpx.HTTPError:
-            raise Problem(503, f"{service}_unavailable", f"The {service} service didn't answer. Try again.") from None
+            raise Problem(503, f"{service}_unavailable", f"The {service} service did not respond. Try again.") from None
         if resp.status_code in ok:
             return resp.json() if resp.content else None
         if 400 <= resp.status_code < 500 and resp.headers.get("content-type", "").startswith("application/problem"):
@@ -47,4 +47,4 @@ class Downstream:
             raise Problem(resp.status_code, body.get("code", "refused"), body.get("title", "Refused"),
                           detail=body.get("detail"), **facts)
         log.warning("%s %s %s answered %s", service, method, path, resp.status_code)
-        raise Problem(503, f"{service}_unavailable", f"The {service} service didn't answer. Try again.")
+        raise Problem(503, f"{service}_unavailable", f"The {service} service did not respond. Try again.")

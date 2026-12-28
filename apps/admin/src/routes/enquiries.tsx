@@ -42,7 +42,7 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
   return (
     <AdminShell title="Enquiries">
       <div className="flex flex-col gap-6">
-        <PageIntro>Hiring teams who asked to use Hirevine, from the form on the public site. Newest first.</PageIntro>
+        <PageIntro>Access requests from hiring teams, submitted through the public website. Most recent first.</PageIntro>
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
@@ -61,8 +61,8 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
         <QueryState isPending={list.isPending} error={list.error} label="enquiries" />
         {list.isSuccess && !items.length ? (
           <Nothing
-            title={search ? "No enquiries match" : show === "new" ? "No new enquiries" : "No enquiries here yet"}
-            description={search ? "Try another name or address." : "New ones show up here and are counted beside Enquiries in the sidebar."}
+            title={search ? "No matching enquiries" : show === "new" ? "No new enquiries" : "No enquiries"}
+            description={search ? "Try a different name or email address." : "New enquiries appear here and are counted next to Enquiries in the sidebar."}
           />
         ) : null}
         {items.length ? (
@@ -115,7 +115,7 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
         {list.hasNextPage ? (
           <div>
             <Button variant="outline" size="sm" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-              Show more
+              Load more
             </Button>
           </div>
         ) : null}

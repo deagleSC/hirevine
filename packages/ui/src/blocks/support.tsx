@@ -17,12 +17,12 @@ import { Note } from "./note";
 import { TimeAgo } from "./time-ago";
 
 export const SUPPORT_TOPICS = {
-  account: "Signing in or my account",
+  account: "Sign-in or account",
   listings: "Listings and plan limits",
   application: "An application or a stage",
-  problem: "Something isn't working",
-  data: "My data and privacy",
-  other: "Something else",
+  problem: "Technical issue",
+  data: "Data and privacy",
+  other: "Other",
 } as const;
 export type SupportTopic = keyof typeof SUPPORT_TOPICS;
 export type SupportStatus = "open" | "answered" | "resolved";
@@ -39,19 +39,20 @@ const STATUS = {
   resolved: { label: "Resolved", variant: "secondary", icon: CircleCheck },
 } as const;
 
-/** Where a support request stands: open waits on Hirevine, answered waits on the person, resolved is closed. */
-export function SupportStatusBadge({ status }: { status: SupportStatus }) {
+/** Where a support request stands: open waits on Hirevine, answered waits on the person, resolved is closed. On
+ *  Hirevine's own side an open one is work waiting, so it's amber there. */
+export function SupportStatusBadge({ status, ours = false }: { status: SupportStatus; ours?: boolean }) {
   const { label, variant, icon: Icon } = STATUS[status];
   return (
-    <Badge variant={variant}>
+    <Badge variant={ours && status === "open" ? "warning" : variant}>
       <Icon aria-hidden /> {label}
     </Badge>
   );
 }
 
 const requestSchema = z.object({
-  topic: z.enum(Object.keys(SUPPORT_TOPICS) as [SupportTopic, ...SupportTopic[]], { error: "Choose what it's about" }),
-  message: z.string().trim().min(1, "Write your message").max(SUPPORT_MESSAGE_MAX, `Use at most ${SUPPORT_MESSAGE_MAX} characters`),
+  topic: z.enum(Object.keys(SUPPORT_TOPICS) as [SupportTopic, ...SupportTopic[]], { error: "Topic is required" }),
+  message: z.string().trim().min(1, "Enter a message").max(SUPPORT_MESSAGE_MAX, `Use at most ${SUPPORT_MESSAGE_MAX} characters`),
 });
 const contactSchema = requestSchema.extend({
   name: z.string().trim().min(1, "Enter your name").max(120, "Use at most 120 characters"),
@@ -94,20 +95,20 @@ export function SupportForm({ topics = Object.keys(SUPPORT_TOPICS) as SupportTop
             <Field data-invalid={!!errors.email}>
               <FieldLabel htmlFor={`${id}-email`}>Email</FieldLabel>
               <Input id={`${id}-email`} type="email" autoComplete="email" inputMode="email" aria-invalid={!!errors.email} {...register("email")} />
-              <FieldDescription>We reply to this address. If you have an account, use its email.</FieldDescription>
+              <FieldDescription>We will reply to this address. If you have an account, use the same email address.</FieldDescription>
               <FieldError errors={[errors.email]} />
             </Field>
           </>
         ) : null}
         <Field data-invalid={!!errors.topic}>
-          <FieldLabel htmlFor={`${id}-topic`}>What is it about?</FieldLabel>
+          <FieldLabel htmlFor={`${id}-topic`}>Topic</FieldLabel>
           <Controller
             control={control}
             name="topic"
             render={({ field }) => (
               <Select value={field.value ?? ""} onValueChange={field.onChange}>
                 <SelectTrigger id={`${id}-topic`} ref={field.ref} onBlur={field.onBlur} aria-invalid={!!errors.topic}>
-                  <SelectValue placeholder="Choose a topic" />
+                  <SelectValue placeholder="Select a topic" />
                 </SelectTrigger>
                 <SelectContent>
                   {topics.map((t) => (
@@ -124,7 +125,7 @@ export function SupportForm({ topics = Object.keys(SUPPORT_TOPICS) as SupportTop
         <Field data-invalid={!!errors.message}>
           <FieldLabel htmlFor={`${id}-message`}>Message</FieldLabel>
           <Textarea id={`${id}-message`} rows={6} className="min-h-36" maxLength={SUPPORT_MESSAGE_MAX} aria-invalid={!!errors.message} {...register("message")} />
-          <FieldDescription>Say what you were doing and what happened. Leave out passwords.</FieldDescription>
+          <FieldDescription>Describe the issue and the steps that led to it. Do not include passwords.</FieldDescription>
           <FieldError errors={[errors.message]} />
         </Field>
         {error ? <Note tone="danger" title={error} /> : null}
@@ -157,16 +158,17 @@ export function SupportThread({ messages, now }: { messages: SupportThreadMessag
         <li
           key={m.id}
           className={cn(
-            "w-11/12 rounded-lg border p-4",
-            m.mine && !m.note && "ml-auto border-transparent bg-secondary text-secondary-foreground",
-            m.note && "ml-auto border-dashed",
+            "w-11/12 rounded-xl p-4",
+            m.mine && !m.note && "ml-auto bg-secondary text-secondary-foreground shadow-raised-sm",
+            m.note && "ml-auto border border-dashed",
+            !m.mine && !m.note && "bg-card shadow-raised-sm",
           )}
         >
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="min-w-0 font-medium break-words">{m.author}</span>
             {m.note ? (
               <Badge variant="outline">
-                <StickyNote aria-hidden /> Note, only admins see it
+                <StickyNote aria-hidden /> Internal note
               </Badge>
             ) : null}
             <TimeAgo at={m.created_at} now={now} className={cn("text-xs", m.mine && !m.note ? "text-secondary-foreground" : "text-muted-foreground")} />

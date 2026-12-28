@@ -47,7 +47,7 @@ class StubPlan:
 
 
 def _unavailable() -> Problem:
-    return Problem(503, "plan_unavailable", "We couldn't check your plan. Try again in a minute.")
+    return Problem(503, "plan_unavailable", "We could not check your plan. Please try again in a minute.")
 
 
 class HttpPlan:

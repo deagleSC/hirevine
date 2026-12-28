@@ -22,7 +22,7 @@ it("reloads when a screen's file is gone, and keeps the error off the page", () 
   expect(shown).toBe(false);
 });
 
-it("doesn't reload again if the reload didn't help", () => {
+it("does not reload again if the reload did not help", () => {
   const { reload, fail } = tab();
   fail();
   expect(fail()).toBe(true);
@@ -56,7 +56,7 @@ it("reloads a crashed tab once when a newer version is live", async () => {
 
 it.each([
   ["it already runs the live version", () => Promise.resolve(new Response(page("/assets/index-old.js")))],
-  ["the site doesn't answer", () => Promise.reject(new TypeError("offline"))],
+  ["the site does not answer", () => Promise.reject(new TypeError("offline"))],
   ["the site answers with an error", () => Promise.resolve(new Response(page("/assets/index-new.js"), { status: 500 }))],
 ])("leaves a crash on screen when %s", async (_, live) => {
   const { reload, check } = crashed(live);

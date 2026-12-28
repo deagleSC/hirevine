@@ -30,7 +30,7 @@ JD_WORDS = re.compile(r"responsibilit|requirement|qualification|experience|you w
                       r"skills|role|must have|nice to have|about the job", re.I)
 APPROVAL = re.compile(r"^(?:(?:ok|okay|great|perfect|nice|yes|yep|thanks)[,.! ]+)*"
                       r"(?:(?:it |this |that |all |everything )*looks (?:good|great|fine|perfect)(?: to me)?|"
-                      r"lgtm|(?:please )?(?:publish|ship)(?: it| this)?"
+                      r"lgtm|(?:please )?(?:publish|ship)(?: it| this)?(?: listing)?"
                       r"(?: now)?|go live)[.! ]*$", re.I)
 PROTECTED = re.compile(r"\b(age|under \d\d|over \d\d|young|male|female|women|men|gender|married|religion|caste|"
                        r"nationalit|native speaker)\b", re.I)
@@ -50,7 +50,7 @@ def classify(messages: list[BaseMessage]) -> dict[str, Any]:
     if len(jd) >= 120 and len(JD_WORDS.findall(jd)) >= 2:
         return {"kind": "job_description", "reply": ""}
     return {"kind": "not_job_description",
-            "reply": "That doesn't look like a job description. Paste the role's responsibilities and requirements, "
+            "reply": "That does not appear to be a job description. Paste the responsibilities and requirements, "
                      "and I'll draft the listing and its pipeline."}
 
 
@@ -116,14 +116,14 @@ def patch(messages: list[BaseMessage]) -> dict[str, Any]:
     node = _node_in(low)
     ops: list[dict[str, Any]] = []
     if PROTECTED.search(low):
-        return {"operations": [], "reply": "I can't make that change: it would screen candidates on a protected "
+        return {"operations": [], "reply": "I cannot make that change: it would screen candidates on a protected "
                                            "trait rather than on the job."}
     if APPROVAL.match(request.strip()):
         return {"operations": [], "publish": True, "reply": "Ready to publish."}
     if KEEP_ONLY.search(low) and (keep := keeps_only(low)):
         ops = [{"op": "remove_node", "node": n} for n in STEP_WORDS if n in have and n not in keep]
         if ops:
-            return {"operations": ops, "reply": "Here's the change. Resume analysis and the outcome always stay."}
+            return {"operations": ops, "reply": "Here is the change. Resume analysis and the outcome always stay."}
     if re.search(r"\b(drop|remove|skip|delete|no more|get rid of|don't need)\b", low):
         if re.search(r"resume|outcome", low) and not node:
             return {"operations": [], "reply": "Resume analysis and the outcome are required, so they stay."}
@@ -151,12 +151,12 @@ def patch(messages: list[BaseMessage]) -> dict[str, Any]:
         area = m.group(1).strip()[:80]
         ops.append({"op": "update_interview", "focus_areas": [*current, area[:1].upper() + area[1:]][:8]})
     if ops:
-        return {"operations": ops, "reply": "Here's the change. Review it and apply it when it looks right."}
+        return {"operations": ops, "reply": "Here is the change. Review it and apply it when it looks right."}
     if re.search(r"\b(harder|easier|tougher|stricter|better)\b", low):
         return {"operations": [], "reply": "Which step do you mean: the resume analysis threshold, the take-home, "
                                            "the online assessment or the AI interview?"}
-    return {"operations": [], "reply": "I'm running in offline mode, so I understand simple changes such as "
-                                       "“drop the take-home”, “make the OA 45 minutes” or “interview should probe "
+    return {"operations": [], "reply": "I am running in offline mode, so I understand simple changes such as "
+                                       "“remove the take-home”, “make the OA 45 minutes” or “interview should probe "
                                        "system design”. Set MODEL_PROVIDER=openrouter for full chat editing."}
 
 

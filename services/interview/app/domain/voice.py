@@ -53,7 +53,7 @@ def verify_agent_token(settings: Settings, token: str, session_id: uuid.UUID) ->
         claims = jwt.decode(token, _secret(settings), algorithms=["HS256"], audience=AGENT_AUDIENCE,
                             options={"require": ["exp", "sub"]})
     except jwt.PyJWTError as exc:
-        raise Problem(401, "unauthenticated", "This agent token isn't valid") from exc
+        raise Problem(401, "unauthenticated", "This agent token is not valid") from exc
     if claims["sub"] != str(session_id):
         raise Problem(403, "forbidden", "This agent token is for another interview")
 
@@ -61,7 +61,7 @@ def verify_agent_token(settings: Settings, token: str, session_id: uuid.UUID) ->
 def join(settings: Settings, s: dict[str, Any]) -> dict[str, Any]:
     """The candidate's connection details: LiveKit URL, a join token for the session's room, and when it expires."""
     if not settings.voice_enabled:
-        raise Problem(409, "voice_unavailable", "Voice interviews aren't available right now. You can type instead.")
+        raise Problem(409, "voice_unavailable", "Voice interviews are currently unavailable. You can type instead.")
     expires = s["ends_at"] + timedelta(minutes=5)
     metadata = json.dumps({"session_id": str(s["id"]), "api_url": settings.agent_api_url.rstrip("/"),
                            "token": agent_token(settings, s["id"], s["ends_at"])})

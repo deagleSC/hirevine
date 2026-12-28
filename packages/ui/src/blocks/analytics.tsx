@@ -263,7 +263,7 @@ export function ScoreHistogram({ bins, threshold, label = "Score", className }: 
 
 const timeConfig = {
   in_node: { label: "Days in stage", color: "var(--chart-2)" },
-  to_complete: { label: "Days to hand in", color: "var(--chart-1)" },
+  to_complete: { label: "Days to submission", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 const days = (h: number | null) => (h == null ? null : Math.round((h / 24) * 10) / 10);
@@ -286,9 +286,9 @@ export function StageTimeChart({ nodes, className }: { nodes: NodeRate[]; classN
       </ChartContainer>
       <div className="flex justify-center gap-4 pt-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-chart-2" />Days in stage</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 border-t-2 border-dashed border-chart-1" />Days to hand in</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 border-t-2 border-dashed border-chart-1" />Days to submission</span>
       </div>
-      <DataTable caption="Median time per stage" head={["Stage", "Days in stage", "Days to hand in"]}
+      <DataTable caption="Median time per stage" head={["Stage", "Days in stage", "Days to submission"]}
         rows={nodes.map((n) => [n.label, duration(n.median_hours_in_node), duration(n.median_hours_to_complete)])} />
     </div>
   );
@@ -317,7 +317,7 @@ export function AgreementRadial({ rate, agreed, decisions, className }: {
         </RadialBarChart>
       </ChartContainer>
       <p className="text-sm text-muted-foreground" data-testid="agreement-breakdown">
-        {decisions ? `${agreed} of ${decisions} decisions matched the AI's recommendation` : "No decisions by your team yet"}
+        {decisions ? `${agreed} of ${decisions} decisions matched the AI's recommendation` : "No decisions recorded yet"}
       </p>
     </div>
   );
@@ -348,7 +348,7 @@ export function FairnessTable({ nodes }: { nodes: NodeRate[] }) {
             <TableCell className="text-right tabular-nums">{n.advanced}</TableCell>
             <TableCell className="text-right tabular-nums">{n.stopped}</TableCell>
             <TableCell className="text-right tabular-nums">{pct(n.pass_rate)}</TableCell>
-            <TableCell>{n.uneven ? <Badge variant="warning">Worth a review</Badge> : null}</TableCell>
+            <TableCell>{n.uneven ? <Badge variant="warning">Review suggested</Badge> : null}</TableCell>
           </TableRow>
         ))}
       </TableBody>

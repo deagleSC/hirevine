@@ -4,7 +4,6 @@ import { Clock, Handshake, Inbox, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@hirevine/ui/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
@@ -21,7 +20,8 @@ import {
   VolumeChart,
 } from "@hirevine/ui/blocks/analytics";
 import { Note } from "@hirevine/ui/blocks/note";
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -69,7 +69,7 @@ export function AnalyticsPage() {
       <div className="flex flex-col gap-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-muted-foreground">How candidates move through your listings, and how often you agree with the AI.</p>
+            <p className="text-muted-foreground">Candidate progression across your listings, and agreement between your team and the AI.</p>
           </div>
           <Toggle label="Period" value={String(days) as "7" | "30" | "90"} onChange={(v) => setDays(Number(v))}
             options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
@@ -80,72 +80,67 @@ export function AnalyticsPage() {
           <Empty>
             <EmptyArt kind="chart" />
             <EmptyHeader>
-              <EmptyTitle>No analytics yet</EmptyTitle>
-              <EmptyDescription>Publish a listing. Numbers appear here as candidates apply and move through it.</EmptyDescription>
+              <EmptyTitle>No analytics available</EmptyTitle>
+              <EmptyDescription>Publish a listing to begin. Data appears here as candidates apply and progress.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : null}
         {o && o.listings > 0 ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <FigureStrip>
               <StatCard label="Applicants" icon={Users} value={o.applicants} hint={`${o.applicants_in_period} in the last ${o.days} days`} />
-              <StatCard label="In your pipelines" icon={Inbox} value={o.in_pipeline} hint={`${o.released} have their outcome`} />
+              <StatCard label="Active candidates" icon={Inbox} value={o.in_pipeline} hint={`${o.released} outcomes released`} />
               <StatCard label="AI agreement" icon={Handshake} value={pct(o.agreement.rate)}
                 hint={o.agreement.team_decisions ? `${o.agreement.agreed} of ${o.agreement.team_decisions} of your decisions` : "No decisions yet"} />
               <StatCard label="Publish to release" icon={Clock}
                 value={o.median_days_to_release == null ? "–" : `${o.median_days_to_release} days`}
                 hint={`Median over ${o.listings} listing${o.listings === 1 ? "" : "s"}, ${o.live} live`} />
-            </div>
+            </FigureStrip>
             <div className="motion-list grid gap-6 xl:grid-cols-2">
-              <ChartCard title="Applications" description={`Across every listing, last ${o.days} days (IST).`}>
+              <ChartCard title="Applications" description={`All listings, last ${o.days} days (IST).`}>
                 <VolumeChart days={o.applications_per_day} />
               </ChartCard>
-              <ChartCard title="Funnel" description="Every listing together, stages in the usual order.">
+              <ChartCard title="Funnel" description="All listings combined, in stage order.">
                 <FunnelChart steps={o.funnel} />
               </ChartCard>
             </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Listings</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Listing</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Applicants</TableHead>
-                      <TableHead>Furthest stage</TableHead>
-                      <TableHead className="text-right">Completion</TableHead>
-                      <TableHead className="text-right">AI agreement</TableHead>
-                      <TableHead className="text-right">Shortlisted</TableHead>
+            <Section title="Listings">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Listing</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Applicants</TableHead>
+                    <TableHead>Furthest stage</TableHead>
+                    <TableHead className="text-right">Completion</TableHead>
+                    <TableHead className="text-right">AI agreement</TableHead>
+                    <TableHead className="text-right">Shortlisted</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {o.rows.map((r) => (
+                    <TableRow key={r.listing_id} className="cursor-pointer"
+                      onClick={() => void navigate({ to: "/listings/$listingId/analytics", params: { listingId: r.listing_id } })}>
+                      <TableCell className="font-medium">
+                        <Link to="/listings/$listingId/analytics" params={{ listingId: r.listing_id }} className="hover:opacity-80"
+                          onClick={(e) => e.stopPropagation()}>
+                          {titles[r.listing_id] ?? "Listing"}
+                        </Link>
+                      </TableCell>
+                      <TableCell>{status(r.times)}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {r.applicants}
+                        {r.withdrawn ? <span className="text-muted-foreground"> ({r.withdrawn} withdrew)</span> : null}
+                      </TableCell>
+                      <TableCell>{r.furthest_node ? `${r.furthest_node} (${r.furthest_node_reached})` : "–"}</TableCell>
+                      <TableCell className="text-right tabular-nums">{pct(r.completion_rate)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{pct(r.agreement_rate)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.shortlisted ?? "–"}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {o.rows.map((r) => (
-                      <TableRow key={r.listing_id} className="cursor-pointer"
-                        onClick={() => void navigate({ to: "/listings/$listingId/analytics", params: { listingId: r.listing_id } })}>
-                        <TableCell className="font-medium">
-                          <Link to="/listings/$listingId/analytics" params={{ listingId: r.listing_id }} className="hover:opacity-80"
-                            onClick={(e) => e.stopPropagation()}>
-                            {titles[r.listing_id] ?? "Listing"}
-                          </Link>
-                        </TableCell>
-                        <TableCell>{status(r.times)}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {r.applicants}
-                          {r.withdrawn ? <span className="text-muted-foreground"> ({r.withdrawn} withdrew)</span> : null}
-                        </TableCell>
-                        <TableCell>{r.furthest_node ? `${r.furthest_node} (${r.furthest_node_reached})` : "–"}</TableCell>
-                        <TableCell className="text-right tabular-nums">{pct(r.completion_rate)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{pct(r.agreement_rate)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{r.shortlisted ?? "–"}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
           </>
         ) : null}
       </div>
@@ -167,7 +162,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           {r ? <div>{status(r.times)}</div> : null}
-          <p className="text-muted-foreground">Where candidates drop off, how long each stage takes, and how scores spread.</p>
+          <p className="text-muted-foreground">Candidate drop-off, stage duration and score distribution.</p>
         </div>
         {report.error ? <Note tone="danger" title={errorMessage(report.error)} /> : null}
         {report.isPending ? <Loading label="Loading analytics" /> : null}
@@ -175,30 +170,30 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
           <Empty>
             <EmptyArt kind="chart" />
             <EmptyHeader>
-              <EmptyTitle>Nobody has applied yet</EmptyTitle>
-              <EmptyDescription>Share the listing. The funnel, stage times and score spread fill in as people apply.</EmptyDescription>
+              <EmptyTitle>No applications yet</EmptyTitle>
+              <EmptyDescription>Share the listing to attract applicants. Funnel, stage duration and score data appear as candidates apply.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : null}
         {r && r.applicants > 0 ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            <FigureStrip>
               <StatCard label="Applicants" icon={Users} value={r.applicants}
-                meter={cap ? { used: r.applicants, limit: cap, unit: "applicants", label: "Applicants against the cap" } : undefined}
+                meter={cap ? { used: r.applicants, limit: cap, unit: "applicants", label: "Applicants and limit" } : undefined}
                 hint={r.withdrawn ? `${r.withdrawn} withdrew` : undefined} />
-              <StatCard label="Completed every stage" icon={Inbox}
+              <StatCard label="Completed all stages" icon={Inbox}
                 value={r.nodes.length ? r.nodes[r.nodes.length - 1]!.completed : 0}
-                hint={r.nodes.length ? `Finished ${inSentence(r.nodes[r.nodes.length - 1]!.label)}` : undefined} />
+                hint={r.nodes.length ? `Completed ${inSentence(r.nodes[r.nodes.length - 1]!.label)}` : undefined} />
               <StatCard label="Shortlisted" icon={Handshake} value={r.outcome ? r.outcome.shortlisted : "–"}
-                hint={r.outcome ? `${r.outcome.not_selected} not selected${r.outcome.released ? ", released" : ", not released yet"}` : "After you close the listing"} />
+                hint={r.outcome ? `${r.outcome.not_selected} not selected${r.outcome.released ? ", released" : ", not released yet"}` : "Available after the listing closes"} />
               <StatCard label="Time to decide" icon={Clock} value={duration(r.nodes[0]?.median_hours_in_node)}
-                hint="Median from applying to your resume decision" />
-            </div>
+                hint="Median time from application to resume decision" />
+            </FigureStrip>
             <div className="motion-list grid gap-6 xl:grid-cols-3">
               <ChartCard title="Funnel" className="xl:col-span-2" description="Applied, then reached and completed each stage, then shortlisted.">
                 <FunnelChart steps={r.funnel} />
               </ChartCard>
-              <ChartCard title="AI agreement" description="Your decisions against the AI's recommendation. Auto-advances aren't counted.">
+              <ChartCard title="AI agreement" description="Your team's decisions compared with AI recommendations. Automatic advances are excluded.">
                 <AgreementRadial rate={r.agreement.rate} agreed={r.agreement.agreed} decisions={r.agreement.team_decisions} />
               </ChartCard>
             </div>
@@ -206,7 +201,7 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
               <ChartCard title="Applications" description="Per day since publishing (IST).">
                 <VolumeChart days={r.applications_per_day} />
               </ChartCard>
-              <ChartCard title="Time in each stage" description="Median days from invitation to your decision, and to the candidate's hand-in.">
+              <ChartCard title="Time in each stage" description="Median days from invitation to decision and to candidate submission.">
                 <StageTimeChart nodes={r.nodes} />
               </ChartCard>
             </div>
@@ -220,14 +215,14 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
                   </ChartCard>
                 ))}
                 {r.outcome ? (
-                  <ChartCard title="Final score" description={`Weighted over the stages each candidate completed; median ${r.outcome.median_absolute ?? "–"}.`}>
+                  <ChartCard title="Final score" description={`Weighted across the stages each candidate completed. Median ${r.outcome.median_absolute ?? "–"}.`}>
                     <ScoreHistogram bins={r.outcome.histogram} label="Final score" />
                   </ChartCard>
                 ) : null}
               </div>
             </section>
             <ChartCard title="Pass rates by stage"
-              description="A stage that passes far fewer people than the others is marked. No protected data is collected: this is a prompt to review the stage's settings, not a demographic report.">
+              description="Stages with a notably lower pass rate are flagged for review of their settings. No protected data is collected, and this is not a demographic report.">
               <FairnessTable nodes={r.nodes} />
             </ChartCard>
           </>

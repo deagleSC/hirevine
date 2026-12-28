@@ -94,7 +94,7 @@ async def test_waiting_on_you_links_each_candidate(ask_client: AsyncClient, list
     ws = uuid.uuid4()
     lid = add_listing(listing, ws)
     reply = await ask(ask_client, ws, lid, "Who is waiting on me?")
-    assert reply.startswith("3 waiting on you")
+    assert reply.startswith("3 awaiting your decision")
     for r in ROWS[:3]:
         assert f"[{r['candidate_name']}](/listings/{lid}/candidates/{r['application_id']})" in reply
     assert "Meera" not in reply
@@ -119,7 +119,7 @@ async def test_counts_and_unknown_ids(ask_client: AsyncClient, listing: FakeList
     ws = uuid.uuid4()
     lid = add_listing(listing, ws)
     reply = await ask(ask_client, ws, lid, "Give me a summary")
-    assert reply.startswith("3 active candidates (1 withdrew), 2 waiting on you") or "3 active candidates" in reply
+    assert reply.startswith("3 active candidates (1 withdrawn), 2 awaiting") or "3 active candidates" in reply
     FakeChatModel.script(PipelineAnswer, {"answer": "[[C2]] leads; [[C9]] isn't real. C1 is on the take-home."})
     reply = await ask(ask_client, ws, lid, "Who leads?")
     assert reply.startswith("[Asha Rao](") and "a candidate isn't real" in reply and "[Cal Candidate](" in reply

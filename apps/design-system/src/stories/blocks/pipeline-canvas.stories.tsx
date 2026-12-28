@@ -60,7 +60,7 @@ export const Overview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // The canvas keeps a stage hidden until it has measured it, so it's in the page before it's visible.
-    await waitFor(() => expect(canvas.getByText("Changed")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Adjusted")).toBeVisible());
     await waitFor(() => expect(canvas.getByText("Applications open")).toBeVisible());
   },
 };

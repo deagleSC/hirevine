@@ -57,7 +57,7 @@ export function ListingShell({ listingId, tab, actions, fill, assistant, pinActi
               title: t.title,
               href: `/listings/${listingId}${t.path}`,
               active: t.id === tab,
-              ...(t.id === "candidates" ? { count: waiting, countLabel: "waiting on you" } : {}),
+              ...(t.id === "candidates" ? { count: waiting, countLabel: "awaiting your decision" } : {}),
             }))}
             end={<Status listing={listing} />}
           />

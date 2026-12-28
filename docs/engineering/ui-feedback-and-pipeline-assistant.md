@@ -17,9 +17,9 @@ listing**, and the pipeline chat is **for hiring managers**.
 
 | Change | What it is now |
 | --- | --- |
-| Open to read | Opening a notification, from the bell or the notifications page, marks it read (`POST /v1/notification/notifications/read` with its id). **Mark all read** stays |
+| Open to read | Opening a notification, from the bell or the notifications page, marks it read (`POST /v1/notification/notifications/read` with its id). **Mark all as read** stays |
 | Bell | Shows the latest two, then **View all notifications** |
-| Notifications page | `/notifications` in the manager and candidate apps: everything, newest activity first, 20 at a time with **Show more** (`NotificationsScreen` in `packages/web-core`) |
+| Notifications page | `/notifications` in the manager and candidate apps: everything, newest activity first, 20 at a time with **Load more** (`NotificationsScreen` in `packages/web-core`) |
 | Roll-up | Routine manager news counts into one unread notification per listing and kind: "14 new applications for Backend engineer", "3 resumes analysed for …", "2 candidates handed in the take-home for …". Each event moves it to the top and bumps a count badge. Once read, the next event starts a new one. Notes that need the manager (needs review, applicant limit, plan and moderation changes) stay one per event and open the candidate. Candidates' own notifications never roll up |
 
 The roll-up is migration `services/notification/migrations/0002_rollup.sql`: `group_key`, `count` and `updated_at`

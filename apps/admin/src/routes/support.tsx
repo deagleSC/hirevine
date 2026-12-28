@@ -60,7 +60,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
   return (
     <AdminShell title="Support">
       <div className="flex flex-col gap-6">
-        <PageIntro>Messages from hiring teams, candidates and visitors to the site. Open ones wait on us, longest wait first.</PageIntro>
+        <PageIntro>Requests from hiring teams, candidates and website visitors. Open requests are awaiting a response, longest wait first.</PageIntro>
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {FILTERS.map(([value, label]) => (
@@ -74,7 +74,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">From anyone</SelectItem>
+              <SelectItem value="all">All requesters</SelectItem>
               {Object.entries(SOURCE).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
@@ -92,8 +92,8 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
         <QueryState isPending={inbox.isPending} error={inbox.error} label="support requests" />
         {inbox.isSuccess && !items.length ? (
           <Nothing
-            title={filtered ? "No requests match" : show === "open" ? "Nothing is waiting" : "No requests here yet"}
-            description={filtered ? "Try another name, address or reference." : "New messages show up here and are counted beside Support in the sidebar."}
+            title={filtered ? "No matching requests" : show === "open" ? "No open requests" : "No requests"}
+            description={filtered ? "Try a different name, email address or reference." : "New requests appear here and are counted next to Support in the sidebar."}
           />
         ) : null}
         {items.length ? (
@@ -132,7 +132,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">{SUPPORT_TOPICS[r.topic]}</TableCell>
                   <TableCell>
-                    <SupportStatusBadge status={r.status} />
+                    <SupportStatusBadge ours status={r.status} />
                   </TableCell>
                   <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
                     <TimeAgo at={show === "open" ? r.waiting_since : r.updated_at} />
@@ -148,7 +148,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
         {inbox.hasNextPage ? (
           <div>
             <Button variant="outline" size="sm" onClick={() => void inbox.fetchNextPage()} disabled={inbox.isFetchingNextPage}>
-              Show more
+              Load more
             </Button>
           </div>
         ) : null}

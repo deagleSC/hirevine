@@ -17,7 +17,7 @@ export interface NeedsYouItem {
   href: string;
 }
 
-const NOTHING = "You're up to date. New scores and completed listings that require your review will appear here.";
+const NOTHING = "You are up to date. New scores and completed listings that require your review will appear here.";
 
 /** What only this person can move on, longest wait first. The first thing on a home page, and the only solid yellow in
  *  the apps: the longest wait is on it, and the ones behind it are tinted. With nothing waiting it turns green. */
@@ -36,11 +36,8 @@ export function NeedsYou({ items, Link, empty = NOTHING }: { items: NeedsYouItem
         <li
           key={i.id}
           className={cn(
-            "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl px-5 py-4",
-            // What the detail holds, such as a deadline, is written in the panel's own ink.
-            n === 0
-              ? "bg-attention text-attention-foreground shadow-raised [--foreground:var(--attention-foreground)] [--muted-foreground:var(--attention-foreground)]"
-              : "bg-warning text-warning-foreground shadow-raised-sm [--foreground:var(--warning-foreground)] [--muted-foreground:var(--warning-foreground)]",
+            "flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4",
+            n === 0 ? "surface-attention" : "surface-warning",
           )}
         >
           <i.icon className="size-6 shrink-0" aria-hidden />

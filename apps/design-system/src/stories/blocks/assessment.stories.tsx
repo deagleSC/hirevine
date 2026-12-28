@@ -17,7 +17,7 @@ type Story = StoryObj<typeof meta>;
 export const Timer: Story = {
   play: async ({ canvasElement }) => {
     const timer = within(canvasElement).getByRole("timer");
-    await expect(timer).toHaveAccessibleName("Time left: 30 minutes left");
+    await expect(timer).toHaveAccessibleName("Time remaining: 30 minutes remaining");
     await expect(timer).toHaveTextContent("29:05");
   },
 };

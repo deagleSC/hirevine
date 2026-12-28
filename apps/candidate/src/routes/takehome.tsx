@@ -48,8 +48,8 @@ async function handInDocument(t: TakeHome, file: File): Promise<TakeHome> {
 function HowReviewed({ t }: { t: TakeHome }) {
   const total = t.rubric.reduce((sum, r) => sum + Math.max(r.weight, 0), 0) || 1;
   return (
-    <PaneSection title="How it's reviewed" description="An AI reads your work against these points and quotes the parts it relies on. The hiring team reads those quotes and decides.">
-      <ul className="divide-y rounded-lg border">
+    <PaneSection title="Evaluation criteria" description="AI evaluates your work against these criteria and cites the evidence it relies on. The hiring team reviews that evidence and makes the decision.">
+      <ul className="rows">
         {t.rubric.map((r) => (
           <li key={r.name} className="flex items-baseline justify-between gap-4 px-4 py-3">
             <div className="min-w-0">
@@ -60,7 +60,7 @@ function HowReviewed({ t }: { t: TakeHome }) {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">Text in your work aimed at the reviewer is ignored and shown to the team.</p>
+      <p className="text-sm text-muted-foreground">Text intended to influence the AI reviewer is ignored and reported to the hiring team.</p>
     </PaneSection>
   );
 }
@@ -68,7 +68,7 @@ function HowReviewed({ t }: { t: TakeHome }) {
 function Submitted({ t }: { t: TakeHome }) {
   const s = t.submission!;
   return (
-    <Note tone="success" title="Take-home handed in">
+    <Note tone="success" title="Assignment submitted">
       {s.kind === "github" ? (
         <span className="flex flex-col gap-1">
           <span className="inline-flex flex-wrap items-center gap-1.5">
@@ -78,17 +78,17 @@ function Submitted({ t }: { t: TakeHome }) {
               <GitCommitHorizontal className="size-3.5" aria-hidden /> {s.commit_sha?.slice(0, 7)}
             </span>
           </span>
-          <span>Handed in {dateTime(s.submitted_at)}. We review this commit; pushes after it aren't looked at.</span>
+          <span>Submitted {dateTime(s.submitted_at)}. This commit will be reviewed. Later changes are not considered.</span>
         </span>
       ) : (
         <span className="flex flex-col gap-1">
           <span className="inline-flex items-center gap-1.5">
             <FileText className="size-4" aria-hidden /> <span className="font-medium">{s.filename}</span>
           </span>
-          <span>Handed in {dateTime(s.submitted_at)}.</span>
+          <span>Submitted {dateTime(s.submitted_at)}.</span>
         </span>
       )}
-      <span className="mt-1 block">The hiring team reads it next. You'll get a notification here when there's news.</span>
+      <span className="mt-1 block">The hiring team will review it next. You will be notified here of any update.</span>
     </Note>
   );
 }
@@ -149,10 +149,9 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
             setMissing(false);
           }}
         />
-        {missing ? <FieldError>Paste the link to your repository first.</FieldError> : null}
+        {missing ? <FieldError>Enter the link to your repository.</FieldError> : null}
         <FieldDescription id={`${uid}-url-help`}>
-          A public repository, up to {t.max_repo_mb} MB. We record the latest commit on the default branch when you hand in, and don't look at
-          pushes after that.
+          A public repository, up to {t.max_repo_mb} MB. The latest commit on the default branch is recorded at submission. Later changes are not considered.
         </FieldDescription>
       </Field>
     </form>
@@ -165,7 +164,7 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
         accept=".pdf,.docx,.md,.markdown"
         className="sr-only"
         tabIndex={-1}
-        aria-label="Document to hand in"
+        aria-label="Document to submit"
         onChange={(e) => {
           const next = e.target.files?.[0];
           e.target.value = "";
@@ -185,30 +184,30 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
           <Upload aria-hidden /> Choose a document
         </Button>
       )}
-      {missing ? <FieldError>Choose your document first.</FieldError> : null}
-      <p className="text-sm text-muted-foreground">A PDF, Word (.docx) or Markdown (.md) file, up to {t.max_document_mb} MB, whose text you can select.</p>
+      {missing ? <FieldError>Choose a document to submit.</FieldError> : null}
+      <p className="text-sm text-muted-foreground">A PDF, Word (.docx) or Markdown (.md) file, up to {t.max_document_mb} MB. Scanned documents are not supported.</p>
     </div>
   );
   return (
     <AppPane
       foot={
         <>
-          <span className="text-sm text-muted-foreground max-sm:hidden">You can't change it after you hand it in.</span>
+          <span className="text-sm text-muted-foreground max-sm:hidden">Submissions cannot be changed.</span>
           <Button className="max-sm:w-full" onClick={handIn} disabled={send.isPending}>
-            {send.isPending ? <Spinner /> : <Send aria-hidden />} {send.isPending ? "Checking your work" : "Hand in"}
+            {send.isPending ? <Spinner /> : <Send aria-hidden />} {send.isPending ? "Verifying your submission" : "Submit"}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-1">
         <TaskTime deadline={t.deadline_at} minutes={t.effort_hours ? t.effort_hours * 60 : null} now={t.server_now} />
-        {t.extended ? <p className="pl-6 text-sm text-muted-foreground">The hiring team gave you extra time.</p> : null}
+        {t.extended ? <p className="pl-6 text-sm text-muted-foreground">The hiring team has extended your deadline.</p> : null}
       </div>
       <Brief t={t} />
       {t.rubric.length ? <HowReviewed t={t} /> : null}
-      <PaneSection title="Hand in your work" id={`${uid}-hand-in`} className="scroll-mt-4">
+      <PaneSection title="Submit your work" id={`${uid}-hand-in`} className="scroll-mt-4">
         {send.error ? (
-          <Note tone="danger" title={isProblem(send.error, "late") ? "The deadline has passed" : "That wasn't handed in"}>
+          <Note tone="danger" title={isProblem(send.error, "late") ? "The deadline has passed" : "Submission unsuccessful"}>
             {errorMessage(send.error)}
           </Note>
         ) : null}
@@ -228,8 +227,8 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
           document_
         )}
         {t.rejections.length ? (
-          <section aria-label="Earlier tries" className="flex flex-col gap-1.5 text-sm">
-            <h3 className="font-medium">Earlier tries</h3>
+          <section aria-label="Previous attempts" className="flex flex-col gap-1.5 text-sm">
+            <h3 className="font-medium">Previous attempts</h3>
             <ul className="flex flex-col gap-1.5">
               {[...t.rejections].reverse().map((r, i) => (
                 <li key={i} className="flex gap-2 text-muted-foreground">
@@ -246,16 +245,16 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
       <Dialog open={asking && !!pending} onOpenChange={setAsking}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Hand in now?</DialogTitle>
+            <DialogTitle>Submit your assignment?</DialogTitle>
             <DialogDescription>
               {pending?.kind === "github"
-                ? "We'll check the repository and record its latest commit. You can't change your hand-in after this."
-                : `We'll check ${pending?.kind === "document" ? pending.file.name : "the file"} and hand it in. You can't change your hand-in after this.`}
+                ? "The repository will be verified and its latest commit recorded. You cannot change your submission afterwards."
+                : `${pending?.kind === "document" ? pending.file.name : "The file"} will be verified and submitted. You cannot change your submission afterwards.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Not yet</Button>
+              <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Button
               onClick={() => {
@@ -263,7 +262,7 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
                 if (pending) send.mutate(pending);
               }}
             >
-              <Send aria-hidden /> Hand in
+              <Send aria-hidden /> Submit
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -274,8 +273,8 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
 
 function Brief({ t }: { t: TakeHome }) {
   return (
-    <PaneSection title="The brief" description="Written by the hiring team. Do the work in your own time, with your own tools.">
-      {t.brief ? <Markdown className="max-w-prose">{t.brief}</Markdown> : <p className="text-sm">The hiring team didn't write a brief. Show your best work for this role.</p>}
+    <PaneSection title="The brief" description="Provided by the hiring team. Complete the work at your own pace, using your own tools.">
+      {t.brief ? <Markdown className="max-w-prose">{t.brief}</Markdown> : <p className="text-sm">The hiring team has not provided a brief. Submit work that best demonstrates your fit for this role.</p>}
     </PaneSection>
   );
 }
@@ -308,18 +307,18 @@ export function TakeHomePage({ applicationId }: { applicationId: string }) {
           {q.isPending ? (
             <Skeleton className="h-72" />
           ) : q.error instanceof ApiError && q.error.status === 404 ? (
-            <Note tone="info" title="Your take-home is being prepared">This page updates by itself.</Note>
+            <Note tone="info" title="Your assignment is being prepared">This page updates automatically.</Note>
           ) : q.error ? (
-            <Note tone="danger" title="Couldn't load your take-home">{errorMessage(q.error)}</Note>
+            <Note tone="danger" title="Unable to load your assignment">{errorMessage(q.error)}</Note>
           ) : t ? (
             <>
               {t.status === "submitted" ? <Submitted t={t} /> : null}
               {t.status === "missed" ? (
                 <Note tone="warning" title="The deadline has passed">
-                  {t.deadline_at ? `It was due ${dateTime(t.deadline_at)}. ` : ""}The hiring team can give you more time; you'll be notified here if they do.
+                  {t.deadline_at ? `It was due ${dateTime(t.deadline_at)}. ` : ""}The hiring team can extend the deadline. You will be notified here if they do.
                 </Note>
               ) : null}
-              {t.status === "closed" ? <Note tone="info" title="This take-home is closed">You withdrew this application.</Note> : null}
+              {t.status === "closed" ? <Note tone="info" title="This assignment is closed">You withdrew this application.</Note> : null}
               <Brief t={t} />
               {t.rubric.length ? <HowReviewed t={t} /> : null}
             </>

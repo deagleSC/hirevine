@@ -79,15 +79,15 @@ export function suggestReasons(people: Person[], action: "advance" | "stop", evi
   } else if (action === "advance" && runs.every(over)) out.push("Each scored at or above the threshold");
   else if (action === "stop" && runs.every(under)) out.push("Each scored below the threshold");
 
-  if (action === "stop" && runs.every((r) => r.status === "missed")) out.push(one ? "Missed the deadline" : "Each missed the deadline");
-  if (action === "stop" && one?.status === "failed") out.push("Their work couldn't be scored");
+  if (action === "stop" && runs.every((r) => r.status === "missed")) out.push(one ? "Missed the deadline" : "All missed the deadline");
+  if (action === "stop" && one?.status === "failed") out.push("The submission could not be scored");
 
   if (one?.status === "scored" && evidence) {
     const ranked = [...evidence].sort((a, b) => b.score / b.max - a.score / a.max);
     const named = action === "advance"
       ? ranked.filter((r) => r.score / r.max >= STRONG).slice(0, 2)
       : ranked.filter((r) => r.score / r.max <= WEAK).slice(-2).reverse();
-    for (const r of named) out.push(`${action === "advance" ? "Strong on" : "Little evidence for"} ${r.name.replace(/\.$/, "")}`);
+    for (const r of named) out.push(`${action === "advance" ? "Strong evidence of" : "Limited evidence of"} ${r.name.replace(/\.$/, "")}`);
   }
   if (runs.every((r) => r.status === "scored" && r.recommendation === action)) out.push("I agree with the AI's recommendation");
   return out;

@@ -189,7 +189,7 @@ export function InterviewCall(props: InterviewCallProps) {
               </Button>
             ) : null}
           </div>
-          <p className="shrink-0 text-center text-xs text-muted-foreground">Transcribed for the hiring team. Audio and video aren't stored.</p>
+          <p className="shrink-0 text-center text-xs text-muted-foreground">Transcribed for the hiring team. Audio and video are not stored.</p>
         </div>
         <aside className="flex min-h-80 flex-col border-t lg:min-h-0 lg:w-96 lg:shrink-0 lg:border-t-0 lg:border-l" aria-label="Transcript panel">
           <h2 className="shrink-0 px-4 pt-3 pb-2 font-heading text-sm font-semibold">Transcript</h2>
@@ -208,7 +208,7 @@ export function InterviewCall(props: InterviewCallProps) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-1">Three of the same kind end the interview.</p>
+              <p className="mt-1">Three warnings of the same type end the interview.</p>
             </div>
           ) : null}
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 max-lg:max-h-96" tabIndex={0} role="region" aria-label="Transcript">
@@ -222,7 +222,7 @@ export function InterviewCall(props: InterviewCallProps) {
             <div className="mt-3 flex flex-col gap-3 text-xs text-muted-foreground empty:hidden">
               {candidate.speaking || candidate.typing ? (
                 <p className="flex items-center justify-end gap-2">
-                  {candidate.speaking ? "You're speaking" : "You're typing"} <Dots />
+                  {candidate.speaking ? "You are speaking" : "You are typing"} <Dots />
                 </p>
               ) : null}
               {busy ? (

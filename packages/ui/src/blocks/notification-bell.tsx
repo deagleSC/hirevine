@@ -43,13 +43,13 @@ export function NotificationItem({ n, Link = PlainLink, onOpen, now, className }
       onClick={() => onOpen?.(n)}
       className={cn(
         "flex gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        !n.read && "bg-primary/5",
+        n.read && "text-muted-foreground",
         className,
       )}
     >
-      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-primary")} aria-hidden />
+      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "shadow-well" : "bg-primary")} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium">
+        <span className={cn("text-sm", n.read ? "font-normal" : "font-semibold")}>
           {n.title}
           {!n.read ? <span className="sr-only"> (unread)</span> : null}
         </span>
@@ -107,7 +107,7 @@ export function NotificationBell({ items, unread, onMarkAllRead, onOpen, onOpenC
             {!live ? <p className="text-xs text-muted-foreground">Updates every 30 seconds</p> : null}
           </div>
           <Button variant="ghost" size="sm" onClick={onMarkAllRead} disabled={!unread}>
-            <CheckCheck aria-hidden /> Mark all read
+            <CheckCheck aria-hidden /> Mark all as read
           </Button>
         </div>
         {shown.length ? (
@@ -123,7 +123,7 @@ export function NotificationBell({ items, unread, onMarkAllRead, onOpen, onOpenC
             ))}
           </ul>
         ) : (
-          <p className="border-b px-4 py-6 text-sm text-muted-foreground">Nothing yet. New applications, results and invites show up here.</p>
+          <p className="border-b px-4 py-6 text-sm text-muted-foreground">No notifications. New applications, results and invitations appear here.</p>
         )}
         <PopoverClose asChild>
           <div>

@@ -100,7 +100,7 @@ export function NewPasswordForm({ error, onSubmit }: { error?: string | null; on
         <Field data-invalid={!!invalid}>
           <FieldLabel htmlFor="new-password">New password</FieldLabel>
           <Input id="new-password" type="password" autoComplete="new-password" aria-invalid={!!invalid} {...register("password")} />
-          {invalid ? null : <FieldDescription>At least 8 characters. You'll be signed out on every device.</FieldDescription>}
+          {invalid ? null : <FieldDescription>At least 8 characters. You will be signed out on all devices.</FieldDescription>}
           <FieldError errors={[invalid]} />
         </Field>
         <Button type="submit" className="w-full" disabled={formState.isSubmitting}>

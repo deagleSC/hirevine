@@ -130,7 +130,7 @@ async def start(tx: Tx, bus: EventBus, a: dict[str, Any], grace: int) -> dict[st
     if a["status"] != "invited":
         return a
     if not a["question_ids"]:
-        raise Problem(409, "not_ready", "Your assessment is still being prepared. Try again in a few minutes.")
+        raise Problem(409, "not_ready", "Your assessment is still being prepared. Please try again in a few minutes.")
     started = now()
     a = await repo.update_attempt(tx, a["id"], {
         "status": "in_progress", "started_at": started,
@@ -153,11 +153,11 @@ async def save(tx: Tx, bus: EventBus, a: dict[str, Any], items: list[dict[str, A
     for it in items:
         q = by_id.get(str(it["question_id"]))
         if q is None:
-            raise Problem(422, "unknown_question", "That question isn't in your assessment")
+            raise Problem(422, "unknown_question", "That question is not in your assessment")
         choice, text = it.get("choice"), it.get("text")
         if q["kind"] == "mcq":
             if choice is not None and not 0 <= choice < len(q["options"]):
-                raise Problem(422, "bad_choice", "Pick one of the options")
+                raise Problem(422, "bad_choice", "Select one of the options")
             text = None
         else:
             choice = None
@@ -169,7 +169,7 @@ async def save(tx: Tx, bus: EventBus, a: dict[str, Any], items: list[dict[str, A
 def closed_problem(a: dict[str, Any]) -> Problem:
     if a["submitted_by"] == "timeout":
         return Problem(409, "time_up", "Time is up: your saved answers were submitted.", attempt_status=a["status"])
-    return Problem(409, "not_in_progress", "This assessment isn't open.", attempt_status=a["status"])
+    return Problem(409, "not_in_progress", "This assessment is not open.", attempt_status=a["status"])
 
 
 async def submit(tx: Tx, bus: EventBus, a: dict[str, Any], *, by: str) -> dict[str, Any]:

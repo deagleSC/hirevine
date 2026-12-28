@@ -35,7 +35,7 @@ function SignIn() {
       role="admin"
       tagline={TAGLINE}
       title="Admin sign-in"
-      description="Admin accounts are created by the team, not by sign-up."
+      description="Administrator accounts are created by the Hirevine team."
       marketingUrl={APP_URLS.marketing}
       onDone={() => void navigate({ to: "/" })}
     />
@@ -181,8 +181,8 @@ export const router = createRouter({
   routeTree,
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
-  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to the overview" />,
-  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to the overview" />,
+  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to overview" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to overview" />,
 });
 
 declare module "@tanstack/react-router" {

@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { CONTACT_EMAIL } from "@/lib/site";
 
-const FAILED = `We couldn't send that. Try again in a minute, or email ${CONTACT_EMAIL}.`;
+const FAILED = `Your message could not be sent. Please try again in a minute, or email ${CONTACT_EMAIL}.`;
 
 /** The public contact form. next.config.ts passes the request on to the API, so it stays on this address. */
 export function ContactForm() {
@@ -39,9 +39,9 @@ export function ContactForm() {
   if (sent) {
     return (
       <div role="status" className="flex flex-col items-start gap-6">
-        <Note tone="success" title="We have your message">
+        <Note tone="success" title="Your message has been received">
           <p>
-            Your reference is {sent.reference}. We&apos;ll reply to {sent.email}.
+            Your reference is {sent.reference}. We will reply to {sent.email}.
           </p>
         </Note>
         <Button variant="outline" onClick={() => setSent(null)}>

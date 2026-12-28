@@ -59,19 +59,19 @@ export interface AssessmentReportProps {
 }
 
 const FLAGS: Record<string, string> = {
-  possible_injection: "Instructions found in an answer",
-  flagged_quote: "Quote from a flagged line ignored",
-  no_evidence: "Some points had no quote",
-  not_graded: "An answer wasn't graded",
+  possible_injection: "Embedded instructions detected in an answer",
+  flagged_quote: "Quote from a flagged line excluded",
+  no_evidence: "Some points without supporting quotes",
+  not_graded: "An answer was not graded",
 };
 
 const STATUS: Record<AssessmentReportProps["status"], string> = {
   invited: "Not started yet.",
-  in_progress: "In progress: the candidate is taking it now.",
-  submitted: "Submitted. Grading…",
+  in_progress: "In progress.",
+  submitted: "Submitted. Grading in progress…",
   graded: "",
-  needs_review: "Couldn't be graded automatically: score it by hand.",
-  missed: "The window to start closed before the candidate started.",
+  needs_review: "Automatic grading was unsuccessful. Enter a score manually.",
+  missed: "The start window closed before the candidate began.",
   closed: "Closed: the candidate withdrew.",
 };
 
@@ -96,7 +96,7 @@ function Mcq({ q }: { q: ReportQuestion }) {
             <span>
               {o}
               {right ? <span className="sr-only"> (correct answer)</span> : null}
-              {picked ? <span className="font-medium"> · Their answer</span> : null}
+              {picked ? <span className="font-medium"> · Candidate's answer</span> : null}
             </span>
           </li>
         );
@@ -123,7 +123,7 @@ function Open({ q }: { q: ReportQuestion }) {
               )}
               <span>{p.point}</span>
               <span className="ml-auto text-muted-foreground tabular-nums">
-                {p.met} / 2<span className="sr-only">{p.met === 2 ? ", made" : p.met === 1 ? ", partly made" : ", not made"}</span>
+                {p.met} / 2<span className="sr-only">{p.met === 2 ? ", made" : p.met === 1 ? ", partially met" : ", not met"}</span>
               </span>
             </span>
             {p.quote ? (
@@ -165,7 +165,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
         <CardDescription>{description}</CardDescription>
         <CardAction>
           {override ? (
-            <Badge variant="outline">Changed by you</Badge>
+            <Badge variant="outline">Adjusted by your team</Badge>
           ) : score !== null ? (
             <Badge variant="violet">
               <Sparkles aria-hidden /> AI graded
@@ -179,17 +179,17 @@ export function AssessmentReport(props: AssessmentReportProps) {
         ) : null}
         {override ? (
           <p className="text-sm text-muted-foreground">
-            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Your note: {override.note}
+            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Note: {override.note}
           </p>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
           {props.submittedBy === "timeout" ? (
             <Badge variant="warning">
-              <TimerOff aria-hidden /> Time ran out: saved answers submitted
+              <TimerOff aria-hidden /> Time limit reached: saved answers submitted
             </Badge>
           ) : props.submittedBy === "candidate" ? (
             <Badge variant="outline">
-              <Clock aria-hidden /> Handed in after {minutes(props.timeUsedSeconds ?? 0)} of {props.timeLimitMinutes} min
+              <Clock aria-hidden /> Submitted after {minutes(props.timeUsedSeconds ?? 0)} of {props.timeLimitMinutes} min
             </Badge>
           ) : null}
           {props.resumes ? (
@@ -212,7 +212,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
           </div>
           {props.mcq ? (
             <div>
-              <dt className="text-muted-foreground">Multiple choice right</dt>
+              <dt className="text-muted-foreground">Correct multiple-choice answers</dt>
               <dd className="font-heading text-lg tabular-nums">
                 {props.mcq.correct} of {props.mcq.total}
               </dd>
@@ -220,7 +220,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
           ) : null}
           {props.open && props.open.max ? (
             <div>
-              <dt className="text-muted-foreground">Open answer points</dt>
+              <dt className="text-muted-foreground">Written answer points</dt>
               <dd className="font-heading text-lg tabular-nums">
                 {props.open.points} of {props.open.max}
               </dd>
@@ -254,7 +254,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
                       <span className="mt-1 flex flex-wrap gap-1.5">
                         <Badge variant="outline">{q.skill || "General"}</Badge>
                         <Badge variant="outline">{q.difficulty}</Badge>
-                        <Badge variant="outline">{q.kind === "mcq" ? "Multiple choice" : "Open answer"}</Badge>
+                        <Badge variant="outline">{q.kind === "mcq" ? "Multiple choice" : "Written answer"}</Badge>
                         {q.flagged ? (
                           <Badge variant="warning">
                             <TriangleAlert aria-hidden /> Flagged
@@ -263,7 +263,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
                       </span>
                     </span>
                     <span className="shrink-0 font-medium tabular-nums">
-                      {q.kind === "mcq" ? (q.value === 1 ? "Right" : q.answered ? "Wrong" : "Blank") : `${Math.round(q.value * 100)}%`}
+                      {q.kind === "mcq" ? (q.value === 1 ? "Correct" : q.answered ? "Incorrect" : "Unanswered") : `${Math.round(q.value * 100)}%`}
                     </span>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="mt-3 pl-9">{q.kind === "mcq" ? <Mcq q={q} /> : <Open q={q} />}</CollapsibleContent>

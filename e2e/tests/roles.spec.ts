@@ -71,7 +71,7 @@ test("signing in to another role's app sends you to your own app", async ({ page
   await expect(page.getByRole("button", { name: /Neha Kapoor/ })).toBeVisible();
   // The manager app on the same site sees the candidate's session.
   await page.goto(MANAGER);
-  await expect(page.getByRole("heading", { name: "This app is for hiring managers" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This application is for hiring managers" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Open the candidate app/ })).toHaveAttribute("href", CANDIDATE);
 });
 
@@ -83,5 +83,5 @@ test("a wrong password shows the error from the identity service", async ({ page
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("not the password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("The email or password is not right")).toBeVisible();
+  await expect(page.getByText("The email or password is incorrect")).toBeVisible();
 });

@@ -54,11 +54,11 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
       const failed = offer.error;
       const detail = failed instanceof ApiError ? failed.detail : undefined;
       return (
-        <Message title={failed ? errorMessage(failed) : "Hiring accounts open from an invite"}>
+        <Message title={failed ? errorMessage(failed) : "Hiring accounts require an invitation"}>
           <p className="text-center text-balance text-muted-foreground">
             {failed
-              ? (detail ?? "Try the link again in a minute.")
-              : "If your organisation is on Hirevine, ask an admin there for a link. If it isn't yet, tell us about your team."}
+              ? (detail ?? "Please try the link again in a minute.")
+              : "If your organisation uses Hirevine, ask an administrator for an invitation. Otherwise, contact us to request access."}
           </p>
           <Button asChild>
             <a href={`${APP_URLS.marketing}/hiring-teams#contact`}>Contact us</a>
@@ -73,9 +73,9 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
     const { email, organisation, new_organisation, listings, role } = offer.data;
     if (me.status === "signed-in") {
       return (
-        <Message title="This invite opens a new account">
+        <Message title="This invitation is for a new account">
           <p className="text-center text-muted-foreground">
-            It was sent to {email}, and you're signed in as {me.user.email}. Sign out to use it.
+            It was sent to {email}, and you are signed in as {me.user.email}. Sign out to accept it.
           </p>
           <Button onClick={() => void auth.signOut()}>Sign out</Button>
         </Message>
@@ -85,13 +85,13 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
       <AuthForm
         mode="sign-up"
         email={email}
-        title={new_organisation ? `Bring ${organisation} to Hirevine` : `Join ${organisation} on Hirevine`}
+        title={new_organisation ? `Set up ${organisation} on Hirevine` : `Join ${organisation} on Hirevine`}
         description={
           new_organisation
-            ? `You'll be its first admin, with ${listings === 1 ? "1 listing" : `${listings} listings`} to publish.`
+            ? `You will be the first administrator, with ${listings === 1 ? "1 listing" : `${listings} listings`} to publish.`
             : role === "admin"
-              ? "You'll be an admin: you can hire, and manage the team."
-              : "You'll be able to create listings, review candidates and decide."
+              ? "You will have administrator access, including team management."
+              : "You will be able to create listings, review candidates and make decisions."
         }
         error={error}
         onSubmit={submit}
@@ -107,7 +107,7 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
     );
   };
 
-  if (me.status === "loading" || (code && offer.isPending)) return <FullScreenSpinner label="Opening your invite" />;
+  if (me.status === "loading" || (code && offer.isPending)) return <FullScreenSpinner label="Opening your invitation" />;
   return (
     <AuthLayout tagline={tagline} homeHref={APP_URLS.marketing}>
       {content()}

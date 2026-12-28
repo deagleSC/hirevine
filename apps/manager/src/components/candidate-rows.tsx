@@ -16,16 +16,16 @@ import type { Row } from "../lib/queue";
 import { scoredStep, telling, useReasons, type ReasonStep } from "../lib/reasons";
 
 const WHY: Record<ReasonStep, string> = {
-  ai_interview: "Why this interview score",
-  take_home: "Why this take-home score",
-  resume_analysis: "Why this resume score",
+  ai_interview: "View interview score details",
+  take_home: "View take-home score details",
+  resume_analysis: "View resume score details",
 };
 
 function Why({ row, step }: { row: Row; step: ReasonStep }) {
   const { reasons, error } = useReasons(row.application_id, step);
-  if (error) return <p className="text-sm text-muted-foreground">We couldn't load the reasons. Open the candidate to see them.</p>;
+  if (error) return <p className="text-sm text-muted-foreground">Unable to load the score details. Open the candidate to view them.</p>;
   if (!reasons) return <Skeleton className="h-16" />;
-  if (!reasons.length) return <p className="text-sm text-muted-foreground">There are no written reasons for this score.</p>;
+  if (!reasons.length) return <p className="text-sm text-muted-foreground">No written rationale is available for this score.</p>;
   return (
     <ul className="flex flex-col gap-3">
       {telling(reasons).map((r) => (
@@ -74,7 +74,7 @@ function CandidateRow({ listingId, person, row, why }: { listingId: string; pers
             <>
               <StageBadge type={row.current.node_type} short />
               <StageStatusBadge status={row.current.status} />
-              {mine ? <span className="text-xs text-warning-foreground">Waiting on you</span> : null}
+              {mine ? <span className="text-xs font-medium text-warning-foreground">Awaiting your decision</span> : null}
             </>
           ) : null}
         </div>
@@ -115,7 +115,7 @@ export function CandidateRows({ listingId, people, closed, why }: {
   });
   return (
     <div className="flex w-full flex-col gap-2">
-      <ul className="divide-y rounded-lg border bg-card">
+      <ul className="rows">
         {(all ? people : people.slice(0, FIRST)).map((p) => (
           <CandidateRow key={p.id} listingId={listingId} person={p} row={rows.get(p.id)} why={why && people.length === 1} />
         ))}

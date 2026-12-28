@@ -34,7 +34,7 @@ function needs(overview: Schemas["ListingOverview"][], titles: Map<string, strin
     ...known.filter((o) => o.waiting).map((o) => ({
       id: `${o.listing_id}:decide`,
       icon: UserCheck,
-      title: `${people(o.waiting)} to decide on`,
+      title: `${people(o.waiting)} awaiting your decision`,
       detail: (
         <>
           {titles.get(o.listing_id)}
@@ -48,8 +48,8 @@ function needs(overview: Schemas["ListingOverview"][], titles: Map<string, strin
     ...known.filter((o) => o.to_release).map((o) => ({
       id: `${o.listing_id}:release`,
       icon: Send,
-      title: `${people(o.to_release)} waiting to hear the outcome`,
-      detail: `${titles.get(o.listing_id)}. Read the messages, then release them together.`,
+      title: `${people(o.to_release)} awaiting an outcome`,
+      detail: `${titles.get(o.listing_id)}. Review the messages, then release all outcomes.`,
       action: "Open outcome",
       href: `/listings/${o.listing_id}/outcome`,
     })),
@@ -109,7 +109,7 @@ export function ListingsPage() {
             <EmptyHeader>
               <EmptyTitle>No listings yet</EmptyTitle>
               <EmptyDescription>
-                Paste a job description and Hirevine drafts the listing and a five-step hiring pipeline for you to check and publish.
+                Provide a job description and Hirevine drafts the listing and a five-stage hiring pipeline for your review.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -119,7 +119,7 @@ export function ListingsPage() {
         ) : null}
         {live ? (
           <section aria-labelledby="needs-you" className="flex flex-col gap-3">
-            <h2 id="needs-you" className="type-section">Needs you</h2>
+            <h2 id="needs-you" className="type-section">Action required</h2>
             {overview.data ? <NeedsYou items={waiting} Link={NoteLink} /> : null}
             {overview.isPending ? <Skeleton className="h-18" /> : null}
             {overview.error ? <Note tone="danger" title={errorMessage(overview.error)} /> : null}
@@ -134,8 +134,8 @@ export function ListingsPage() {
                   <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Applicants</TableHead>
-                  <TableHead className="hidden sm:table-cell">Waiting on you</TableHead>
-                  <TableHead className="hidden lg:table-cell">Last change</TableHead>
+                  <TableHead className="hidden sm:table-cell">Awaiting your decision</TableHead>
+                  <TableHead className="hidden lg:table-cell">Last updated</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -177,7 +177,7 @@ export function ListingsPage() {
                       )}
                     </TableCell>
                     <TableCell className="hidden tabular-nums sm:table-cell">
-                      {o?.waiting ? <Badge variant="warning">{o.waiting} to decide on</Badge> : o?.to_release ? <Badge variant="warning">Outcome to release</Badge> : <span className="text-muted-foreground">–</span>}
+                      {o?.waiting ? <Badge variant="warning">{o.waiting} awaiting decision</Badge> : o?.to_release ? <Badge variant="warning">Outcomes ready</Badge> : <span className="text-muted-foreground">–</span>}
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground lg:table-cell"><TimeAgo at={l.updated_at} /></TableCell>
                   </TableRow>
@@ -188,7 +188,7 @@ export function ListingsPage() {
             {listings.hasNextPage ? (
               <div>
                 <Button variant="outline" size="sm" onClick={() => void listings.fetchNextPage()} disabled={listings.isFetchingNextPage}>
-                  Show more
+                  Load more
                 </Button>
               </div>
             ) : null}

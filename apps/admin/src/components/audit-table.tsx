@@ -36,7 +36,7 @@ function Target({ e }: { e: Entry }) {
   if (e.target_type === "invite" && e.actor_kind === "admin") {
     return (
       <Link to="/invites" className="text-link hover:opacity-80">
-        Invite
+        Invitation
       </Link>
     );
   }

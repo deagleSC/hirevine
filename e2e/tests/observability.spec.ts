@@ -54,7 +54,7 @@ test("the old addresses lead to Observability, and the engineering pages are gon
   await page.goto(`${ADMIN}/engineering/observability`);
   await expect(page).toHaveURL(`${ADMIN}/observability`);
   await page.goto(`${ADMIN}/engineering/roadmap`);
-  await expect(page.getByRole("heading", { name: "We can't find that page" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   const menu = page.getByRole("navigation", { name: "Main" });
   await page.goto(ADMIN);
   await expect(menu.getByRole("link", { name: "Observability" })).toBeVisible();

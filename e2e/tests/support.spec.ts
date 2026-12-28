@@ -12,7 +12,7 @@ test("a manager asks for help, an admin answers, and the manager reads it from t
   const manager = await (await browser.newContext()).newPage();
   await signUp(manager, "Support Journey");
   await manager.getByRole("link", { name: "Contact support" }).click();
-  await manager.getByLabel("What is it about?").click();
+  await manager.getByLabel("Topic").click();
   await manager.getByRole("option", { name: "Listings and plan limits" }).click();
   await manager.getByLabel("Message").fill(question);
   await manager.getByRole("button", { name: "Send message" }).click();
@@ -25,9 +25,9 @@ test("a manager asks for help, an admin answers, and the manager reads it from t
   await admin.getByRole("link", { name: question }).click();
   await expect(admin.getByText("Support Journey")).toBeVisible();
   await admin.getByRole("tab", { name: "Note" }).click();
-  await admin.getByLabel("Note for other admins").fill("Pilot customer, grant them");
+  await admin.getByLabel("Internal note").fill("Pilot customer, grant them");
   await admin.getByRole("button", { name: "Add note" }).click();
-  await expect(admin.getByText("Note, only admins see it")).toBeVisible();
+  await expect(admin.getByText("Internal note")).toBeVisible();
   await admin.getByRole("tab", { name: "Reply" }).click();
   await admin.getByLabel("Reply", { exact: true }).last().fill("Done. You can publish two more now.");
   await admin.getByRole("button", { name: "Send reply" }).click();
@@ -40,7 +40,7 @@ test("a manager asks for help, an admin answers, and the manager reads it from t
   await manager.getByText("Hirevine support replied").click();
   await expect(manager.getByText("Done. You can publish two more now.")).toBeVisible();
   await expect(manager.getByText("Pilot customer, grant them")).toBeHidden();
-  await manager.getByLabel("Write back").fill("Thank you");
+  await manager.getByLabel("Reply").fill("Thank you");
   await manager.getByRole("button", { name: "Send message" }).click();
   await expect(manager.getByText("Open", { exact: true })).toBeVisible();
 
@@ -58,21 +58,21 @@ test("a visitor who can't sign in writes from the site, and the emailed reply is
   await visitor.goto(`${CANDIDATE}/sign-in`);
   await expect(visitor.getByRole("link", { name: "Contact support" })).toHaveAttribute("href", `${MARKETING}/contact?topic=account`);
   await visitor.goto(`${MARKETING}/contact?topic=account`);
-  await expect(visitor.getByLabel("What is it about?")).toContainText("Signing in or my account");
+  await expect(visitor.getByLabel("Topic")).toContainText("Sign-in or account");
   await visitor.getByLabel("Your name").fill("Ravi Kumar");
   await visitor.getByLabel("Email").fill(email);
   await visitor.getByLabel("Message").fill("I forgot my password.");
   await visitor.getByRole("button", { name: "Send message" }).click();
-  await expect(visitor.getByText("We have your message")).toBeVisible();
+  await expect(visitor.getByText("Your message has been received")).toBeVisible();
   const reference = /HV-\d+/.exec(await visitor.getByRole("status").innerText())?.[0] ?? "";
 
   const admin = await adminPage(browser);
   await admin.goto(`${ADMIN}/support`);
   await admin.getByLabel("Search support").fill(reference);
   await admin.getByRole("link", { name: "I forgot my password." }).click();
-  await expect(admin.getByText("Reply to visitors by email")).toBeVisible();
-  await admin.getByLabel("The reply you send").fill("We can help with that.");
-  await expect(admin.getByRole("link", { name: "Open in email app" })).toHaveAttribute("href", new RegExp(`^mailto:${encodeURIComponent(email)}\\?subject=.*${reference}`));
+  await expect(admin.getByText("Reply to this visitor by email")).toBeVisible();
+  await admin.getByLabel("Reply sent").fill("We can help with that.");
+  await expect(admin.getByRole("link", { name: "Open in email application" })).toHaveAttribute("href", new RegExp(`^mailto:${encodeURIComponent(email)}\\?subject=.*${reference}`));
   await admin.getByRole("button", { name: "Record and resolve" }).click();
   await expect(admin.getByText("Resolved", { exact: true })).toBeVisible();
 });
@@ -82,8 +82,8 @@ test("a candidate reaches support from a phone, and can't open someone else's re
   await candidateSignUp(page, "Meera Iyer");
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Contact support" }).click();
-  await expect(page.getByRole("heading", { name: "Write to us" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Submit a request" })).toBeVisible();
   await expect(page.getByText("No requests yet")).toBeVisible();
   await page.goto(`${CANDIDATE}/support/00000000-0000-4000-8000-000000000000`);
-  await expect(page.getByText("We can't find that request")).toBeVisible();
+  await expect(page.getByText("We cannot find that request")).toBeVisible();
 });

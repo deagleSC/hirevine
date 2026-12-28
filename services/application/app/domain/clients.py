@@ -53,7 +53,7 @@ class Services(Protocol):
 
 
 def _unavailable(service: str) -> Problem:
-    return Problem(503, f"{service}_unavailable", "We couldn't finish that just now. Try again in a minute.")
+    return Problem(503, f"{service}_unavailable", "The request could not be completed. Please try again in a minute.")
 
 
 class HttpServices:

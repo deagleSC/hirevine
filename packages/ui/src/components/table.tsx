@@ -26,7 +26,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     <div
       ref={container}
       data-slot="table-container"
-      {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Table, scrolls sideways" } : null)}
+      {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Table, scrolls horizontally" } : null)}
       className="relative w-full overflow-x-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
     >
       <table

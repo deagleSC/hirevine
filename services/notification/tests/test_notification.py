@@ -57,7 +57,7 @@ async def test_invites_carry_the_deadline_in_ist_and_mark_read(client: AsyncClie
         "stage_run_id": str(uuid.uuid4()), "node_type": "take_home", "deadline": deadline.isoformat()})
     page = (await client.get("/v1/notification/notifications", headers=auth("candidate", candidate))).json()
     n = page["items"][0]
-    assert n["title"] == "You're invited to the take-home assignment for Backend engineer"
+    assert n["title"] == "You are invited to the take-home assignment for Backend engineer"
     assert "22 Dec, 5:30 PM IST" in n["body"]
     r = await client.post("/v1/notification/notifications/read", json={}, headers=auth("candidate", candidate))
     assert r.json() == {"unread": 0}
@@ -86,7 +86,7 @@ async def test_scores_and_review_requests_go_to_the_manager(client: AsyncClient,
     await deliver(db, "stage.scored", ws, base | {"status": "needs_review", "reason": "unreadable"})
     titles = [n["title"] for n in (await client.get("/v1/notification/notifications",
                                                     headers=auth("manager", workspace_id=ws))).json()["items"]]
-    assert titles == ["A resume for Backend engineer needs you", "Resume analysed for Backend engineer"]
+    assert titles == ["A resume for Backend engineer requires your review", "Resume analysed for Backend engineer"]
 
 
 async def test_stream_sends_the_count_then_new_notifications(client: AsyncClient, db: Database) -> None:
@@ -125,7 +125,7 @@ async def test_plan_and_moderation_events_tell_the_manager(client: AsyncClient, 
         "listing_cap_reached": ("Backend engineer reached its applicant limit", "/plan"),
         "listing_hidden": ("Hirevine hid Backend engineer from the job board", f"/listings/{listing}"),
         "quota_granted": ("You can publish 3 more listings", "/plan"),
-        "ai_budget_reached": ("AI work is paused until tomorrow", "/plan"),
+        "ai_budget_reached": ("AI processing is paused until tomorrow", "/plan"),
     }
 
 
@@ -136,14 +136,14 @@ async def test_online_assessment_invites_and_grades(client: AsyncClient, db: Dat
     await deliver(db, "stage.invited", ws, base | {"stage_run_id": str(uuid.uuid4()), "node_type": "online_assessment",
                                                    "deadline": deadline.isoformat(), "pipeline_version": 1})
     n = (await client.get("/v1/notification/notifications", headers=auth("candidate", candidate))).json()["items"][0]
-    assert n["title"] == "You're invited to the online assessment for Backend engineer"
-    assert "clock starts when you press Start" in n["body"] and "Start it by 22 Dec, 5:30 PM IST" in n["body"]
+    assert n["title"] == "You are invited to the online assessment for Backend engineer"
+    assert "timer starts when you select Start" in n["body"] and "Start it by 22 Dec, 5:30 PM IST" in n["body"]
     oa = {"application_id": base["application_id"], "listing_id": str(listing), "node_type": "online_assessment"}
     await deliver(db, "stage.scored", ws, oa | {"status": "scored", "score": 64})
     await deliver(db, "stage.scored", ws, oa | {"status": "needs_review", "reason": "no_questions"})
     titles = [n["title"] for n in (await client.get("/v1/notification/notifications",
                                                     headers=auth("manager", workspace_id=ws))).json()["items"]]
-    assert titles == ["An online assessment for Backend engineer needs you",
+    assert titles == ["An online assessment for Backend engineer requires your review",
                       "Online assessment graded for Backend engineer"]
 
 
@@ -161,7 +161,8 @@ def test_take_home_notes() -> None:
     handed = compose("stage.submitted", base | {"by": "candidate"}, ws, "Backend engineer")
     assert handed[0].audience == "workspace" and handed[0].kind == "takehome_submitted"
     stuck = compose("stage.scored", base | {"status": "needs_review", "reason": "nothing_to_review"}, ws, "BE")
-    assert stuck[0].title == "A take-home for BE needs you" and "nothing readable" in stuck[0].body
+    assert stuck[0].title == "A take-home assignment for BE requires your review"
+    assert "nothing readable" in stuck[0].body
     reviewed = compose("stage.scored", base | {"status": "scored", "score": 71.5}, ws, "BE")
     assert reviewed[0].title == "Take-home reviewed for BE"
     extended = compose("stage.extended", base | {"candidate_id": str(cand), "deadline": "2026-12-22T04:30:00+00:00"},
@@ -180,14 +181,14 @@ def test_ai_interview_notes() -> None:
     base = {"listing_id": str(uuid.uuid4()), "application_id": str(uuid.uuid4()), "node_type": "ai_interview"}
     invite = compose("stage.invited", base | {"candidate_id": str(cand), "deadline": "2026-12-25T06:30:00+00:00"},
                      ws, "BE")
-    assert invite[0].title == "You're invited to the AI interview for BE"
+    assert invite[0].title == "You are invited to the AI interview for BE"
     assert "voice call" in invite[0].body and "25 Dec, 12:00 PM IST" in invite[0].body
     done = compose("stage.submitted", base | {"by": "timeout"}, ws, "BE")
     assert done[0].audience == "workspace" and done[0].kind == "interview_submitted"
     assert compose("stage.scored", base | {"status": "scored", "score": 62.5}, ws, "BE")[0].title == \
         "AI interview scored for BE"
     stuck = compose("stage.scored", base | {"status": "needs_review", "reason": "no_answers"}, ws, "BE")
-    assert stuck[0].title == "An AI interview for BE needs you" and "didn't answer" in stuck[0].body
+    assert stuck[0].title == "An AI interview for BE requires your review" and "did not answer" in stuck[0].body
 
 
 async def test_routine_news_rolls_up_per_listing_until_read(client: AsyncClient, db: Database) -> None:

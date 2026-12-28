@@ -99,14 +99,14 @@ test("the admin app shows a week of enquiries and sign-ups, and says that visits
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("link", { name: "Site visits" }).click();
-  await expect(page.getByText("Visits aren't connected yet")).toBeVisible();
+  await expect(page.getByText("Visit tracking is not connected")).toBeVisible();
   // Today is the last row: a dash for visits, and at least the enquiry just sent.
   const today = page.getByRole("row").last().getByRole("cell");
   await expect(today.nth(1)).toHaveText("–");
   expect(Number(await today.nth(2).textContent())).toBeGreaterThan(0);
 
-  await expect(page.getByRole("button", { name: "The week after" })).toBeDisabled();
-  await page.getByRole("button", { name: "The week before" }).click();
+  await expect(page.getByRole("button", { name: "Next week" })).toBeDisabled();
+  await page.getByRole("button", { name: "Previous week" }).click();
   await expect(page).toHaveURL(/\/site\?week=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("row")).toHaveCount(8);
   await page.getByRole("link", { name: "View the PostHog integration" }).click();

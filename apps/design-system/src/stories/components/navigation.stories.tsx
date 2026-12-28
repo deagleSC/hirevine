@@ -58,7 +58,7 @@ export const Separators: Story = {
       <div className="flex h-5 items-center gap-3">
         <span>Left</span>
         <Separator orientation="vertical" />
-        <span>Right</span>
+        <span>Correct</span>
       </div>
     </div>
   ),

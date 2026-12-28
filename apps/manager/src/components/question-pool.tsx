@@ -13,21 +13,21 @@ type PoolQuestion = Schemas["OaPoolQuestion"];
 
 const ATTEMPTS: [string, string][] = [
   ["invited", "not started"],
-  ["in_progress", "taking it now"],
+  ["in_progress", "in progress"],
   ["submitted", "grading"],
   ["graded", "graded"],
-  ["needs_review", "need you"],
+  ["needs_review", "require review"],
   ["missed", "missed"],
 ];
 
 function Question({ q, n }: { q: PoolQuestion; n: number }) {
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3">
+    <li className="flex flex-col gap-2 panel p-4">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-muted-foreground tabular-nums">{n}.</span>
         <Badge variant="outline">{q.skill || "General"}</Badge>
         <Badge variant="outline">{q.difficulty}</Badge>
-        <Badge variant="outline">{q.kind === "mcq" ? "Multiple choice" : "Open answer"}</Badge>
+        <Badge variant="outline">{q.kind === "mcq" ? "Multiple choice" : "Written answer"}</Badge>
       </div>
       <p className="text-sm whitespace-pre-wrap">{q.prompt}</p>
       {q.kind === "mcq" ? (
@@ -41,7 +41,7 @@ function Question({ q, n }: { q: PoolQuestion; n: number }) {
         </ul>
       ) : (
         <div className="text-sm">
-          <p className="text-muted-foreground">A strong answer:</p>
+          <p className="text-muted-foreground">Model answer:</p>
           <ul className="list-disc pl-5">
             {q.rubric.map((r) => (
               <li key={r}>{r}</li>
@@ -73,21 +73,19 @@ export function QuestionPool({ listingId, published }: { listingId: string; publ
         {pool.isPending ? <Skeleton className="h-40" /> : null}
         {pool.error ? <Note tone="danger" title={errorMessage(pool.error)} /> : null}
         {p?.status === "none" ? (
-          <Note tone="info" title="Questions are written when you publish">
-            Hirevine writes a pool of questions from the job description and the resume criteria, checks every answer key,
-            and gives each candidate a different draw from it.
+          <Note tone="info" title="Questions are generated when you publish">
+            Hirevine generates a question pool from the job description and resume criteria, validates every answer key, and gives each candidate a different selection.
           </Note>
         ) : null}
-        {p?.status === "generating" ? <Note tone="ai" title="Writing the questions">This takes a minute or two and updates by itself.</Note> : null}
+        {p?.status === "generating" ? <Note tone="ai" title="Generating questions">This takes one to two minutes. The page updates automatically.</Note> : null}
         {p?.status === "waiting_budget" ? (
-          <Note tone="warning" title="Waiting for tomorrow's AI budget">
-            Today's AI budget is used up. The questions are written after midnight IST; invited candidates can start then.
+          <Note tone="warning" title="Paused until the daily AI budget resets">
+            Today's AI budget has been reached. Questions will be generated after midnight IST, when invited candidates can start.
           </Note>
         ) : null}
         {p?.status === "failed" ? (
-          <Note tone="warning" title="Not enough good questions">
-            Too few generated questions passed the answer-key checks. Invited candidates go to you as Couldn't score: score them
-            by hand, or change the assessment's settings and publish again.
+          <Note tone="warning" title="Insufficient valid questions">
+            Too few generated questions passed validation. Invited candidates are marked Scoring failed: score them manually, or adjust the assessment settings and publish again.
           </Note>
         ) : null}
         {p?.status === "ready" ? (
@@ -96,18 +94,18 @@ export function QuestionPool({ listingId, published }: { listingId: string; publ
               <h3 className="flex items-center gap-2 font-heading text-base font-semibold">
                 <ListChecks className="size-4" aria-hidden /> {p.questions.length} questions in the pool
                 <Badge variant="violet">
-                  <Sparkles aria-hidden /> AI written
+                  <Sparkles aria-hidden /> AI generated
                 </Badge>
               </h3>
               <p className="text-sm text-muted-foreground">
                 {p.mcq_count} multiple choice and {p.open_count} open, for version {p.pipeline_version}. Each candidate gets{" "}
                 {cfg.question_count ?? "?"} of them in {cfg.time_limit_minutes ?? "?"} minutes.
-                {p.dropped ? ` ${p.dropped} more were written and dropped by the checks.` : ""}
+                {p.dropped ? ` ${p.dropped} further questions did not pass validation.` : ""}
               </p>
               <p className="text-sm text-muted-foreground">
                 {ATTEMPTS.filter(([k]) => p.attempts?.[k])
                   .map(([k, words]) => `${p.attempts?.[k]} ${words}`)
-                  .join(" · ") || "No candidates invited yet."}
+                  .join(" · ") || "No candidates have been invited yet."}
               </p>
             </div>
             <ol className="flex flex-col gap-2" aria-label="Question pool">

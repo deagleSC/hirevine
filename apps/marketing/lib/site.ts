@@ -3,7 +3,7 @@
 export const SITE_NAME = "Hirevine";
 export const SITE_TAGLINE = "Hiring that shows its work.";
 export const SITE_DESCRIPTION =
-  "AI screens resumes, take-homes, assessments and spoken interviews, and quotes its evidence. People decide, and every applicant hears back with reasons.";
+  "AI screens resumes, take-homes, assessments and interviews, and cites its evidence. Your team decides, and every applicant receives an outcome with reasons.";
 
 function url(name: string, fallback: string): string {
   return (process.env[name]?.trim() || fallback).replace(/\/+$/, "");

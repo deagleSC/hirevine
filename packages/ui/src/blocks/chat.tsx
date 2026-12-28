@@ -91,14 +91,14 @@ export function ChatProgress({ steps, working }: { steps: ChatStep[]; working: b
         <ChevronDown className="size-3.5 transition-transform group-data-[state=open]/steps:rotate-180" aria-hidden />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ul className="flex flex-col gap-1 pb-1" aria-label="What the assistant did">
+        <ul className="flex flex-col gap-1 pb-1" aria-label="Assistant activity">
           {steps.map((s) => (
             <li key={s.id} className="flex items-center gap-1.5">
               {s.status === "done" ? <Check className="size-3.5 text-success-foreground" aria-hidden /> : null}
               {s.status === "running" ? <CircleDashed className="size-3.5" aria-hidden /> : null}
               {s.status === "error" ? <CircleAlert className="size-3.5 text-destructive" aria-hidden /> : null}
               {s.label}
-              {s.status === "done" ? null : <span className="sr-only">{s.status === "running" ? "(not finished)" : "(failed)"}</span>}
+              {s.status === "done" ? null : <span className="sr-only">{s.status === "running" ? "(incomplete)" : "(failed)"}</span>}
             </li>
           ))}
         </ul>
@@ -180,7 +180,7 @@ export function ChatCard({ icon, title, badge, children, footer, className, ...p
   icon?: ReactNode; title: ReactNode; badge?: ReactNode; children?: ReactNode; footer?: ReactNode; className?: string; "data-testid"?: string;
 }) {
   return (
-    <section className={cn("flex w-full flex-col gap-3 rounded-lg border bg-card p-3 text-card-foreground", className)} {...props}>
+    <section className={cn("flex w-full flex-col gap-3 panel p-3", className)} {...props}>
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
         {icon}
         <h2 className="min-w-0">{title}</h2>
@@ -202,8 +202,8 @@ const CHANGE_STATUS: Record<Exclude<ChangeStatus, "pending">, { label: string; v
   approved: { label: "Applying", variant: "outline" },
   undone: { label: "Undone", variant: "outline" },
   rejected: { label: "Discarded", variant: "outline" },
-  superseded: { label: "Replaced by a newer suggestion", variant: "outline" },
-  failed: { label: "Couldn't apply", variant: "warning" },
+  superseded: { label: "Superseded by a newer suggestion", variant: "outline" },
+  failed: { label: "Unable to apply", variant: "warning" },
 };
 
 function Change({ before, after }: Pick<ChangeLine, "before" | "after">) {
@@ -211,7 +211,7 @@ function Change({ before, after }: Pick<ChangeLine, "before" | "after">) {
     <span className="min-w-0 break-words">
       {before !== undefined ? (
         <del className="text-muted-foreground decoration-muted-foreground">
-          <span className="sr-only">Was </span>
+          <span className="sr-only">Previously </span>
           {before}
         </del>
       ) : null}
@@ -316,7 +316,7 @@ export function FlaggedLine({ category, where, line, fix, reason, busy = false, 
   "data-testid"?: string;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm" {...props}>
+    <div className="flex flex-col gap-2 panel p-3 text-sm" {...props}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="warning">{category}</Badge>
         <span className="text-muted-foreground">{where}</span>
@@ -324,7 +324,7 @@ export function FlaggedLine({ category, where, line, fix, reason, busy = false, 
       {fix ? (
         <p className="leading-relaxed">
           <Change before={fix.before} after={fix.after || undefined} />
-          {fix.after ? null : <span className="ml-2 text-muted-foreground">Take this line out</span>}
+          {fix.after ? null : <span className="ml-2 text-muted-foreground">Remove this line</span>}
         </p>
       ) : (
         <p>“{line}”</p>
@@ -338,11 +338,11 @@ export function FlaggedLine({ category, where, line, fix, reason, busy = false, 
         ) : null}
         {!fix && onEdit ? (
           <Button type="button" size="sm" variant="outline" onClick={onEdit}>
-            Edit it
+            Edit
           </Button>
         ) : null}
         <Button type="button" size="sm" variant="ghost" onClick={onKeep} disabled={busy}>
-          Keep with a reason
+          Keep with justification
         </Button>
       </div>
     </div>

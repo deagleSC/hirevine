@@ -168,7 +168,7 @@ async def fix_flag(listing_id: uuid.UUID, body: schemas.FixFlag, request: Reques
             raise Problem(404, "flag_not_found", "That line is no longer flagged")
         edit = domain.suggested_fix(job, flag)
         if edit is None:
-            raise Problem(409, "no_suggestion", "There's no ready-made wording for this line",
+            raise Problem(409, "no_suggestion", "There is no ready-made wording for this line",
                           detail="Edit it in the details, or keep it with a reason.")
         await listings.update_fields(tx, listing_id, {flag.field: edit[1].strip()})
         job, ver = await domain.load(tx, listing_id)
@@ -240,7 +240,7 @@ async def close(listing_id: uuid.UUID, body: schemas.CloseListing, request: Requ
     async with _db(request).transaction(principal.claims()) as tx:
         job, _ = await domain.load(tx, listing_id, for_update=True)
         if job["status"] == "draft":
-            raise Problem(409, "listing_draft", "A draft can't be closed", detail="Only a published listing closes.")
+            raise Problem(409, "listing_draft", "A draft cannot be closed", detail="Only a published listing closes.")
         if job["status"] == "closed" and not (job["close_mode"] == "wait" and body.mode == "stop"):
             raise Problem(409, "listing_closed", "This listing is already closed")
         changed = await listings.close(tx, listing_id, body.mode, cutoff)
@@ -284,7 +284,7 @@ async def board_listing(listing_id: uuid.UUID, request: Request) -> schemas.Publ
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
         job = await listings.get(tx, listing_id)
         if job is None or job["status"] == "draft" or job["published_at"] is None or job["hidden_at"]:
-            raise Problem(404, "not_found", "This job isn't on Hirevine")
+            raise Problem(404, "not_found", "This job is not on Hirevine")
         ver = await listings.version(tx, listing_id, job["current_version"])
     assert ver is not None
     return schemas.PublicListing(**domain.public_summary(job).model_dump(), description=job["description"],

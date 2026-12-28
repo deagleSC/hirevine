@@ -47,7 +47,7 @@ DEFAULT_DEADLINE_DAYS = {"ai_interview": 7}
 
 def check(current: str, new: str) -> None:
     if new not in ALLOWED.get(current, set()):
-        raise Problem(409, "bad_transition", f"A {label_status(current)} stage can't become {label_status(new)}")
+        raise Problem(409, "bad_transition", f"A {label_status(current)} stage cannot become {label_status(new)}")
 
 
 def label_status(status: str) -> str:
@@ -109,7 +109,7 @@ def candidate_status(run_status: str, node_type: str, released: bool = False) ->
     if released and run_status in ("stopped", "scored", "failed", "missed", "invited", "in_progress", "submitted"):
         return "done", "Ended here"
     if run_status in ("invited", "in_progress"):
-        return "action", "Your turn" if run_status == "invited" else "In progress"
+        return "action", "Action required" if run_status == "invited" else "In progress"
     if run_status == "advanced":
         return "done", "Completed"
     if run_status == "missed":

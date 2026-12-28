@@ -152,11 +152,11 @@ def ensure_editable(job: dict[str, Any]) -> None:
     if job["status"] == "closed":
         raise Problem(409, "listing_closed", "This listing is closed")
     if job["status"] != "draft" and not locked(job):
-        raise Problem(409, "listing_published", "This listing is published, so it can't change",
+        raise Problem(409, "listing_published", "This listing is published, so it cannot change",
                       detail="Candidates apply to the pipeline as it was published. To hire with a different "
                              "pipeline, start a new listing.")
     if locked(job):
-        raise Problem(409, "listing_locked", "Candidates have applied, so this listing can't change",
+        raise Problem(409, "listing_locked", "Candidates have applied, so this listing cannot change",
                       detail="Every candidate goes through the pipeline they applied to. To hire with a different "
                              "pipeline, start a new listing.")
 
@@ -197,7 +197,7 @@ async def apply_chat_patch(tx: Tx, bus: EventBus, job_id: uuid.UUID, *, patch_id
         result = apply_patch(base, _ops.validate_python([o if isinstance(o, dict) else o.model_dump(mode="json")
                                                          for o in operations]))
     except PatchError as exc:
-        raise Problem(422, "patch_invalid", "This change can't be applied", detail=str(exc),
+        raise Problem(422, "patch_invalid", "This change cannot be applied", detail=str(exc),
                       operation=exc.index) from exc
     version = await save_version(tx, bus, job, ver, result.definition, source="chat", actor_id=actor_id,
                                  changes=changes or summarize(result.diff), patch_id=patch_id)
@@ -217,7 +217,7 @@ async def undo_version(tx: Tx, bus: EventBus, job_id: uuid.UUID, version: int,
                       current_version=job["current_version"])
     before = await listings.version(tx, job_id, ver["parent_version"]) if ver["parent_version"] else None
     if before is None:
-        raise Problem(409, "nothing_to_undo", "This is the first version, so there's nothing to go back to")
+        raise Problem(409, "nothing_to_undo", "This is the first version, so there is nothing to go back to")
     target = PipelineDefinition.model_validate(before["definition"])
     entries = diff(PipelineDefinition.model_validate(ver["definition"]), target)
     changes = [f"Undo version {version}"]
@@ -244,14 +244,14 @@ def public_steps(definition: dict[str, Any]) -> list[schemas.PublicStep]:
             case "take_home":
                 effort = f"About {n.effort_hours} {'hour' if n.effort_hours == 1 else 'hours'} of work" \
                     if n.effort_hours else "A short assignment"
-                detail = f"{effort}, due {n.deadline_days} days after you're invited."
+                detail = f"{effort}, due {n.deadline_days} days after you are invited."
             case "online_assessment":
                 detail = (f"A {n.time_limit_minutes}-minute test of {n.question_count} questions, started within "
                           f"{n.window_days} days of the invite.")
             case "ai_interview":
                 detail = f"A {n.duration_minutes}-minute voice interview with an AI interviewer."
             case _:
-                detail = "Everyone gets a decision and feedback when the role closes."
+                detail = "All applicants receive a decision and feedback when the role closes."
         steps.append(schemas.PublicStep(type=n.type, label=NODE_LABELS[n.type], detail=detail))
     return steps
 

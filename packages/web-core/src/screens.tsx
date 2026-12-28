@@ -41,7 +41,7 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
     try {
       if (mode === "sign-up") {
         // Hiring accounts open from an invite (the manager app's own page), and admins from the command line.
-        if (role !== "candidate") throw new Error("Only candidates sign themselves up");
+        if (role !== "candidate") throw new Error("Self-registration is available to candidates only");
         await auth.signUp({ email: v.email, password: v.password, displayName: v.displayName, role });
       } else {
         await auth.signIn(v.email, v.password);
@@ -58,7 +58,7 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
       <div className="flex flex-col gap-2">
         <div>{switchLink}</div>
         <div>
-          Can't sign in?{" "}
+          Trouble signing in?{" "}
           <a href={contactUrl(marketingUrl)} className="text-link hover:opacity-80">
             Contact support
           </a>
@@ -83,7 +83,7 @@ export function ResetPasswordPage({ tagline, marketingUrl = "/", signInHref = "/
   const [state, setState] = useState<"form" | "saved" | "ended">(token ? "form" : "ended");
   const [error, setError] = useState<string | null>(null);
   const auth = useAuthClient();
-  const title = state === "saved" ? "Password changed" : state === "ended" ? "This link doesn't work any more" : "Choose a new password";
+  const title = state === "saved" ? "Password changed" : state === "ended" ? "This link is no longer valid" : "Set a new password";
   useTabTitle(title);
 
   async function submit(password: string) {
@@ -104,7 +104,7 @@ export function ResetPasswordPage({ tagline, marketingUrl = "/", signInHref = "/
         {state === "form" ? <NewPasswordForm error={error} onSubmit={submit} /> : null}
         {state === "saved" ? (
           <>
-            <Note tone="success" title="Sign in with your new password" />
+            <Note tone="success" title="Sign in with your new password." />
             <Button asChild>
               <a href={signInHref}>Sign in</a>
             </Button>
@@ -112,7 +112,7 @@ export function ResetPasswordPage({ tagline, marketingUrl = "/", signInHref = "/
         ) : null}
         {state === "ended" ? (
           <>
-            <p className="text-center text-muted-foreground">It was already used, has expired, or part of it is missing. We can send you a new one.</p>
+            <p className="text-center text-muted-foreground">It has already been used, has expired or is incomplete. Contact us to request a new one.</p>
             <Button asChild>
               <a href={contactUrl(marketingUrl)}>Contact support</a>
             </Button>
@@ -139,8 +139,8 @@ export function NotFoundScreen({ homeHref = "/", homeLabel }: { homeHref?: strin
     <main className="flex h-svh flex-col items-center justify-center gap-6 p-6 text-center">
       <HirevineLogo />
       <div className="max-w-md space-y-2">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">We can't find that page</h1>
-        <p className="text-muted-foreground">The link may be old, or the address has a typo.</p>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">Page not found</h1>
+        <p className="text-muted-foreground">The page may have moved, or the address may be incorrect.</p>
       </div>
       <Button asChild>
         <a href={homeHref}>{homeLabel}</a>
@@ -165,8 +165,8 @@ export function CrashScreen({ error, homeHref = "/", homeLabel }: { error: unkno
     <main role="alert" className="flex h-svh flex-col items-center justify-center gap-6 p-6 text-center">
       <HirevineLogo />
       <div className="max-w-md space-y-2">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">This page couldn't be shown</h1>
-        <p className="text-muted-foreground">Your saved work is safe. Reload the page, and contact support if it happens again.</p>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">This page could not be displayed</h1>
+        <p className="text-muted-foreground">Your saved work is not affected. Reload the page, and contact support if the problem continues.</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={() => window.location.reload()}>Reload</Button>
@@ -195,9 +195,9 @@ export function RoleGate({ role, urls, onSignedOut, children }: { role: Role; ur
       <main className="flex h-svh flex-col items-center justify-center gap-6 p-6 text-center">
         <HirevineLogo />
         <div className="max-w-md space-y-2">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">This app is for {ROLE_LABEL[role]}s</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">This application is for {ROLE_LABEL[role]}s</h1>
           <p className="text-muted-foreground">
-            You're signed in as {state.user.email}, a {ROLE_LABEL[theirs]} account. Open your own app, or sign out to use another account.
+            You are signed in as {state.user.email}, a {ROLE_LABEL[theirs]} account. Open the application for your account, or sign out to use a different one.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">

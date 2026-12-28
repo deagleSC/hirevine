@@ -43,8 +43,8 @@ function useClose(listingId: string, onDone: () => void) {
       toast.success(`${data.title} ${body.mode === "stop" ? "is closed" : "is closed to new applications"}`, {
         description:
           body.mode === "stop"
-            ? "Scores freeze once work already under way is scored, and then the messages are drafted."
-            : "Candidates in a stage can finish it before the cut-off.",
+            ? "Scores are finalised once work in progress has been scored. Outcome messages are then drafted."
+            : "Candidates with a stage in progress can complete it before the cut-off.",
       });
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
       queryClient.setQueryData(["listing", listingId], data);
@@ -65,9 +65,9 @@ function Affected({ listingId, undecided }: { listingId: string; undecided?: boo
     <div className="flex flex-col gap-3">
       {inStage.length ? (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium">{inStage.length} still in a stage</p>
+          <p className="text-sm font-medium">{inStage.length} with a stage in progress</p>
           <PeopleList
-            label="Candidates still in a stage"
+            label="Candidates with a stage in progress"
             people={inStage.map((r) => ({
               id: r.application_id,
               name: r.candidate_name,
@@ -77,10 +77,9 @@ function Affected({ listingId, undecided }: { listingId: string; undecided?: boo
         </div>
       ) : null}
       {waiting.length ? (
-        <Note tone="warning" title={`${waiting.length} waiting on your decision`}>
+        <Note tone="warning" title={`${waiting.length} awaiting your decision`}>
           {waiting.slice(0, 5).map((r) => r.candidate_name).join(", ")}
-          {waiting.length > 5 ? ` and ${waiting.length - 5} more` : ""}. Once the listing closes nobody moves to a new
-          stage, so decide on them first if you want them to continue.
+          {waiting.length > 5 ? ` and ${waiting.length - 5} more` : ""}. No candidate can move to a new stage after the listing closes. Decide on these candidates first if you want them to continue.
         </Note>
       ) : null}
     </div>
@@ -110,27 +109,26 @@ export function CloseListingButton({ listingId, title }: { listingId: string; ti
         <DialogHeader>
           <DialogTitle>Close {title}?</DialogTitle>
           <DialogDescription>
-            It leaves the job board now and takes no more applications. Scores freeze once every candidate's stage has
-            ended, and then the outcome messages are drafted for you to review.
+            The listing is removed from the job board immediately and stops accepting applications. Scores are finalised once all stages have ended, and outcome messages are then drafted for your review.
           </DialogDescription>
         </DialogHeader>
         <Affected listingId={listingId} undecided />
         <FieldSet>
-          <FieldLegend variant="label">Candidates still in a stage</FieldLegend>
+          <FieldLegend variant="label">Candidates with a stage in progress</FieldLegend>
           <RadioGroup value={mode} onValueChange={(v) => setMode(v as Mode)}>
             <Field orientation="horizontal">
               <RadioGroupItem value="wait" id={`${id}-wait`} />
               <FieldContent>
-                <FieldLabel htmlFor={`${id}-wait`}>Let them finish</FieldLabel>
-                <FieldDescription>Anyone with an open stage can finish it before the cut-off. Nobody moves to a new stage.</FieldDescription>
+                <FieldLabel htmlFor={`${id}-wait`}>Allow candidates to finish</FieldLabel>
+                <FieldDescription>Candidates with an open stage can complete it before the cut-off. No candidate moves to a new stage.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
               <RadioGroupItem value="stop" id={`${id}-stop`} />
               <FieldContent>
-                <FieldLabel htmlFor={`${id}-stop`}>Stop now</FieldLabel>
+                <FieldLabel htmlFor={`${id}-stop`}>End now</FieldLabel>
                 <FieldDescription>
-                  Stages nobody has started end now. A timed stage already under way and work being scored still finish.
+                  Stages that have not been started end immediately. Timed stages in progress and work being scored are completed.
                 </FieldDescription>
               </FieldContent>
             </Field>
@@ -140,7 +138,7 @@ export function CloseListingButton({ listingId, title }: { listingId: string; ti
           <Field>
             <FieldLabel htmlFor={`${id}-cutoff`}>Cut-off</FieldLabel>
             <Input id={`${id}-cutoff`} type="datetime-local" value={cutoff} min={inDays(0)} max={inDays(30)} onChange={(e) => setCutoff(e.target.value)} />
-            <FieldDescription>Your local time. Up to 30 days away.</FieldDescription>
+            <FieldDescription>In your local time zone, up to 30 days from today.</FieldDescription>
           </Field>
         ) : null}
         {close.error ? <Note tone="danger" title={errorMessage(close.error)} /> : null}
@@ -173,24 +171,23 @@ export function StopWaitingButton({ listingId }: { listingId: string }) {
       }}
     >
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <OctagonX aria-hidden /> Stop waiting
+        <OctagonX aria-hidden /> End waiting period
       </Button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Stop waiting for candidates?</DialogTitle>
+          <DialogTitle>End the waiting period?</DialogTitle>
           <DialogDescription>
-            Stages nobody has started end now, and those candidates see that the listing closed. A timed stage already
-            under way and work being scored still finish.
+            Stages that have not been started end immediately, and those candidates are informed that the listing has closed. Timed stages in progress and work being scored are completed.
           </DialogDescription>
         </DialogHeader>
         <Affected listingId={listingId} />
         {close.error ? <Note tone="danger" title={errorMessage(close.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="ghost">Keep waiting</Button>
+            <Button variant="ghost">Continue waiting</Button>
           </DialogClose>
           <Button disabled={close.isPending} onClick={() => close.mutate({ mode: "stop" })}>
-            Stop waiting
+            End waiting period
           </Button>
         </DialogFooter>
       </DialogContent>

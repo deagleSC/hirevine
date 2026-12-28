@@ -35,19 +35,19 @@ export type DecisionResult = Schemas["StageDecisionResult"];
 function announce({ action, people }: Decision, result: DecisionResult, next: StageType | undefined) {
   const only = people.length === 1 ? people[0]! : null;
   if (only && result.skipped.length) {
-    toast.warning(`${only.candidate_name} wasn't moved`, { description: result.skipped[0]!.reason });
+    toast.warning(`${only.candidate_name} was not updated`, { description: result.skipped[0]!.reason });
     return;
   }
   const n = result.changed.length;
   if (!n) return;
   const who = only ? only.candidate_name : n === 1 ? people.find((p) => p.application_id === result.changed[0])!.candidate_name : `${n} candidates`;
   if (action === "stop") {
-    toast.success(`${who} stopped`, { description: `${n === 1 ? "They see" : "Each sees"} "Under review" until you release the outcomes.` });
+    toast.success(`${who} stopped`, { description: `${n === 1 ? "The candidate sees" : "Each candidate sees"} "Under review" until you release the outcomes.` });
   } else if (only && next === "outcome") {
-    toast.success(`${who} finished every stage`, { description: "They hear from you when you release the outcomes." });
+    toast.success(`${who} completed all stages`, { description: "Candidates are notified when you release the outcomes." });
   } else {
     toast.success(only && next ? `${who} moved to ${STAGES[next].short}` : `${who} moved to the next stage`, {
-      description: n === 1 ? "They've been told what to do and by when." : "Each has been told what comes next.",
+      description: n === 1 ? "The candidate has been notified of the next step and its deadline." : "Each candidate has been notified of the next step.",
     });
   }
 }
@@ -92,12 +92,12 @@ function DecisionForm({ listingId, decision, onDone }: {
         </DialogTitle>
         <DialogDescription>
           {stop
-            ? `${only ? "They stay" : "Each stays"} on this stage and ${only ? "see" : "sees"} "Under review" until you release feedback. You can't undo a stop.`
+            ? `${only ? "The candidate remains" : "Each candidate remains"} at this stage and sees "Under review" until you release feedback. This cannot be undone.`
             : only && next === "outcome"
-              ? "This was their last stage. They wait for the final decision with everyone else. You can't undo an advance."
+              ? "This was the final stage. The final decision is released together with all other outcomes. This cannot be undone."
               : only && next
-                ? `They move to ${STAGES[next].label} and are told now, with the deadline. You can't undo an advance.`
-                : "Each moves to their next step and is told now what it is. You can't undo an advance."}
+                ? `The candidate moves to ${STAGES[next].label} and is notified immediately, including the deadline. This cannot be undone.`
+                : "Each candidate moves to the next stage and is notified immediately. This cannot be undone."}
         </DialogDescription>
       </DialogHeader>
       {only ? null : (
@@ -125,8 +125,8 @@ function DecisionForm({ listingId, decision, onDone }: {
         />
       )}
       <ReasonPicker
-        label="Why? (note for the audit trail)"
-        description={`Required. Your team sees it in ${only ? "the candidate's" : "each candidate's"} history; ${only ? "the candidate doesn't" : "candidates don't"}.`}
+        label="Reason (recorded in the audit trail)"
+        description={`Required. Visible to your team in ${only ? "the candidate's" : "each candidate's"} history. ${only ? "The candidate does" : "Candidates do"} not see it.`}
         suggestions={suggestReasons(chosen, action, reasons)}
         value={note}
         onChange={setNote}

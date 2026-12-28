@@ -9,13 +9,13 @@ const MARKETING = "http://localhost:3002";
 /** Invite someone from the Team page, and return their link. */
 async function inviteToTeam(admin: Page, email: string, role?: "Admin") {
   await admin.goto(`${MANAGER}/team`);
-  await admin.getByRole("button", { name: "Invite someone" }).click();
+  await admin.getByRole("button", { name: "Invite member" }).click();
   await admin.getByLabel("Work email").fill(email);
   if (role) {
     await admin.getByLabel("Role").click();
     await admin.getByRole("option", { name: role }).click();
   }
-  await admin.getByRole("button", { name: "Make the link" }).click();
+  await admin.getByRole("button", { name: "Generate link" }).click();
   const link = await admin.getByLabel(`Link for ${email}`).inputValue();
   await admin.getByRole("button", { name: "Done" }).click();
   return link;
@@ -29,7 +29,7 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
 
   // The sign-up page is closed without a link, and points to the form.
   await visitor.goto(`${MANAGER}/sign-up`);
-  await expect(visitor.getByRole("heading", { name: "Hiring accounts open from an invite" })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "Hiring accounts require an invitation" })).toBeVisible();
   await expect(visitor.getByLabel("Password")).toHaveCount(0);
   await expect(visitor.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", `${MARKETING}/hiring-teams#contact`);
 
@@ -38,12 +38,12 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
   await visitor.getByLabel("Work email").fill(email);
   await visitor.getByLabel("Company", { exact: true }).fill(company);
   await visitor.getByRole("button", { name: "Contact us" }).click();
-  await expect(visitor.getByText("Choose your company's size")).toBeVisible();
-  await visitor.getByLabel("People at your company").click();
+  await expect(visitor.getByText("Select your company size")).toBeVisible();
+  await visitor.getByLabel("Company size").click();
   await visitor.getByRole("option", { name: "11 to 50" }).click();
-  await visitor.getByLabel("What are you hiring for?").fill("Two backend engineers, about 300 applicants each.");
+  await visitor.getByLabel("What are your hiring needs?").fill("Two backend engineers, about 300 applicants each.");
   await visitor.getByRole("button", { name: "Contact us" }).click();
-  await expect(visitor.getByText("Thank you, we have your message")).toBeVisible();
+  await expect(visitor.getByText("Thank you. Your enquiry has been received")).toBeVisible();
 
   // It is an enquiry, not a support request.
   const admin = await adminPage(browser);
@@ -53,12 +53,12 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
   await admin.getByRole("link", { name: /^Enquiries/ }).click();
   await admin.getByRole("link", { name: company }).click();
   await expect(admin.getByText("Two backend engineers, about 300 applicants each.")).toBeVisible();
-  await admin.getByRole("button", { name: "Invite them" }).click();
+  await admin.getByRole("button", { name: "Invite to Hirevine" }).click();
   await expect(admin.getByLabel("Organisation", { exact: true })).toHaveValue(company);
-  await expect(admin.getByLabel("First admin's email")).toHaveValue(email);
+  await expect(admin.getByLabel("First administrator's email")).toHaveValue(email);
   await admin.getByLabel("Listings").fill("5");
   await admin.getByLabel("Reason").fill("Pilot customer");
-  await admin.getByRole("button", { name: "Make the link" }).click();
+  await admin.getByRole("button", { name: "Generate link" }).click();
   const link = await admin.getByLabel(`Link for ${email}`).inputValue();
   expect(link).toMatch(new RegExp(`^${MANAGER}/sign-up#`));
   await admin.getByRole("button", { name: "Done" }).click();
@@ -66,7 +66,7 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
 
   const person = await (await browser.newContext()).newPage();
   await person.goto(link);
-  await expect(person.getByRole("heading", { name: `Bring ${company} to Hirevine` })).toBeVisible();
+  await expect(person.getByRole("heading", { name: `Set up ${company} on Hirevine` })).toBeVisible();
   await expect(person.getByLabel("Email")).toHaveValue(email);
   await expect(person.getByLabel("Email")).not.toBeEditable();
   await acceptInvite(person, link);
@@ -76,7 +76,7 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
 
   // The link is spent.
   await visitor.goto(link);
-  await expect(visitor.getByRole("heading", { name: "This invite has already been used" })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "This invitation has already been used" })).toBeVisible();
   await admin.goto(`${ADMIN}/invites`);
   await expect(admin.getByRole("row", { name: new RegExp(email) })).toContainText("Joined");
 
@@ -84,18 +84,18 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
   const cancelled = testEmail("cancelled");
   await admin.getByRole("button", { name: "Invite an organisation" }).click();
   await admin.getByLabel("Organisation", { exact: true }).fill("Never Started");
-  await admin.getByLabel("First admin's email").fill(cancelled);
+  await admin.getByLabel("First administrator's email").fill(cancelled);
   await admin.getByLabel("Reason").fill("Pilot customer");
-  await admin.getByRole("button", { name: "Make the link" }).click();
+  await admin.getByRole("button", { name: "Generate link" }).click();
   const dead = await admin.getByLabel(`Link for ${cancelled}`).inputValue();
   await admin.getByRole("button", { name: "Done" }).click();
-  await admin.getByRole("button", { name: `Cancel the invite for ${cancelled}` }).click();
+  await admin.getByRole("button", { name: `Cancel the invitation for ${cancelled}` }).click();
   await admin.getByLabel("Reason").fill("Wrong address");
-  await hold(admin.getByRole("button", { name: "Hold to cancel invite" }));
+  await hold(admin.getByRole("button", { name: "Hold to cancel invitation" }));
   await expect(admin.getByRole("row", { name: new RegExp(cancelled) })).toContainText("Cancelled");
   await visitor.goto("about:blank");
   await visitor.goto(dead);
-  await expect(visitor.getByRole("heading", { name: "This invite was cancelled" })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "This invitation was cancelled" })).toBeVisible();
 });
 
 test("an admin runs their team: invites, roles, a lost password and removal", async ({ browser }) => {
@@ -117,22 +117,22 @@ test("an admin runs their team: invites, roles, a lost password and removal", as
   // A member hires, but doesn't manage the team.
   await expect(member.getByRole("link", { name: "Team" })).toHaveCount(0);
   await member.goto(`${MANAGER}/team`);
-  await expect(member.getByRole("button", { name: "Invite someone" })).toHaveCount(0);
+  await expect(member.getByRole("button", { name: "Invite member" })).toHaveCount(0);
   await expect(member.getByRole("main").getByRole("table")).toHaveCount(0);
 
   // Made an admin, they do.
   await admin.reload();
   await admin.getByRole("button", { name: "Actions for Vikram Iyer" }).click();
-  await admin.getByRole("menuitem", { name: "Make admin" }).click();
-  await admin.getByRole("button", { name: "Make admin" }).click();
+  await admin.getByRole("menuitem", { name: "Change to admin" }).click();
+  await admin.getByRole("button", { name: "Change to admin" }).click();
   await expect(admin.getByRole("row", { name: /Vikram Iyer/ })).toContainText("Admin");
   await member.reload();
-  await expect(member.getByRole("button", { name: "Invite someone" })).toBeVisible();
+  await expect(member.getByRole("button", { name: "Invite member" })).toBeVisible();
 
   // They lose their password: their own admin helps, without us.
   await admin.getByRole("button", { name: "Actions for Vikram Iyer" }).click();
-  await admin.getByRole("menuitem", { name: "Password link" }).click();
-  await admin.getByRole("button", { name: "Make the link" }).click();
+  await admin.getByRole("menuitem", { name: "Reset password" }).click();
+  await admin.getByRole("button", { name: "Generate link" }).click();
   await expect(admin.getByLabel(`Link for ${email}`)).toHaveValue(new RegExp(`^${MANAGER}/reset-password#`));
   await admin.getByRole("button", { name: "Done" }).click();
 
@@ -146,7 +146,7 @@ test("an admin runs their team: invites, roles, a lost password and removal", as
   await member.getByLabel("Email").fill(email);
   await member.getByLabel("Password").fill(PASSWORD);
   await member.getByRole("button", { name: "Sign in" }).click();
-  await expect(member.getByText("You're no longer part of an organisation on Hirevine")).toBeVisible();
+  await expect(member.getByText("You are no longer part of an organisation on Hirevine")).toBeVisible();
   await expect(member).toHaveURL(/\/sign-in/);
 });
 
@@ -160,7 +160,7 @@ test("a candidate who forgot their password gets back in with a link from an adm
   await expect(admin.getByRole("row")).toHaveCount(2);
   await admin.getByRole("button", { name: "Reset password" }).click();
   await admin.getByLabel("Reason").fill("Asked through contact support");
-  await admin.getByRole("button", { name: "Make the link" }).click();
+  await admin.getByRole("button", { name: "Generate link" }).click();
   const link = await admin.getByLabel(`Link for ${email}`).inputValue();
   expect(link).toMatch(new RegExp(`^${CANDIDATE}/reset-password#`));
 
@@ -181,5 +181,5 @@ test("a candidate who forgot their password gets back in with a link from an adm
   await person.goto(link);
   await person.getByLabel("New password").fill("another battery");
   await person.getByRole("button", { name: "Save password" }).click();
-  await expect(person.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
+  await expect(person.getByRole("heading", { name: "This link is no longer valid" })).toBeVisible();
 });

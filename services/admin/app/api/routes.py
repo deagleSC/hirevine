@@ -136,7 +136,7 @@ async def _set_status(
     request: Request, principal: Principal, user_id: uuid.UUID, status: str, reason: str
 ) -> schemas.AdminUser:
     if user_id == principal.user_id:
-        raise Problem(409, "own_account", "You can't change your own account here")
+        raise Problem(409, "own_account", "You cannot change your own account here")
     out = schemas.AdminUser(
         **await _down(request).call("identity", "POST", f"/internal/admin/users/{user_id}/status", {"status": status})
     )

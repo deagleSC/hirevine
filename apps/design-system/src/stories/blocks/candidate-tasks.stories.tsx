@@ -15,9 +15,9 @@ type Story = StoryObj<typeof meta>;
 
 const NOW = "2026-12-23T14:00:00Z";
 const STEPS = [
-  { icon: Mic, title: "Check your setup", detail: "Test your microphone below. The clock isn't running yet." },
+  { icon: Mic, title: "Check your devices", detail: "Test your microphone below. The clock isn't running yet." },
   { icon: MessagesSquare, title: "Talk for 20 minutes", detail: "An AI interviewer asks about 4 topics from your experience." },
-  { icon: UserRoundCheck, title: "A person reviews it", detail: "The hiring team reads a transcript. No audio or video is kept." },
+  { icon: UserRoundCheck, title: "Reviewed by the hiring team", detail: "The hiring team reads a transcript. No audio or video is kept." },
 ];
 
 /** An estimate, a timed task, and one due within the day, when the clock turns amber. */
@@ -69,8 +69,8 @@ export const Pane: Story = {
       <AppPane
         foot={
           <>
-            <span className="text-sm text-muted-foreground">You can't change it after you hand it in.</span>
-            <Button><Send aria-hidden /> Hand in</Button>
+            <span className="text-sm text-muted-foreground">Submissions cannot be changed.</span>
+            <Button><Send aria-hidden /> Submit</Button>
           </>
         }
       >

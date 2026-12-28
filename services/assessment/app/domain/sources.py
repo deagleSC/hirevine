@@ -148,6 +148,6 @@ def from_document(filename: str, data: bytes, max_bytes: int) -> Source:
     parsed = documents.parse(data, max_bytes, allow_text=True)
     if not parsed.readable:
         raise documents.UnsupportedFile(
-            "We couldn't find enough text in this file. It may be a scan or a picture: upload a PDF, Word or "
+            "We could not find enough text in this file. It may be a scan or a picture: upload a PDF, Word or "
             "Markdown file whose text you can select.")
     return Source(files=[{"path": filename, "lines": parsed.lines}], hidden_text=parsed.hidden_text)

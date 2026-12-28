@@ -69,30 +69,30 @@ export interface InterviewReportProps {
 }
 
 const FLAGS: Record<string, string> = {
-  possible_injection: "Text aimed at the scorer",
+  possible_injection: "Embedded instructions detected",
   short_interview: "Short interview",
-  no_evidence: "A level without a quote was dropped",
-  conduct_warnings: "Warned about language",
-  off_topic_warnings: "Warned about going off topic",
+  no_evidence: "A rating without supporting evidence was removed",
+  conduct_warnings: "Language warning",
+  off_topic_warnings: "Off-topic warning",
   integrity_warnings: "Left the interview screen",
 };
 
 const NEEDS_REVIEW: Record<string, string> = {
-  no_answers: "The candidate didn't answer any questions: read the transcript and decide.",
-  model_failed: "The AI scoring didn't finish: read the transcript and score it yourself.",
+  no_answers: "The candidate did not answer any questions. Review the transcript to decide.",
+  model_failed: "AI scoring was not completed. Review the transcript and enter a score manually.",
 };
 
 const ENDED: Record<string, string> = {
-  completed: "The interviewer finished its questions",
-  ended_early: "The candidate ended early",
-  time_up: "Time ran out",
-  conduct: "Ended after 3 warnings about language",
-  off_topic: "Ended after 3 warnings about going off topic",
+  completed: "All questions completed",
+  ended_early: "Ended early by the candidate",
+  time_up: "Time limit reached",
+  conduct: "Ended after 3 language warnings",
+  off_topic: "Ended after 3 off-topic warnings",
   integrity: "Ended after 3 warnings for leaving the interview screen",
-  inactivity: "Closed after a minute without an answer",
+  inactivity: "Closed after one minute without a response",
 };
 
-const LEVEL_TONE = ["bg-muted", "bg-danger-foreground", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
+const LEVEL_TONE = ["bg-muted", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
 
 function Level({ level, label }: { level: number; label: string }) {
   return (
@@ -129,18 +129,18 @@ export function InterviewReport(props: InterviewReportProps) {
     status === "scored"
       ? (threshold != null ? `Threshold ${threshold}.` : "")
       : status === "needs_review"
-        ? (NEEDS_REVIEW[props.reason ?? ""] ?? "Couldn't be scored automatically: read the transcript and decide.")
+        ? (NEEDS_REVIEW[props.reason ?? ""] ?? "Automatic scoring was unsuccessful. Review the transcript to decide.")
         : status === "submitted"
           ? props.reason === "waiting_budget"
-            ? "Finished. Scoring waits for tomorrow's AI budget."
-            : "Finished. Scoring…"
+            ? "Completed. Scoring resumes when the daily AI budget resets."
+            : "Completed. Scoring in progress…"
           : status === "in_progress"
-            ? "The candidate is in the interview now."
+            ? "The interview is in progress."
             : status === "missed"
-              ? "The window closed before the candidate started."
+              ? "The interview window closed before the candidate began."
               : status === "closed"
                 ? "Closed: the candidate withdrew."
-                : "Waiting for the candidate.";
+                : "Awaiting the candidate.";
   const answers = transcript.filter((t) => t.answer != null).length;
   return (
     <Card>
@@ -157,7 +157,7 @@ export function InterviewReport(props: InterviewReportProps) {
         <CardDescription>{description}</CardDescription>
         <CardAction>
           {override ? (
-            <Badge variant="outline">Changed by you</Badge>
+            <Badge variant="outline">Adjusted by your team</Badge>
           ) : score !== null ? (
             <Badge variant="violet">
               <Sparkles aria-hidden /> AI scored
@@ -171,7 +171,7 @@ export function InterviewReport(props: InterviewReportProps) {
         ) : null}
         {override ? (
           <p className="text-sm text-muted-foreground">
-            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Your note: {override.note}
+            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Note: {override.note}
           </p>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
@@ -204,7 +204,7 @@ export function InterviewReport(props: InterviewReportProps) {
 
         {props.injectionFlags?.length ? (
           <div className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
-            <p className="font-medium">Text aimed at the scorer was found and not followed:</p>
+            <p className="font-medium">Text intended to influence scoring was detected and disregarded:</p>
             <ul className="mt-1 list-disc pl-4">
               {props.injectionFlags.map((f, i) => (
                 <li key={i}>
@@ -212,14 +212,14 @@ export function InterviewReport(props: InterviewReportProps) {
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-xs">These lines were hidden from the AI and can't count as evidence. Check them in the transcript.</p>
+            <p className="mt-1 text-xs">These lines were excluded from AI scoring and do not count as evidence. Review them in the transcript.</p>
           </div>
         ) : null}
 
         {props.warnings?.length ? (
           <div className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
             <p className="font-medium">
-              The interviewer gave {props.warnings.length} {props.warnings.length === 1 ? "warning" : "warnings"}:
+              Warnings issued: {props.warnings.length} {props.warnings.length === 1 ? "warning" : "warnings"}:
             </p>
             <ul className="mt-1 list-disc pl-4" aria-label="Warnings">
               {props.warnings.map((w, i) => (
@@ -228,7 +228,7 @@ export function InterviewReport(props: InterviewReportProps) {
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-xs">Warnings don't change the score. Switching windows can be innocent, so read the transcript before you decide.</p>
+            <p className="mt-1 text-xs">Warnings do not affect the score. Switching windows may be unintentional, so review the transcript before deciding.</p>
           </div>
         ) : null}
 
@@ -256,7 +256,7 @@ export function InterviewReport(props: InterviewReportProps) {
                               className="shrink-0 rounded-sm font-mono text-xs text-link hover:opacity-80 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                             >
                               A{ev.answer}
-                              <span className="sr-only"> (show in the transcript)</span>
+                              <span className="sr-only"> (show in transcript)</span>
                             </button>
                             <blockquote className="flex flex-1 gap-1.5 rounded-md bg-muted px-2 py-1 text-xs">
                               <Quote className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -266,7 +266,7 @@ export function InterviewReport(props: InterviewReportProps) {
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-muted-foreground">Nothing the candidate said shows this.</p>
+                      <p className="text-muted-foreground">No supporting evidence in the transcript.</p>
                     )}
                     {t.rationale ? <p>{t.rationale}</p> : null}
                   </CollapsibleContent>
@@ -279,7 +279,7 @@ export function InterviewReport(props: InterviewReportProps) {
         {transcript.length ? (
           <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger className="text-sm text-link hover:opacity-80">
-              {open ? "Hide the transcript" : `Read the transcript (${answers} ${answers === 1 ? "answer" : "answers"})`}
+              {open ? "Hide transcript" : `View transcript (${answers} ${answers === 1 ? "answer" : "answers"})`}
             </CollapsibleTrigger>
             <CollapsibleContent>
               <ol className="mt-3 flex flex-col gap-3 text-sm" aria-label="Transcript">
@@ -297,7 +297,7 @@ export function InterviewReport(props: InterviewReportProps) {
                     <span className="flex flex-col gap-0.5">
                       {t.answer ? <span className="font-mono text-xs text-muted-foreground">A{t.answer}</span> : null}
                       <span className={cn("whitespace-pre-wrap", t.speaker === "interviewer" && "text-muted-foreground")}>{t.text}</span>
-                      {t.fallback ? <span className="text-xs text-muted-foreground">Planned question (the generated one failed its checks)</span> : null}
+                      {t.fallback ? <span className="text-xs text-muted-foreground">Standard question (the generated question did not pass validation)</span> : null}
                     </span>
                   </li>
                 ))}

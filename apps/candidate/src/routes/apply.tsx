@@ -53,7 +53,7 @@ function CtcField({ id, label, value, onChange }: { id: string; label: string; v
       <Input id={id} inputMode="decimal" placeholder="18.5" value={value} onChange={(e) => onChange(e.target.value)} />
       <FieldDescription>
         {n !== null && n > 1000
-          ? `That looks like rupees: it will be saved as ${(n / 100000).toFixed(2)} lakhs per annum.`
+          ? `This appears to be in rupees and will be saved as ${(n / 100000).toFixed(2)} lakhs per annum.`
           : "In lakhs per annum (LPA). Optional."}
       </FieldDescription>
     </Field>
@@ -128,7 +128,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
         <AppPane
           foot={
             <>
-              <p className="text-sm text-muted-foreground" role="status">{!resume ? "Add your resume to apply." : !consent ? "Agree to the notice to apply." : "Ready to send."}</p>
+              <p className="text-sm text-muted-foreground" role="status">{!resume ? "Upload your resume to continue." : !consent ? "Accept the notice to continue." : "Ready to submit."}</p>
               <Button type="submit" className="max-sm:w-full" disabled={!ready || job.data?.open === false}>
                 {submit.isPending ? <Spinner /> : null} Submit application
               </Button>
@@ -142,12 +142,12 @@ export function ApplyPage({ listingId }: { listingId: string }) {
             <p className="text-muted-foreground">{[job.data.company, job.data.location].filter(Boolean).join(" · ")}</p>
           </div>
         ) : null}
-        {job.data && !job.data.open ? <Note tone="warning" title="This job is no longer taking applications" /> : null}
+        {job.data && !job.data.open ? <Note tone="warning" title="This job is no longer accepting applications" /> : null}
 
         <Card>
           <CardHeader>
             <CardTitle>Your resume</CardTitle>
-            <CardDescription>A PDF or Word (.docx) file up to 10 MB, with text you can select (not a scan).</CardDescription>
+            <CardDescription>PDF or Word (.docx), up to 10 MB. Scanned documents are not supported.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {resume ? (
@@ -173,7 +173,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
                   onChange={(e) => pick(e.target.files?.[0])}
                 />
                 <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={upload.isPending}>
-                  {upload.isPending ? <Spinner /> : <Upload aria-hidden />} {upload.isPending ? "Checking your file" : "Upload resume"}
+                  {upload.isPending ? <Spinner /> : <Upload aria-hidden />} {upload.isPending ? "Verifying your file" : "Upload resume"}
                 </Button>
                 {latest ? (
                   <Button type="button" variant="secondary" className="min-w-0" onClick={() => setResume(latest)}>
@@ -182,15 +182,15 @@ export function ApplyPage({ listingId }: { listingId: string }) {
                 ) : null}
               </div>
             )}
-            {rejected ? <Note tone="danger" title="We couldn't use this file">{rejected}</Note> : null}
+            {rejected ? <Note tone="danger" title="This file cannot be used">{rejected}</Note> : null}
             {upload.error ? <Note tone="danger" title={errorMessage(upload.error)} /> : null}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>About your current job</CardTitle>
-            <CardDescription>Shared with the hiring team only. Never used to score you. All optional.</CardDescription>
+            <CardTitle>Current employment</CardTitle>
+            <CardDescription>Optional. Shared only with the hiring team and never used in scoring.</CardDescription>
           </CardHeader>
           <CardContent>
             <FieldGroup className="grid gap-4 md:grid-cols-2">
@@ -247,7 +247,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
             <Field orientation="horizontal">
               <Checkbox id={ids.consent} checked={consent} onCheckedChange={(v) => setConsent(v === true)} data-testid="consent" />
               <FieldLabel htmlFor={ids.consent} className="font-normal">
-                I've read this and agree to AI processing of my application.
+                I have read this notice and consent to AI processing of my application.
               </FieldLabel>
             </Field>
           </CardContent>

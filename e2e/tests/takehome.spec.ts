@@ -53,17 +53,17 @@ async function publishDefault(manager: Page, company: string) {
 async function openTakeHome(candidate: Page) {
   await expect(candidate.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 30_000 });
   await candidate.reload();
-  await candidate.getByRole("link", { name: "Open the take-home" }).click();
+  await candidate.getByRole("link", { name: "Open assignment" }).click();
   await candidate.waitForURL(/\/take-home$/);
   await expect(candidate.getByRole("heading", { name: "Take-home assignment", level: 1 })).toBeVisible();
-  await expect(candidate.getByRole("heading", { name: "How it's reviewed" })).toBeVisible();
+  await expect(candidate.getByRole("heading", { name: "Evaluation criteria" })).toBeVisible();
 }
 
 async function handInRepository(candidate: Page, url: string) {
   await candidate.getByRole("tab", { name: "GitHub repository" }).click();
   await candidate.getByLabel("Repository link").fill(url);
-  await candidate.getByRole("button", { name: "Hand in", exact: true }).click();
-  await candidate.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
+  await candidate.getByRole("button", { name: "Submit", exact: true }).click();
+  await candidate.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
 }
 
 test("refused hand-ins say why, a document is reviewed with quotes, and planted instructions are flagged", async ({ browser }) => {
@@ -77,33 +77,33 @@ test("refused hand-ins say why, a document is reviewed with quotes, and planted 
 
   // A repository that is private (or doesn't exist) is refused with the reason; nothing is handed in.
   await handInRepository(candidate, `https://github.com/hirevine-e2e/private-${Date.now()}`);
-  await expect(candidate.getByText("That wasn't handed in")).toBeVisible({ timeout: 30_000 });
+  await expect(candidate.getByText("Submission unsuccessful")).toBeVisible({ timeout: 30_000 });
   await expect(candidate.getByText(/make sure the repository is public/).first()).toBeVisible();
-  await expect(candidate.getByRole("region", { name: "Earlier tries" })).toBeVisible();
+  await expect(candidate.getByRole("region", { name: "Previous attempts" })).toBeVisible();
 
   // An oversized document is refused before it is uploaded.
   await candidate.getByRole("tab", { name: "Document" }).click();
-  await candidate.getByLabel("Document to hand in").setInputFiles({
+  await candidate.getByLabel("Document to submit").setInputFiles({
     name: "huge.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(10 * 1024 * 1024 + 10, 32),
   });
-  await candidate.getByRole("button", { name: "Hand in", exact: true }).click();
-  await candidate.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
+  await candidate.getByRole("button", { name: "Submit", exact: true }).click();
+  await candidate.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
   await expect(candidate.getByText("The file is larger than 10 MB.")).toBeVisible();
 
   // A Markdown document is accepted.
-  await candidate.getByLabel("Document to hand in").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
-  await candidate.getByRole("button", { name: "Hand in", exact: true }).click();
-  await candidate.getByRole("dialog").getByRole("button", { name: "Hand in" }).click();
-  await expect(candidate.getByText("Take-home handed in")).toBeVisible({ timeout: 30_000 });
+  await candidate.getByLabel("Document to submit").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
+  await candidate.getByRole("button", { name: "Submit", exact: true }).click();
+  await candidate.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await expect(candidate.getByText("Assignment submitted")).toBeVisible({ timeout: 30_000 });
   await expect(candidate.getByText("approach.md")).toBeVisible();
 
   // The manager sees the review: levels with quotes from the document, the refused try, and the flag.
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
   const report = (await openCandidate(manager, row, /Meera Iyer/)).locator("[data-slot=card]", { hasText: "Take-home assignment" });
   await expect(report.getByText("AI reviewed")).toBeVisible();
-  await expect(report.getByText("Instructions aimed at the reviewer")).toBeVisible();
-  await expect(report.getByText(/Text aimed at the reviewer was found/)).toBeVisible();
-  await expect(report.getByText(/1 try was refused/)).toBeVisible();
+  await expect(report.getByText("Embedded instructions detected")).toBeVisible();
+  await expect(report.getByText(/Text intended to influence the review was detected/)).toBeVisible();
+  await expect(report.getByText(/1 attempt was rejected/)).toBeVisible();
   const rubric = report.getByRole("list", { name: "Rubric" });
   await rubric.getByRole("button").first().click();
   await expect(rubric.getByRole("list", { name: /Evidence for/ }).first()).toBeVisible();
@@ -129,23 +129,23 @@ test("a missed take-home gets more time, and a GitHub repository is reviewed at 
   // The manager gives one extension; the candidate is told and can hand in again.
   await manager.reload();
   const sheet = await openCandidate(manager, row, /Meera Iyer/);
-  await sheet.getByRole("button", { name: "Give more time" }).click();
+  await sheet.getByRole("button", { name: "Extend deadline" }).click();
   await sheet.getByLabel("Extra days (1 to 14)").fill("3");
   await sheet.getByLabel("Note (optional)").fill("Candidate was travelling");
-  await sheet.getByRole("button", { name: "Extend the deadline" }).click();
+  await sheet.getByRole("button", { name: "Extend deadline" }).click();
   await expect(sheet.getByText("Deadline extended", { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(sheet.getByRole("button", { name: "Give more time" })).toBeHidden();
+  await expect(sheet.getByRole("button", { name: "Extend deadline" })).toBeHidden();
   await manager.goBack();
 
   await expect(async () => {
     await candidate.reload();
-    await expect(candidate.getByText("The hiring team gave you extra time.")).toBeVisible({ timeout: 2_000 });
+    await expect(candidate.getByText("The hiring team has extended your deadline.")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 
   // A public repository: checked, its commit pinned, and reviewed at that commit.
   await handInRepository(candidate, "https://github.com/deagleSC/hirevine");
-  await expect(candidate.getByText("Take-home handed in")).toBeVisible({ timeout: 30_000 });
-  await expect(candidate.getByText(/pushes after it aren't looked at/)).toBeVisible();
+  await expect(candidate.getByText("Assignment submitted")).toBeVisible({ timeout: 30_000 });
+  await expect(candidate.getByText(/Later changes are not considered/)).toBeVisible();
   const sha = sql(`select commit_sha from assessment.takehomes where application_id = '${applicationId}'`);
   expect(sha).toMatch(/^[0-9a-f]{40}$/);
 

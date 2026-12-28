@@ -59,8 +59,8 @@ export function SiteAnalytics() {
   return (
     <section aria-label="Cookies" className="lifted fixed inset-x-4 bottom-4 z-40 flex flex-col gap-3 rounded-lg border bg-card p-4 text-sm sm:right-auto sm:max-w-sm">
       <p>
-        May we count your visit with PostHog? It sets a cookie, and nothing is sent unless you accept.{" "}
-        <Link href="/privacy#cookies" className="font-medium text-link hover:opacity-80">How we use it</Link>
+        We would like to measure visits with PostHog. It sets a cookie, and no data is sent unless you accept.{" "}
+        <Link href="/privacy#cookies" className="font-medium text-link hover:opacity-80">Learn more</Link>
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" className="h-11" onClick={() => choose("no")}>Decline</Button>

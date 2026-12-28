@@ -20,7 +20,7 @@ export function PeopleList({ label, people, included, onToggle }: {
 }) {
   return (
     // Focusable, because a keyboard can't scroll it otherwise when nothing inside takes focus.
-    <div role="group" aria-label={label} tabIndex={onToggle ? undefined : 0} className="max-h-56 overflow-y-auto rounded-lg border outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <div role="group" aria-label={label} tabIndex={onToggle ? undefined : 0} className="max-h-56 overflow-y-auto well outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <ul className="divide-y text-sm">
         {people.map((p) => (
           <li key={p.id}>

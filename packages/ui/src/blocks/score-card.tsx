@@ -58,7 +58,7 @@ export function ScoreCard({ title, score, threshold, recommendation, decided, cr
         </CardDescription>
         <CardAction className="flex flex-col items-end gap-1">
           {override ? (
-            <Badge variant="outline">Changed by you</Badge>
+            <Badge variant="outline">Adjusted by your team</Badge>
           ) : (
             <Badge variant="violet">
               <Sparkles aria-hidden /> AI scored
@@ -72,7 +72,7 @@ export function ScoreCard({ title, score, threshold, recommendation, decided, cr
         ) : null}
         {override ? (
           <p className="text-sm text-muted-foreground">
-            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Your note: {override.note}
+            AI score {override.aiScore === null ? "none" : Math.round(override.aiScore)}. Note: {override.note}
           </p>
         ) : null}
         {flags.length ? (

@@ -117,7 +117,7 @@ async def classify_input(state: TurnState) -> TurnState:
                          "and I'll draft the listing and a five-step hiring pipeline from it."}
     model = structured("classify_input", InputKind, deadline_s=CHAT_DEADLINE_S)
     out: InputKind = await model.ainvoke(prompts.classify_messages(text))
-    reply = out.reply or ("That doesn't look like a job description. Paste the full job description and I'll draft "
+    reply = out.reply or ("That does not appear to be a job description. Paste the full job description and I'll draft "
                           "the listing and its hiring pipeline.")
     return {"kind": out.kind, "reply": reply if out.kind != "job_description" else ""}
 
@@ -198,17 +198,18 @@ def draft_reply(draft: ListingDraft, state: TurnState) -> str:
     oa: Any = defn.node("online_assessment")
     interview: Any = defn.node("ai_interview")
     lines = [
-        f"Here's a draft for **{draft.title}**{f' ({where})' if where else ''}. The pipeline has five steps: "
-        f"resume analysis against {len(defn.node('resume_analysis').criteria)} criteria, a take-home, a "
+        f"Here is a draft for **{draft.title}**{f' ({where})' if where else ''}. The pipeline has five stages: "
+        f"resume analysis against {len(defn.node('resume_analysis').criteria)} criteria, a take-home assignment, a "
         f"{oa.time_limit_minutes}-minute online assessment, a {interview.duration_minutes}-minute AI interview, "
         "then the outcome.",
-        "Tell me what to change, such as “drop the take-home” or “make the OA 45 minutes”, or edit any stage yourself.",
+        "Tell me what to change, such as “remove the take-home assignment”, or edit any stage directly.",
     ]
     n = len(state.get("flags", []))
     if n:
-        lines.append(f"**{n} {'line' if n == 1 else 'lines'} in the JD may screen on a protected trait.** "
-                     f"Take the suggested wording for {'it' if n == 1 else 'each'}, or keep it with a reason, before "
-                     "you publish.")
+        lines.append(f"**{n} {'line' if n == 1 else 'lines'} may exclude candidates on a "
+                     "protected characteristic.** "
+                     f"Take the suggested wording for {'it' if n == 1 else 'each'}, or keep it with a justification, "
+                     "before you publish.")
     return "\n\n".join(lines)
 
 
@@ -239,15 +240,15 @@ def publish_reply(state: TurnState) -> TurnState:
     """The manager is happy with the draft: show the publish checklist in the chat. The assistant never
     publishes by itself; the manager presses Publish."""
     if state.get("pending_change"):
-        return {"publish": False, "reply": "There's a suggested change above that isn't applied yet. Apply or discard "
-                                           "it first, then tell me to publish."}
+        return {"publish": False, "reply": "A suggested change above is not applied yet. Apply or discard "
+                                           "it first, then ask me to publish."}
     if state["listing"].get("can_publish", True):
-        return {"publish": True, "reply": "Everything is ready. Publish it below and candidates can apply."}
-    return {"publish": True, "reply": "Here's what the listing needs before it can go live."}
+        return {"publish": True, "reply": "The listing is ready. Publish it below to open applications."}
+    return {"publish": True, "reply": "The following items are required before the listing can be published."}
 
 
-OFF_TOPIC = ("That isn't something I can help with here. I can only change this listing and its hiring pipeline, "
-             "for example “make the online assessment 45 minutes” or “add Kafka as a nice-to-have”.")
+OFF_TOPIC = ("I cannot help with that here. I can only change this listing and its hiring pipeline, "
+             "for example “set the online assessment to 45 minutes” or “add Kafka as a nice-to-have”.")
 
 
 REMOVAL_WORDS = re.compile(
@@ -319,7 +320,7 @@ def after_validate(state: TurnState) -> str:
 def give_up(state: TurnState) -> TurnState:
     if state.get("error"):
         return {"operations": [], "changes": [], "diff": [],
-                "reply": "I couldn't turn that into a change the pipeline allows. Try naming the step and the value, "
+                "reply": "I could not turn that into a change the pipeline allows. Try naming the step and the value, "
                          "for example “set the online assessment to 45 minutes”."}
     return {}
 

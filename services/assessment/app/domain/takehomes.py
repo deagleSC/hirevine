@@ -137,10 +137,10 @@ async def close(tx: Tx, application_id: uuid.UUID) -> None:
 def check_open(t: dict[str, Any], kind: str, allowed: list[str]) -> None:
     """Refuse a hand-in that can't be taken at all (nothing is recorded for these)."""
     if t["status"] == "missed" or (t["status"] == "invited" and past_deadline(t)):
-        raise Problem(409, "late", "The deadline has passed, so this can't be handed in. The hiring team can give "
-                                   "you more time; you'll be notified here if they do.")
+        raise Problem(409, "late", "The deadline has passed, so this cannot be submitted. The hiring team can give "
+                                   "you more time; you will be notified here if they do.")
     if t["status"] in ("submitted", "reviewed", "needs_review"):
-        raise Problem(409, "already_submitted", "You've already handed in this take-home.")
+        raise Problem(409, "already_submitted", "You have already submitted this take-home.")
     if t["status"] != "invited":
         raise Problem(409, "closed", "This take-home is closed.")
     if kind not in allowed:
@@ -172,22 +172,22 @@ async def submit_github(tx: Tx, bus: EventBus, github: gh.GitHub, t: dict[str, A
             info = await github.repo(owner, name)
             if info is None:
                 raise gh.Rejected("not_found_or_private", (
-                    "We couldn't open that repository. Check the link, and make sure the repository is public: "
-                    "private repositories can't be reviewed."))
+                    "We could not open that repository. Check the link, and make sure the repository is public: "
+                    "private repositories cannot be reviewed."))
             if info.private:
-                raise gh.Rejected("private", "That repository is private. Make it public, or hand in a document "
+                raise gh.Rejected("private", "That repository is private. Make it public, or submit a document "
                                              "instead.")
             limit_kb = settings.takehome_max_repo_mb * 1024
             if info.size_kb > limit_kb:
                 raise gh.Rejected("too_large", (
                     f"That repository is {info.size_kb / 1024:.0f} MB, over the {settings.takehome_max_repo_mb} MB "
-                    "limit. Remove build output, datasets or videos from it, or hand in a document instead."))
+                    "limit. Remove build output, datasets or videos from it, or submit a document instead."))
             sha = await github.head(owner, name, info.default_branch)
             if sha is None:
-                raise gh.Rejected("empty", "That repository has no commits yet. Push your work, then hand it in.")
+                raise gh.Rejected("empty", "That repository has no commits yet. Push your work, then submit it.")
         except gh.Unavailable as exc:
             log.warning("GitHub unavailable while checking %s/%s: %s", owner, name, exc)
-            raise Problem(503, "github_unavailable", "We couldn't reach GitHub just now. Nothing was handed in; "
+            raise Problem(503, "github_unavailable", "We could not reach GitHub at this time. Nothing was submitted; "
                                                      "try again in a few minutes.") from None
     except gh.Rejected as r:
         t = await _reject(tx, t, "github", r.code, r.message, url=url[:300])
@@ -209,11 +209,11 @@ async def submit_document(tx: Tx, bus: EventBus, storage: Storage, t: dict[str, 
                           settings: Settings) -> tuple[dict[str, Any], Problem | None]:
     """Read the uploaded document and accept it, or record why it was refused."""
     if not key.startswith(f"takehomes/{t['candidate_id']}/{t['id']}/"):
-        raise Problem(422, "bad_upload", "That upload isn't for this take-home. Upload the file again.")
+        raise Problem(422, "bad_upload", "That upload is not for this take-home. Upload the file again.")
     try:
         data = await storage.get(key)
     except ObjectNotFound:
-        raise Problem(409, "not_uploaded", "The file hasn't arrived yet. Try the upload again.") from None
+        raise Problem(409, "not_uploaded", "The file has not arrived yet. Try the upload again.") from None
     try:
         sources.from_document(filename, data, settings.takehome_max_document_bytes)
     except documents.UnsupportedFile as exc:
@@ -261,7 +261,7 @@ async def review(tx: Tx, bus: EventBus, gate: BudgetGate | None, github: gh.GitH
     except gh.Unavailable:
         raise
     except (gh.Rejected, ObjectNotFound) as exc:
-        log.warning("take-home %s can't be fetched: %s", takehome_id, exc)
+        log.warning("take-home %s cannot be fetched: %s", takehome_id, exc)
         await _needs_review(tx, bus, t, "submission_unavailable")
         return
     except (NothingToReview, documents.UnsupportedFile):

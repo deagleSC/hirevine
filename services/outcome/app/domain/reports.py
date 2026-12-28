@@ -204,7 +204,7 @@ async def edit(tx: Tx, bus: EventBus, report: dict[str, Any], application_id: uu
     fields: dict[str, Any] = {}
     if body is not None:
         if not body.strip():
-            raise Problem(422, "empty_message", "The message can't be empty")
+            raise Problem(422, "empty_message", "The message cannot be empty")
         fields.update(body=body.strip(), status="edited", edited_by=actor_id, edited_at=datetime.now(UTC),
                       claimed_at=None)
     if decision is not None and decision != msg["decision"]:
@@ -243,7 +243,7 @@ async def release(tx: Tx, bus: EventBus, listing_id: uuid.UUID, confirm_title: s
     one is released with an empty message. The listing's title confirms it."""
     report = await repo.report(tx, listing_id, for_update=True)
     if report is None:
-        raise Problem(409, "not_ready", "Outcomes aren't ready yet",
+        raise Problem(409, "not_ready", "Outcomes are not ready yet",
                       detail="They are computed once every candidate's stage has ended.")
     if report["status"] == "released":
         raise Problem(409, "already_released", "These outcomes are already released")

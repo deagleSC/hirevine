@@ -22,7 +22,7 @@ export async function decide(listingId: string, action: "advance" | "stop", ids:
       result.skipped.push(...some.skipped);
     } catch (e) {
       if (i === 0) throw e;
-      result.skipped.push(...ids.slice(i).map((id) => ({ application_id: id, reason: `Not tried: ${errorMessage(e)}` })));
+      result.skipped.push(...ids.slice(i).map((id) => ({ application_id: id, reason: `Not attempted: ${errorMessage(e)}` })));
       break;
     }
   }

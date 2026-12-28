@@ -5,7 +5,7 @@ import { LINKS } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "About",
-  description: "Most applicants never hear back, and most hiring teams lack time to read every resume. Why Hirevine exists, how it’s built, and where it is now.",
+  description: "Most applicants never receive a response, and most hiring teams lack the time to read every resume. Why Hirevine exists, how it’s built, and where it is now.",
   path: "/about",
 });
 
@@ -13,16 +13,16 @@ export default function AboutPage() {
   return (
     <>
       <PageHeading
-        title="Faster screening shouldn't mean less fair"
-        intro="Hirevine exists because most applicants never hear back, and most hiring teams don't have time to read every resume carefully. AI can do the reading, if it shows its work and people stay in charge."
+        title="Faster screening, without compromising fairness"
+        intro="Most applicants never receive a response, and most hiring teams do not have the time to read every resume carefully. AI can take on the reading, provided that it shows its evidence and people remain in control."
       />
       <Prose>
         <h2>What we believe</h2>
         <ul>
-          <li><strong className="text-foreground">Evidence over vibes.</strong> A score without a reason can't be checked, challenged or explained to a candidate.</li>
-          <li><strong className="text-foreground">People decide.</strong> The AI drafts and ranks; the hiring team reviews, edits and makes the call.</li>
-          <li><strong className="text-foreground">Everyone hears back.</strong> Every applicant gets an outcome and feedback written for them, released at the same time as everyone else's.</li>
-          <li><strong className="text-foreground">Measure, don't promise.</strong> Fairness and consistency are tested against labelled data, and the results are public.</li>
+          <li><strong className="text-foreground">Evidence first.</strong> A score without a reason cannot be verified, challenged or explained to a candidate.</li>
+          <li><strong className="text-foreground">People decide.</strong> AI drafts and ranks. The hiring team reviews, edits and decides.</li>
+          <li><strong className="text-foreground">Every applicant receives a response.</strong> Every applicant receives an outcome and individual feedback, released at the same time as everyone else's.</li>
+          <li><strong className="text-foreground">Measured, not promised.</strong> Fairness and consistency are tested against labelled data, and the results are public.</li>
         </ul>
         <h2>How it's built</h2>
         <p>
@@ -45,7 +45,7 @@ export default function AboutPage() {
           <a href="/contact">contact support</a>.
         </p>
       </Prose>
-      <Closing title="Make your next hire on Hirevine." action={{ label: "Contact us", href: LINKS.contactUs }} />
+      <Closing title="Make your next hire with Hirevine." action={{ label: "Contact us", href: LINKS.contactUs }} />
     </>
   );
 }

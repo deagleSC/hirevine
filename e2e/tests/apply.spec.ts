@@ -51,11 +51,11 @@ test("a candidate applies, the resume is scored, and the manager advances them",
 
   // The manager sees the scored resume with evidence, and advances the candidate.
   await manager.goto(`${listingUrl}/candidates`);
-  // They say when to expect a decision, and the candidate's page shows it instead of "hasn't given a date".
-  await expect(candidate.getByText(/hasn't given a date/)).toBeVisible();
-  await manager.getByRole("button", { name: "Set a date" }).click();
-  await manager.getByRole("dialog").getByRole("button", { name: "Tell candidates" }).click();
-  await expect(manager.getByText(/^Candidates see "Decision expected by/)).toBeVisible();
+  // They say when to expect a decision, and the candidate's page shows it instead of "has not provided a decision date".
+  await expect(candidate.getByText(/has not provided a decision date/)).toBeVisible();
+  await manager.getByRole("button", { name: "Set date" }).click();
+  await manager.getByRole("dialog").getByRole("button", { name: "Share with candidates" }).click();
+  await expect(manager.getByText(/^Decision date shared with candidates: /)).toBeVisible();
   await candidate.reload();
   await expect(candidate.getByText(/expects to decide by \d+ \w+/)).toBeVisible();
 
@@ -64,37 +64,37 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   await expect(row.getByText("Scored")).toBeVisible({ timeout: 90_000 });
   const sheet = await openCandidate(manager, row, /Meera Iyer/);
   await expect(sheet.getByText("AI scored")).toBeVisible();
-  await expect(sheet.getByRole("note", { name: "AI recommendation" })).toContainText(/(Advance|Don't advance) this candidate/);
+  await expect(sheet.getByRole("note", { name: "AI recommendation" })).toContainText(/(Advance|Do not advance) this candidate/);
   await expect(manager.getByRole("button", { name: "Advance" })).toBeVisible();
   // The candidate chat opens beside any page of the listing. It names the candidate, says where they stand and
   // shows the evidence behind the score.
   await manager.getByRole("button", { name: "Open Ask about candidates" }).click();
   const chat = manager.getByRole("complementary", { name: "Ask about candidates" });
-  await chat.getByRole("button", { name: "Who is waiting on me?" }).click();
+  await chat.getByRole("button", { name: "Which candidates are awaiting my decision?" }).click();
   const person = chat.getByTestId("candidate-row");
   await expect(person).toContainText("Meera Iyer");
-  await expect(person).toContainText("Waiting on you");
-  await person.getByRole("button", { name: "Why this resume score" }).click();
+  await expect(person).toContainText("Awaiting your decision");
+  await person.getByRole("button", { name: "View resume score details" }).click();
   await expect(person.locator("blockquote").first()).toBeVisible();
   await manager.getByRole("button", { name: "Close Ask about candidates" }).click();
   await expect(sheet.locator("blockquote").first()).toBeVisible();
-  await expect(sheet.getByText("Resume as the AI saw it")).toBeVisible();
+  await expect(sheet.getByText("Resume as processed by the AI")).toBeVisible();
   const lines = sheet.locator('[id^="resume-line-"]');
   await expect(lines.filter({ hasText: "Ledgerly" })).toHaveCount(1);
   await expect(lines.filter({ hasText: /Meera|Iyer|meera\.iyer|98450/ })).toHaveCount(0);
-  await expect(manager.getByText("1 of 1 waiting on you")).toBeVisible();
+  await expect(manager.getByText("1 of 1 awaiting your decision")).toBeVisible();
   await manager.goBack();
 
   // Search narrows the table and stays in the address; the decision names who it's for and offers reasons.
   await manager.getByLabel("Search candidates").fill("nobody here");
-  await expect(manager.getByText(/^Nobody matches/)).toBeVisible();
+  await expect(manager.getByText(/^No candidates match/)).toBeVisible();
   await manager.getByLabel("Search candidates").fill("meera");
   await expect(manager).toHaveURL(/q=meera/);
   await row.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Advance" }).click();
   const decide = manager.getByRole("dialog", { name: "Advance Meera Iyer?" });
   await decide.getByRole("group", { name: "Suggested reasons" }).getByRole("button", { name: /^Scored/ }).click();
-  await expect(decide.getByLabel(/^Why\?/)).toHaveValue(/^Scored \d/);
+  await expect(decide.getByLabel(/^Reason/)).toHaveValue(/^Scored \d/);
   await decide.getByRole("button", { name: "Advance", exact: true }).click();
   await expect(manager.getByText("Meera Iyer moved to Take-home")).toBeVisible();
   await expect(row.getByText("Invited")).toBeVisible();
@@ -107,7 +107,7 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   // The candidate is told about the next step, live, and the tracker moves on.
   await expect(candidate.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 30_000 });
   await candidate.getByTestId("notification-bell").click();
-  await expect(candidate.getByText(/You're invited to/)).toBeVisible();
+  await expect(candidate.getByText(/You are invited to/)).toBeVisible();
   await candidate.keyboard.press("Escape");
-  await expect(candidate.getByRole("list", { name: "Application steps" }).getByText("Your turn")).toBeVisible();
+  await expect(candidate.getByRole("list", { name: "Application steps" }).getByText("Action required")).toBeVisible();
 });

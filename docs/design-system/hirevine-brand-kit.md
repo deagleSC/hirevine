@@ -26,7 +26,7 @@ Every app has the same set in its `public` folder, drawn from `hirevine-mark.svg
 - `favicon.svg` and `favicon.ico` (16, 32 and 48px): the browser tab.
 - `apple-touch-icon.png` (180px): an iPhone's home screen. The orange fills the square, because the phone rounds the corners.
 - `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`: Android and installed apps, through the web manifest. The maskable one has a smaller sprout, so a round cut never touches it.
-- The manifest's colours are the dark page background, #1A1A1A.
+- The manifest's colours are the dark page background, #222325.
 
 Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that matches the background.
 
@@ -37,7 +37,8 @@ Hirevine uses the **Astro Vista** theme from tweakcn.
 - **Hirevine orange** comes in two shades. **#C94C1F** is the primary colour for everything that carries text or acts: main buttons, badges, links, progress. White text on it is 4.6:1 and passes WCAG AA. **#DF6035** (the original Astro Vista orange) is the brand colour for the logo tile, illustration and the orange chart series, and never sits behind text (white on it is only 3.6:1). Both are the same in light and dark. #E05D38 is used for focus rings.
 - Text on orange is white, and only on #C94C1F.
 - **Navy** #2F4B79 marks what is selected, such as a filter or a period, and nothing else. Quiet buttons and people's own chat bubbles are neutral grey.
-- **Neutrals.** Hirevine is **dark first**: near-black #1A1A1A backgrounds, slightly lifted cards and light grey text, with a light theme (cool grey #E8EBED page, white cards, charcoal text) one click away: in the user menu, or the button in the header on the marketing site, sign-in screens and public job board. People's own choice always wins.
+- **Neutrals.** Hirevine is **dark first**: graphite #222325 with panels raised out of it and light grey text, with a light theme (cool grey #E8EBED, charcoal text) one click away: under User preferences, or the button in the header on the marketing site, sign-in screens and public job board. People's own choice always wins.
+- **Yellow means your attention is needed**, and only that: solid #F8CF57 for the first thing waiting on the reader, a tint for the rest.
 - **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Notes use the same colours by meaning. Hex values are in the design system's colour table.
 - Charts use slate blue, orange, red-orange, amber and navy, in that order. The series in focus is orange.
 
@@ -50,12 +51,14 @@ Hirevine uses the **Astro Vista** theme from tweakcn.
 
 ## 4. Look and motion
 
-- **Minimal and clean, without losing function.** Remove panels and decoration before removing information. The candidate site should feel like an application: one full-height, edge-to-edge pane per screen with no padding around it, and the main action pinned at the bottom.
+- **Soft neumorphism.** The page is one material lit from the top left. Things that act are raised, things that hold content are set in, and what is chosen is pressed. Depth carries the structure, so not everything is a card.
+- **Calm, without losing function.** Remove panels and decoration before removing information. The candidate site should feel like an application: one full-height, edge-to-edge pane per screen with no padding around it, and the main action pinned at the bottom.
 - **Tagline:** "Hiring that shows its work." with the line "AI does the screening. People make every decision. Every applicant hears back with reasons."
 - **Grounded in known data.** A core message, especially for hiring teams: every AI-driven stage works only from what is already known, the job description and rubric the team wrote and the applicant's own resume, work and answers. No web lookups, no guesses about the person, and every score cites its source. Never used: names, photos, gender, age, college tier, social profiles.
 - **Marketing pages.** The landing page is a two-column hero: tagline and two row links on the left, an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button, an "outcomes sent" toast). The hiring teams page leads with a "Grounded in known data" section that follows one resume line from application to outcome. The hiring teams and jobseekers pages show real product screenshots in device frames, alternating text-and-image feature rows, still chips and phone mockups. No gradients behind text, glows or icon tiles.
-- Motion is quiet: content fades up as it enters, product frames tilt into place, chips float slowly, score bars fill, the AI interviewer's orb pulses while it speaks. Everything respects reduced motion.
-- Cards have no borders; use space and the card shadow to group things.
+- Motion is smooth and has a reason: content rises as it enters, product frames settle into place, score bars fill, the AI interviewer's orb pulses while it speaks. Each person can reduce it or switch it off.
+- What is hard to reverse is **held, not clicked**: "Hold to remove member".
+- Surfaces have no borders; use space, a heading or one panel to group things.
 - Text links are orange with no underline, anywhere in the product or on the marketing site.
 
 ## 5. Iconography
@@ -65,12 +68,12 @@ Hirevine uses the **Astro Vista** theme from tweakcn.
 
 ## 6. Voice and tone
 
-Hirevine sounds like a thoughtful senior recruiter who also understands engineering: plain, warm, specific and fair. It respects the reader's time and never oversells.
+Hirevine sounds like dependable business software: professional, precise, courteous and fair. It respects the reader's time and never oversells.
 
 ### Core voice
 
-- **Plain.** Short sentences, everyday words, Indian English spelling ("organise", "programme" is fine but "program" for software). No jargon a candidate wouldn't use ("synergy", "talent acquisition funnel").
-- **Warm, not chummy.** Address people by first name, thank candidates for their time, never use exclamation marks in product UI, never use emoji in system text.
+- **Professional and plain.** Complete, short sentences in standard business English, no contractions in interface text, Indian English spelling ("organise", "programme" is fine but "program" for software). No jargon a candidate wouldn't use ("synergy", "talent acquisition funnel").
+- **Courteous, not casual.** Address people by first name, thank candidates for their time, never use exclamation marks in product UI, never use emoji in system text.
 - **Specific.** Numbers and evidence over adjectives: "Scored 82/100 on the take-home; strongest on API design" rather than "Great candidate!".
 - **Fair.** Describe performance, never the person. AI judgements are suggestions with reasons, and say so.
 - **Calm.** Errors explain what happened and what to do next, without blame or alarm.
@@ -79,14 +82,14 @@ Hirevine sounds like a thoughtful senior recruiter who also understands engineer
 
 | Audience | Tone | Example |
 | --- | --- | --- |
-| Recruiters and hiring managers | Efficient, confident, a little dry | "12 candidates finished the assessment. 4 are above your bar." |
-| Candidates | Warm, reassuring, transparent about what happens next | "Thanks, Ananya. Your take-home is in. You'll hear from Acme within 5 working days." |
+| Recruiters and hiring managers | Efficient and precise | "12 candidates completed the assessment. 4 are at or above the threshold." |
+| Candidates | Courteous, reassuring, transparent about what happens next | "Your take-home assignment has been submitted. Acme expects to share a decision by 5 Jan." |
 | Candidates in an AI voice interview | Patient, encouraging, clear about being an AI | "I'm Hirevine's interview assistant. Take your time; you can ask me to repeat any question." |
 
 ### Writing rules
 
-- **Sentence case** for every heading, button, tab and menu item: "Create role", not "Create Role".
-- **Buttons start with a verb** and name the outcome: "Send invite", "Advance to interview", "Generate assessment". Avoid "Submit", "OK", "Click here".
+- **Sentence case** for every heading, button, tab and menu item: "Create listing", not "Create Listing".
+- **Buttons start with a verb** and name the outcome: "Send invitation", "Advance to interview", "Submit assessment". Avoid "OK" and "Click here".
 - **"You" for the reader, "we" sparingly** for Hirevine as a company. The AI refers to itself as "I" only inside conversations, never in system UI.
 - **Name AI work honestly**: "Suggested by AI", "AI summary", "Draft rubric". Never "magic", "instantly", "our AI knows".
 - **Numbers**: digits for all counts ("3 candidates"), Indian grouping for money (₹18,50,000), "LPA" for annual CTC in recruiter views, % without a space ("92%").
@@ -97,13 +100,13 @@ Hirevine sounds like a thoughtful senior recruiter who also understands engineer
 ### Patterns
 
 **Empty states** say what will appear and offer the one next action.
-"No candidates yet. Share the role link or import from Naukri to get started." → [Share role link]
+"No applications yet. Applications appear here as candidates apply. Share the job link to begin." → [Copy link]
 
 **Errors** say what happened, why if known, and what to do.
-"We couldn't send the invite because the email address looks incomplete. Check it and try again."
+"The invitation could not be sent because the email address is incomplete. Check the address and try again."
 
 **Destructive confirmations** name the thing and the consequence.
-"Reject 6 candidates? They'll each get your rejection email. You can't undo this."
+"Stop 6 candidates? Each is notified when outcomes are released. This action cannot be undone." → [Hold to stop 6 candidates]
 
 **AI summaries** lead with the verdict, then evidence, then the uncertainty.
 "Strong match for backend depth. Built a rate limiter with clear trade-offs (take-home, Q2). Less evidence on system design at scale; consider probing in the panel."
@@ -117,14 +120,17 @@ Hirevine sounds like a thoughtful senior recruiter who also understands engineer
 "The free plan allows 2 listings. Your draft is saved." → [Contact us]
 
 **Candidate notifications** always say what happens next and when.
-"Your interview with Acme is on 15 Dec at 11:00 am IST. It takes about 25 minutes and you'll need a quiet room and a working mic."
+"Your interview with Acme is on 15 Dec at 11:00 am IST. It takes about 25 minutes and requires a quiet room and a working microphone."
 
 ### Words we use / avoid
 
 | Use | Avoid |
 | --- | --- |
 | candidate | applicant (in UI), resource, profile |
-| role | requisition, req, opening |
+| listing (hiring team), job (candidates) | role, requisition, posting |
+| action required, awaiting your decision | needs you, your turn, waiting on you |
+| submit | hand in |
+| invitation | invite (as a noun) |
 | stage | step, bucket |
 | take-home | homework, test |
 | advance / move to | push, shortlist (as a verb for stages) |

@@ -104,9 +104,9 @@ export async function resolveFlags(page: Page) {
   const flags = page.getByTestId("policy-flag");
   await expect(flags.first()).toBeVisible();
   while (await flags.count()) {
-    await flags.first().getByRole("button", { name: "Keep with a reason" }).click();
-    await page.getByLabel("Why the role needs it").fill("Client calls are in English with UK customers.");
-    await page.getByRole("button", { name: "Keep it" }).click();
+    await flags.first().getByRole("button", { name: "Keep with justification" }).click();
+    await page.getByLabel("Business justification").fill("Client calls are in English with UK customers.");
+    await page.getByRole("button", { name: "Keep requirement" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
   }
 }
@@ -193,7 +193,7 @@ export async function advanceWhenScored(manager: Page, listingUrl: string, name 
   await expect(row.getByText("Scored")).toBeVisible({ timeout: SCORED_MS });
   await row.getByRole("checkbox").check();
   await manager.getByRole("toolbar").getByRole("button", { name: "Advance" }).click();
-  await manager.getByRole("dialog").getByLabel(/^Why\?/).fill("Meets the bar for this stage");
+  await manager.getByRole("dialog").getByLabel(/^Reason/).fill("Meets the bar for this stage");
   await manager.getByRole("dialog").getByRole("button", { name: "Advance", exact: true }).click();
   await expect(row.getByText("Invited")).toBeVisible();
   // Their next step is the candidate's to do: there's nothing to decide until it's scored.

@@ -42,7 +42,7 @@ export const ListingTabs: Story = {
       Link={Link}
       tabs={[
         { title: "Listing", href: "#listing" },
-        { title: "Candidates", href: "#candidates", active: true, count: 5, countLabel: "waiting on you" },
+        { title: "Candidates", href: "#candidates", active: true, count: 5, countLabel: "awaiting your decision" },
         { title: "Analytics", href: "#analytics" },
         { title: "Outcome", href: "#outcome", count: 0 },
       ]}
@@ -51,7 +51,7 @@ export const ListingTabs: Story = {
   ),
   play: async ({ canvasElement }) => {
     const nav = within(canvasElement);
-    await expect(nav.getByRole("link", { name: /^Candidates\s*, 5 waiting on you$/ })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: /^Candidates\s*, 5 awaiting your decision$/ })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Outcome" })).not.toHaveAttribute("aria-current");
   },
 };
@@ -59,7 +59,7 @@ export const ListingTabs: Story = {
 export const NextCandidate: Story = {
   render: () => (
     <QueueNav Link={Link} previous={{ name: "Meera Pillai", href: "#meera" }} next={{ name: "Vivaan Gupta", href: "#vivaan" }}>
-      2 of 5 waiting on you
+      2 of 5 awaiting your decision
     </QueueNav>
   ),
   play: async ({ canvasElement }) => {

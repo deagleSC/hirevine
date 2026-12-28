@@ -13,15 +13,15 @@ export const metadata = pageMetadata({
 
 const RULES = [
   {
-    title: "Every score quotes its evidence",
-    body: "Resume scores must quote the line they rest on, and code checks that the quote is really in the resume. A score whose quote can't be found is set to zero. Interview scores must cite the answers they're based on, or they can't be positive.",
+    title: "Every score cites its evidence",
+    body: "Resume scores must quote the line they rest on, and code checks that the quote is really in the resume. A score whose quote cannot be found is set to zero. Interview scores must cite the answers they are based on, or they cannot be positive.",
   },
   {
     title: "Personal details are removed first",
     body: "Names, emails, phone numbers, links, addresses and dates of birth are stripped from resume text before any model reads it. A test fails if a name or phone number reappears.",
   },
   {
-    title: "Instructions hidden in resumes don't work",
+    title: "Hidden instructions are detected",
     body: "Text that tries to instruct the AI, white-on-white keyword stuffing and similar tricks are detected, flagged to the hiring team, and never count as evidence.",
   },
   {
@@ -30,10 +30,10 @@ const RULES = [
   },
   {
     title: "Outcomes are released together",
-    body: "No candidate sees a score or outcome before the hiring team releases them; then everyone gets their outcome and feedback at the same time. Scores and ranks stay with the team.",
+    body: "No candidate sees a score or outcome before the hiring team releases them; all candidates then receive their outcome and feedback at the same time. Scores and ranks remain with the team.",
   },
   {
-    title: "Candidates know when it's AI",
+    title: "AI is disclosed to candidates",
     body: "The AI interview is disclosed before it starts. It never asks about protected characteristics, and no audio or video is kept.",
   },
 ];
@@ -52,10 +52,10 @@ export default function ResponsibleAiPage() {
     <>
       <PageHeading
         title="Screening you can explain to every candidate"
-        intro="Hiring is high-stakes, so Hirevine's AI works under rules enforced in code, and we measure whether they hold."
+        intro="Hiring decisions matter. Hirevine's AI operates under rules enforced in code, and we measure how well they hold."
       />
       <div className={CONTAINER}>
-        <Row label="What the AI must do, and can't do">
+        <Row label="Principles and safeguards">
           <ol className="grid gap-x-12 gap-y-10 md:grid-cols-2">
             {RULES.map((r) => (
               <li key={r.title}>
@@ -65,7 +65,7 @@ export default function ResponsibleAiPage() {
             ))}
           </ol>
         </Row>
-        <Row label="Measured">
+        <Row label="Evaluation results">
           <Results />
         </Row>
         <Row label="How we test">

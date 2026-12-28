@@ -4,7 +4,7 @@ import { MapPin, Search } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
-import { StageBadge, type StageType } from "@hirevine/ui/blocks/stage-badge";
+import { STAGES, type StageType } from "@hirevine/ui/blocks/stage-badge";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
@@ -50,7 +50,7 @@ export function JobBoardPage() {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h2 className="font-heading text-3xl font-semibold tracking-tight">Find your next role</h2>
-          <p className="text-muted-foreground">Every application gets a decision and feedback that quotes your own work.</p>
+          <p className="text-muted-foreground">Every application receives a decision and feedback based on your own work.</p>
         </div>
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -74,9 +74,9 @@ export function JobBoardPage() {
           <Empty>
             <EmptyArt kind="search" />
             <EmptyHeader>
-              <EmptyTitle>{query ? "No jobs match that search" : "No open jobs yet"}</EmptyTitle>
+              <EmptyTitle>{query ? "No matching jobs" : "No open jobs"}</EmptyTitle>
               <EmptyDescription>
-                {query ? "Try fewer words, or a city or company name." : "Jobs show up here as soon as a hiring team publishes one."}
+                {query ? "Try fewer keywords, or search by city or company." : "New roles appear here as soon as they are published."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -89,7 +89,7 @@ export function JobBoardPage() {
                 params={{ listingId: j.id }}
                 className="group block h-full rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <Card className="h-full transition-[background-color,box-shadow,translate] motion-full:group-hover:-translate-y-0.5 group-hover:bg-accent/40 group-hover:shadow-lg">
+                <Card className="lift h-full">
                   <CardHeader>
                     <CardTitle>{j.title}</CardTitle>
                     <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -118,12 +118,38 @@ export function JobBoardPage() {
         {jobs.hasNextPage ? (
           <div>
             <Button variant="outline" size="sm" onClick={() => void jobs.fetchNextPage()} disabled={jobs.isFetchingNextPage}>
-              Show more
+              Load more
             </Button>
           </div>
         ) : null}
       </div>
     </PublicShell>
+  );
+}
+
+/** The whole process as one line of steps: across the page when there is room, down it on a phone. */
+function HiringSteps({ steps }: { steps: { type: string; detail: string }[] }) {
+  return (
+    <ol className="grid panel p-6 lg:auto-cols-fr lg:grid-flow-col lg:gap-6">
+      {steps.map((s, i) => {
+        const stage = STAGES[s.type as StageType];
+        return (
+          <li key={s.type} className="relative flex gap-4 pb-6 last:pb-0 lg:flex-col lg:gap-3 lg:pb-0">
+            {i < steps.length - 1 ? (
+              <span aria-hidden className="absolute top-10 bottom-0 left-5 w-px bg-border lg:top-5 lg:right-[-1.5rem] lg:bottom-auto lg:left-10 lg:h-px lg:w-auto" />
+            ) : null}
+            <span aria-hidden className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-card shadow-raised-sm">
+              <stage.icon className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs text-muted-foreground">Step {i + 1}</span>
+              <span className="font-medium">{stage.label}</span>
+              <span className="text-sm text-muted-foreground">{s.detail}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -175,32 +201,18 @@ export function JobPage({ listingId }: { listingId: string }) {
               <div className="flex shrink-0 flex-wrap gap-2 max-sm:hidden">
                 {existing ? (
                   <Button asChild>
-                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
+                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
                   </Button>
                 ) : j.open ? (
                   <Button onClick={apply} data-testid="apply">Apply</Button>
                 ) : null}
               </div>
             </div>
-            {!j.open ? <Note tone="warning" title="This job is no longer taking applications" /> : null}
+            {!j.open ? <Note tone="warning" title="This job is no longer accepting applications" /> : null}
             {j.summary ? <p className="text-lg">{j.summary}</p> : null}
             <section className="flex flex-col gap-3">
-              <h3 className="font-heading text-xl font-semibold">How hiring works for this role</h3>
-              <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {j.steps.map((s, i) => (
-                  <li key={s.type}>
-                    <Card className="h-full">
-                      <CardHeader>
-                        <CardDescription>Step {i + 1}</CardDescription>
-                        <CardTitle>
-                          <StageBadge type={s.type as StageType} />
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="text-sm text-muted-foreground">{s.detail}</CardContent>
-                    </Card>
-                  </li>
-                ))}
-              </ol>
+              <h3 className="font-heading text-xl font-semibold">Hiring process</h3>
+              <HiringSteps steps={j.steps} />
             </section>
             <section className="flex flex-col gap-3">
               <h3 className="font-heading text-xl font-semibold">About the role</h3>
@@ -211,7 +223,7 @@ export function JobPage({ listingId }: { listingId: string }) {
               <div className={cn("sticky z-10 -mx-4 border-t bg-background px-4 py-3 sm:hidden", signedIn ? "-bottom-4 -mb-4" : "bottom-0")}>
                 {existing ? (
                   <Button asChild className="w-full">
-                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>See your application</Link>
+                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
                   </Button>
                 ) : (
                   <Button className="w-full" onClick={apply}>Apply</Button>

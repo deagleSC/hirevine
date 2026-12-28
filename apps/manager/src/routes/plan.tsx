@@ -3,11 +3,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Users } from "lucide-react";
 
 import { Badge } from "@hirevine/ui/components/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -15,7 +15,7 @@ import { dateTime } from "../lib/format";
 import { useListingTitles } from "../lib/titles";
 import { ManagerShell } from "./shell";
 
-const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invite link", purchase: "Purchase" } as const;
+const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invitation", purchase: "Purchase" } as const;
 
 type HistoryRow = { at: string; what: string; source: string; admin: boolean; reason: string };
 
@@ -42,7 +42,7 @@ export function PlanPage() {
     <ManagerShell title="Plan">
       <div className="flex flex-col gap-8">
         <div>
-          <p className="text-muted-foreground">What your organisation can publish, and how many people can apply to each listing.</p>
+          <p className="text-muted-foreground">Your organisation's listing quota and applicant limits.</p>
         </div>
         {usage.error ? <Note tone="danger" title={errorMessage(usage.error)} /> : null}
         {usage.isPending ? (
@@ -53,14 +53,14 @@ export function PlanPage() {
         ) : null}
         {u ? (
           <>
-            <div className="motion-list grid gap-6 md:grid-cols-2">
+            <FigureStrip>
               <StatCard
                 label="Listings"
                 icon={BriefcaseBusiness}
                 value={`${u.listings_used} of ${u.listings_quota}`}
                 action={<Badge variant="outline">{u.plan_name} plan</Badge>}
                 meter={{ used: u.listings_used, limit: u.listings_quota, unit: "listings" }}
-                hint={left ? `You can publish ${left} more.` : "Every listing is in use. Closing one doesn't free it up."}
+                hint={left ? `You can publish ${left} more.` : "All listings have been used. Closing a listing does not restore the quota."}
               />
               <StatCard
                 label="Applicants per listing"
@@ -68,15 +68,15 @@ export function PlanPage() {
                 value={u.applicant_cap}
                 hint={
                   u.applicant_cap !== u.plan_applicant_cap
-                    ? `Raised from the plan's ${u.plan_applicant_cap} by Hirevine.`
-                    : "A listing stops taking applications when it reaches this."
+                    ? `Increased by Hirevine from the plan default of ${u.plan_applicant_cap}.`
+                    : "Listings stop accepting applications when they reach this limit."
                 }
               />
-            </div>
+            </FigureStrip>
             {!left ? (
-              <Note tone="info" title="Need more listings?">
+              <Note tone="info" title="Need additional listings?">
                 <p>
-                  Hirevine can add listings to your organisation.{" "}
+                  Contact Hirevine to increase your listing quota.{" "}
                   <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
                     Contact us
                   </Link>
@@ -84,77 +84,65 @@ export function PlanPage() {
               </Note>
             ) : null}
             {u.listings.length ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Applicants by listing</CardTitle>
-                  <CardDescription>Published listings and how close each is to its cap.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Role</TableHead>
-                        <TableHead className="w-64">Applicants</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {u.listings.map((l) => (
-                        <TableRow
-                          key={l.listing_id}
-                          className="cursor-pointer"
-                          onClick={() => void navigate({ to: "/listings/$listingId/candidates", params: { listingId: l.listing_id } })}
-                        >
-                          <TableCell className="font-medium">
-                            <Link
-                              to="/listings/$listingId/candidates"
-                              params={{ listingId: l.listing_id }}
-                              onClick={(e) => e.stopPropagation()}
-                              className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                            >
-                              {titles[l.listing_id] ?? "Listing"}
-                            </Link>
-                            {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Full: not taking applications</div> : null}
-                          </TableCell>
-                          <TableCell>
-                            <UsageMeter meter={{ used: l.applicants, limit: l.cap, unit: "applicants" }} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            ) : null}
-            <Card>
-              <CardHeader>
-                <CardTitle>History</CardTitle>
-                <CardDescription>Everything that makes up your plan, including changes Hirevine made for you.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table data-testid="plan-history">
+              <Section title="Applicants by listing" description="Applicant usage for each published listing.">
+                <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>When</TableHead>
-                      <TableHead>Change</TableHead>
-                      <TableHead className="hidden sm:table-cell">From</TableHead>
-                      <TableHead className="hidden md:table-cell">Note</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead className="w-64">Applicants</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {history.map((h) => (
-                      <TableRow key={`${h.at}-${h.what}`}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(h.at)}</TableCell>
-                        <TableCell className="font-medium tabular-nums">{h.what}</TableCell>
-                        <TableCell className="hidden sm:table-cell">
-                          <Badge variant={h.admin ? "info" : "outline"}>{h.source}</Badge>
+                    {u.listings.map((l) => (
+                      <TableRow
+                        key={l.listing_id}
+                        className="cursor-pointer"
+                        onClick={() => void navigate({ to: "/listings/$listingId/candidates", params: { listingId: l.listing_id } })}
+                      >
+                        <TableCell className="font-medium">
+                          <Link
+                            to="/listings/$listingId/candidates"
+                            params={{ listingId: l.listing_id }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                          >
+                            {titles[l.listing_id] ?? "Listing"}
+                          </Link>
+                          {l.cap_reached ? <div className="text-xs font-normal text-muted-foreground">Limit reached: not accepting applications</div> : null}
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">{h.reason}</TableCell>
+                        <TableCell>
+                          <UsageMeter meter={{ used: l.applicants, limit: l.cap, unit: "applicants" }} />
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
+              </Section>
+            ) : null}
+            <Section title="History" description="All changes to your plan, including adjustments made by Hirevine.">
+              <Table data-testid="plan-history">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>When</TableHead>
+                    <TableHead>Change</TableHead>
+                    <TableHead className="hidden sm:table-cell">From</TableHead>
+                    <TableHead className="hidden md:table-cell">Note</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {history.map((h) => (
+                    <TableRow key={`${h.at}-${h.what}`}>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(h.at)}</TableCell>
+                      <TableCell className="font-medium tabular-nums">{h.what}</TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <Badge variant={h.admin ? "info" : "outline"}>{h.source}</Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{h.reason}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
           </>
         ) : null}
       </div>

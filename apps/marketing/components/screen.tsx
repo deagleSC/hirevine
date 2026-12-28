@@ -32,7 +32,7 @@ function Themed({ name, alt, sizes, priority, className, width, height }: Props 
 /** A manager screen, 1440 by 900. */
 export function Screen({ className, ...props }: Props) {
   return (
-    <div className={cn("overflow-hidden rounded-xl border bg-card shadow-2xl", className)}>
+    <div className={cn("overflow-hidden rounded-xl bg-card shadow-raised-lg", className)}>
       <Themed {...props} width={2880} height={1800} className="block" />
     </div>
   );
@@ -41,7 +41,7 @@ export function Screen({ className, ...props }: Props) {
 /** A candidate screen in a phone, 390 by 844. */
 export function Phone({ className, children, ...props }: Partial<Props> & { children?: React.ReactNode }) {
   return (
-    <div className={cn("device w-50 shrink-0 rounded-4xl p-2 shadow-2xl sm:w-65 sm:p-2.5", className)}>
+    <div className={cn("device w-50 shrink-0 rounded-4xl p-2 shadow-raised-lg sm:w-65 sm:p-2.5", className)}>
       <div className="relative overflow-hidden rounded-3xl">
         {children ?? <PhoneScreen name={props.name!} alt={props.alt!} />}
       </div>

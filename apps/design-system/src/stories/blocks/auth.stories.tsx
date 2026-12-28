@@ -20,11 +20,11 @@ type Story = StoryObj<typeof meta>;
 
 export const SignIn: Story = {};
 export const CandidateSignUp: Story = {
-  args: { mode: "sign-up", title: "Create your candidate account", description: "Apply once and see every step." },
+  args: { mode: "sign-up", title: "Create a candidate account", description: "Apply once and see every step." },
 };
 export const WithError: Story = { args: { error: "The email or password is not right" } };
 export const Validation: Story = {
-  args: { mode: "sign-up", title: "Create your candidate account" },
+  args: { mode: "sign-up", title: "Create a candidate account" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Email"), "not-an-email");

@@ -30,7 +30,7 @@ export const Recommended: Story = {};
 export const BelowThreshold: Story = { args: { score: 38, recommendation: "stop", criteria: CRITERIA.map((c) => ({ ...c, score: Math.min(c.score, 1) })) } };
 
 /** The resume tried to instruct the AI: the quote from that line is dropped and the card says so. */
-export const Flagged: Story = { args: { flags: ["Possible prompt injection", "Missing a must-have"] } };
+export const Flagged: Story = { args: { flags: ["Possible prompt injection", "Missing an essential requirement"] } };
 
 /** A manager changed the score: the AI's score and their note stay visible. */
 export const Overridden: Story = { args: { score: 65, override: { aiScore: 48, note: "Ran Postgres at scale at a previous job, which the resume undersells." } } };

@@ -55,12 +55,11 @@ function ConfirmFlag({ listing, flag, onClose }: { listing: Listing; flag: Flag 
           <DialogHeader>
             <DialogTitle>Keep this requirement?</DialogTitle>
             <DialogDescription>
-              “{flag?.quote}” can screen people out for {flag?.category_label.toLowerCase()}. Say why the job needs it. Your
-              reason is kept with the listing.
+              “{flag?.quote}” may exclude candidates on the basis of {flag?.category_label.toLowerCase()}. Explain why the role requires it. Your justification is recorded with the listing.
             </DialogDescription>
           </DialogHeader>
           <Field>
-            <FieldLabel htmlFor={id}>Why the role needs it</FieldLabel>
+            <FieldLabel htmlFor={id}>Business justification</FieldLabel>
             <Textarea id={id} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={500} required />
             <FieldDescription>At least 10 characters.</FieldDescription>
           </Field>
@@ -69,7 +68,7 @@ function ConfirmFlag({ listing, flag, onClose }: { listing: Listing; flag: Flag 
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={reason.trim().length < 10 || confirm.isPending}>Keep it</Button>
+            <Button type="submit" disabled={reason.trim().length < 10 || confirm.isPending}>Keep requirement</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -102,7 +101,7 @@ export function FlaggedLines({ listing, onEdit, testId, disabled }: {
             // Only while the text is still what the suggestion made of it.
             const now = queryClient.getQueryData<Listing>(["listing", listing.id]);
             if (now && now[field] !== data[field]) {
-              toast.error("The text has changed since, so it can't be undone");
+              toast.error("The text has since changed, so this cannot be undone");
               return;
             }
             void unwrap(api.PATCH("/v1/listing/listings/{listing_id}", { params, body: { [field]: before } })).then(put, (err: unknown) => toast.error(errorMessage(err)));
@@ -160,7 +159,7 @@ export function PublishError({ error }: { error: unknown }) {
         <p>{error.detail}</p>
         <p>
           <Link to="/plan" className="font-medium text-link hover:opacity-80">
-            See your plan
+            View your plan
           </Link>{" "}
           or{" "}
           <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
@@ -170,7 +169,7 @@ export function PublishError({ error }: { error: unknown }) {
       </Note>
     );
   }
-  return <Note tone="danger" title={errorMessage(error)}>{isProblem(error, "publish_blocked") ? "Your draft is saved." : null}</Note>;
+  return <Note tone="danger" title={errorMessage(error)}>{isProblem(error, "publish_blocked") ? "Your draft has been saved." : null}</Note>;
 }
 
 /** What has to be true before a listing can go live, with a way to fix each thing that isn't. */
@@ -182,9 +181,9 @@ export function publishChecks(listing: Listing, onFix: (target: FixTarget) => vo
     { id: "description", label: "Job description", done: !blocked("description_missing"), action: { label: "Add a description", onClick: () => onFix("description") } },
     {
       id: "flags",
-      label: flags ? `${flags} ${flags === 1 ? "line" : "lines"} may screen people out` : "Nothing in the text screens people out",
+      label: flags ? `${flags} potentially exclusionary ${flags === 1 ? "requirement" : "requirements"}` : "No exclusionary requirements detected",
       done: !flags,
-      action: { label: flags === 1 ? "See the line" : "See the lines", onClick: () => onFix("flags") },
+      action: { label: flags === 1 ? "View requirement" : "View requirements", onClick: () => onFix("flags") },
     },
     { id: "pipeline", label: `Pipeline with ${listing.pipeline.definition.nodes.length} steps`, done: true },
   ];
@@ -208,7 +207,7 @@ export function PublishCard({ listing, onFix, onPublished }: { listing: Listing;
       }
     >
       <Checklist items={publishChecks(listing, onFix)} />
-      {ready ? <p className="text-sm text-muted-foreground">Candidates can apply as soon as it's live. After that the pipeline can't change.</p> : null}
+      {ready ? <p className="text-sm text-muted-foreground">Candidates can apply as soon as the listing is published. The pipeline cannot be changed afterwards.</p> : null}
       <PublishError error={publish.error} />
     </ChatCard>
   );
@@ -217,7 +216,7 @@ export function PublishCard({ listing, onFix, onPublished }: { listing: Listing;
 export function FlagsHeading({ count, id }: { count: number; id?: string }) {
   return (
     <h3 id={id} tabIndex={-1} className="flex items-center gap-2 type-section outline-none">
-      <ShieldAlert className="size-4 text-warning-foreground" aria-hidden /> {count === 1 ? "1 line to check" : `${count} lines to check`}
+      <ShieldAlert className="size-4 text-warning-foreground" aria-hidden /> {count === 1 ? "1 item to review" : `${count} items to review`}
     </h3>
   );
 }

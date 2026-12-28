@@ -33,7 +33,7 @@ function Recommendation({ row }: { row: Row }) {
   return (
     <span className="flex flex-col items-start gap-0.5">
       <Badge variant={r.recommendation === "advance" ? "success" : "warning"}>
-        <Sparkles aria-hidden /> {r.recommendation === "advance" ? "Advance" : "Don't advance"}
+        <Sparkles aria-hidden /> {r.recommendation === "advance" ? "Advance" : "Do not advance"}
       </Badge>
       {r.score != null && r.threshold != null ? (
         <span className="text-xs tabular-nums text-muted-foreground">
@@ -148,7 +148,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
   const counts = summary.data?.counts ?? {};
   const filters: { id: Filter; label: string; n: number; icon?: typeof Users }[] = [
     { id: "all", label: "All", n: total },
-    ...(waitingCount || show === "waiting" ? [{ id: "waiting" as const, label: "Waiting on you", n: waitingCount }] : []),
+    ...(waitingCount || show === "waiting" ? [{ id: "waiting" as const, label: "Awaiting your decision", n: waitingCount }] : []),
     ...STAGE_ORDER.filter((t) => counts[t] || show === t).map((t) => ({ id: t, label: STAGES[t].short, n: counts[t] ?? 0, icon: STAGES[t].icon })),
   ];
 
@@ -171,7 +171,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
       <div className="@container flex flex-col gap-6">
         <div className="flex flex-col gap-3">
           <p className="text-muted-foreground">
-            Scores come from the pipeline's rubric. You decide who moves on; nobody is stopped without you.
+            Candidates are scored against the pipeline's criteria. Your team makes every decision to advance or stop.
           </p>
           {total && !released ? <ReplyDate listingId={listingId} replyBy={summary.data?.reply_by ?? null} /> : null}
         </div>
@@ -205,22 +205,21 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
           <Note tone="info" title={`Closed ${dateTime(closure.closed_at)}`}>
             {closure.settled_at ? (
               <>
-                Every stage has ended and the scores are frozen.{" "}
+                All stages have ended and scores are final.{" "}
                 <Link to="/listings/$listingId/outcome" params={{ listingId }} className="font-medium text-link hover:opacity-80">
                   Review the outcome
                 </Link>
               </>
             ) : (
               <>
-                {closure.open_runs} {closure.open_runs === 1 ? "stage is" : "stages are"} still under way
-                {closure.mode === "wait" && closure.cutoff_at ? `; candidates can finish until ${dateTime(closure.cutoff_at)}` : ""}. Nobody
-                moves to a new stage. Scores freeze when the last one ends.
+                {closure.open_runs} {closure.open_runs === 1 ? "stage is" : "stages are"} in progress
+                {closure.mode === "wait" && closure.cutoff_at ? `; candidates can finish until ${dateTime(closure.cutoff_at)}` : ""}. No candidate moves to a new stage. Scores are finalised when the last stage ends.
               </>
             )}
           </Note>
         ) : null}
         {result?.skipped.length ? (
-          <Note tone="warning" title={`${result.skipped.length} not moved`}>
+          <Note tone="warning" title={`${result.skipped.length} not updated`}>
             <ul className="list-disc pl-4">
               {result.skipped.map((s) => {
                 const r = result.people.find((x) => x.application_id === s.application_id);
@@ -236,7 +235,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
         {error ? <Note tone="danger" title={errorMessage(error)} /> : null}
 
         {picked.length ? (
-          <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 rounded-lg border bg-muted px-3 py-2" role="toolbar" aria-label="Selected candidates">
+          <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 panel px-4 py-2 shadow-raised-lg" role="toolbar" aria-label="Selected candidates">
             <span className="text-sm font-medium tabular-nums">{picked.length} selected</span>
             <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
             <div className="ml-auto flex gap-2">
@@ -264,7 +263,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
             <EmptyHeader>
               <EmptyTitle>No applications yet</EmptyTitle>
               <EmptyDescription>
-                When candidates apply from the job board, they show up here with their resume analysis as soon as it's done.
+                Candidates who apply through the job board appear here once their resume has been analysed.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -275,7 +274,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
               <TableRow>
                 <TableHead className="w-10">
                   <Checkbox
-                    aria-label={`Select all ${selectable} waiting on you`}
+                    aria-label={`Select all ${selectable} awaiting your decision`}
                     checked={allOn}
                     disabled={!selectable || pick.isPending}
                     onCheckedChange={(v) => (v ? pick.mutate({ show, q: search }) : clear())}
@@ -285,7 +284,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
                 <TableHead className="hidden @2xl:table-cell">Stage</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Resume</TableHead>
-                <TableHead>AI recommends</TableHead>
+                <TableHead>AI recommendation</TableHead>
                 <TableHead className="hidden @4xl:table-cell">CTC (LPA)</TableHead>
                 <TableHead className="hidden @4xl:table-cell">Notice</TableHead>
                 <TableHead className="hidden @2xl:table-cell">Applied</TableHead>
@@ -327,13 +326,13 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
                   <TableCell>
                     {r.status === "withdrawn" ? <StageStatusBadge status="withdrawn" /> : r.current ? <StageStatusBadge status={r.current.status} /> : null}
                     {waiting(r, closed) ? (
-                      <span className="mt-0.5 block text-xs text-foreground">
-                        Waiting on you{r.current?.scored_at ? <>, <TimeAgo at={r.current.scored_at} /></> : null}
+                      <span className="mt-0.5 block text-xs font-medium text-warning-foreground">
+                        Awaiting your decision{r.current?.scored_at ? <>, <TimeAgo at={r.current.scored_at} /></> : null}
                       </span>
                     ) : null}
                     {r.current?.overridden_at ? (
                       <Badge variant="outline" className="ml-1">
-                        Changed
+                        Adjusted
                       </Badge>
                     ) : null}
                   </TableCell>
@@ -362,9 +361,9 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
         ) : t ? (
           <div className="flex flex-col items-start gap-3">
             <p className="text-sm text-muted-foreground">
-              {search ? `Nobody matches "${search}"${show === "all" ? "" : " in this group"}.` : show === "waiting" ? "Nobody is waiting on you." : "Nobody is at this stage."}
+              {search ? `No candidates match "${search}"${show === "all" ? "" : " in this group"}.` : show === "waiting" ? "No candidates are awaiting your decision." : "No candidates are at this stage."}
             </p>
-            <Button size="sm" variant="outline" onClick={() => look({ q: "", show: "all" })}>Show everyone</Button>
+            <Button size="sm" variant="outline" onClick={() => look({ q: "", show: "all" })}>Show all candidates</Button>
           </div>
         ) : null}
       </div>

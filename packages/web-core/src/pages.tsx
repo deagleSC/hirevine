@@ -27,7 +27,7 @@ export function ShowMore({ list }: { list: Paged }) {
   return (
     <div>
       <Button variant="outline" size="sm" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-        Show more
+        Load more
       </Button>
     </div>
   );

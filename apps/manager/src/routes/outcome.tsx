@@ -52,8 +52,8 @@ const rel = (r: Row["relative"]) =>
   r ? { rank: r.rank, poolSize: r.pool_size, percentile: r.percentile ?? null, poolLabel: r.pool_label } : null;
 
 function flagText(f: string) {
-  if (f === "template_used") return "The AI draft didn't pass the checks, so this is the neutral template";
-  if (f === "no_cited_points") return "No evidence to cite: the message states the decision only";
+  if (f === "template_used") return "The AI draft did not pass validation, so the standard template is used";
+  if (f === "no_cited_points") return "No evidence available: the message states the decision only";
   if (f.startsWith("draft_")) return `The draft ${f.slice(6)}`;
   return f.replace(/_/g, " ");
 }
@@ -88,42 +88,40 @@ function StatusNote({ report, listing }: { report: Report; listing?: Schemas["Li
       return (
         <Note tone="info" title="Closed: waiting for the last stages to end">
           {listing.close_mode === "wait" && listing.close_cutoff_at
-            ? `Candidates can finish a stage they're in until ${dateTime(listing.close_cutoff_at)}. `
-            : "Stages already under way are finishing. "}
-          Scores freeze when every stage has ended, and then the messages are drafted.
+            ? `Candidates can complete a stage in progress until ${dateTime(listing.close_cutoff_at)}. `
+            : "Stages in progress are being completed. "}
+          Scores are finalised when all stages have ended. Messages are then drafted.
         </Note>
       );
     }
     return (
-      <Note tone="info" title="Live scores">
-        These move with every new result while the listing is open. They freeze when you close it.
+      <Note tone="info" title="Provisional scores">
+        Scores update with each new result while the listing is open, and are finalised when it closes.
       </Note>
     );
   }
   if (report.status === "drafting") {
     return (
-      <Note tone="info" title={`Drafting messages: ${report.pending} to go`}>
-        Scores froze {report.frozen_at ? dateTime(report.frozen_at) : ""}. Each message is drafted from the evidence of the
-        steps that candidate completed. You can read and edit the ones that are done.
+      <Note tone="info" title={`Drafting messages: ${report.pending} remaining`}>
+        Scores finalised {report.frozen_at ? dateTime(report.frozen_at) : ""}. Each message is drafted from the evidence in the candidate's completed stages. Completed drafts are available to review and edit.
       </Note>
     );
   }
   if (report.status === "ready") {
     return (
       <Note tone="success" title="Ready to release">
-        Read each message and change any you want. Nobody sees anything until you release, and then everyone gets their
-        decision at the same time. Candidates never see a score or a rank.
+        Review and edit the messages as needed. Nothing is shared until you release, and all candidates then receive their decision at the same time. Scores and ranks are never shared with candidates.
       </Note>
     );
   }
   if (report.status === "released") {
     return (
       <Note tone="success" title={`Released ${report.released_at ? dateTime(report.released_at) : ""}`}>
-        Every candidate has their decision and feedback.
+        All candidates have received their decision and feedback.
       </Note>
     );
   }
-  return <Note tone="info" title="Nobody applied">This listing closed with no outcomes to send.</Note>;
+  return <Note tone="info" title="No applications received">This listing closed with no outcomes to release.</Note>;
 }
 
 function ReleaseDialog({ report }: { report: Report }) {
@@ -137,7 +135,7 @@ function ReleaseDialog({ report }: { report: Report }) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["outcome", report.listing_id] });
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
-      toast.success("Outcomes released", { description: `${shortlist + rest} candidate${shortlist + rest === 1 ? " has" : "s have"} their decision and message.` });
+      toast.success("Outcomes released", { description: `${shortlist + rest} candidate${shortlist + rest === 1 ? " has" : "s have"} received a decision and message.` });
       setOpen(false);
     },
   });
@@ -165,15 +163,14 @@ function ReleaseDialog({ report }: { report: Report }) {
       </Button>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Release every outcome?</DialogTitle>
+          <DialogTitle>Release all outcomes?</DialogTitle>
           <DialogDescription>
-            {shortlist} shortlisted and {rest} not selected get their decision and message now, all at once. This can't be
-            undone.
+            {shortlist} shortlisted and {rest} not selected candidates will receive their decision and message immediately. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         {told ? (
           <PeopleList
-            label="Who gets a decision"
+            label="Decision recipients"
             people={told.map((c) => ({ id: c.application_id, name: c.candidate_name, detail: <DecisionBadge decision={c.decision ?? null} /> }))}
           />
         ) : everyone.error ? (
@@ -182,7 +179,7 @@ function ReleaseDialog({ report }: { report: Report }) {
           <Skeleton className="h-24" />
         )}
         <Field>
-          <FieldLabel htmlFor={`${id}-title`}>Type the listing's title to confirm</FieldLabel>
+          <FieldLabel htmlFor={`${id}-title`}>Enter the listing title to confirm</FieldLabel>
           <Input id={`${id}-title`} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={report.listing_title} autoComplete="off" />
           <FieldDescription>{report.listing_title}</FieldDescription>
         </Field>
@@ -234,8 +231,8 @@ export function OutcomePage({ listingId }: { listingId: string }) {
         <div className="flex flex-col gap-2">
           {r ? (
             <p className="text-muted-foreground">
-              The score is a weighted mean of the steps each candidate completed (
-              {r.nodes.map((n) => `${n.label} ${n.weight}`).join(", ")}). Rank compares people who completed the same steps.
+              The score is the weighted average of each candidate's completed stages (
+              {r.nodes.map((n) => `${n.label} ${n.weight}`).join(", ")}). Candidates are ranked against others who completed the same stages.
             </p>
           ) : null}
         </div>
@@ -272,7 +269,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
                       className="flex flex-col items-start rounded-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                       {c.candidate_name}
-                      {c.status === "withdrawn" ? <span className="text-xs font-normal text-muted-foreground">Withdrew</span> : null}
+                      {c.status === "withdrawn" ? <span className="text-xs font-normal text-muted-foreground">Withdrawn</span> : null}
                     </Link>
                   </TableCell>
                   <TableCell className="text-right">
@@ -427,7 +424,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                   </CardTitle>
                   <CardAction>
                     <Badge variant="outline">
-                      <Lock aria-hidden /> Frozen
+                      <Lock aria-hidden /> Final
                     </Badge>
                   </CardAction>
                 </CardHeader>
@@ -435,8 +432,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                   <div className="text-sm">
                     <p className="font-medium">Rank</p>
                     <p className="text-muted-foreground">
-                      {relative ? `${relativeText(relative)} among people who ${relative.poolLabel.toLowerCase()}` : "Not ranked"}. For your team
-                      only: candidates never see it.
+                      {relative ? `${relativeText(relative)} among candidates who ${relative.poolLabel.toLowerCase()}` : "Not ranked"}. Visible to your team only.
                     </p>
                   </div>
                   <ul className="flex flex-col gap-2" aria-label="Steps">
@@ -460,7 +456,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
               <Card>
                 <CardHeader>
                   <CardTitle>Evidence</CardTitle>
-                  <CardDescription>What the stage reports found. The message may cite only these.</CardDescription>
+                  <CardDescription>Findings from the stage reports. Messages can cite only this evidence.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   {d.evidence.length ? (
@@ -483,7 +479,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-muted-foreground">No evidence: the message states the decision only.</p>
+                    <p className="text-sm text-muted-foreground">No evidence available. The message states the decision only.</p>
                   )}
                 </CardContent>
               </Card>
@@ -495,7 +491,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                 <CardDescription>
                   {released
                     ? `Released ${dateTime(m!.released_at!)}.`
-                    : "What the candidate gets when you release. No scores or ranks: the checks remove them."}
+                    : "Sent to the candidate on release. Scores and ranks are removed automatically."}
                 </CardDescription>
                 {m && m.status === "drafted" ? (
                   <CardAction>
@@ -507,16 +503,16 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 {c.status === "withdrawn" ? (
-                  <Note tone="info" title="Withdrew before the end">Candidates who withdraw get no message.</Note>
+                  <Note tone="info" title="Withdrawn before completion">Withdrawn candidates do not receive a message.</Note>
                 ) : !m || m.status === "pending" ? (
                   <div role="status" className="flex flex-col gap-2">
-                    <p className="text-sm text-muted-foreground">Drafting from the evidence…</p>
+                    <p className="text-sm text-muted-foreground">Drafting message…</p>
                     <Skeleton className="h-40" />
                   </div>
                 ) : (
                   <>
                     {m.flags.length ? (
-                      <Note tone="warning" title="Check this one">
+                      <Note tone="warning" title="Review recommended">
                         <ul className="list-disc pl-4">
                           {m.flags.map((f) => (
                             <li key={f}>{flagText(f)}</li>
@@ -551,10 +547,10 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                       <Field>
                         <FieldLabel htmlFor={`${id}-body`}>Message to {c.candidate_name.split(" ")[0]}</FieldLabel>
                         <Textarea id={`${id}-body`} value={body} onChange={(e) => setBody(e.target.value)} rows={16} maxLength={4000} />
-                        <FieldDescription>Plain text. Lines starting with "- " show as a list.</FieldDescription>
+                        <FieldDescription>Plain text. Lines starting with "- " appear as a list.</FieldDescription>
                       </Field>
                     ) : (
-                      <LetterBody body={m.body} className="rounded-md border p-4" />
+                      <LetterBody body={m.body} className="well p-4" />
                     )}
                     {edit.error || redraft.error ? <Note tone="danger" title={errorMessage(edit.error ?? redraft.error)} /> : null}
                     {editable ? (
@@ -563,13 +559,13 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                           <Save aria-hidden /> Save message
                         </Button>
                         <Button size="sm" variant="outline" disabled={redraft.isPending} onClick={() => redraft.mutate()}>
-                          <RefreshCw aria-hidden /> Draft again
+                          <RefreshCw aria-hidden /> Regenerate draft
                         </Button>
                       </div>
                     ) : null}
                     {m.citations.length ? (
                       <div className="flex flex-col gap-2 text-sm">
-                        <p className="font-medium">What each point rests on</p>
+                        <p className="font-medium">Supporting evidence</p>
                         <ul className="flex flex-col gap-1.5">
                           {m.citations.map((x, i) => (
                             <li key={`${x.ref}-${i}`} className="flex flex-wrap items-center gap-2">
@@ -580,7 +576,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                           ))}
                         </ul>
                         {m.status === "edited" ? (
-                          <p className="text-xs text-muted-foreground">These were cited by the AI draft; check they still match your edits.</p>
+                          <p className="text-xs text-muted-foreground">Cited by the AI draft. Verify that they still support your edited message.</p>
                         ) : null}
                       </div>
                     ) : null}

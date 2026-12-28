@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -21,8 +21,8 @@ export function meterTone(m: Meter): "ok" | "near" | "full" {
   return m.used / m.limit >= 0.8 ? "near" : "ok";
 }
 
-const BAR = { ok: "bg-primary", near: "bg-warning-foreground", full: "bg-danger-foreground" } as const;
-const LABEL = { ok: null, near: "Nearly used", full: "All used" } as const;
+const BAR = { ok: "bg-primary", near: "bg-warning-foreground", full: "bg-destructive" } as const;
+const LABEL = { ok: null, near: "Approaching limit", full: "Limit reached" } as const;
 
 /** A usage bar with its figures in words, so the colour is never the only signal. */
 export function UsageMeter({ meter, className }: { meter: Meter; className?: string }) {
@@ -39,15 +39,29 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
         aria-valuemax={meter.limit}
         aria-valuenow={Math.min(meter.used, meter.limit)}
         aria-valuetext={text}
-        className="relative h-2 w-full overflow-hidden rounded-full bg-muted"
+        className="relative h-2 w-full overflow-hidden rounded-full bg-muted shadow-well"
       >
-        <div className={cn("h-full rounded-full transition-all", BAR[tone])} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full motion-fill transition-all", BAR[tone])} style={{ width: `${pct}%` }} />
       </div>
       <p className="flex justify-between text-xs text-muted-foreground">
         <span>{text}</span>
         {LABEL[tone] ? <span className="font-medium text-foreground">{LABEL[tone]}</span> : null}
       </p>
     </div>
+  );
+}
+
+/** Related figures read as one instrument: a single panel divided by hairlines, not a card for each. */
+export function FigureStrip({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "motion-list grid overflow-hidden panel sm:grid-cols-2 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none",
+        "*:-mt-px *:-ml-px *:rounded-none *:border-t *:border-l *:bg-transparent *:shadow-none",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 

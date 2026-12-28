@@ -26,11 +26,11 @@ SCORED = {
 }
 
 NEEDS_REVIEW_INTERVIEW = {
-    "no_answers": "The candidate didn't answer any questions.",
+    "no_answers": "The candidate did not answer any questions.",
 }
 
 NEEDS_REVIEW_TAKEHOME = {
-    "submission_unavailable": "The repository or document couldn't be fetched for review.",
+    "submission_unavailable": "The repository or document could not be fetched for review.",
     "nothing_to_review": "We found nothing readable to review in it.",
 }
 
@@ -99,11 +99,11 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
         case "listing.closed" if data.get("mode") == "wait":
             until = f" until {_ist(data['cutoff_at'])}" if data.get("cutoff_at") else ""
             return [plan("listing_closed", f"{role} is closed",
-                         f"It no longer takes applications. Candidates in a stage can finish it{until}; outcomes "
+                         f"It no longer accepts applications. Candidates in a stage can finish it{until}; outcomes "
                          "are drafted once everyone's done.", f"/listings/{listing}/outcome")]
         case "listing.closed":
             return [plan("listing_closed", f"{role} is closed",
-                         "It no longer takes applications, and candidates who hadn't started their stage were "
+                         "It no longer accepts applications, and candidates who had not started their stage were "
                          "stopped. Outcomes are drafted once the rest are scored.", f"/listings/{listing}/outcome")]
         case "outcome.ready":
             n = int(data.get("candidates") or 0)
@@ -117,22 +117,22 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
                     for r in data.get("recipients", [])]
         case "listing.cap_reached":
             return [plan("listing_cap_reached", f"{role} reached its applicant limit",
-                         f"It has {data['applicants']} applicants and no longer takes applications. "
+                         f"It has {data['applicants']} applicants and no longer accepts applications. "
                          "Contact us to raise the limit.")]
         case "listing.moderated" if data.get("action") == "hide":
             return [plan("listing_hidden", f"Hirevine hid {role} from the job board",
-                         "It no longer takes applications. Open the listing to see why.", f"/listings/{listing}")]
+                         "It no longer accepts applications. Open the listing to see why.", f"/listings/{listing}")]
         case "listing.moderated":
             return [plan("listing_restored", f"{role} is back on the job board",
-                         "It takes applications again.", f"/listings/{listing}")]
+                         "It is accepting applications again.", f"/listings/{listing}")]
         case "quota.granted" if data.get("source") != "free_plan":
             n = int(data["listings"])
             return [plan("quota_granted", f"You can publish {n} more listing{'' if n == 1 else 's'}",
                          "Your plan's listing limit was raised.")]
         case "budget.exceeded" if data.get("scope") == "workspace":
-            return [plan("ai_budget_reached", "AI work is paused until tomorrow",
-                         "Your workspace used today's AI budget. New resumes are analysed after midnight IST; "
-                         "candidates see \"Under review\" until then.")]
+            return [plan("ai_budget_reached", "AI processing is paused until tomorrow",
+                         "Your organisation has reached today's AI budget. New resumes are analysed after midnight "
+                         "IST; candidates see \"Under review\" until then.")]
         case "support.replied":
             # The same path in the manager and the candidate app.
             return [Note("user", uuid.UUID(str(data["user_id"])), None, "support_replied",
@@ -142,38 +142,38 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
             return [routine("application_new", f"New application for {role}", "Resume analysis has started.",
                             "{n} new applications", "Resume analysis has started for each of them."),
                     user("application_received", f"Application received: {role}",
-                         "Your resume is being reviewed. We'll tell you about the next step here.")]
+                         "Your resume is being reviewed. You will be notified here of the next step.")]
         case "application.withdrawn":
             return [routine("application_withdrawn", f"A candidate withdrew from {role}",
                             "They are no longer in the ranking.", "{n} candidates withdrew",
                             "They are no longer in the ranking.")]
         case "stage.scored" if data.get("status") == "needs_review" and data.get("node_type") == "take_home":
-            why = NEEDS_REVIEW_TAKEHOME.get(str(data.get("reason")), "It couldn't be reviewed automatically.")
-            return [ws("stage_needs_review", f"A take-home for {role} needs you",
-                       f"{why} Review it by hand or stop the candidate on the board.")]
+            why = NEEDS_REVIEW_TAKEHOME.get(str(data.get("reason")), "It could not be reviewed automatically.")
+            return [ws("stage_needs_review", f"A take-home assignment for {role} requires your review",
+                       f"{why} Review it manually or stop the candidate on the board.")]
         case "stage.submitted" if data.get("node_type") == "take_home":
-            return [routine("takehome_submitted", f"A candidate handed in the take-home for {role}",
-                            "The review has started; you'll be told when it's ready.",
-                            "{n} candidates handed in the take-home", "Their reviews have started.")]
+            return [routine("takehome_submitted", f"A candidate submitted the take-home assignment for {role}",
+                            "The review has started; you will be notified when it is ready.",
+                            "{n} candidates submitted the take-home", "Their reviews have started.")]
         case "stage.submitted" if data.get("node_type") == "ai_interview":
             return [routine("interview_submitted", f"A candidate finished the AI interview for {role}",
-                            "Scoring has started; you'll be told when the transcript and score are ready.",
+                            "Scoring has started; you will be notified when the transcript and score are ready.",
                             "{n} candidates finished the AI interview", "Their scoring has started.")]
         case "stage.scored" if data.get("status") == "needs_review" and data.get("node_type") == "ai_interview":
-            why = NEEDS_REVIEW_INTERVIEW.get(str(data.get("reason")), "It couldn't be scored automatically.")
-            return [ws("stage_needs_review", f"An AI interview for {role} needs you",
-                       f"{why} Read the transcript and score it by hand, or stop the candidate on the board.")]
+            why = NEEDS_REVIEW_INTERVIEW.get(str(data.get("reason")), "It could not be scored automatically.")
+            return [ws("stage_needs_review", f"An AI interview for {role} requires your review",
+                       f"{why} Read the transcript and score it manually, or stop the candidate on the board.")]
         case "stage.extended":
-            return [user("stage_extended", f"More time for the take-home for {role}",
+            return [user("stage_extended", f"Deadline extended: take-home assignment for {role}",
                          f"The hiring team extended your deadline to {_ist(data['deadline'])}.")]
         case "stage.scored" if data.get("status") == "needs_review" and data.get("node_type") == "online_assessment":
-            why = ("We couldn't write enough good questions for it." if data.get("reason") == "no_questions"
-                   else "It couldn't be graded automatically.")
-            return [ws("stage_needs_review", f"An online assessment for {role} needs you",
-                       f"{why} Score it by hand or stop the candidate on the board.")]
+            why = ("Too few valid questions could be generated." if data.get("reason") == "no_questions"
+                   else "It could not be graded automatically.")
+            return [ws("stage_needs_review", f"An online assessment for {role} requires your review",
+                       f"{why} Score it manually or stop the candidate on the board.")]
         case "stage.scored" if data.get("status") == "needs_review":
-            return [ws("stage_needs_review", f"A resume for {role} needs you",
-                       "It couldn't be scored automatically. Score it by hand on the board.")]
+            return [ws("stage_needs_review", f"A resume for {role} requires your review",
+                       "It could not be scored automatically. Score it manually on the board.")]
         case "stage.scored":
             score = data.get("score")
             words = f"Score {float(score):g} of 100." if score is not None else "Scored."
@@ -183,24 +183,24 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
             return [routine("stage_scored", f"{what} for {role}", f"{words} Review the evidence on the board.",
                             many, "Review the scores and their evidence on the board.", group=node)]
         case "stage.invited" if data.get("node_type") == "outcome":
-            return [user("stage_invited", f"You're through to the final decision for {role}",
-                         "Everyone gets a decision and feedback when the role closes.")]
+            return [user("stage_invited", f"Your application has reached the final decision stage for {role}",
+                         "All applicants receive a decision and feedback when the role closes.")]
         case "stage.invited" if data.get("node_type") == "online_assessment":
             due = f" Start it by {_ist(data['deadline'])}." if data.get("deadline") else ""
-            return [user("stage_invited", f"You're invited to the online assessment for {role}",
-                         f"It's timed and the clock starts when you press Start, so pick a quiet moment.{due}")]
+            return [user("stage_invited", f"You are invited to the online assessment for {role}",
+                         f"It is timed and the timer starts when you select Start, so choose a suitable time.{due}")]
         case "stage.invited" if data.get("node_type") == "take_home":
-            due = f" Hand it in by {_ist(data['deadline'])}." if data.get("deadline") else ""
-            return [user("stage_invited", f"You're invited to the take-home assignment for {role}",
-                         f"Read the brief, do the work in your own time, then hand in a public GitHub repository or a "
-                         f"document.{due}")]
+            due = f" Submit it by {_ist(data['deadline'])}." if data.get("deadline") else ""
+            return [user("stage_invited", f"You are invited to the take-home assignment for {role}",
+                         f"Read the brief, complete the work at your own pace, then submit a public GitHub repository "
+                         f"or a document.{due}")]
         case "stage.invited" if data.get("node_type") == "ai_interview":
             due = f" Start it by {_ist(data['deadline'])}." if data.get("deadline") else ""
-            return [user("stage_invited", f"You're invited to the AI interview for {role}",
-                         "An AI interviewer talks with you about your experience in a voice call. "
-                         f"It's timed from when you start, so pick a quiet moment.{due}")]
+            return [user("stage_invited", f"You are invited to the AI interview for {role}",
+                         "An AI interviewer will discuss your experience in a voice call. "
+                         f"It is timed from when you start, so choose a suitable time.{due}")]
         case "stage.invited":
             step = INVITES.get(str(data.get("node_type")), "the next step")
             due = f" Due by {_ist(data['deadline'])}." if data.get("deadline") else ""
-            return [user("stage_invited", f"You're invited to {step} for {role}", f"Open it when you're ready.{due}")]
+            return [user("stage_invited", f"You are invited to {step} for {role}", f"Open it when you are ready.{due}")]
     return []

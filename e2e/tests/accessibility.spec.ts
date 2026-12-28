@@ -20,9 +20,10 @@ async function problems(page: Page, touch: boolean) {
   await expect(page.locator("[data-slot=skeleton]")).toHaveCount(0);
   await expect(page.getByRole("heading").first()).toBeVisible();
   // Entrances finished: half-faded text has too little contrast. Endless ones (spinners) aren't waited for.
+  // Ones tied to scrolling only finish when the page is scrolled, so they aren't either.
   // Data arriving can start another one, so wait until none has run for a moment.
   await page.evaluate(async () => {
-    const running = () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    const running = () => document.getAnimations().filter((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().endTime !== Infinity);
     for (let quiet = 0; quiet < 5; quiet++) {
       const now = running();
       if (now.length) quiet = -1;
@@ -90,7 +91,7 @@ test("the manager and candidate apps, with a listing and an applicant in them", 
   const row = await advanceWhenScored(manager, listing);
   const person = await row.getByRole("link", { name: /Meera Iyer/ }).getAttribute("href");
   await candidate.reload();
-  await expect(candidate.getByRole("link", { name: "Open the take-home" })).toBeVisible({ timeout: 30_000 });
+  await expect(candidate.getByRole("link", { name: "Open assignment" })).toBeVisible({ timeout: 30_000 });
   const job = (await candidate.getByRole("link", { name: "View job" }).getAttribute("href"))!;
 
   // A support request in each app, so its page has a conversation on it.

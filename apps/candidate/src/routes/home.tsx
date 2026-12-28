@@ -44,7 +44,7 @@ function Row({ a }: { a: Application }) {
               <Badge variant="secondary">Withdrawn</Badge>
             ) : a.outcome_released ? (
               <Badge variant="info">
-                <CircleCheck aria-hidden /> Decision and feedback ready
+                <CircleCheck aria-hidden /> Decision available
               </Badge>
             ) : s ? (
               <StateBadge state={s.state} text={s.status_text} />
@@ -71,7 +71,7 @@ function List({ title, apps }: { title: string; apps: Application[] }) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <h2 className="type-section">{title}</h2>
-      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+      <ul className="rows">
         {apps.map((a) => (
           <Row key={a.id} a={a} />
         ))}
@@ -83,7 +83,7 @@ function List({ title, apps }: { title: string; apps: Application[] }) {
 /** My applications: what waits on the candidate and by when, then every application, open ones first. */
 export function HomePage() {
   const state = useAuth();
-  // All of them, not a page: "Your turn" would miss a deadline on an older application.
+  // All of them, not a page: "Action required" would miss a deadline on an older application.
   const apps = useQuery({
     queryKey: ["applications"],
     queryFn: () => unwrapAll((query) => api.GET("/v1/application/applications/mine", { params: { query } })),
@@ -99,7 +99,7 @@ export function HomePage() {
             <Skeleton className="h-36" />
           </div>
         ) : apps.isError ? (
-          <Note tone="danger" title="Couldn't load your applications">
+          <Note tone="danger" title="Unable to load your applications">
             {errorMessage(apps.error)}
           </Note>
         ) : apps.data.length === 0 ? (
@@ -107,7 +107,7 @@ export function HomePage() {
             <EmptyArt kind="pipeline" />
             <EmptyHeader>
               <EmptyTitle>No applications yet</EmptyTitle>
-              <EmptyDescription>When you apply to a job on Hirevine, every step and its deadline shows up here.</EmptyDescription>
+              <EmptyDescription>When you apply for a job, its stages and deadlines appear here.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button asChild>
@@ -120,27 +120,27 @@ export function HomePage() {
         ) : (
           <>
             {apps.data.some((a) => !finished(a)) ? (
-              <section aria-label="Your turn" className="flex flex-col gap-3">
+              <section aria-label="Action required" className="flex flex-col gap-3">
                 <h2 className="type-section">
-                  Hi {name}, {todo.length === 0 ? "nothing needs you right now" : todo.length === 1 ? "one thing needs you" : `${todo.length} things need you`}
+                  Welcome, {name}, {todo.length === 0 ? "no action is required" : todo.length === 1 ? "1 action required" : `${todo.length} actions required`}
                 </h2>
                 <NeedsYou
                   Link={ShellLink}
-                  empty="You're up to date. The hiring teams have what they need, and you'll get a notification when a step opens or a decision is out."
+                  empty="You are up to date. You will be notified when a new step opens or a decision is available."
                   items={todo.map((a) => {
                     const s = a.current_stage!;
                     const task = TASKS[s.node_type]!;
                     return {
                       id: a.id,
                       icon: STAGES[s.node_type].icon,
-                      title: running(s) ? `${task.title} is running` : task.title,
+                      title: running(s) ? `${task.title} in progress` : task.title,
                       detail: (
                         <span className="flex flex-col gap-1">
                           <span>{[a.listing_title, a.company].filter(Boolean).join(" · ")}</span>
                           {running(s) ? null : <TaskTime deadline={s.deadline} minutes={s.minutes} verb={task.verb} work={task.work} />}
                         </span>
                       ),
-                      action: running(s) ? "Go back to it" : "Open",
+                      action: running(s) ? "Resume" : "Open",
                       href: task.to.replace("$applicationId", a.id),
                     };
                   })}
@@ -148,7 +148,7 @@ export function HomePage() {
               </section>
             ) : null}
             <List title="In progress" apps={apps.data.filter((a) => !finished(a))} />
-            <List title="Finished" apps={apps.data.filter(finished)} />
+            <List title="Completed" apps={apps.data.filter(finished)} />
           </>
         )}
       </div>

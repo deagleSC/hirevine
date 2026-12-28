@@ -39,7 +39,7 @@ function Person({ detail: { request: r, account } }: { detail: Detail }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Who wrote</CardTitle>
+        <CardTitle>Contact details</CardTitle>
       </CardHeader>
       <CardContent>
         <dl className="flex flex-col gap-4 text-sm">
@@ -111,7 +111,7 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
       actions={
         r ? (
           <Button variant="outline" size="sm" disabled={status.isPending} onClick={() => status.mutate(r.status === "resolved" ? "open" : "resolved")}>
-            {r.status === "resolved" ? "Open again" : "Resolve"}
+            {r.status === "resolved" ? "Reopen" : "Resolve"}
           </Button>
         ) : null
       }
@@ -122,7 +122,7 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
           <div className="flex max-w-2xl min-w-0 flex-col gap-6">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="type-section">{SUPPORT_TOPICS[r.topic]}</h2>
-              <SupportStatusBadge status={r.status} />
+              <SupportStatusBadge ours status={r.status} />
             </div>
             {status.error ? <Note tone="danger" title={errorMessage(status.error)} /> : null}
             <SupportThread
@@ -143,13 +143,13 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
               {/* Both stay mounted, so switching doesn't lose what was typed. */}
               <TabsContent value="reply" forceMount className="flex flex-col gap-4 data-[state=inactive]:hidden">
                 {visitor ? (
-                  <Note tone="warning" title="Reply to visitors by email">
-                    <p>They have no inbox here. Write the reply, open it in your email app and send it, then record it so other admins see it was answered. Nobody has checked that the address is theirs, so don't share or change anything about an account on this message alone.</p>
+                  <Note tone="warning" title="Reply to this visitor by email">
+                    <p>Visitors do not have an inbox in Hirevine. Write the reply, send it from your email application, then record it here so that other administrators can see it. The address has not been verified: do not share or change account information on the basis of this message alone.</p>
                   </Note>
                 ) : null}
                 <SupportComposer
-                  label={visitor ? "The reply you send" : "Reply"}
-                  hint={visitor ? undefined : "They get a notification and read it in their app. Your name isn't shown."}
+                  label={visitor ? "Reply sent" : "Reply"}
+                  hint={visitor ? undefined : "The requester is notified and reads the reply in their application. Your name is not shown."}
                   error={reply.error ? errorMessage(reply.error) : null}
                   actions={
                     visitor
@@ -167,7 +167,7 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
                       ? (text) => (
                           <Button asChild variant="ghost" className="max-md:h-11">
                             <a href={mailto(r.email, r.reference, text)}>
-                              <Mail aria-hidden /> Open in email app
+                              <Mail aria-hidden /> Open in email application
                             </a>
                           </Button>
                         )
@@ -177,8 +177,8 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
               </TabsContent>
               <TabsContent value="note" forceMount className="data-[state=inactive]:hidden">
                 <SupportComposer
-                  label="Note for other admins"
-                  hint="The person who wrote never sees it."
+                  label="Internal note"
+                  hint="Not visible to the requester."
                   error={note.error ? errorMessage(note.error) : null}
                   actions={[{ label: "Add note", onSend: (text) => note.mutateAsync(text).then(() => true, () => false) }]}
                 />
