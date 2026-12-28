@@ -292,15 +292,6 @@ function ListingTabs({ listing: data, view }: { listing: Listing; view: TabsView
   );
 }
 
-/** The assistant and the canvas need the width: fold the app sidebar to icons (the manager can reopen it).
- *  Rendered inside the shell, which holds the sidebar's provider. */
-function FoldSidebar() {
-  const { setOpen } = useSidebar();
-  // Once: setOpen changes whenever the sidebar does, and running again would keep it shut.
-  useEffect(() => setOpen(false), []); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
-}
-
 /** The conversation about a listing, with the changes it suggests. */
 function Assistant({ listing, onPoint, onShow, onFix, onPublished, onProposals }: {
   listing: Listing;
@@ -452,7 +443,6 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
       pinActions={!chat}
       actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} onFix={fix} /> : null}
     >
-      {chat && desktop ? <FoldSidebar /> : null}
       {listing.error ? (
         <div className="p-4 md:p-8">
           <Note tone="danger" title={errorMessage(listing.error)}>

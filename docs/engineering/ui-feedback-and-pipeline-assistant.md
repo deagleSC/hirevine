@@ -41,9 +41,9 @@ the board. The stream sends a rolled-up notification again each time it counts a
 
 ## Pipeline assistant
 
-**Ask about candidates** is a chat docked on the right of a published listing, its candidates and each candidate's
-page. A button in the corner opens it (remembered per browser; it starts open from 1600px), and it is one conversation as you
-move between those pages. On screens under 1280px it opens over the page. It answers questions about that listing's
+**Ask about candidates** is a chat docked on the left of a published listing, its candidates and each candidate's
+page, with a border you drag to resize it. A button on the left edge opens it (whether it's open and its width are
+remembered per browser; it starts open from 1400px), and it is one conversation as you move between those pages. On screens under 1280px it opens over the page. It answers questions about that listing's
 pipeline: who is waiting on you, where someone is, why they scored what they did, who scored highest, who
 withdrew. It reads; it never advances, stops, scores or messages anyone, and says where to do that instead.
 
