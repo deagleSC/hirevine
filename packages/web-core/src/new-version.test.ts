@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 
-import { reloadOnNewVersion } from "./new-version";
+import { reloadIfOutdated, reloadOnNewVersion } from "./new-version";
 
 function tab(storage: Partial<Storage> = fakeStorage()) {
   const reload = vi.fn();
@@ -34,5 +35,31 @@ it("never loops when storage is blocked", () => {
   };
   const { reload, fail } = tab({ getItem: blocked, setItem: blocked });
   fail();
+  expect(reload).not.toHaveBeenCalled();
+});
+
+const page = (script: string) => `<html><head><script type="module" src="${script}"></script></head></html>`;
+
+function crashed(live: () => Promise<Response>, storage = fakeStorage()) {
+  const reload = vi.fn();
+  const document = new DOMParser().parseFromString(page("/assets/index-old.js"), "text/html");
+  const win = { document, sessionStorage: storage, location: { reload } } as unknown as Window;
+  return { reload, check: () => reloadIfOutdated(win, live) };
+}
+
+it("reloads a crashed tab once when a newer version is live", async () => {
+  const { reload, check } = crashed(() => Promise.resolve(new Response(page("/assets/index-new.js"))));
+  expect(await check()).toBe(true);
+  expect(await check()).toBe(false);
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["it already runs the live version", () => Promise.resolve(new Response(page("/assets/index-old.js")))],
+  ["the site doesn't answer", () => Promise.reject(new TypeError("offline"))],
+  ["the site answers with an error", () => Promise.resolve(new Response(page("/assets/index-new.js"), { status: 500 }))],
+])("leaves a crash on screen when %s", async (_, live) => {
+  const { reload, check } = crashed(live);
+  expect(await check()).toBe(false);
   expect(reload).not.toHaveBeenCalled();
 });

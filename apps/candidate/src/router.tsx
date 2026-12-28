@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, type ReactNode } from "react";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
-import { AuthPage, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
+import { AuthPage, CrashScreen, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
@@ -240,6 +240,7 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultNotFoundComponent: () => <NotFoundScreen homeHref="/jobs" homeLabel="See open roles" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/jobs" homeLabel="See open roles" />,
 });
 
 declare module "@tanstack/react-router" {
