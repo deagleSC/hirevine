@@ -191,7 +191,7 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await shot(manager, "05-report-ai-decisions");
 
   await manager.getByRole("button", { name: "Delete" }).click();
-  await manager.getByRole("button", { name: "Delete report" }).click();
+  await hold(manager.getByRole("dialog").getByRole("button", { name: "Hold to delete report" }));
   await manager.waitForURL(/\/reports$/);
   await expect(manager.getByRole("link", { name: "Hiring summary" })).toBeVisible();
   await expect(manager.getByRole("link", { name: "AI decision record" })).toHaveCount(0);

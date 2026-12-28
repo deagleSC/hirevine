@@ -8,8 +8,9 @@ import { ReportBody } from "@hirevine/ui/blocks/report";
 import { Button } from "@hirevine/ui/components/button";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@hirevine/ui/components/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
+import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Field, FieldError, FieldLabel } from "@hirevine/ui/components/field";
+import { HoldButton } from "@hirevine/ui/components/hold-button";
 import { Input } from "@hirevine/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
@@ -52,13 +53,13 @@ function ListingPicker({ value, onChange }: { value: string[] | null; onChange: 
         </SelectContent>
       </Select>
       {value ? (
-        <fieldset className="max-h-56 overflow-y-auto rounded-md border p-1">
+        <fieldset className="max-h-56 overflow-y-auto well p-1">
           <legend className="sr-only">Listings to include</legend>
           {listings.isPending ? <Skeleton className="m-2 h-6" /> : null}
           {listings.error ? <p className="p-2 text-sm">{errorMessage(listings.error)}</p> : null}
           {listings.data?.length === 0 ? <p className="p-2 text-sm text-muted-foreground">No published listings.</p> : null}
           {listings.data?.map((l) => (
-            <label key={l.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 text-sm hover:bg-muted md:min-h-9">
+            <label key={l.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm hover:bg-card md:min-h-9">
               <Checkbox checked={value.includes(l.id)} onCheckedChange={(on) => onChange(on ? [...value, l.id] : value.filter((x) => x !== l.id))} />
               {l.title || "Untitled listing"}
             </label>
@@ -95,9 +96,9 @@ function NewReport() {
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <fieldset>
         <legend className="mb-3 type-section">Report type</legend>
-        <RadioGroup value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-0 divide-y border-y">
+        <RadioGroup value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-0 rows">
           {KIND_IDS.map((k) => (
-            <label key={k} className="flex cursor-pointer items-start gap-3 px-2 py-3 hover:bg-muted/60 has-data-[state=checked]:bg-muted">
+            <label key={k} className="flex cursor-pointer items-start gap-3 px-5 py-4 transition-shadow hover:bg-muted/60 has-data-[state=checked]:bg-muted has-data-[state=checked]:shadow-well">
               <RadioGroupItem value={k} aria-labelledby={`${id}-${k}`} aria-describedby={`${id}-${k}-about`} className="mt-0.5" />
               <span className="flex flex-col gap-0.5 text-sm">
                 <span id={`${id}-${k}`} className="font-medium">{KINDS[k].title}</span>
@@ -107,7 +108,7 @@ function NewReport() {
           ))}
         </RadioGroup>
       </fieldset>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 self-start panel p-5 lg:mt-9">
         <Field>
           <FieldLabel htmlFor={`${id}-period`}>Period</FieldLabel>
           <Select value={preset} onValueChange={(v) => {
@@ -155,7 +156,8 @@ function SavedReports() {
       {list.error ? <Note tone="danger" title={errorMessage(list.error)} /> : null}
       {list.isPending ? <Skeleton className="h-32" /> : null}
       {rows?.length === 0 ? (
-        <Empty className="border">
+        <Empty>
+          <EmptyArt kind="list" />
           <EmptyHeader>
             <EmptyTitle>No saved reports</EmptyTitle>
             <EmptyDescription>Generated reports are saved here and available to everyone in your organisation.</EmptyDescription>
@@ -246,10 +248,7 @@ function DeleteReport({ report }: { report: SavedReport }) {
         {remove.error ? <Note tone="danger" title={errorMessage(remove.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-          <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
-            {remove.isPending ? <Spinner /> : null}
-            Delete report
-          </Button>
+          <HoldButton action="Delete report" onConfirm={() => remove.mutate()} busy={remove.isPending} />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -274,7 +273,7 @@ function DecisionLog({ report }: { report: SavedReport }) {
     },
   });
   return (
-    <div className="flex flex-col items-start gap-3 rounded-md border p-4 print:hidden">
+    <div className="flex flex-col items-start gap-3 panel p-5 print:hidden">
       <div className="text-sm">
         <p className="font-medium">Decision log</p>
         <p className="text-muted-foreground">A record of every decision in this period, for audit and compliance review. The log reflects current data and excludes candidates who have deleted their accounts.</p>
@@ -283,7 +282,7 @@ function DecisionLog({ report }: { report: SavedReport }) {
         {download.isPending ? <Spinner /> : <ListChecks aria-hidden />}
         Download log
       </Button>
-      <div role="status" className="text-sm">{empty ? "No decisions were made in this period." : null}</div>
+      <div role="status" className={empty ? "text-sm" : "sr-only"}>{empty ? "No decisions were made in this period." : null}</div>
       {download.error ? <Note tone="danger" title={errorMessage(download.error)} /> : null}
     </div>
   );

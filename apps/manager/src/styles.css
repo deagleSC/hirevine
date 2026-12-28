@@ -25,6 +25,9 @@
     background: none !important;
     box-shadow: none !important;
   }
+  html {
+    color-scheme: light !important; /* the canvas is dark otherwise, whatever the background */
+  }
   [data-slot="table-container"] {
     overflow: visible;
   }

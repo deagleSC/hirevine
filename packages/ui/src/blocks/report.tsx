@@ -63,11 +63,11 @@ function change({ value, previous, unit }: ReportFigure): string | null {
 
 function Figures({ figures }: { figures: ReportFigure[] }) {
   return (
-    <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8", figures.length === 4 ? "lg:grid-cols-4 print:grid-cols-4" : "lg:grid-cols-3 print:grid-cols-3")}>
+    <dl className={cn("grid grid-cols-2 overflow-hidden panel print:border print:bg-transparent print:shadow-none", figures.length === 4 ? "lg:grid-cols-4 print:grid-cols-4" : "lg:grid-cols-3 print:grid-cols-3")}>
       {figures.map((f) => {
         const lines = [f.hint, change(f)].filter(Boolean);
         return (
-          <div key={f.key} className="flex break-inside-avoid flex-col gap-1 border-t pt-3">
+          <div key={f.key} className="-mt-px -ml-px flex break-inside-avoid flex-col gap-1 border-t border-l p-4 sm:p-5">
             <dt className="text-sm text-muted-foreground">{f.label}</dt>
             <dd className="font-heading text-2xl font-semibold tabular-nums">{reportValue(f.value, f.unit)}</dd>
             {lines.map((l) => (
@@ -80,10 +80,10 @@ function Figures({ figures }: { figures: ReportFigure[] }) {
   );
 }
 
-function Section({ title, description, children, keep }: { title: string; description?: string; children: ReactNode; keep?: boolean }) {
+function Section({ title, description, children, keep, raised }: { title: string; description?: string; children: ReactNode; keep?: boolean; raised?: boolean }) {
   return (
-    <section className={cn("flex flex-col gap-4", keep && "break-inside-avoid")}>
-      <div className="break-after-avoid">
+    <section className={cn("flex flex-col gap-4", keep && "break-inside-avoid", raised && "panel p-4 sm:p-5 print:bg-transparent print:p-0 print:shadow-none")}>
+      <div className="break-inside-avoid break-after-avoid">
         <h2 className="type-section">{title}</h2>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
@@ -99,17 +99,17 @@ export function ReportBody({ content, titles }: { content: ReportContent; titles
     <div className="flex flex-col gap-10">
       <Figures figures={figures} />
       {days.some((d) => d.count) ? (
-        <Section title="Applications" description="Applications received per day (IST)." keep>
+        <Section title="Applications" description="Applications received per day (IST)." keep raised>
           <VolumeChart days={days} />
         </Section>
       ) : null}
       {funnel.length ? (
-        <Section title="Funnel" description="Progress of candidates who applied in this period." keep>
+        <Section title="Funnel" description="Progress of candidates who applied in this period." keep raised>
           <FunnelChart steps={funnel} />
         </Section>
       ) : null}
       {scores.length ? (
-        <Section title="Score distribution" description="Number of candidates in each 10-point band.">
+        <Section title="Score distribution" description="Number of candidates in each 10-point band." raised>
           <div className="grid gap-8 lg:grid-cols-2 print:grid-cols-2">
             {scores.map((s) => (
               <div key={s.label} className="flex min-w-0 break-inside-avoid flex-col gap-2">

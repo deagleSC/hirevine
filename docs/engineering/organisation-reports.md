@@ -16,7 +16,7 @@ file. Anyone in the organisation can generate one, for every listing or for some
 Days are Indian days. A period is at most a year, and "the period before" has as many days and ends the day before.
 
 **Export.** CSV holds the whole report with plain numbers. **Print or save PDF** uses the browser's own printing, in
-the light theme and without the app's menus. The AI decision record also has a **decision log**: one row per decision,
+the light theme, on white paper, without the app's menus or shadows. The AI decision record also has a **decision log**: one row per decision,
 with the score, the AI's recommendation, the decision, whether a person or a rule made it, and when.
 
 ## What they can't say yet
