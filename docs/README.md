@@ -23,6 +23,7 @@ New here? Read the [product spec](product/hirevine-mvp-product-spec.md) for what
 | [Deployment](engineering/deployment.md) | How does it get to production? |
 | [Observability](engineering/observability.md) | The admin app's view of integrations, services and releases, and the vendor keys |
 | [Site analytics](engineering/site-analytics.md) | How visits to the marketing site are counted, and how to connect PostHog |
+| [Organisation reports](engineering/organisation-reports.md) | What each report counts, what it can't say, and how reports are kept |
 | [Voice agent](../services/voice-agent/README.md) | How do voice interviews run? |
 
 ## Design

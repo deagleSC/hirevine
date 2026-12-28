@@ -225,6 +225,9 @@ async def test_summary_and_workspace_plan_for_admin(client: AsyncClient) -> None
                                                         "ai_spent_today_inr": 0}
     full = (await client.get(f"/internal/workspaces/{ws}/plan", headers=svc("admin"))).json()
     assert full["listings_used"] == 1 and full["budget"]["workspace_limit_inr"] == 5.0
+    # Analytics reads the same for an organisation's usage report; a service that doesn't need it can't.
+    assert (await client.get(f"/internal/workspaces/{ws}/plan", headers=svc("analytics"))).status_code == 200
+    assert (await client.get(f"/internal/workspaces/{ws}/plan", headers=svc("screening"))).status_code == 403
 
 
 async def test_an_invited_organisation_starts_with_its_own_allowance(client: AsyncClient, db: Database) -> None:

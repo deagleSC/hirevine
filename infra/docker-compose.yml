@@ -227,6 +227,7 @@ services:
       JWKS_URL: http://identity:8000/v1/identity/jwks.json
       ANALYTICS_LISTING_URL: http://listing:8000
       ANALYTICS_OUTCOME_URL: http://outcome:8000
+      ANALYTICS_PLAN_URL: http://plan:8000
       INNGEST_BASE_URL: http://inngest:8288
       INNGEST_SERVE_ORIGIN: http://analytics:8000
     ports: ["8013:8000"]

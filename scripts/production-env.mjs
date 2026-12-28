@@ -42,7 +42,7 @@ const TRUSTS = {
   application: ["builder", "outcome"],
   screening: ["application", "interview", "outcome"],
   notification: [],
-  plan: ["listing", "application", "builder", "screening", "assessment", "interview", "outcome"],
+  plan: ["listing", "application", "builder", "screening", "assessment", "interview", "outcome", "analytics"],
   admin: [],
   assessment: ["outcome"],
   interview: ["outcome"],
@@ -63,7 +63,7 @@ const CALLS = {
   assessment: ["listing"],
   interview: ["listing", "screening"],
   outcome: ["listing", "application", "screening", "assessment", "interview"],
-  analytics: ["listing", "outcome"],
+  analytics: ["listing", "outcome", "plan"],
 };
 
 const REQUIRED = [

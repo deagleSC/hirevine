@@ -21,7 +21,7 @@ development and come from [`gateway/routes.json`](../../gateway/routes.json).
 | [`assessment`](../../services/assessment) | 8010 | Online assessments and take-homes | Question pools, timed attempts with a server deadline and autosave, grading; GitHub or document hand-ins and their review |
 | [`interview`](../../services/interview) | 8011 | AI interviews | A plan per candidate, sessions on a server clock, the `interviewer` graph shared by voice and typing, and scoring |
 | [`outcome`](../../services/outcome) | 8012 | Outcomes | Scores frozen when a listing closes, drafted messages, manager edits, and one release to everyone |
-| [`analytics`](../../services/analytics) | 8013 | Analytics | Read models built only from events: funnels, stage times, and AI and voice cost per candidate |
+| [`analytics`](../../services/analytics) | 8013 | Analytics | Read models built only from events: funnels, stage times, and AI and voice cost per candidate. Also keeps the [saved reports](organisation-reports.md) |
 | [`template`](../../services/template) | 8002 | The service to copy for a new one | Schema with row-level security, an API, an event it publishes and consumes, Vercel and Docker entry points, tests |
 
 **The voice agent** ([`services/voice-agent`](../../services/voice-agent/README.md)) is separate: a LiveKit Agents
