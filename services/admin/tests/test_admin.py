@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
@@ -16,6 +16,8 @@ from hirevine_events import Envelope
 from hirevine_events.consumers import handle
 from hirevine_testing import rls_gaps
 
+from app.config import Settings
+from app.domain import clients
 from app.events.consumers import budget_exceeded, cap_reached, organisation_changed
 from tests.conftest import URLS, FakeDownstream, auth
 
@@ -228,3 +230,16 @@ async def test_what_an_organisations_admin_does_is_in_the_audit_log(client: Asyn
     [entry] = (await client.get(f"/v1/admin/audit?workspace_id={ws}", headers=auth())).json()["items"]
     assert (entry["action"], entry["actor_kind"], entry["actor_email"], entry["target_id"], entry["detail"]) == (
         "team.role_changed", "manager", "founder@acme.in", str(person), {"role": "admin"})
+
+
+async def test_another_services_refusal_keeps_its_facts(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    refusal = Problem(409, "version_conflict", "Someone else changed this", detail="Load it again", current_version=7)
+
+    async def answer(*args: Any, **kw: Any) -> Response:
+        return Response(409, json=refusal.to_dict("/internal/x") | {"trace_id": "theirs"},
+                        headers={"content-type": "application/problem+json"})
+
+    monkeypatch.setattr(clients, "call_internal", answer)
+    with pytest.raises(Problem) as caught:
+        await clients.Downstream(settings).call("listing", "GET", "/internal/x")
+    assert caught.value.to_dict() | {"trace_id": None} == refusal.to_dict() | {"trace_id": None}

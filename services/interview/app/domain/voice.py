@@ -53,7 +53,7 @@ def verify_agent_token(settings: Settings, token: str, session_id: uuid.UUID) ->
         claims = jwt.decode(token, _secret(settings), algorithms=["HS256"], audience=AGENT_AUDIENCE,
                             options={"require": ["exp", "sub"]})
     except jwt.PyJWTError as exc:
-        raise Problem(401, "unauthorized", "This agent token isn't valid") from exc
+        raise Problem(401, "unauthenticated", "This agent token isn't valid") from exc
     if claims["sub"] != str(session_id):
         raise Problem(403, "forbidden", "This agent token is for another interview")
 

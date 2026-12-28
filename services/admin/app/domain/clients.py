@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from hirevine_core.errors import Problem
+from hirevine_core.errors import Problem, ProblemDocument
 from hirevine_core.http import call_internal
 
 from app.config import Settings
@@ -54,7 +54,8 @@ class Downstream:
             return resp.json() if resp.content else None
         if 400 <= resp.status_code < 500 and resp.headers.get("content-type", "").startswith("application/problem"):
             body = resp.json()
+            facts = {k: v for k, v in body.items() if k not in ProblemDocument.model_fields}
             raise Problem(resp.status_code, body.get("code", "refused"), body.get("title", "Refused"),
-                          detail=body.get("detail"))
+                          detail=body.get("detail"), **facts)
         log.warning("%s %s %s answered %s", service, method, path, resp.status_code)
         raise Problem(503, f"{service}_unavailable", f"The {service} service didn't answer. Try again.")

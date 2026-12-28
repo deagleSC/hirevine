@@ -59,7 +59,7 @@ async def test_unreadable_files_are_refused_with_the_reason(client: AsyncClient)
     assert r.status_code == 422
     r = await client.post("/v1/screening/resumes", headers=auth("candidate"),
                           json={"filename": "big.pdf", "size_bytes": 11 * 1024 * 1024})
-    assert r.status_code == 422 and r.json()["code"] == "file_too_large"
+    assert r.status_code == 413 and r.json()["code"] == "file_too_large"
 
 
 async def test_upload_link_is_the_only_permission(client: AsyncClient) -> None:

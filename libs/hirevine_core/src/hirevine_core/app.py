@@ -81,7 +81,7 @@ def create_service_app(
         try:
             await database.ping()
         except Exception as exc:
-            raise Problem(503, "not_ready", "The database is not reachable") from exc
+            raise Problem(503, "database_unavailable", "The database is not reachable") from exc
         return {"status": "ok", "database": "ok"}
 
     for router in routers:
