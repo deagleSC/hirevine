@@ -1,10 +1,12 @@
 import { useRouterState } from "@tanstack/react-router";
-import { PanelRightClose, Sparkles } from "lucide-react";
+import { PanelLeftClose, Sparkles } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@hirevine/ui/components/button";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@hirevine/ui/components/sheet";
 import { Spinner } from "@hirevine/ui/components/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@hirevine/ui/components/tooltip";
 
 const AssistantChat = lazy(() => import("./assistant-chat").then((m) => ({ default: m.AssistantChat })));
 
@@ -26,12 +28,12 @@ function useAtLeast(px: number) {
 const TITLE = "Ask about candidates";
 const ABOUT = "Where people are, who is waiting on you, and how they scored.";
 
-/** "Ask about candidates" answers questions about one listing's pipeline. A button in the corner opens it: beside
- *  the page where there's room for both, over it on smaller screens. On very wide screens it starts open. What
- *  the manager chooses is remembered. */
+/** "Ask about candidates" answers questions about one listing's pipeline. Where there's room for
+ *  both it sits on the left of the page, with a draggable border like the listing editor's; on smaller screens it
+ *  opens over the page. On wide screens it starts open. What the manager chooses, and the width, are remembered. */
 export function AssistantDock({ listingId, owner, children }: { listingId: string; owner: string; children: ReactNode }) {
   const beside = useAtLeast(1280);
-  const roomy = useAtLeast(1600);
+  const roomy = useAtLeast(1400);
   const [choice, setChoice] = useState(() => localStorage.getItem(COLLAPSED));
   const [sheet, setSheet] = useState(false);
   const docked = beside && (choice === null ? roomy : choice === "0");
@@ -51,26 +53,48 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-      {docked ? (
-        <aside aria-label={TITLE} className="flex w-88 shrink-0 flex-col border-l">
-          <div className="flex items-start gap-2 border-b px-4 py-3">
-            <div className="flex flex-1 flex-col gap-0.5">
-              <h2 className="font-medium">{TITLE}</h2>
-              <p className="text-xs text-muted-foreground">{ABOUT}</p>
-            </div>
-            <Button size="icon-sm" variant="ghost" aria-label={`Close ${TITLE}`} onClick={() => fold(true)}>
-              <PanelRightClose aria-hidden />
-            </Button>
-          </div>
-          {chat}
-        </aside>
-      ) : (
+      {/* Closed, the chat leaves a strip on the edge it opens from, so nothing on the page is covered. */}
+      {beside && !docked ? (
+        <div className="flex w-12 shrink-0 flex-col items-center border-r py-3">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="icon-sm" variant="ghost" aria-label={`Open ${TITLE}`} onClick={() => fold(false)}>
+                <Sparkles className="text-violet-foreground" aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{TITLE}</TooltipContent>
+          </Tooltip>
+        </div>
+      ) : null}
+      {/* The page's panel is always here, so opening or closing the chat never resets the page. */}
+      <ResizablePanelGroup direction="horizontal" autoSaveId="hirevine-candidate-chat" className="min-h-0 flex-1">
+        {docked ? (
+          <ResizablePanel key="chat" id="chat" order={1} defaultSize={28} minSize={24} maxSize={45}>
+            <aside aria-label={TITLE} className="flex h-full min-h-0 flex-col">
+              <div className="flex items-start gap-2 border-b px-4 py-3">
+                <div className="flex flex-1 flex-col gap-0.5">
+                  <h2 className="font-medium">{TITLE}</h2>
+                  <p className="text-xs text-muted-foreground">{ABOUT}</p>
+                </div>
+                <Button size="icon-sm" variant="ghost" aria-label={`Close ${TITLE}`} onClick={() => fold(true)}>
+                  <PanelLeftClose aria-hidden />
+                </Button>
+              </div>
+              {chat}
+            </aside>
+          </ResizablePanel>
+        ) : null}
+        {docked ? <ResizableHandle key="handle" withHandle aria-label="Resize the chat" /> : null}
+        <ResizablePanel key="page" id="page" order={2} minSize={55}>
+          <div className="flex h-full min-w-0 flex-col">{children}</div>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+      {beside ? null : (
         <Button
           variant="outline"
           className="fixed right-4 bottom-4 z-20 h-12 rounded-full bg-background shadow-lg max-sm:w-12 max-sm:p-0 sm:px-5 dark:bg-card"
           aria-label={`Open ${TITLE}`}
-          onClick={() => (beside ? fold(false) : setSheet(true))}
+          onClick={() => setSheet(true)}
         >
           <Sparkles className="text-violet-foreground" aria-hidden />
           <span className="max-sm:hidden">{TITLE}</span>

@@ -88,13 +88,19 @@ test("chat keeps only one step, and approving the draft in chat shows the publis
   await card.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Listing published")).toBeVisible();
 
-  // The published listing has the candidate chat in the corner; opening it is remembered.
+  // The published listing has the candidate chat on its left; opening it is remembered.
   const chat = page.getByRole("complementary", { name: "Ask about candidates" });
   await page.getByRole("button", { name: "Open Ask about candidates" }).click();
   await expect(chat.getByLabel("Ask about these candidates")).toBeVisible();
   await page.getByRole("link", { name: "Candidates", exact: true }).click();
   await expect(page.getByText("No applications yet")).toBeVisible();
   await expect(chat).toBeVisible();
+  // Its border drags (or moves with the arrow keys), and the sidebar has folded to make room.
+  await expect(page.locator('[data-slot="sidebar"][data-state="collapsed"]')).toBeAttached();
+  const width = async () => (await chat.boundingBox())!.width;
+  const before = await width();
+  await page.getByRole("separator", { name: "Resize the chat" }).press("ArrowRight");
+  await expect.poll(width).toBeGreaterThan(before);
   await page.getByRole("button", { name: "Close Ask about candidates" }).click();
   await expect(chat).toBeHidden();
 });
