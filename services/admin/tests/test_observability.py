@@ -114,7 +114,7 @@ async def test_a_limit_shows_from_80_percent_and_a_failed_deployment_shows(
     ("operational", False, "ok", "Errors on one model"),
     ("partial_outage", True, "degraded", "Partial outage"),
     ("major_outage", False, "down", "Errors on one model"),
-    ("something_new", True, None, "It answered in a way we don't understand"),
+    ("something_new", True, None, "The provider's response could not be read"),
 ])
 async def test_openrouters_datadog_status_page(
         settings: Settings, web: FakeWeb, chat: str, resolved: bool, health: str | None, text: str) -> None:
@@ -146,7 +146,7 @@ async def test_posthog_is_up_when_it_answers_our_question(
         web.answers = {"https://eu.posthog.com/": 401}
         body = await page(client)
         assert (vendor(body, "posthog")["health"], vendor(body, "posthog")["health_text"]) == (
-            "unknown", "It refused our key")
+            "unknown", "The access key was refused")
     assert not any("posthogstatus" in str(r.url) for r in web.calls)
 
 
@@ -164,7 +164,7 @@ async def test_answers_are_kept_and_a_failed_check_keeps_the_last_good_one(
         await tx.execute("update vendor_readings set checked_at = now() - interval '6 minutes'")
     web.answers = {usage: 401}
     f = figure(await page(client), "inngest", "executions")
-    assert (f["value"], f["source"], f["error"]) == (100, "live", "It refused our key")
+    assert (f["value"], f["source"], f["error"]) == (100, "live", "The access key was refused")
 
 
 async def test_typing_in_a_figure(client: AsyncClient, db: Database) -> None:

@@ -112,7 +112,7 @@ async def test_a_later_read_corrects_recent_days_and_a_failed_one_keeps_our_copy
     await age("7 hours")
     web.answers[ANSWER] = 403
     body = (await site.get(PATH, headers=auth())).json()
-    assert (body["error"], body["days"][-1]["visits"]) == ("It refused our key", 8) and body["read_at"]
+    assert (body["error"], body["days"][-1]["visits"]) == ("The access key was refused", 8) and body["read_at"]
 
 
 async def test_without_a_key_our_own_figures_still_show(

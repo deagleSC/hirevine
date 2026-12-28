@@ -27,7 +27,7 @@ test("a manager asks for help, an admin answers, and the manager reads it from t
   await admin.getByRole("tab", { name: "Note" }).click();
   await admin.getByLabel("Internal note").fill("Pilot customer, grant them");
   await admin.getByRole("button", { name: "Add note" }).click();
-  await expect(admin.getByText("Internal note")).toBeVisible();
+  await expect(admin.getByRole("list", { name: "Messages" }).getByText("Internal note")).toBeVisible();
   await admin.getByRole("tab", { name: "Reply" }).click();
   await admin.getByLabel("Reply", { exact: true }).last().fill("Done. You can publish two more now.");
   await admin.getByRole("button", { name: "Send reply" }).click();

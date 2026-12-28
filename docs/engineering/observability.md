@@ -25,7 +25,7 @@ The roadmap board and the docs pages that shared an Engineering section with thi
 | Checks and workflows | GitHub's public list of workflow runs on `main` |
 | Our services | Each one is asked for its failed jobs, and the answer is timed |
 
-**Needs attention** collects a metric at 80% of its limit, an integration that reports trouble, a project whose latest
+**Action required** collects a metric at 80% of its limit, an integration that reports trouble, a project whose latest
 production deployment failed, and a workflow whose latest run on `main` failed. The number also shows in the menu. The
 Summary adds services that don't respond and failed jobs.
 

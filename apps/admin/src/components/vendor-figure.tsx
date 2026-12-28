@@ -107,7 +107,7 @@ export function FigureLine({ vendor, figure: f }: { vendor: Vendor; figure: Figu
         <span className="text-muted-foreground">{f.label}</span>
         <span className={cn("tabular-nums", level.text, f.value === null && "text-muted-foreground")}>{used(f)}</span>
       </span>
-      {share !== null ? <Progress value={share} aria-label={`${vendor.name}: ${f.label}`} className={cn("h-1.5 bg-muted", level.bar)} /> : null}
+      {share !== null ? <Progress value={share} aria-label={`${vendor.name}: ${f.label}`} className={cn("h-2", level.bar)} /> : null}
     </span>
   );
 }

@@ -2,7 +2,8 @@ import { useRouterState } from "@tanstack/react-router";
 import { ChevronDown, Gauge, PencilLine, Plug, Radio } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { Button } from "@hirevine/ui/components/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@hirevine/ui/components/collapsible";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -24,7 +25,7 @@ function Integration({ vendor: v, open, onOpen, linked }: { vendor: Vendor; open
   }, [linked]);
   const figure = headline(v);
   return (
-    <li ref={row} id={v.key} className="border-b last:border-b-0">
+    <li ref={row} id={v.key}>
       <Collapsible open={open} onOpenChange={onOpen}>
         <CollapsibleTrigger
           className={cn(
@@ -41,7 +42,7 @@ function Integration({ vendor: v, open, onOpen, linked }: { vendor: Vendor; open
           <ChevronDown aria-hidden className={cn("size-4 text-muted-foreground transition-transform max-md:hidden", open && "rotate-180")} />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex flex-col gap-4 border-t bg-muted/30 px-4 py-4 md:px-6">
+          <div className="flex flex-col gap-4 border-t bg-muted px-4 py-4 md:px-6">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
               <p className="text-muted-foreground">{v.health_text}</p>
               <p className="flex flex-wrap gap-x-4">
@@ -55,7 +56,7 @@ function Integration({ vendor: v, open, onOpen, linked }: { vendor: Vendor; open
             {v.note ? <p className="text-sm text-muted-foreground">{v.note}.</p> : null}
             {v.missing_setting ? (
               <p className="text-sm text-muted-foreground">
-                Live metrics are off. To turn them on, set <code className="font-mono text-xs">{v.missing_setting}</code> on the admin service.
+                Live metrics are not enabled. To enable them, configure <code className="font-mono text-xs">{v.missing_setting}</code> on the admin service.
               </p>
             ) : null}
           </div>
@@ -81,26 +82,25 @@ export function IntegrationsPage() {
       <QueryState isPending={page.isPending} error={page.data ? null : page.error} label="integrations" />
       {page.data ? (
         <>
-          <div className="motion-list grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <FigureStrip>
             <StatCard label="Operational" icon={Plug} value={`${vendors.filter((v) => v.health === "ok").length} of ${vendors.length}`} hint="Reported by each provider" />
-            <StatCard label="Near or at a limit" icon={Gauge} value={vendors.filter(nearLimit).length} hint="80% of a plan limit or more" />
+            <StatCard label="Approaching or at a limit" icon={Gauge} value={vendors.filter(nearLimit).length} hint="80% of a plan limit or more" />
             <StatCard label="Live metrics" icon={Radio} value={`${live} of ${figures.length}`} hint="Read automatically" />
             <StatCard label="Metrics to update" icon={PencilLine} value={stale} hint="Missing or out of date" />
-          </div>
+          </FigureStrip>
           <div className="flex justify-end">
             <Button variant="outline" size="sm" onClick={() => setOpened(Object.fromEntries(vendors.map((v) => [v.key, !allOpen])))}>
               {allOpen ? "Collapse all" : "Expand all"}
             </Button>
           </div>
           {byCategory(vendors).map(([category, rows]) => (
-            <section key={category} aria-label={category} className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">{category}</h2>
-              <ul className="overflow-hidden rounded-xl border bg-card text-card-foreground">
+            <Section key={category} title={category}>
+              <ul className="rows">
                 {rows.map((v) => (
                   <Integration key={v.key} vendor={v} open={isOpen(v)} onOpen={(open) => setOpened((o) => ({ ...o, [v.key]: open }))} linked={v.key === linked} />
                 ))}
               </ul>
-            </section>
+            </Section>
           ))}
         </>
       ) : null}

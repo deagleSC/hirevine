@@ -1,5 +1,6 @@
 import { CircleCheck, type LucideIcon } from "lucide-react";
 
+import { Section } from "@hirevine/ui/blocks/section";
 import { Button } from "@hirevine/ui/components/button";
 import { cn } from "@hirevine/ui/lib/utils";
 
@@ -16,33 +17,35 @@ export interface AttentionItem {
   severe?: boolean;
 }
 
-/** What needs an admin now, in amber, with red for what has already stopped. One quiet line when there is nothing. */
+/** What requires an admin now: red for what has already stopped, then yellow, solid only when it comes first. Green
+ *  when there is nothing. */
 export function Attention({ items, clear }: { items: AttentionItem[]; clear: string }) {
+  const ordered = [...items].sort((a, b) => Number(b.severe ?? false) - Number(a.severe ?? false));
   if (!items.length) {
     return (
-      <p className="flex items-center gap-3 rounded-lg bg-success px-4 py-3 text-sm text-success-foreground">
+      <p className="flex items-center gap-3 rounded-xl bg-success px-5 py-4 text-sm text-success-foreground shadow-raised-sm">
         <CircleCheck className="size-5 shrink-0" aria-hidden />
         {clear}
       </p>
     );
   }
   return (
-    <section aria-labelledby="attention" className="flex flex-col gap-3">
-      <h2 id="attention" className="text-lg font-semibold">
-        Needs attention <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span>
-      </h2>
-      <ul className="motion-list flex flex-col gap-2">
-        {items.map((i) => (
+    <Section title={<>Action required <span className="font-normal text-muted-foreground tabular-nums">{items.length}</span></>}>
+      <ul className="motion-list flex flex-col gap-3">
+        {ordered.map((i, n) => (
           <li
             key={i.id}
-            className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-4 py-3", i.severe ? "bg-danger text-danger-foreground" : "bg-warning text-warning-foreground")}
+            className={cn(
+              "flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4",
+              i.severe ? "rounded-xl bg-danger text-danger-foreground shadow-raised-sm" : n === 0 ? "surface-attention" : "surface-warning",
+            )}
           >
-            <i.icon className="size-5 shrink-0" aria-hidden />
+            <i.icon className="size-6 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1 max-sm:basis-3/4">
-              <p className="font-medium">{i.title}</p>
+              <p className="font-semibold tabular-nums">{i.title}</p>
               <p className="text-sm">{i.detail}</p>
             </div>
-            <Button asChild size="sm" variant="outline" className="text-foreground max-sm:w-full">
+            <Button asChild size="sm" variant={!i.severe && n === 0 ? "attention" : "outline"} className={cn("max-sm:w-full", i.severe && "text-foreground")}>
               <AppLink href={i.href}>
                 {i.action}
                 <span className="sr-only"> for {i.title}</span>
@@ -51,6 +54,6 @@ export function Attention({ items, clear }: { items: AttentionItem[]; clear: str
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

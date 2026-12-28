@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, CircleAlert, Inbox, LifeBuoy, Plug, Server, Sparkles } from "lucide-react";
 
+import { Section } from "@hirevine/ui/blocks/section";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { StatCard } from "@hirevine/ui/blocks/stat-card";
 import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -26,7 +26,7 @@ export function HomePage() {
     items.push({ id: "services", icon: Server, title: `Services not responding: ${o.services_down.join(", ")}`, detail: "Their failed jobs are not counted below until they respond", action: "View services", href: "/observability/services", severe: true });
   }
   if (o && !o.ai_today.allowed && o.ai_today.scope === "platform") {
-    items.push({ id: "budget", icon: Sparkles, title: "The platform AI budget for today is used up", detail: "New AI work resumes at midnight IST, or when you raise the budget", action: "Review budget", href: "/ai-usage", severe: true });
+    items.push({ id: "budget", icon: Sparkles, title: "Today's platform AI budget has been used", detail: "New AI work resumes at midnight IST, or when you raise the budget", action: "Review budget", href: "/ai-usage", severe: true });
   }
   if (waiting) items.push({ id: "support", icon: LifeBuoy, title: `${waiting} support ${waiting === 1 ? "request" : "requests"} awaiting a reply`, detail: "From candidates, hiring teams and visitors", action: "Open inbox", href: "/support" });
   if (enquiries) items.push({ id: "enquiries", icon: Inbox, title: `${enquiries} new ${enquiries === 1 ? "enquiry" : "enquiries"} to follow up`, detail: "From organisations interested in Hirevine", action: "View enquiries", href: "/enquiries" });
@@ -39,14 +39,14 @@ export function HomePage() {
         <QueryState isPending={overview.isPending} error={overview.error} label="overview" />
         {o ? (
           <>
-            <Attention items={items} clear="Nothing needs your attention right now." />
-            <div className="motion-list grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            <Attention items={items} clear="No action is required. New requests and platform alerts will appear here." />
+            <FigureStrip>
               <StatCard
                 label="AI spend today"
                 icon={Sparkles}
                 value={inr(o.ai_today.platform_spent_inr)}
                 meter={{ used: o.ai_today.platform_spent_inr, limit: o.ai_today.platform_limit_inr, unit: "rupees", format: inr }}
-                hint={<Link to="/ai-usage" className="text-link hover:opacity-80">See usage by task</Link>}
+                hint={<Link to="/ai-usage" className="text-link hover:opacity-80">View usage by task</Link>}
               />
               <StatCard
                 label="Failed jobs"
@@ -66,24 +66,21 @@ export function HomePage() {
                 value={o.services_down.length ? `${o.services_down.length} down` : "Operational"}
                 hint={o.services_down.length ? o.services_down.join(", ") : "All services are responding"}
               />
-            </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent admin activity</CardTitle>
-                <CardAction>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/audit">View audit log</Link>
-                  </Button>
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                {o.recent.length ? (
-                  <AuditTable items={o.recent} compact />
-                ) : (
-                  <Nothing title="No admin actions yet" description="Grants, cap changes, suspensions and moderation show here." />
-                )}
-              </CardContent>
-            </Card>
+            </FigureStrip>
+            <Section
+              title="Recent admin activity"
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/audit">View audit log</Link>
+                </Button>
+              }
+            >
+              {o.recent.length ? (
+                <AuditTable items={o.recent} compact />
+              ) : (
+                <Nothing title="No admin activity yet" description="Quota and limit changes, suspensions and moderation appear here." />
+              )}
+            </Section>
           </>
         ) : null}
       </div>
