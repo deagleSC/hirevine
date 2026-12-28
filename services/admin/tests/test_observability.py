@@ -156,7 +156,7 @@ async def test_typing_in_a_figure(client: AsyncClient, db: Database) -> None:
 async def test_how_the_services_answer(client: AsyncClient, down: FakeDownstream) -> None:
     down.on("listing", "GET", "/internal/jobs", {"service": "listing", "failures": [], "outbox_unsent": 2,
                                                  "outbox_oldest": None, "outbox_last_error": None})
-    rows = {r["service"]: r for r in (await client.get(f"{PATH}/services", headers=auth())).json()}
+    rows = {r["service"]: r for r in (await client.get(f"{PATH}/services", headers=auth())).json()["items"]}
     assert (rows["listing"]["state"], rows["listing"]["outbox_unsent"]) == ("ok", 2)
     assert (rows["plan"]["state"], rows["plan"]["ms"]) == ("down", None)
     assert rows["admin"]["state"] == "ok"

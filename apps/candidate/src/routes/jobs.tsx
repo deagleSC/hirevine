@@ -140,8 +140,8 @@ export function JobPage({ listingId }: { listingId: string }) {
     queryFn: () => unwrap(api.GET("/v1/listing/public/listings/{listing_id}", { params: { path: { listing_id: listingId } } })),
   });
   const mine = useQuery({
-    queryKey: ["applications"],
-    queryFn: () => unwrapList(api.GET("/v1/application/applications/mine")),
+    queryKey: ["applications", "for", listingId],
+    queryFn: () => unwrapList(api.GET("/v1/application/applications/mine", { params: { query: { listing_id: listingId } } })),
     enabled: signedIn,
   });
   const existing = mine.data?.find((a) => a.listing_id === listingId);

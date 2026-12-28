@@ -1,6 +1,6 @@
 # Plan: API pagination and standard responses
 
-Written Dec 26, 2026, from the code at `150ef3a`. **Status:** steps 1 and 2 of the [rollout](#rollout)
+Written Dec 26, 2026, from the code at `150ef3a`. **Status:** steps 1 to 3 of the [rollout](#rollout)
 are built (Dec 26, 2026); the rest is not.
 
 ## Summary
@@ -191,7 +191,7 @@ Every list with a bare array changes shape, and services and apps don't go live 
 | --- | --- | --- |
 | 1. Shared code (built) | `hirevine_core/pagination.py` (cursor pages and limits; numbered pages come with step 5, which is the first to use them), a documented `Problem` model, `trace_id`, `Retry-After`. The two cursor faults and the board's grouping are fixed here | Two rows with the same time both appear across a page edge; a huge cursor gives `400`; the API document shows our error |
 | 2. Tolerant readers (built) | The three apps, the admin service and `scripts/demo` accept an array or `{ items }`. The three copies of `unwrap` become one in `web-core` | Live in production before step 3 merges |
-| 3. Bare arrays | The 16 operations return `items`. Admin users, organisations, listings and invites, support requests, applications and versions page, with the "Show more" button the other lists use. Titles come from the new `ids` filter | No bare array is left in the API document; row 51 can be reached in admin users |
+| 3. Bare arrays (built) | The 16 operations return `items`. Admin users, organisations, listings and invites, support requests, applications and versions page, with the "Show more" button the other lists use. Titles come from the new `ids` filter | No bare array is left in the API document; row 51 can be reached in admin users |
 | 4. Error codes | The table above, one service at a time | Each `code` has one status, except the cases listed below |
 | 5. Candidates and outcome | The new endpoints and screens, then failed jobs. Remove `/board` | A listing with 1,000 candidates opens with 25 rows, and "select all" still reaches everyone waiting |
 | 6. Clean up | Remove the array support from step 2 | A search for it finds nothing |
@@ -201,13 +201,16 @@ Every list with a bare array changes shape, and services and apps don't go live 
 - **Open tabs:** one loaded before step 2 fails on the changed lists until it is reloaded. Leaving a few days between steps
   2 and 3 keeps that rare.
 - **Going back:** steps 2 to 4 can be reverted alone. Step 5 keeps `/board` until its screens are proven.
+- **Built differently in step 3:** a candidate's home page reads every application, 100 a request, because "Your turn" on
+  one page would miss a deadline on an older one. The two limits on short lists (100 team invites, 200 listings on an
+  organisation's page) still cut without saying so.
 - **Database:** admin users and organisations need an index on their created date and ID. The others need the ID added to
   their sort; check each query plan before adding more.
 
 ### Keeping it that way
 
-- A test reads every service's API document and fails on a bare array, a list without paging fields, or an undocumented
-  error.
+- `scripts/tests/test_api_document.py` reads the API document and fails on a bare array or a list without paging fields.
+  Step 4 adds undocumented errors.
 - A test fails when one `code` is raised with two statuses. `account_disabled` and `invite_cancelled` are allowed: signing
   in and an admin's action are different situations.
 - The service template gets a paged list to copy, and the engineering design's API conventions link here.

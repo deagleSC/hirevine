@@ -14,6 +14,7 @@ from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
 from hirevine_core.ratelimit import Limit
 from hirevine_events import EventBus
 
@@ -141,15 +142,20 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
         raise
 
 
-@public.get("/applications/mine", response_model=list[schemas.CandidateApplication],
+@public.get("/applications/mine", response_model=schemas.CandidateApplicationPage,
             operation_id="application_mine")
-async def mine(request: Request, principal: Principal = Candidate) -> list[schemas.CandidateApplication]:
+async def mine(request: Request, listing_id: uuid.UUID | None = None, cursor: str | None = None,
+               limit: PageLimit = DEFAULT_LIMIT, principal: Principal = Candidate) -> schemas.CandidateApplicationPage:
+    """The candidate's applications, newest first. `listing_id` finds the one for a job, if they applied."""
     async with _db(request).transaction(principal.claims()) as tx:
-        apps = await repo.for_candidate(tx, principal.user_id)
+        apps = await repo.for_candidate(tx, principal.user_id, job_id=listing_id, before=decode(cursor),
+                                        limit=limit + 1)
+        apps, next_cursor = cut(apps, limit, "created_at")
         runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
         dates = await repo.reply_dates(tx, [(a["workspace_id"], a["job_id"]) for a in apps])
-    return [domain.candidate_view(a, runs[a["id"]],
-                                  reply_by=dates.get(a["job_id"])) for a in apps]
+    return schemas.CandidateApplicationPage(
+        items=[domain.candidate_view(a, runs[a["id"]], reply_by=dates.get(a["job_id"])) for a in apps],
+        next_cursor=next_cursor)
 
 
 @public.get("/applications/mine/{application_id}", response_model=schemas.CandidateApplication,
@@ -218,11 +224,11 @@ async def set_reply_date(listing_id: uuid.UUID, body: schemas.ReplyDate, request
     return body
 
 
-@public.get("/overview", response_model=list[schemas.ListingOverview], operation_id="application_overview")
-async def overview(request: Request, principal: Principal = Manager) -> list[schemas.ListingOverview]:
+@public.get("/overview", response_model=schemas.ListingOverviews, operation_id="application_overview")
+async def overview(request: Request, principal: Principal = Manager) -> schemas.ListingOverviews:
     """The workspace's listings with who is waiting on the team, longest wait first."""
     async with _db(request).transaction(principal.claims()) as tx:
-        return [schemas.ListingOverview(**row) for row in await repo.overview(tx)]
+        return schemas.ListingOverviews.whole([schemas.ListingOverview(**row) for row in await repo.overview(tx)])
 
 
 @internal.get("/listings/{listing_id}/snapshot", response_model=schemas.PipelineSnapshot)

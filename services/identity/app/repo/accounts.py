@@ -7,6 +7,7 @@ from datetime import date, datetime
 from typing import Any
 
 from hirevine_core.db import Tx
+from hirevine_core.pagination import Position
 
 
 async def find_user_by_email(tx: Tx, email: str) -> dict[str, Any] | None:
@@ -169,12 +170,19 @@ _ADMIN_USER = (
 )
 
 
-async def search_users(tx: Tx, q: str, role: str | None, limit: int) -> list[dict[str, Any]]:
-    where = ["(u.email::text ilike :q or p.display_name ilike :q or w.name ilike :q)"]
+async def search_users(tx: Tx, q: str, role: str | None, before: Position | None, limit: int) -> list[dict[str, Any]]:
+    where, params = ["true"], {"n": limit}
+    if q:
+        where.append("(u.email::text ilike :q or p.display_name ilike :q or w.name ilike :q)")
+        params["q"] = f"%{q}%"
     if role:
         where.append("p.role = :role")
-    return await tx.fetch_all(f"{_ADMIN_USER} where {' and '.join(where)} order by u.created_at desc limit :n",
-                              {"q": f"%{q}%", "role": role, "n": limit})
+        params["role"] = role
+    if before:
+        where.append("(u.created_at, u.id) < (:at, :id)")
+        params |= {"at": before[0], "id": before[1]}
+    return await tx.fetch_all(f"{_ADMIN_USER} where {' and '.join(where)} "
+                              "order by u.created_at desc, u.id desc limit :n", params)
 
 
 async def sign_ups(tx: Tx, first: date, last: date) -> list[dict[str, Any]]:
@@ -205,11 +213,17 @@ _ADMIN_WORKSPACE = (
 )
 
 
-async def search_workspaces(tx: Tx, q: str, limit: int) -> list[dict[str, Any]]:
-    return await tx.fetch_all(f"{_ADMIN_WORKSPACE} where w.name ilike :q or exists (select 1 from "
-                              "workspace_members m join users u on u.id = m.profile_id "
-                              "where m.workspace_id = w.id and u.email::text ilike :q) "
-                              "order by w.created_at desc limit :n", {"q": f"%{q}%", "n": limit})
+async def search_workspaces(tx: Tx, q: str, before: Position | None, limit: int) -> list[dict[str, Any]]:
+    where, params = ["true"], {"n": limit}
+    if q:
+        where.append("(w.name ilike :q or exists (select 1 from workspace_members m "
+                     "join users u on u.id = m.profile_id where m.workspace_id = w.id and u.email::text ilike :q))")
+        params["q"] = f"%{q}%"
+    if before:
+        where.append("(w.created_at, w.id) < (:at, :id)")
+        params |= {"at": before[0], "id": before[1]}
+    return await tx.fetch_all(f"{_ADMIN_WORKSPACE} where {' and '.join(where)} "
+                              "order by w.created_at desc, w.id desc limit :n", params)
 
 
 async def admin_workspace(tx: Tx, workspace_id: uuid.UUID) -> dict[str, Any] | None:

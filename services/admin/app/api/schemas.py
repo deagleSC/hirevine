@@ -29,6 +29,10 @@ class AdminUser(BaseModel):
     workspace_name: str | None
 
 
+class AdminUserPage(CursorPage[AdminUser]):
+    pass
+
+
 class AdminPasswordReset(BaseModel):
     user: AdminUser
     token: str = Field(description="For the link to the person's own app. Shown once")
@@ -48,6 +52,10 @@ class AdminWorkspaceRow(BaseModel):
     listings_quota: int | None = None
     applicant_cap: int | None = None
     ai_spent_today_inr: float | None = None
+
+
+class AdminWorkspacePage(CursorPage[AdminWorkspaceRow]):
+    pass
 
 
 class AdminGrant(BaseModel):
@@ -110,6 +118,10 @@ class AdminListing(BaseModel):
     hidden_reason: str | None
 
 
+class AdminListingPage(CursorPage[AdminListing]):
+    pass
+
+
 class AdminWorkspaceMember(BaseModel):
     id: uuid.UUID
     email: str
@@ -158,6 +170,10 @@ class AdminInvite(BaseModel):
     expires_at: datetime
     accepted_at: datetime | None
     workspace_id: uuid.UUID | None
+
+
+class AdminInvitePage(CursorPage[AdminInvite]):
+    pass
 
 
 class AdminCreateInvite(AdminWithReason):
@@ -255,6 +271,10 @@ class AdminServiceJobs(BaseModel):
     outbox_last_error: str | None = None
 
 
+class AdminJobs(CursorPage[AdminServiceJobs]):
+    pass
+
+
 class AdminRetryResult(BaseModel):
     id: uuid.UUID
     status: Literal["resolved", "already_handled", "failed"]
@@ -332,6 +352,10 @@ class SupportRequest(BaseModel):
     preview: str = Field(description="The start of the first message")
     created_at: datetime
     updated_at: datetime
+
+
+class SupportRequestPage(CursorPage[SupportRequest]):
+    pass
 
 
 class SupportMessage(BaseModel):
@@ -470,6 +494,10 @@ class AdminRoadmapCard(BaseModel):
     updated_at: datetime
 
 
+class AdminRoadmapBoard(CursorPage[AdminRoadmapCard]):
+    pass
+
+
 # ---- observability -------------------------------------------------------------------------------
 
 
@@ -537,6 +565,10 @@ class AdminServiceHealth(BaseModel):
     failures: int
     outbox_unsent: int
     outbox_oldest: datetime | None
+
+
+class AdminServiceHealthList(CursorPage[AdminServiceHealth]):
+    pass
 
 
 class AdminSetVendorFigure(BaseModel):

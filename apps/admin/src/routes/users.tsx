@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Search, Users } from "lucide-react";
 import { useState } from "react";
@@ -9,8 +9,9 @@ import { Button } from "@hirevine/ui/components/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
+import { ShowMore, usePages } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
-import { unwrap, unwrapList } from "@hirevine/web-core";
+import { unwrap, unwrapPage } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ResetPassword } from "../components/reset-password";
@@ -57,12 +58,11 @@ function StatusAction({ user }: { user: User }) {
 export function UsersPage() {
   const [q, setQ] = useState("");
   const query = useDebounced(q);
-  const users = useQuery({
-    queryKey: ["users", query],
-    // Keep the rows while a new search loads, so an open dialog in a row isn\'t unmounted.
-    placeholderData: keepPreviousData,
-    queryFn: () => unwrapList(api.GET("/v1/admin/users", { params: { query: { q: query } } })),
-  });
+  const { list: users, rows } = usePages(
+    ["users", query],
+    (page) => unwrapPage(api.GET("/v1/admin/users", { params: { query: { q: query, ...page } } })),
+    { keepPrevious: true },
+  );
   return (
     <AdminShell title="Users">
       <div className="flex flex-col gap-6">
@@ -74,8 +74,8 @@ export function UsersPage() {
           </InputGroupAddon>
         </InputGroup>
         <QueryState isPending={users.isPending} error={users.error} label="users" />
-        {users.data?.length === 0 ? <Nothing icon={Users} title="No one matches" description="Try part of their email address." /> : null}
-        {users.data?.length ? (
+        {rows?.length === 0 ? <Nothing icon={Users} title="No one matches" description="Try part of their email address." /> : null}
+        {rows?.length ? (
           <Table>
             <TableHeader>
               <TableRow>
@@ -90,7 +90,7 @@ export function UsersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.data.map((u) => (
+              {rows.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell className="max-w-32 sm:max-w-72">
                     <div className="truncate font-medium">{u.display_name}</div>
@@ -123,6 +123,7 @@ export function UsersPage() {
             </TableBody>
           </Table>
         ) : null}
+        <ShowMore list={users} />
       </div>
     </AdminShell>
   );

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
-from hirevine_core.db import Database
+from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_events import Envelope
 from hirevine_events.consumers import handle
 from hirevine_events.dispatcher import RecordingDispatcher
@@ -70,7 +70,32 @@ async def test_apply_records_consent_and_starts_resume_analysis(client: AsyncCli
     assert again.status_code == 200 and again.json()["existing"] is True and again.json()["id"] == body["id"]
 
     mine = (await client.get("/v1/application/applications/mine", headers=auth("candidate", candidate))).json()
-    assert [a["id"] for a in mine] == [body["id"]]
+    assert [a["id"] for a in mine["items"]] == [body["id"]] and mine["next_cursor"] is None
+
+
+async def test_a_candidates_applications_page_and_can_be_asked_for_by_job(
+        client: AsyncClient, services: FakeServices, settings: Settings, db: Database) -> None:
+    candidate, url = uuid.uuid4(), "/v1/application/applications/mine"
+    me = auth("candidate", candidate)
+    made = {}
+    for _ in range(3):
+        listing = services.add_listing()
+        r, _ = await apply(client, services, settings, listing=listing, candidate=candidate)
+        made[str(listing.id)] = r.json()["id"]
+    async with db.transaction(SYSTEM_CLAIMS) as tx:  # the same moment, so only the ID tells them apart
+        await tx.execute("update applications set created_at = now() where candidate_id = :c", {"c": candidate})
+    seen, cursor = [], ""
+    for _ in made:
+        page = (await client.get(url, params={"limit": 1, "cursor": cursor}, headers=me)).json()
+        seen += [a["id"] for a in page["items"]]
+        cursor = page["next_cursor"]
+    assert sorted(seen) == sorted(made.values()) and cursor is None
+
+    for listing_id, application_id in made.items():
+        page = (await client.get(url, params={"listing_id": listing_id, "limit": 1}, headers=me)).json()
+        assert [a["id"] for a in page["items"]] == [application_id] and page["next_cursor"] is None
+    assert (await client.get(url, params={"listing_id": str(uuid.uuid4())}, headers=me)).json()["items"] == []
+    assert (await client.get(url, params={"cursor": "abc"}, headers=me)).json()["code"] == "bad_cursor"
 
 
 async def test_ctc_in_rupees_is_read_as_lakhs_and_shown_to_the_manager(client: AsyncClient, services: FakeServices,
@@ -551,7 +576,7 @@ async def test_overview_counts_who_waits_on_the_team(client: AsyncClient, servic
     await scored(db, elsewhere, x.json()["id"], 90)
 
     async def overview() -> dict[str, dict[str, Any]]:
-        rows = (await client.get("/v1/application/overview", headers=manager)).json()
+        rows = (await client.get("/v1/application/overview", headers=manager)).json()["items"]
         return {r["listing_id"]: r for r in rows}
 
     assert {k: (v["applicants"], v["waiting"], v["in_progress"]) for k, v in (await overview()).items()} == {
@@ -596,7 +621,8 @@ async def test_candidates_see_how_long_a_stage_takes_and_when_to_expect_a_decisi
     assert past.status_code == 400 and past.json()["code"] == "date_passed"
     assert (await client.put(url, headers=manager, json={"reply_by": day.isoformat()})).status_code == 200
     assert (await client.get(mine, headers=me)).json()["reply_by"] == day.isoformat()
-    assert (await client.get("/v1/application/applications/mine", headers=me)).json()[0]["reply_by"] == day.isoformat()
+    listed = (await client.get("/v1/application/applications/mine", headers=me)).json()["items"]
+    assert listed[0]["reply_by"] == day.isoformat()
     board = f"/v1/application/listings/{listing.id}/board"
     assert (await client.get(board, headers=manager)).json()["reply_by"] == day.isoformat()
 

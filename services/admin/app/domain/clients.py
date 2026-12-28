@@ -21,6 +21,11 @@ def items(body: Any) -> list[Any]:
     return body["items"] if isinstance(body, dict) else body
 
 
+def page(body: Any) -> dict[str, Any]:
+    """The same for a list that pages: its rows and `next_cursor`. A bare array is the last page."""
+    return body if isinstance(body, dict) else {"items": body, "next_cursor": None}
+
+
 class Downstream:
     def __init__(self, settings: Settings) -> None:
         self.s = settings

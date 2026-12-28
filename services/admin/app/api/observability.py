@@ -135,12 +135,12 @@ async def _timed(service: str, call: Any) -> schemas.AdminServiceHealth:
         outbox_oldest=jobs.outbox_oldest)
 
 
-@desk.get("/services", response_model=list[schemas.AdminServiceHealth], operation_id="admin_service_health")
-async def services(request: Request, principal: Principal = Admin) -> list[schemas.AdminServiceHealth]:
+@desk.get("/services", response_model=schemas.AdminServiceHealthList, operation_id="admin_service_health")
+async def services(request: Request, principal: Principal = Admin) -> schemas.AdminServiceHealthList:
     """Ask every service for its failed jobs and time the answer, which includes waking it and its database."""
     names = list(request.app.state.settings.job_service_urls)
-    return list(await asyncio.gather(*(_timed(n, _service_jobs(request, n)) for n in names),
-                                     _timed("admin", _own_jobs(request))))
+    return schemas.AdminServiceHealthList.whole(list(await asyncio.gather(
+        *(_timed(n, _service_jobs(request, n)) for n in names), _timed("admin", _own_jobs(request)))))
 
 
 @desk.put("/vendors/{vendor}/figures/{figure}", response_model=schemas.AdminObservability,
