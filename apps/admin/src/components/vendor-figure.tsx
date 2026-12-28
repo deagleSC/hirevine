@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
-import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Button } from "@hirevine/ui/components/button";
@@ -14,22 +13,13 @@ import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-
-type Vendor = Schemas["AdminVendor"];
-type Figure = Schemas["AdminVendorFigure"];
-
-const amount = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: n < 100 ? 2 : 0 });
-
-function used({ value, limit, unit }: Figure) {
-  if (value === null) return limit === null ? "Not set" : `Not set, limit ${amount(limit)} ${unit}`;
-  return `${amount(value)}${limit === null ? "" : ` of ${amount(limit)}`} ${unit}`;
-}
+import { used, type Figure, type Vendor } from "../lib/integrations";
 
 const LEVEL: Record<Figure["level"], { bar: string; text: string; word: string | null }> = {
   ok: { bar: "[&>[data-slot=progress-indicator]]:bg-muted-foreground", text: "", word: null },
   unknown: { bar: "", text: "", word: null },
-  warning: { bar: "[&>[data-slot=progress-indicator]]:bg-warning-foreground", text: "text-warning-foreground", word: "Close to the limit" },
-  over: { bar: "[&>[data-slot=progress-indicator]]:bg-danger-foreground", text: "text-danger-foreground", word: "At the limit" },
+  warning: { bar: "[&>[data-slot=progress-indicator]]:bg-warning-foreground", text: "text-warning-foreground", word: "Approaching the limit" },
+  over: { bar: "[&>[data-slot=progress-indicator]]:bg-danger-foreground", text: "text-danger-foreground", word: "Limit reached" },
 };
 
 /** Types in a figure from the vendor's own dashboard, or the limit our plan has. */
@@ -76,7 +66,7 @@ function FigureDialog({ vendor, figure }: { vendor: Vendor; figure: Figure }) {
           <DialogHeader>
             <DialogTitle>{figure.label}</DialogTitle>
             <DialogDescription>
-              {live ? "We read this figure ourselves. You can set the limit our plan has." : (
+              {live ? "This metric is read automatically. You can set the limit of our plan." : (
                 <>
                   Copy it from <a href={vendor.dashboard_url} target="_blank" rel="noreferrer" className="text-link">{vendor.name}&apos;s dashboard</a>.
                 </>
@@ -93,7 +83,7 @@ function FigureDialog({ vendor, figure }: { vendor: Vendor; figure: Figure }) {
             <Field>
               <FieldLabel htmlFor={`${id}-limit`}>Limit ({figure.unit})</FieldLabel>
               <Input id={`${id}-limit`} type="number" inputMode="decimal" min={0} step="any" placeholder={figure.own_limit === null && figure.limit !== null ? String(figure.limit) : ""} value={limit} onChange={(e) => setLimit(e.target.value)} />
-              <FieldDescription>Leave it empty to use the free plan&apos;s.</FieldDescription>
+              <FieldDescription>Leave empty to use the free plan&apos;s limit.</FieldDescription>
             </Field>
           </FieldGroup>
           {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
@@ -107,29 +97,37 @@ function FigureDialog({ vendor, figure }: { vendor: Vendor; figure: Figure }) {
   );
 }
 
-/** One limit: how much of it is used, as words and a bar, and where the figure came from. */
-export function VendorFigure({ vendor, figure: f }: { vendor: Vendor; figure: Figure }) {
+/** A metric in one line, with a bar when it has a limit. The colour never stands alone: the words say it too. */
+export function FigureLine({ vendor, figure: f }: { vendor: Vendor; figure: Figure }) {
   const level = LEVEL[f.level];
   const share = f.value !== null && f.limit ? Math.min(100, (f.value / f.limit) * 100) : null;
   return (
+    <span className="flex min-w-0 flex-col gap-1.5">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+        <span className="text-muted-foreground">{f.label}</span>
+        <span className={cn("tabular-nums", level.text, f.value === null && "text-muted-foreground")}>{used(f)}</span>
+      </span>
+      {share !== null ? <Progress value={share} aria-label={`${vendor.name}: ${f.label}`} className={cn("h-1.5 bg-muted", level.bar)} /> : null}
+    </span>
+  );
+}
+
+/** A metric in full: the line above, where it came from, and the way to correct it. */
+export function VendorFigure({ vendor, figure: f }: { vendor: Vendor; figure: Figure }) {
+  const level = LEVEL[f.level];
+  return (
     <li className="flex items-start gap-2">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
-          <span>{f.label}</span>
-          <span className={cn("tabular-nums", level.text, f.value === null && "text-muted-foreground")}>
-            {used(f)}
-          </span>
-        </div>
-        {share !== null ? <Progress value={share} aria-label={`${vendor.name}: ${f.label}`} className={cn("h-1.5 bg-muted", level.bar)} /> : null}
+        <FigureLine vendor={vendor} figure={f} />
         <p className="text-xs text-muted-foreground">
           {level.word ? <span className={cn("font-medium", level.text)}>{level.word}. </span> : null}
-          {f.source === "live" && f.at ? <>Live, <TimeAgo at={f.at} />. </> : null}
-          {f.source === "typed" && f.at ? <>Typed in <TimeAgo at={f.at} />{f.old ? ", so it needs updating" : ""}. </> : null}
+          {f.source === "live" && f.at ? <>Live, updated <TimeAgo at={f.at} />. </> : null}
+          {f.source === "typed" && f.at ? <>Entered manually <TimeAgo at={f.at} />{f.old ? ", so it is out of date" : ""}. </> : null}
           {f.error ? `The last check failed: ${f.error.charAt(0).toLowerCase()}${f.error.slice(1)}. ` : null}
           {f.note ? `${f.note}.` : null}
         </p>
       </div>
-      <FigureDialog vendor={vendor} figure={f} />
+      {f.activity ? null : <FigureDialog vendor={vendor} figure={f} />}
     </li>
   );
 }

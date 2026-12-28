@@ -109,6 +109,6 @@ test("the admin app shows a week of enquiries and sign-ups, and says that visits
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(page).toHaveURL(/\/site\?week=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("row")).toHaveCount(8);
-  await page.getByRole("link", { name: "Setup instructions" }).click();
-  await expect(page.getByRole("heading", { name: "Site analytics", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "View the PostHog integration" }).click();
+  await expect(page.getByRole("link", { name: "Dashboard of PostHog" })).toBeInViewport();
 });

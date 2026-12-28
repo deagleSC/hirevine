@@ -153,6 +153,18 @@ const listingAnalyticsRoute = createRoute({
   },
 });
 
+const ReportsPage = lazy(() => import("./routes/reports").then((m) => ({ default: m.ReportsPage })));
+const ReportPage = lazy(() => import("./routes/reports").then((m) => ({ default: m.ReportPage })));
+
+const reportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/reports/$reportId",
+  component: function ReportRoute() {
+    const { reportId } = reportRoute.useParams();
+    return <Protected><ReportPage key={reportId} reportId={reportId} /></Protected>;
+  },
+});
+
 const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -208,6 +220,8 @@ const routeTree = rootRoute.addChildren([
   outcomeCandidateRoute,
   listingAnalyticsRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/analytics", component: () => <Protected><AnalyticsPage /></Protected> }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/reports", component: () => <Protected><ReportsPage /></Protected> }),
+  reportRoute,
   createRoute({ getParentRoute: () => rootRoute, path: "/plan", component: () => <Protected><PlanPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/notifications", component: () => <Protected><NotificationsPage /></Protected> }),
   createRoute({ getParentRoute: () => rootRoute, path: "/platform", component: () => <Protected><PlatformPage /></Protected> }),

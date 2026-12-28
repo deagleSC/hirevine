@@ -10,6 +10,8 @@ class Settings(ServiceSettings):
     # The listing's pipeline (stage order and pass marks) and the frozen outcome decisions and scores.
     listing_url: str = "http://localhost:8003"
     outcome_url: str = "http://localhost:8012"
+    # The organisation's listing allowance and applicant limits, for the usage report.
+    plan_url: str = "http://localhost:8008"
 
     # The same model prices the plan service uses (rupees per million tokens), so cost here matches the budgets.
     model_prices: str = "{}"

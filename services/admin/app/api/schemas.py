@@ -465,43 +465,6 @@ class AdminEnquirySetStatus(BaseModel):
     status: Literal["new", "contacted", "closed"]
 
 
-# ---- roadmap board -------------------------------------------------------------------------------
-
-RoadmapStatus = Literal["later", "next", "doing", "done"]
-RoadmapTrack = Literal["polish", "run", "prove", "beyond"]
-CardLink = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500, pattern=r"^https://[^\s]+$")]
-
-
-class AdminRoadmapEdit(BaseModel):
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-    track: RoadmapTrack
-    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)] = ""
-    link: CardLink | None = Field(default=None, description="The issue or pull request")
-
-
-class AdminRoadmapNew(AdminRoadmapEdit):
-    status: RoadmapStatus = "later"
-
-
-class AdminRoadmapMove(BaseModel):
-    status: RoadmapStatus
-    before: uuid.UUID | None = Field(default=None, description="The card it goes above. Left out, it goes last")
-
-
-class AdminRoadmapCard(BaseModel):
-    id: uuid.UUID
-    title: str
-    track: RoadmapTrack
-    status: RoadmapStatus
-    notes: str
-    link: str | None
-    updated_at: datetime
-
-
-class AdminRoadmapBoard(CursorPage[AdminRoadmapCard]):
-    pass
-
-
 # ---- observability -------------------------------------------------------------------------------
 
 
@@ -510,6 +473,7 @@ class AdminVendorFigure(BaseModel):
     label: str
     unit: str
     note: str
+    activity: bool = Field(description="How busy it is, with no limit to run into. Always read live")
     value: float | None
     limit: float | None
     own_limit: float | None = Field(description="The limit an admin set, when it isn't the free plan's")
@@ -523,6 +487,7 @@ class AdminVendorFigure(BaseModel):
 class AdminVendor(BaseModel):
     key: str
     name: str
+    category: str
     purpose: str
     dashboard_url: str
     status_url: str
@@ -551,8 +516,18 @@ class AdminWorkflowRun(BaseModel):
     url: str
 
 
+class AdminAttention(BaseModel):
+    area: Literal["integrations", "releases"] = Field(description="The part of Observability that explains it")
+    vendor: str | None = Field(description="The integration's key, when it is about one")
+    title: str
+    detail: str
+    severe: bool = Field(description="Something is down or used up, not only close to it")
+
+
 class AdminObservability(BaseModel):
-    problems: list[str] = Field(description="What needs a look now, in words")
+    attention: list[AdminAttention] = Field(description="What needs attention now, the severe first")
+    # The same in one line each, for a tab opened before `attention` existed. Remove it in a later release.
+    problems: list[str] = Field(description="Use `attention`")
     vendors: list[AdminVendor]
     deployments: list[AdminDeployment]
     deployments_connected: bool

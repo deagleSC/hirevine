@@ -16,7 +16,7 @@ const app = (name: string, port: number, env: Record<string, string> = {}) => ({
 const GROUPS: Record<string, string[]> = {
   pages: ["accessibility", "motion", "theme"],
   stages: ["assessment", "builder", "interview"],
-  tools: ["apply", "engineering", "metadata", "site-analytics", "takehome"],
+  tools: ["apply", "metadata", "observability", "site-analytics", "takehome"],
 };
 const files = (names: string[]) => names.map((n) => `**/${n}.spec.ts`);
 const group = process.env.E2E_GROUP;

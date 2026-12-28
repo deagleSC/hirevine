@@ -12,13 +12,12 @@ from fastapi import APIRouter, Query, Request
 from pydantic import AwareDatetime
 
 from hirevine_core.auth import Principal, require_role, require_service
-from hirevine_core.db import SYSTEM_CLAIMS, Database
-from hirevine_core.errors import Problem
+from hirevine_core.db import SYSTEM_CLAIMS
 
 from app.api import schemas
+from app.api.common import claims_of, db_of, services_of
 from app.config import Settings
 from app.domain import metrics
-from app.domain.clients import Services
 from app.repo import facts
 
 public = APIRouter(prefix="/v1/analytics", tags=["analytics"])
@@ -26,22 +25,8 @@ internal = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=Fa
 Manager = require_role("manager")
 
 
-def _db(request: Request) -> Database:
-    return request.app.state.db
-
-
-def _services(request: Request) -> Services:
-    return request.app.state.services
-
-
 def _settings(request: Request) -> Settings:
     return request.app.state.settings
-
-
-def _claims(principal: Principal) -> dict[str, Any]:
-    if principal.workspace_id is None:
-        raise Problem(409, "no_workspace", "This account has no workspace")
-    return principal.claims()
 
 
 def _times(row: dict[str, Any] | None) -> schemas.AnalyticsListingTimes:
@@ -54,7 +39,7 @@ def _times(row: dict[str, Any] | None) -> schemas.AnalyticsListingTimes:
 async def listing(listing_id: uuid.UUID, request: Request, principal: Principal = Manager) -> schemas.ListingAnalytics:
     """One listing: the funnel, completion, drop-off, time and scores per node, the pass rates (fairness view), AI
     agreement, frozen outcomes once closed, and applications per day."""
-    async with _db(request).transaction(_claims(principal)) as tx:
+    async with db_of(request).transaction(claims_of(principal)) as tx:
         rows = await facts.listings(tx, [listing_id])
         apps = await facts.applications(tx, listing_id)
         runs = await facts.stage_runs(tx, listing_id)
@@ -63,7 +48,7 @@ async def listing(listing_id: uuid.UUID, request: Request, principal: Principal 
     decisions: list[dict[str, Any]] = []
     # Only a listing this workspace can see is looked up in the other services (they read with system rights).
     if row is not None:
-        services = _services(request)
+        services = services_of(request)
         pipeline, decisions = await asyncio.gather(services.pipeline(listing_id), services.decisions([listing_id]))
     day = lambda k: row[k].astimezone(metrics.IST).date() if row and row.get(k) else None  # noqa: E731
     report = metrics.listing_report(apps, runs, pipeline, decisions, start=day("published_at"), end=day("closed_at"))
@@ -75,11 +60,11 @@ async def overview(request: Request, principal: Principal = Manager,
                    days: int = Query(30, ge=7, le=90)) -> schemas.Overview:
     """Every listing in the workspace: totals, applications per day over the last `days` (IST), the funnel across
     listings and one row per listing."""
-    async with _db(request).transaction(_claims(principal)) as tx:
+    async with db_of(request).transaction(claims_of(principal)) as tx:
         rows = await facts.listings(tx)
         apps = await facts.applications(tx)
         runs = await facts.stage_runs(tx)
-    decisions = await _services(request).decisions([r["listing_id"] for r in rows])
+    decisions = await services_of(request).decisions([r["listing_id"] for r in rows])
     return schemas.Overview(**overview_report(rows, apps, runs, decisions, days))
 
 
@@ -145,7 +130,7 @@ async def ai_cost(request: Request, days: int = Query(30, ge=1, le=365), workspa
     `days`. Candidates are everyone who applied to the listing, whenever they applied."""
     settings = _settings(request)
     since = datetime.now(UTC) - timedelta(days=days)
-    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+    async with db_of(request).transaction(SYSTEM_CLAIMS) as tx:
         rows = await facts.cost_by_listing(tx, since, workspace_id)
         ids = [r["listing_id"] for r in rows if r["listing_id"] is not None]
         candidates = await facts.candidates_by_listing(tx, ids)
@@ -157,7 +142,7 @@ async def ai_cost(request: Request, days: int = Query(30, ge=1, le=365), workspa
 async def voice_minutes(request: Request, since: AwareDatetime,
                         caller: str = require_service("admin")) -> dict[str, float]:
     """Minutes of voice interviews started since then, for the admin app's Observability page."""
-    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+    async with db_of(request).transaction(SYSTEM_CLAIMS) as tx:
         return {"minutes": round(await facts.voice_minutes_since(tx, since), 1)}
 
 

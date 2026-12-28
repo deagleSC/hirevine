@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, ChartColumn, Gauge, Users } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, FileText, Gauge, Users } from "lucide-react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { useEffect } from "react";
 
@@ -57,7 +57,7 @@ function Bell() {
   );
 }
 
-/** The manager app's shell: sidebar with Listings, Analytics, Plan and an admin's Team, the user menu and a top bar.
+/** The manager app's shell: sidebar with Listings, Analytics, Reports, Plan and an admin's Team, the user menu and a top bar.
  *  On a listing's pages the sidebar folds to icons when the listing opens.
  *  `assistant` is a listing: its candidate chat sits on the left of the page, or opens from the corner.
  *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
@@ -97,6 +97,7 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinA
       nav={[
         { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") },
         { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" },
+        { title: "Reports", href: "/reports", icon: FileText, active: path.startsWith("/reports") },
         { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
         ...(user.workspace?.role === "admin" ? [{ title: "Team", href: "/team", icon: Users, active: path === "/team" }] : []),
       ]}

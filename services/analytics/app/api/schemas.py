@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal, Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
+
+from app.domain.reports import ReportKind, Unit
+
+#: The longest period a report covers: a year, leap day included.
+MAX_REPORT_DAYS = 366
 
 
 class ScoreBin(BaseModel):
@@ -144,3 +150,91 @@ class AiCost(BaseModel):
     cost_per_candidate_inr: float | None
     voice_price_inr_per_minute: float
     listings: list[ListingCost]
+
+
+class NewReport(BaseModel):
+    kind: ReportKind
+    start: date = Field(description="First day, in Indian time")
+    end: date = Field(description="Last day, included")
+    listing_ids: list[uuid.UUID] | None = Field(None, min_length=1, max_length=200,
+                                                description="Left out: every listing")
+
+    @model_validator(mode="after")
+    def _period(self) -> Self:
+        if self.end < self.start:
+            raise ValueError("The period can't end before it starts")
+        if (self.end - self.start).days >= MAX_REPORT_DAYS:
+            raise ValueError("A report covers at most a year")
+        return self
+
+
+class ReportFigure(BaseModel):
+    key: str
+    label: str
+    value: float | None
+    unit: Unit
+    #: The same figure for the days just before, where comparing is fair.
+    previous: float | None
+    hint: str | None
+
+
+class ReportColumn(BaseModel):
+    key: str
+    label: str
+    unit: Unit
+
+
+class ReportTable(BaseModel):
+    """Each row has one cell per column. A `listing` cell holds the listing's ID, a `date` cell YYYY-MM-DD, and a
+    `percent` cell a share from 0 to 1."""
+
+    key: str
+    title: str
+    description: str
+    columns: list[ReportColumn]
+    rows: list[list[str | float | None]]
+
+
+class ReportScores(BaseModel):
+    label: str
+    scored: int
+    median: float | None
+    histogram: list[ScoreBin]
+
+
+class ReportContent(BaseModel):
+    figures: list[ReportFigure]
+    funnel: list[FunnelStep]
+    applications_per_day: list[DayCount]
+    scores: list[ReportScores]
+    tables: list[ReportTable]
+    notes: list[str]
+
+
+class SavedReportSummary(BaseModel):
+    id: uuid.UUID
+    kind: ReportKind
+    start_day: date
+    end_day: date
+    listing_ids: list[uuid.UUID] | None
+    created_by: uuid.UUID | None
+    created_at: datetime
+
+
+class SavedReport(SavedReportSummary):
+    content: ReportContent
+
+
+class LoggedDecision(BaseModel):
+    """One decision to advance or stop a candidate at a stage."""
+
+    id: uuid.UUID
+    application_id: uuid.UUID
+    listing_id: uuid.UUID
+    node_type: str
+    score_status: Literal["scored", "needs_review"] | None
+    score: float | None
+    recommendation: Literal["advance", "stop"] | None
+    decision: Literal["advanced", "stopped"]
+    decided_by: Literal["manager", "auto"]
+    decided_at: datetime

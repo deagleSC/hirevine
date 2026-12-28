@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -167,4 +167,32 @@ test("JD to released outcome across every stage, with the analytics to show for 
   const listingRow = manager.getByRole("row", { name: new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
   await expect(listingRow).toContainText("AI interview (1)");
   await shot(manager, "01-analytics-overview");
+
+  // 10. Two saved reports: the summary has the shortlist, and the AI decision record's log has every decision.
+  await manager.getByRole("link", { name: "Reports", exact: true }).click();
+  await expect(manager.getByText("No saved reports")).toBeVisible();
+  await manager.getByRole("button", { name: "Generate report" }).click();
+  await manager.waitForURL(/\/reports\/[0-9a-f-]{36}$/);
+  await expect(manager.getByRole("row", { name: /Outcomes released/ })).toContainText(title);
+  const figure = (name: string) => manager.locator("dl > div").filter({ has: manager.getByText(name, { exact: true }) });
+  await expect(figure("Candidates shortlisted")).toContainText("1");
+  await shot(manager, "04-report-summary");
+
+  await manager.getByRole("link", { name: "Reports", exact: true }).first().click();
+  await manager.getByRole("radio", { name: "AI decision record" }).click();
+  await manager.getByRole("button", { name: "Generate report" }).click();
+  await expect(manager.getByRole("heading", { level: 1, name: "AI decision record" })).toBeVisible();
+  const decided = Number(await figure("Stage decisions").locator("dd").first().textContent());
+  expect(decided).toBeGreaterThanOrEqual(4);
+  const [log] = await Promise.all([manager.waitForEvent("download"), manager.getByRole("button", { name: "Download log" }).click()]);
+  const lines = readFileSync(await log.path(), "utf8").trim().split("\r\n");
+  expect(lines).toHaveLength(decided + 1);
+  expect(lines.join()).not.toContain("Meera");
+  await shot(manager, "05-report-ai-decisions");
+
+  await manager.getByRole("button", { name: "Delete" }).click();
+  await manager.getByRole("button", { name: "Delete report" }).click();
+  await manager.waitForURL(/\/reports$/);
+  await expect(manager.getByRole("link", { name: "Hiring summary" })).toBeVisible();
+  await expect(manager.getByRole("link", { name: "AI decision record" })).toHaveCount(0);
 });

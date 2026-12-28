@@ -23,7 +23,7 @@ and `NEXT_PUBLIC_CANDIDATE_URL` set to your local addresses, because a productio
 | Main content on a mid-range phone | Every night on the live sites (`speed.yml`) | 2,500 ms |
 | First request after a quiet spell | Every night on the live services | 4,000 ms. The target is 3,000 ms, and one night's figure varies by about half a second |
 
-The nightly run shows on the admin app's observability page under "Checks and releases", and counts as a problem there
+The nightly run shows on the admin app's Observability page, under Releases, and counts as a problem there
 when it fails. Its figures are on the run's own page on GitHub.
 
 ## Changes, Dec 26, 2026

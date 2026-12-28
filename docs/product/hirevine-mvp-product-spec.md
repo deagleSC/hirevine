@@ -252,6 +252,8 @@ Admins cannot read candidates' resumes or answers by default. Opening one requir
 - Applicants per listing against the cap.
 - Fairness view: pass rates per node, for managers to spot a node that filters unevenly (no protected data is collected, so this is a prompt to review, not a demographic report).
 
+**Reports.** For a period of up to a year, for every listing or some: hiring summary, pipeline and speed, assessment quality, AI decision record and usage. Saved with the numbers of that day, exported as CSV or PDF. [What each one counts](../engineering/organisation-reports.md).
+
 ## Out of scope
 
 These are deliberately left out of the demo and the MVP, and come beyond MVP; the data model leaves room for each.
@@ -263,7 +265,7 @@ These are deliberately left out of the demo and the MVP, and come beyond MVP; th
 | WhatsApp notifications | Later | In-app notifications |
 | Phone-number sign-in | Later | Email and password sign-in |
 | Google sign-in, MFA and SSO | With the move to AWS (Cognito) | Email and password; a user who forgets their password contacts support and gets a reset link |
-| Custom roles, one person in several organisations, org analytics | Later | Fixed roles; one organisation per person |
+| Custom roles, one person in several organisations | Later | Fixed roles; one organisation per person |
 | Candidate analytics, preparation, paid candidate plan | Later | Candidates use everything free |
 | OA proctoring | Later | Server timer, question pools, moderate weight |
 | Other take-home types (live coding, file bundles, private repos) | Later | Public GitHub link or a document |

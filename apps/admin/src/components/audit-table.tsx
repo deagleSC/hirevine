@@ -24,15 +24,11 @@ function Target({ e }: { e: Entry }) {
     );
   }
   if (e.target_type === "roadmap_card") {
-    return (
-      <Link to="/engineering/roadmap" className="text-link hover:opacity-80">
-        {typeof e.detail.title === "string" ? e.detail.title : "Roadmap card"}
-      </Link>
-    );
+    return typeof e.detail.title === "string" ? e.detail.title : "Roadmap card"; // the board is gone, its history isn't
   }
   if (e.target_type === "vendor") {
     return (
-      <Link to="/engineering/observability" className="text-link capitalize hover:opacity-80">
+      <Link to="/observability/integrations" hash={e.target_id} className="text-link capitalize hover:opacity-80">
         {e.target_id}
       </Link>
     );

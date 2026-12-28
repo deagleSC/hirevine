@@ -1,8 +1,0 @@
-{
-  "extends": ["//"],
-  "tasks": {
-    "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**/*.md", "$TURBO_ROOT$/services/voice-agent/README.md"]
-    }
-  }
-}

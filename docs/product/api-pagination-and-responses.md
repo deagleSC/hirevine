@@ -147,7 +147,7 @@ usage pages can ask for the titles they show instead of relying on the first pag
 
 | Endpoint | Why |
 | --- | --- |
-| `GET /v1/admin/roadmap` and its four changes, `/admin/observability/services` | Small and shown whole. Return `items` with `next_cursor: null` |
+| `GET /v1/admin/observability/services` | Small and shown whole. Returns `items` with `next_cursor: null` |
 | `GET /v1/application/overview` | One row per listing, limited by the plan. Same shape change |
 | `GET /v1/screening/resumes/mine` | The latest five, on purpose. Same shape change |
 | `GET /v1/plan/usage`, `/identity/team`, `/admin/workspaces/{id}` | One item holding short lists. Team invites stop at 100 and an organisation's listings at 200, so add a total to show when some are missing |
