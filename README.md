@@ -10,7 +10,7 @@ Paste a job description and Hirevine builds a hiring pipeline: resume analysis, 
 AI interview and an outcome for every candidate. Every score quotes the evidence behind it, and nobody is rejected
 without a person deciding.
 
-![A published five-step pipeline in the manager app](docs/screenshots/phase-8/03-demo-candidates-board-dark.png)
+![The Hirevine home page](docs/screenshots/neumorphic/01-marketing-home-dark.png)
 
 ## How it works
 

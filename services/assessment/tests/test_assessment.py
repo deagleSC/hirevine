@@ -109,7 +109,12 @@ async def test_each_candidate_gets_a_seeded_draw_with_the_right_mix(client: Asyn
     sa = await start(client, a, va["id"])
     sb = await start(client, b, vb["id"])
     assert [q["kind"] for q in sa["questions"]] == ["mcq"] * 7 + ["open"] * 3
-    assert {q["id"] for q in sa["questions"]} != {q["id"] for q in sb["questions"]}
+    # Two seeds can land on the same paper by chance, so compare several candidates instead of only two.
+    papers = [sa, sb]
+    for _ in range(6):
+        inv = await invite(db, listing_id, ws)
+        papers.append(await start(client, inv, (await mine(client, inv))["id"]))
+    assert len({frozenset(q["id"] for q in paper["questions"]) for paper in papers}) > 1
     assert all("answer_index" not in q and "rubric" not in q for q in sa["questions"])
     # The pool was generated once, at publish; invites reuse it.
     assert services.calls == 1
