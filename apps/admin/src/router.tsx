@@ -1,11 +1,12 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate } from "@tanstack/react-router";
-import { useCallback, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, type ComponentType, type ReactNode } from "react";
 
+import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { pageSearch } from "@hirevine/web-core/pages";
 import { AuthPage, CrashScreen, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
+import { AdminShell } from "./components/shell";
 import { APP_URLS } from "./env";
-import { AiUsagePage } from "./routes/ai-usage";
 import { AuditPage } from "./routes/audit";
 import { EnquiriesPage, type EnquiryFilter } from "./routes/enquiries";
 import { EnquiryPage } from "./routes/enquiry";
@@ -17,12 +18,15 @@ import { ObservabilityPage } from "./routes/observability";
 import { PreferencesPage } from "./routes/preferences";
 import { ReleasesPage } from "./routes/releases";
 import { ServicesPage } from "./routes/services";
-import { SitePage } from "./routes/site";
 import { SupportPage, type SupportFilter } from "./routes/support";
 import { SupportRequestPage } from "./routes/support-request";
 import { UsersPage } from "./routes/users";
 import { WorkspacePage } from "./routes/workspace";
 import { WorkspacesPage } from "./routes/workspaces";
+
+// The pages that draw charts, whose library is most of what they weigh.
+const AiUsagePage = lazy(() => import("./routes/ai-usage").then((m) => ({ default: m.AiUsagePage })));
+const SitePage = lazy(() => import("./routes/site").then((m) => ({ default: m.SitePage })));
 
 const TAGLINE = ["Operations for Hirevine.", "For administrators only."] as const;
 
@@ -43,17 +47,29 @@ function SignIn() {
   );
 }
 
+/** While a page's code downloads: the shell stays, so nothing flashes to an empty screen. */
+function Loading() {
+  return (
+    <AdminShell title="Loading">
+      <div className="flex flex-col gap-3" role="status" aria-label="Loading the page">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-40" />
+      </div>
+    </AdminShell>
+  );
+}
+
 function Protected({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const toSignIn = useCallback(() => void navigate({ to: "/sign-in" }), [navigate]);
   return (
     <RoleGate role="admin" urls={APP_URLS} onSignedOut={toSignIn}>
-      {children}
+      <Suspense fallback={<Loading />}>{children}</Suspense>
     </RoleGate>
   );
 }
 
-const page = (path: string, Page: () => ReactNode) =>
+const page = (path: string, Page: ComponentType) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: () => <Protected><Page /></Protected> });
 
 const workspaceRoute = createRoute({
