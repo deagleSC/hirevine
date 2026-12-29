@@ -60,6 +60,6 @@ with the score, the AI's recommendation, the decision, whether a person or a rul
 
 ## Deploying it
 
-The migration runs on merge. The usage report's plan limits need two production settings, which
-`node scripts/production-env.mjs --push --only analytics,plan` sends: `ANALYTICS_PLAN_URL`, and analytics' public key in
-`PLAN_SERVICE_TRUSTED_KEYS`. Everything else works without them.
+The migration runs on merge. The usage report's plan limits need two production settings, `ANALYTICS_PLAN_URL` and
+analytics' public key in `PLAN_SERVICE_TRUSTED_KEYS`. Both have been live since Dec 29, 2026. If either changes, run
+`node scripts/production-env.mjs --push --only analytics,plan` and deploy the two services again.

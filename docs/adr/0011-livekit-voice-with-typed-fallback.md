@@ -1,6 +1,6 @@
 # ADR 0011: Voice interviews run on LiveKit as a speech bridge; typing is a full alternative
 
-Status: accepted (December 2026). Supersedes [ADR 0009](0009-voice-interview.md).
+Status: accepted (December 2026). Supersedes v1's ADR 0009, which recorded one spoken answer at a time.
 
 **Amended Dec 23, 2026:** after the first live interviews, candidates no longer choose typing or switch to it. Typing
 stays in the service for servers without LiveKit keys. An alternative for people who can't use voice will be designed
@@ -39,4 +39,4 @@ voice failure leaves the candidate a working path instead of a dead end.
 - Rejoin is allowed until the end; the room survives a drop for two minutes, and a new agent picks up from the
   transcript after that.
 - Real-device checks (Android over 4G, mobile Safari) can't run in CI and are listed in the Phase 6 doc.
-- ADR 0009's per-question recording and Whisper transcription is retired; its "no audio kept" rule stands.
+- v1's per-question recording and Whisper transcription is retired; its "no audio kept" rule stands.

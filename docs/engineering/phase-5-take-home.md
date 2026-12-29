@@ -118,5 +118,3 @@ stronger model for `takehome_review` in `MODEL_OVERRIDES` and run it again.
 - `e2e/tests/takehome.spec.ts`: refused private link and oversized document, then a Markdown hand-in with a planted
   line reviewed and flagged; and a missed deadline, an extension, and a GitHub hand-in pinned and reviewed (needs
   internet: it hands in this public repository). All 14 e2e journeys pass on the full local stack.
-
-Screenshots: [docs/screenshots/phase-5](../screenshots/phase-5).

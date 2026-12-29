@@ -1,6 +1,6 @@
 # Hirevine MVP engineering design
 
-Last updated Dec 24, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
+Last updated Dec 29, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/NnycE7ekvhyMoDKPx9b6h2); this file is an exported copy.
 
 **Contents:** [How to use this doc](#how-to-use-this-doc) · [Summary](#summary) · [Engineering principles](#engineering-principles) · [High-level design](#high-level-design-hld) · [Event-driven design](#event-driven-design) · [Tech stack](#tech-stack) · [Trade-offs](#trade-offs) · [Repo structure](#repo-structure) · [Low-level design](#low-level-design-lld) · [Data model](#data-model-and-relationships) · [Security](#security-privacy-and-ai-quality) · [Deployment](#deployment) · [Implementation plan](#implementation-plan) · [Branch and cutover](#branch-and-cutover-plan) · [Risks](#risks-and-open-technical-questions) · [Beyond MVP](#beyond-mvp-out-of-scope) · [Decision log](#appendix-decision-log) · [Sources](#sources)
 
@@ -31,14 +31,14 @@ This doc covers **the MVP only**: what we build first, how it fits together, and
 | Read model | A table that one service builds from another service's events, so it can answer queries without calling that service. |
 | Graph | A LangGraph workflow: one AI task split into typed steps that can each be retried. |
 | Evidence | The exact quote from a candidate's material that a score relies on. Code checks that it really exists. |
-| Demo | Phases 0 to 9: the full loop from JD to outcome, with contact support and invite links. Built and live, but not yet for real candidates. |
+| Demo | Phases 0 to 9: the full loop from JD to outcome, with contact support and invites. Built and live, but not yet for real candidates. |
 | MVP | The closed pilot after the demo: trials with real people, compliance basics, monitoring and pilot feedback. The success metrics are measured on it. |
 | Beyond MVP | Everything after the MVP: domain and email, public launch, paid plans, knowledge base, MCP server, AWS move, documentation app. Not built until the MVP is done. |
 | Tool registry | The list of typed functions that Hirevine's AI agents can call, defined once in `hirevine_ai` and ready to be exposed over MCP later. |
 
 ## Summary
 
-Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React + Vite apps and a Next.js site in front. It runs on Vercel and managed vendors, with vendor code behind adapters so hosting can change later without a rewrite. It implements the [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md) and is built from scratch on `refactor/mvp`.
+Hirevine MVP is twelve FastAPI microservices behind one API gateway, with React + Vite apps and a Next.js site in front. It runs on Vercel and managed vendors, with vendor code behind adapters so hosting can change later without a rewrite. It implements the [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md) and replaced v1 on Dec 22, 2026.
 
 | Layer | MVP choice |
 | --- | --- |
@@ -92,7 +92,7 @@ Every service and every PR follows these principles. When a design choice has to
 - **Backward-compatible changes:** APIs are versioned (`/v1`) and only grow. Event schemas are versioned, and a breaking change is a new event type. Database migrations use expand-then-contract, so old and new code can run side by side during a deploy.
 - **Stateless, twelve-factor services:** config and secrets come from the environment, and no service keeps local state. Each service runs the same way in Docker locally and on Vercel.
 - **Idempotent commands:** every POST takes an `Idempotency-Key`, so a retry from the client, a job or another service is never applied twice.
-- **Fail soft:** every sync call has a timeout and one retry. AI tasks have fallback models, voice interviews have a typed fallback, and a failed stage can be scored by hand.
+- **Fail soft:** every sync call has a timeout and one retry. AI tasks have fallback models, a dropped voice call can be rejoined, and a failed stage can be scored by hand.
 - **Observable:** one trace ID follows a request from the browser through each service, event and model call. Logs are structured, and errors go to Sentry.
 - **Secure by default:** least-privilege database roles, short-lived tokens, private storage behind signed URLs, and candidate content treated as untrusted input to models.
 - **Portable:** vendor SDKs are used only inside adapter libraries.
@@ -324,7 +324,7 @@ hirevine/
   docs/                      ADRs, runbooks, event catalog, design-system/ (spec, brand kit, logos)
 ```
 
-**Design system app.** `apps/design-system` is a Storybook app that renders `packages/ui`; it holds no components of its own. `packages/ui` follows the [hirevine design system](https://github.com/deagleSC/hirevine/blob/refactor/mvp/docs/design-system/hirevine-design-system.md): shadcn components with the tweakcn Astro Vista theme, full-height app-style cards, and colour-coded note cards (the design docs on that branch hold the current tokens). Storybook shows:
+**Design system app.** `apps/design-system` is a Storybook app that renders `packages/ui`; it holds no components of its own. `packages/ui` follows the [hirevine design system](https://github.com/deagleSC/hirevine/blob/main/docs/design-system/hirevine-design-system.md): shadcn components with the tweakcn Astro Vista theme, full-height app-style cards, and colour-coded note cards (the design docs on that branch hold the current tokens). Storybook shows:
 
 - **Foundations:** colour tokens in light and dark, typography, radius, shadows, icons, logos from the brand kit.
 - **Components:** every shadcn component as themed for hirevine, with variants and states.
@@ -367,7 +367,7 @@ This section is a first cut to refine during implementation: API conventions, th
 | `oa_generate` | assessment | draft question pool from JD and rubric → check answer keys and difficulty mix → dedupe | Question pool |
 | `oa_grade` | assessment | grade MCQs in code → grade open answers against rubric with citations → aggregate | OA score with evidence |
 | `interview_plan` | interview | gather evidence (screening and assessment internal APIs) → pick themes → seed questions → policy check on manager context | Interview plan |
-| `interviewer` | interview (called by the voice agent per turn, and by typed answers) | choose next (follow-up or new theme, in code) → retrieve resume excerpts → ask → guard; wrap up at 2 minutes left | The next question; the transcript is kept by interview |
+| `interviewer` | interview (called by the voice agent per turn, and by tests through the API) | choose next (follow-up or new theme, in code) → retrieve resume excerpts → ask → guard; wrap up at 2 minutes left | The next question; the transcript is kept by interview |
 | `interview_score` | interview | number answers → score per theme with answer citations → verify → aggregate | Interview score with evidence |
 | `outcome_draft` | outcome | aggregate final scores (code) → draft shortlist and rejection messages from evidence → tone and policy check | Draft messages |
 
@@ -570,7 +570,7 @@ The demo was built in ten numbered phases, 0 to 9, each ending in something demo
 | 3. Plan limits and admin | plan service (grants, reservations, counters, budgets); admin service and admin app built from shadcn blocks; audit log | Third listing and 201st applicant refused under concurrency; admin override shows on the plan page (done in PR 57: both met; budgets are checked per run and fail open) |
 | 4. Online assessment | assessment service: `oa_generate`, timed attempts with server deadline and autosave, `oa_grade` | Time-out submits; reconnect resumes; grading variance within target (done Dec 18, 2026 in PR 59: all three met; grading eval spread 1.7 against a target of 5 after grading each answer twice with a median-of-three tie-break; proctoring left to Beyond MVP) |
 | 5. Take-home | assessment service: briefs, deadlines, GitHub and document submissions, `takehome_review` | Late, private and oversized submissions handled; repo injection doesn't raise scores (done Dec 18, 2026 in PR 61: both met) |
-| 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; typed fallback; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on real devices still to check. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
+| 6. AI interview | interview service, `interview_plan` and `interview_score`; voice agent on LiveKit Cloud running the `interviewer` graph; device check | 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari; rejoin works; no audio stored (typed interviews done Dec 19, 2026 in PR 62; voice on phones marked done Dec 25, 2026, and on the new design Dec 29, 2026. The LiveKit agent is a speech bridge to the interview service: [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md)) |
 | 7. Outcome | outcome service: scores, ranks, freeze, `outcome_draft`, edit and release | Release shows outcomes to all candidates at once; relative score never shown to candidates (done Dec 21, 2026 in PR 72: both met) |
 | 8. Analytics and demo readiness | analytics service read models; manager analytics with shadcn charts; full Playwright journey; load test of 5 concurrent interviews and 200 applicants on one listing; demo seed data; cutover | Demo checklist passes: **demo release** (done Dec 21, 2026 in PR 75: all five checklist items met. Analytics keeps event read models and draws shadcn charts ([ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)); details in [Phase 8](phase-8-analytics-and-demo.md)) |
 | 9. Pilot accounts and support | admin service: support requests from both apps and the public site, with an inbox in the admin app; plan service: admin invite links as an `invite_link` grant source, with the admin screen; the admin sends the link by hand; identity: password reset links made by an admin. Built Dec 24, 2026 ([Phase 9](phase-9-contact-support.md)) | A request is answered in the app; an invite link grants its listings once and refuses reuse (replaced Dec 25, 2026 by [organisation invites](mvp-organisations.md)) |
@@ -581,12 +581,13 @@ The demo was built in ten numbered phases, 0 to 9, each ending in something demo
 
 - [x] All eval suites at or above thresholds on the release prompts and models
 - [x] End-to-end journey green: JD to release, across all node types (`e2e/tests/journey.spec.ts`)
-- [x] AI and voice cost per candidate measured; free-plan caps and daily budgets confirmed (about ₹2.3 of AI per candidate through every typed stage, ₹3.1 per voice minute; caps and budgets unchanged)
+- [x] AI and voice cost per candidate measured; free-plan caps and daily budgets confirmed (about ₹2.3 of AI per candidate through every stage without voice, ₹3.1 per voice minute; caps and budgets unchanged)
 - [x] Demo workspace seeded with listings and candidates at every stage (`pnpm seed:demo`)
 - [x] Cutover steps below rehearsed on a copy (`scripts/cutover.sh`: `main` fast-forwards, since `refactor/mvp` was never made an orphan; the replace-tree merge also rehearsed)
 
 ### **Pilot launch checklist (MVP, before pilots start)**
 
+- [x] Signing in to each app on production, and one live voice interview on the new design (marked done Dec 29, 2026)
 - [ ] Demo checklist still green on the pilot build
 - [x] Builder eval at 90% or more on the real model, with the current builder (100%, 189 of 189, Dec 27, 2026)
 - [x] Voice interview checked on Android over 4G and mobile Safari (marked done Dec 25, 2026)
@@ -625,7 +626,7 @@ The rebuild was built on `refactor/mvp` and moved to `main` on Dec 22, 2026. The
 1. Done Dec 21: `scripts/cutover.sh` rehearsed the move on a throwaway copy.
 2. Done Dec 22: `scripts/cutover.sh --execute` tagged v1 as `v1-final` and moved `main`.
 3. `scripts/set-production-branch.sh` points the Vercel projects at `main`.
-4. Still to do: run the demo checklist on production, and archive the v1 Supabase project after its retention period ends.
+4. Still to do: archive the v1 Supabase project after its retention period ends.
 
 ## Risks and open technical questions
 
@@ -636,13 +637,13 @@ The rebuild was built on `refactor/mvp` and moved to `main` on Dec 22, 2026. The
 | Vercel Hobby terms cover non-commercial use only | Medium | Medium | Check pilot use against the terms before the pilot launch; move to Pro if needed |
 | Microservices slow a small team down (12 deploys, partial failures, harder debugging) | High | Medium | Shared libraries and template, docker compose, contract tests, one trace ID across services, outbox and inbox everywhere |
 | Vercel function limits or cold starts hurt streams and jobs | Medium | Medium | Long work as Inngest steps; SSE under 300 s with heartbeats; Pro plan (800 s) if 300 s is not enough; containers ready for AWS |
-| Real-time voice unreliable on mobile or poor networks | Medium | High | Device check, rejoin within duration, typed fallback |
+| Real-time voice unreliable on mobile or poor networks | Medium | High | Device check, and rejoining until the end |
 | Free usage costs more in AI and voice than adoption justifies | Medium | High | Applicant caps and daily budgets; measure cost per candidate; price paid plans from that data |
 | AI SDK stream protocol drifts | Medium | Medium | Pin versions; one adapter with contract tests |
 | LangChain or LangGraph upgrades break behaviour | Medium | Medium | Pin versions; checkpointer migrations in CI; evals gate upgrades |
 | AI rejects or ranks unfairly | Medium | High | Human advancement rule, bias evals gating merges, fairness view |
 | Inngest outage stalls events | Low | Medium | Accepted for now; SNS + SQS replace Inngest in the AWS move |
-| Speech recognition weak on Indian accents | Medium | High | Deferred; revisit with pilot transcripts. Typed fallback covers the worst cases |
+| Speech recognition weak on Indian accents | Medium | High | Deferred; revisit with pilot transcripts. A person decides, and can score by hand |
 | A vendor processes data outside India | High | Medium | List processors and regions in the privacy notice; prefer India regions; redact before model calls |
 | LiveKit free plan limits (5 concurrent, 1,000 minutes, no cold-start prevention) | Medium | Medium | Watch usage; move to Ship ($50 a month) before interviews overlap |
 | OpenRouter free models are rate-limited (20 requests a minute, 50 to 1,000 a day) and v1 saw minutes of errors on them | High | High | Buy the one-time 10 credits; a fallback model per task; retries with backoff; check each model's data policy. If interviews break, move the live interviewer to a paid model first (a config change) |
@@ -816,9 +817,9 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 
 | Decision | Why | Alternatives not taken | Revisit when |
 | --- | --- | --- | --- |
-| Real-time voice with LiveKit Agents | Feels like a real screening call: natural follow-ups and interruptions, and harder to read out prepared answers. Turn detection is built in | v1's record, transcribe and reply per question (cheaper, simpler) | Completion on mobile networks is poor; the typed fallback stays either way |
+| Real-time voice with LiveKit Agents | Feels like a real screening call: natural follow-ups and interruptions, and harder to read out prepared answers. Turn detection is built in | v1's record, transcribe and reply per question (cheaper, simpler) | Completion on mobile networks is poor |
 | LiveKit Cloud agent hosting on the free Build plan (owner's direction) | The agent is a long-running worker that Vercel functions can't host; LiveKit runs it with no servers to manage, free up to 5 concurrent interviews and 1,000 minutes a month | Running the agent on our own container host | Interviews overlap or minutes run out: Ship plan at $50 a month |
-| Typed interview on request | Candidates who can't use voice are not excluded, as India's disability law expects | Voice only | Never |
+| Voice only, with no typed interview (Dec 23, 2026) | Decided after the first live interviews in production. The service still takes typed answers through its API, for tests | A typed interview on request | Before the public launch: people who can't use voice need another way in, as India's disability law expects |
 
 ### **Front end**
 
@@ -863,7 +864,7 @@ Every decision in this design and why it was made. "Owner's direction" marks cho
 - [AI Elements component reference](https://elements.ai-sdk.dev/llms.txt): components and their AI SDK message types
 - [shadcn chat components changelog, June 2026](https://ui.shadcn.com/docs/changelog/2026-06-chat-components): backend-agnostic chat primitives alongside AI Elements
 - [Hirevine MVP product spec](../product/hirevine-mvp-product-spec.md): scope and behaviour this design implements
-- v1 repository ADRs 0001 to 0010 (`docs/adr` on `main`): gateway and RLS, after-commit jobs, evidence checks, release-gated outcomes, LangGraph scope, voice interview
+- v1 repository ADRs 0001 to 0010 (`docs/adr` under the `v1-final` tag): gateway and RLS, after-commit jobs, evidence checks, release-gated outcomes, LangGraph scope, voice interview
 - [DPDP Rules 2025 key highlights](https://www.scconline.com/blog/post/2025/12/26/digital-personal-data-protection-rules-2025-key-highlights/): notification date, 18-month phase-in, erasure notice and log retention
 - [LiveKit LangChain plugin](https://docs.livekit.io/agents/models/llm/plugins/langchain/): running a LangGraph workflow as the voice agent's LLM
 - [MCP specification 2026-07-28, key changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog): stateless Streamable HTTP, CIMD preferred, DCR deprecated (for the later MCP server)

@@ -1,10 +1,13 @@
 # Hirevine build record and repo decision
 
-What was built in Phases 0 to 9, the roadmap decisions behind it, and why the rebuild stayed in this repo. What comes next is in the
+What was built in Phases 0 to 9 and in the MVP so far, the decisions behind it, and why the rebuild stayed in this repo. What comes next is in the
 [roadmap](hirevine-roadmap.md). Source of truth: [Claude Doc](https://claude.ai/artifact/FMX4Ch2NNjNunKBDQkeuKp).
 
 ## Decisions
 
+- **The orange button stays as it is (Dec 29, 2026).** White text on it is 3.6:1. It is reviewed beyond MVP.
+- **Withdrawing consent through support goes to a lawyer beyond MVP (Dec 29, 2026),** before the public launch.
+- **Voice only (Dec 23 and 29, 2026).** Candidates can't type in the AI interview, and withdrawing an application goes through support.
 - **Two phases after the demo (Dec 24, 2026).** MVP, then Beyond MVP. This replaces the numbered phases from 10 on and the three later stages (Monetise, Depth and teams, Scale and expand). The AWS migration and the email domain are both beyond MVP.
 - **Phase 9 counts as part of the demo (Dec 24, 2026).** It is built and live.
 - **Contact support instead of email (Dec 24, 2026).** People ask for help in the app, and an admin answers from an inbox. Details in [Phase 9](../engineering/phase-9-contact-support.md).
@@ -30,6 +33,21 @@ The demo was built in ten numbered phases, all merged and live. Numbers stop at 
 | 0. Platform foundations | Done | [PR 46](https://github.com/deagleSC/hirevine/pull/46), followed by PRs 48 to 51 (seed accounts, sidebar logo, name, empty states) | Three roles sign in; test event delivered exactly once; Storybook a11y green in dark and light |
 
 Each phase's page has the full results, its settings, and where it differs from the design. The [docs index](../README.md#what-each-phase-shipped) links them all.
+
+## MVP so far
+
+| Work | Merged |
+| --- | --- |
+| Organisations, invite-only access and the marketing pages | [PR 102](https://github.com/deagleSC/hirevine/pull/102), Dec 25, 2026 |
+| Motion in the apps and on the marketing site | [PR 103](https://github.com/deagleSC/hirevine/pull/103), Dec 25, 2026 |
+| Observability in the admin app | [PR 104](https://github.com/deagleSC/hirevine/pull/104), Dec 25, 2026; its own menu in [PR 122](https://github.com/deagleSC/hirevine/pull/122), Dec 28 |
+| Site analytics | [PR 105](https://github.com/deagleSC/hirevine/pull/105), Dec 26, 2026 |
+| Speed | [PR 108](https://github.com/deagleSC/hirevine/pull/108) and [PR 110](https://github.com/deagleSC/hirevine/pull/110), Dec 26, 2026 |
+| Paged lists and one error format | PRs 109, 111, 114 and 117 to 120, Dec 26 to 28, 2026 ([the standard](api-pagination-and-responses.md)) |
+| Listing builder eval on the real model, and steadier interview and take-home scores | [PR 115](https://github.com/deagleSC/hirevine/pull/115) and [PR 116](https://github.com/deagleSC/hirevine/pull/116), Dec 27 and 28, 2026 |
+| Organisation reports, and the chat on the left | [PR 127](https://github.com/deagleSC/hirevine/pull/127), Dec 28, 2026. Plan limits in the usage report since Dec 29 |
+| Neumorphic design and business copy, since replaced | PRs 125, 126, 128 and 130, Dec 28 and 29, 2026 |
+| New flat design in every app and the marketing site | [PR 131](https://github.com/deagleSC/hirevine/pull/131) and [PR 132](https://github.com/deagleSC/hirevine/pull/132), Dec 29, 2026 |
 
 ## Background: v1 and the rebuild
 
@@ -64,7 +82,7 @@ v1, now under the `v1-final` tag, is a working product, built in 88 commits betw
 ## Sources
 
 - [Hirevine MVP product spec](hirevine-mvp-product-spec.md) and [Hirevine MVP engineering design](../engineering/hirevine-mvp-engineering-design.md), including the Beyond MVP section and decision log
-- v1 `README.md` and repository on `main`, and open issues 26 to 32
+- v1 repository, under the `v1-final` tag, and open issues 26 to 32
 - [Full Stack FastAPI Template](https://github.com/fastapi/full-stack-fastapi-template)
 - [next-forge](https://vercel.com/templates/monorepos/next-forge)
 - [Next.js SaaS boilerplate comparison, March 2026](https://dev.to/huangyongshan46a11y/nextjs-saas-boilerplate-comparison-table-updated-march-2026-jlh)

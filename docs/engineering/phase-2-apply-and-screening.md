@@ -31,7 +31,7 @@ the evidence and the AI's suggestion, and advances or stops people. Nobody is st
 | Events | `application.submitted`, `application.withdrawn`, `stage.invited`, `stage.scored`, `stage.advanced`, `stage.stopped` |
 | `packages/ui` | `StageBadge` and `StageStatusBadge`, `ScoreCard`, `NotificationBell`, plus shadcn `Progress` and `Popover`. Stories axe-clean in dark and light |
 | `packages/web-core` | `useNotifications`: the SSE stream over `fetch` (so the access token goes in a header), falling back to polling every 30 seconds |
-| Candidate app | Job board (`/jobs`), job page (`/jobs/$id`) with the hiring steps, apply (`/jobs/$id/apply`), My applications (`/`) and the application tracker (`/applications/$id`) with withdraw. Sign-in and sign-up return to the page that sent you there |
+| Candidate app | Job board (`/jobs`), job page (`/jobs/$id`) with the hiring steps, apply (`/jobs/$id/apply`), My applications (`/`) and the application tracker (`/applications/$id`). Withdrawing goes through support since Dec 29, 2026; the service still handles it. Sign-in and sign-up return to the page that sent you there |
 | Manager app | Candidate board (`/listings/$id/candidates`): search, filters and sorting, score, AI suggestion, CTC and notice period, select and advance or stop, "Advance N recommended". The home page lists who is waiting per listing (`GET /v1/application/overview`). A sheet per candidate with the score card, the resume as the AI saw it, their answers, the history and a score override. Notification bell in the top bar; links open the right candidate |
 | Decision date | The day a hiring team tells candidates to expect a decision by: table `reply_dates` (keyed by workspace and listing, RLS), `PUT /v1/application/listings/{id}/reply-date` for managers, `reply_by` on the board and on the candidate's application until outcomes are released. A stage also carries `minutes`, how long it takes, from the pipeline version the candidate applied under |
 | `evals/screening` | The v1 resume, bias and injection evals, on the Phase 2 graph |
@@ -64,6 +64,28 @@ scores it by hand), `missed` (deadline passed, from Phase 4 on) and `withdrawn`.
 who made it. Advancing creates the next stage's run as `invited` with its deadline and sends `stage.invited`.
 Candidates see their own words for each state ("Your turn", "Under review", "Completed"); a stop reads "Under
 review" until outcomes are released in Phase 7, so nobody learns of a rejection before feedback is ready.
+
+### Deciding on candidates
+
+- **AI recommendation.** Every stage report opens with "Advance this candidate" or "Don't advance this candidate", how
+  far the score is from the threshold, and that the decision is the manager's.
+- **A note is required** to advance or stop anyone (5 to 500 characters), in the dialog and in the API.
+- **Advance and Stop show only when there's a decision to make:** Advance for a scored stage, Stop for a scored, failed or
+  missed one (`apps/manager/src/lib/decisions.ts`).
+- **Live updates.** Any notification refreshes what is on screen in both apps, at once and again four seconds later,
+  because the owning service hears about the event separately.
+
+### Notification roll-ups
+
+Routine manager news counts into one unread notification per listing and kind, such as "14 new applications for Backend
+engineer". Each event moves it to the top. Once read, the next event starts a new one. Notes that need the manager (needs
+review, applicant limit, plan and moderation changes) stay one per event. Candidates' notifications never roll up.
+
+The roll-up is migration `services/notification/migrations/0002_rollup.sql`: `group_key`, `count` and `updated_at`
+on `notifications`, a unique index on `(workspace_id, group_key)` for unread rows, and lists and the live stream
+ordered by `updated_at`. `repo.add_grouped` takes a transaction-scoped advisory lock per group, so two events of
+one group can't start two rows. The single-event wording links to the candidate; the rolled-up wording links to
+the board. The stream sends a rolled-up notification again each time it counts another event.
 
 ### Deviations from the engineering design, on purpose
 
@@ -151,5 +173,3 @@ dropping stuffed quotes) are checked on every run.
 - `pnpm test`: Storybook a11y in dark and light, including *Blocks/Stage badge*, *Score card* and *Notification
   bell*; `useNotifications` SSE parsing.
 - `pnpm test:e2e`: the apply-to-advance journey above, plus Phase 0 and 1's journeys. All 8 pass.
-
-Screens: [docs/screenshots/phase-2/](../screenshots/phase-2/).

@@ -1,12 +1,12 @@
 # Hirevine MVP product spec
 
-Last updated Dec 24, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/6AwxjV18T2oXCAJxLUxy8Z); this file is an exported copy. Engineering design: [hirevine-mvp-engineering-design.md](../engineering/hirevine-mvp-engineering-design.md).
+Last updated Dec 29, 2026. Source of truth: [Claude Doc](https://claude.ai/artifact/6AwxjV18T2oXCAJxLUxy8Z); this file is an exported copy. Engineering design: [hirevine-mvp-engineering-design.md](../engineering/hirevine-mvp-engineering-design.md).
 
 ## Overview
 
-Hirevine turns a pasted job description into a working hiring pipeline in one chat, runs candidates through it with AI, and leaves every decision to the hiring manager. The MVP is a rebuild from scratch on branch `refactor/mvp`, replacing `main` when it is ready.
+Hirevine turns a pasted job description into a working hiring pipeline in one chat, runs candidates through it with AI, and leaves every decision to the hiring manager. It is live, and the MVP is under way.
 
-**Phases.** Hirevine is at the demo stage, and two phases follow it. The **demo** is built and live: the full loop from JD to outcome, plus contact support, invite links and password resets sent by an admin. The **MVP** is a closed pilot with real managers and candidates, and adds compliance basics, monitoring and pilot feedback. **Beyond MVP** is everything later, including a domain and every email, the public launch and the move to AWS. Items that belong to the MVP or later are marked; everything else is in the demo. The [roadmap](hirevine-roadmap.md) has the order.
+**Phases.** Hirevine is at the demo stage, and two phases follow it. The **demo** is built and live: the full loop from JD to outcome, plus contact support, invites and password resets sent by an admin. The **MVP** is a closed pilot with real managers and candidates. Its product work is built (organisations, reports, observability, site analytics and the new design); trials, compliance basics, alerts and the pilot are left. **Beyond MVP** is everything later, including a domain and every email, the public launch and the move to AWS. Items that belong to the MVP or later are marked; everything else is in the demo. The [roadmap](hirevine-roadmap.md) has the order.
 
 **First market.** Indian startups and SMEs hiring English-language white-collar roles, on a free plan with 2 listings per workspace. Paid plans come later.
 
@@ -141,7 +141,7 @@ The demo covers the full loop from JD to outcome for one manager, plus the free 
 **MVP additions**
 
 - **Compliance for real candidates:** plain-language privacy notice, AI use notice and consent texts (the closed pilot runs on these; a legal review comes before the public launch, beyond MVP); retention purge with 48 hours’ notice; a named grievance contact with a request queue in the admin app; a breach runbook.
-- **Operations:** an engineering page in the admin app showing each vendor’s usage against its limits, with alerts; tested backups and runbooks.
+- **Operations:** alerts on top of the Observability page, which already shows each vendor’s usage against its limits; tested backups and runbooks.
 - **Pilot feedback:** in-app feedback from managers and a one-question survey for candidates after release; the success metrics above on an admin page.
 
 **Email (beyond MVP)**
@@ -347,7 +347,7 @@ India's Digital Personal Data Protection Act is the law the MVP must meet first;
 **Product requirements**
 
 - **Human decision.** No candidate is stopped or rejected without a manager action (see the advancement rule).
-- **Notice and consent.** A clear, standalone notice before applying says what data is collected, which stages use AI, the purpose, and how to withdraw consent or complain. Consent is explicit, versioned and stored, with a separate consent for the voice interview. Withdrawing should be as easy as giving it: today it goes through support, so check that with the lawyer before the public launch.
+- **Notice and consent.** A clear, standalone notice before applying says what data is collected, which stages use AI, the purpose, and how to withdraw consent or complain. Consent is explicit, versioned and stored, with a separate consent for the voice interview. Withdrawing should be as easy as giving it: today it goes through support, and a lawyer reviews that beyond MVP, before the public launch.
 - **Disclosure.** The interviewer says it is an AI.
 - **Explanation.** Every score shows its cited evidence; stopped candidates get plain-language feedback and a way to ask for human review.
 - **Minimisation.** Names, photos, contact details, age, gender, caste, religion and similar signals are redacted before any model call. CTC and notice period are shown to the manager but never sent to scoring models. Interview audio is not stored.
