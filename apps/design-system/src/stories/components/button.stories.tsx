@@ -11,7 +11,7 @@ const meta = {
   component: Button,
   args: { children: "Publish listing" },
   argTypes: {
-    variant: { control: "select", options: ["default", "secondary", "outline", "ghost", "destructive", "attention", "link"] },
+    variant: { control: "select", options: ["default", "secondary", "outline", "ghost", "destructive", "ai", "link"] },
     size: { control: "select", options: ["xs", "sm", "default", "lg"] },
   },
 } satisfies Meta<typeof Button>;

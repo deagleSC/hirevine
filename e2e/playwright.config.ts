@@ -32,6 +32,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   globalSetup: "./global-setup.ts",
   use: {
+    // A name that changed fails in half a minute, not when the whole journey runs out of time.
+    actionTimeout: 30_000,
     ...devices["Desktop Chrome"],
     trace: "off",
     screenshot: "only-on-failure",

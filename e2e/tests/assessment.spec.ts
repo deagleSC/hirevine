@@ -54,11 +54,11 @@ const OPEN_ANSWER = "I would add automated tests that run on every change and re
 async function answerSome(candidate: Page) {
   // The first question is multiple choice; the last is an open answer.
   await candidate.getByRole("radio").first().check();
-  await expect(candidate.getByText("All answers saved").first()).toBeVisible();
+  await expect(candidate.getByText("Saved", { exact: true }).first()).toBeVisible();
   const grid = candidate.getByRole("navigation", { name: "Questions" }).last();
   await grid.getByRole("button").last().click();
   await candidate.getByLabel("Your answer").fill(OPEN_ANSWER);
-  await expect(candidate.getByText("All answers saved").first()).toBeVisible({ timeout: 10_000 });
+  await expect(candidate.getByText("Saved", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
 }
 
 test("a candidate takes the timed assessment, reconnects, submits, and the manager sees the graded report", async ({ browser }) => {
@@ -82,10 +82,10 @@ test("a candidate takes the timed assessment, reconnects, submits, and the manag
   await expect(candidate.getByLabel("Your answer")).toHaveValue(OPEN_ANSWER);
   await expect(candidate.getByRole("timer")).not.toHaveText(before ?? "");
 
-  await candidate.getByRole("button", { name: "Submit assessment" }).click();
+  await candidate.getByRole("button", { name: "Finish assessment" }).click();
   const confirm = candidate.getByRole("dialog");
   await expect(confirm.getByText(/questions are unanswered/)).toBeVisible();
-  await confirm.getByRole("button", { name: "Submit", exact: true }).click();
+  await confirm.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(candidate.getByText("Assessment submitted")).toBeVisible();
 
   // The manager sees the graded report: MCQs marked in code, the open answer with quoted evidence.

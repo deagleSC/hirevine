@@ -2,11 +2,11 @@ import { mkdirSync, readFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, draftFromJd, hold, MANAGER, openCandidate, publish, resolveFlags, signUp } from "./helpers";
+import { advanceWhenScored, applyAsNewCandidate, draftFromJd, hold, MANAGER, openCandidate, publish, resolveFlags, signUp, typedInterview } from "./helpers";
 
 // Phase 8 exit check (the demo checklist's "end-to-end journey green: JD to release, across all node types"): one
 // manager pastes a JD and publishes the default five-step pipeline; one candidate goes through every stage (resume,
-// take-home, online assessment, typed AI interview); a second is stopped at the resume. The manager closes the
+// take-home, online assessment, AI interview); a second is stopped at the resume. The manager closes the
 // listing, releases the outcomes, the candidate reads the decision, and the analytics pages show the journey. Runs
 // against MODEL_PROVIDER=fake (every service's offline rules) with the Inngest dev server.
 
@@ -75,10 +75,10 @@ test("JD to released outcome across every stage, with the analytics to show for 
   // 3. Take-home: a Markdown document, reviewed.
   await openStage(meera, meeraApplication, "Open assignment");
   await meera.waitForURL(/\/take-home$/);
-  await meera.getByRole("tab", { name: "Document" }).click();
+  await meera.getByRole("button", { name: "Upload file" }).click();
   await meera.getByLabel("Document to submit").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
-  await meera.getByRole("button", { name: "Submit", exact: true }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await meera.getByRole("button", { name: "Send take-home" }).click();
+  await meera.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click();
   await expect(meera.getByText("Assignment submitted")).toBeVisible({ timeout: 30_000 });
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
 
@@ -88,33 +88,28 @@ test("JD to released outcome across every stage, with the analytics to show for 
   await meera.getByRole("button", { name: "Start assessment" }).click();
   await expect(meera.getByRole("timer")).toBeVisible();
   await meera.getByRole("radio").first().check();
-  await expect(meera.getByText("All answers saved").first()).toBeVisible();
-  await meera.getByRole("button", { name: "Submit assessment" }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Submit", exact: true }).click();
+  await expect(meera.getByText("Saved", { exact: true }).first()).toBeVisible();
+  await meera.getByRole("button", { name: "Finish assessment" }).click();
+  await meera.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
   await expect(meera.getByText("Assessment submitted")).toBeVisible();
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
 
-  // 5. AI interview, typed (no LiveKit project here), ended early.
+  // 5. AI interview, answered through the API (no LiveKit project here), ended early.
   await openStage(meera, meeraApplication, "Open interview");
   await meera.waitForURL(/\/interview$/);
-  await expect(meera.getByText("How it works", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await meera.getByRole("button", { name: "Enter full screen" }).click();
-  await meera.getByRole("checkbox", { name: /interviewer is an AI/ }).check();
-  await meera.getByRole("button", { name: "Start interview" }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Start" }).click();
-  await expect(meera.getByLabel("Your answer")).toBeVisible();
-  await meera.getByLabel("Your answer").fill(ANSWER);
-  await meera.getByRole("button", { name: "Send answer" }).click();
-  await expect(meera.getByRole("list", { name: "Interview so far" }).getByText(ANSWER)).toBeVisible();
+  await expect(meera.getByRole("heading", { name: "Before your AI interview" })).toBeVisible({ timeout: 30_000 });
+  const interview = await typedInterview(meera);
+  await interview.start();
+  await interview.answer(ANSWER);
   await meera.getByRole("button", { name: "End interview" }).click();
   await hold(meera.getByRole("dialog").getByRole("button", { name: "Hold to end and submit" }));
   await expect(meera.getByText("Interview submitted")).toBeVisible();
   // The home page says who is waiting, and leads to them.
   await expect(async () => {
     await manager.goto(MANAGER);
-    await expect(manager.getByText("1 candidate awaiting your decision")).toBeVisible({ timeout: 3_000 });
+    await expect(manager.getByText("1 candidate awaiting your decision", { exact: true })).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 90_000 });
-  await manager.getByRole("link", { name: "Review" }).click();
+  await manager.getByRole("link", { name: /^Review/ }).click();
   await expect(row.getByText("Awaiting your decision")).toBeVisible();
   const sheet = await openCandidate(manager, row, /Meera Iyer/);
   await expect(sheet.locator("[data-slot=card]", { hasText: "AI interview" }).getByText("AI scored")).toBeVisible();
@@ -139,24 +134,24 @@ test("JD to released outcome across every stage, with the analytics to show for 
   // 7. Candidates read their decision: no score, no rank.
   await expect(async () => {
     await meera.goto(meeraApplication);
-    await expect(meera.getByText("You have been shortlisted", { exact: true })).toBeVisible({ timeout: 2_000 });
+    await expect(meera.getByRole("heading", { name: "You're on the shortlist" })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await ravi.reload();
-  await expect(ravi.getByText("Your application was not successful")).toBeVisible({ timeout: 30_000 });
+  await expect(ravi.getByRole("heading", { name: "You were not selected this time" })).toBeVisible({ timeout: 30_000 });
   await expect(meera.getByText(/percentile|ranked|\b\d+ of \d+\b|score/i)).toHaveCount(0);
 
   // 8. The listing's analytics: the funnel through every stage, agreement, frozen outcomes.
   await expect(async () => {
     await manager.goto(`${MANAGER}/listings/${listingId}/analytics`);
     const funnel = manager.getByRole("table", { name: "Pipeline funnel" });
-    await expect(funnel.getByRole("row", { name: /Completed AI interview 1/ })).toBeAttached({ timeout: 3_000 });
-    await expect(funnel.getByRole("row", { name: /Shortlisted 1/ })).toBeAttached({ timeout: 3_000 });
+    await expect(funnel.getByRole("row", { name: /Completed AI interview \d+ 1 / })).toBeAttached({ timeout: 3_000 });
+    await expect(funnel.getByRole("row", { name: /Shortlisted \d+ 1 / })).toBeAttached({ timeout: 3_000 });
   }).toPass({ timeout: 60_000 });
   const funnel = manager.getByRole("table", { name: "Pipeline funnel" });
-  await expect(funnel.getByRole("row", { name: /^Applied 2/ })).toBeAttached();
-  await expect(funnel.getByRole("row", { name: /Completed take-home 1/ })).toBeAttached();
-  await expect(funnel.getByRole("row", { name: /Completed online assessment 1/ })).toBeAttached();
-  await expect(manager.getByTestId("agreement-breakdown")).toHaveText(/\d of 4 decisions matched/);
+  await expect(funnel.getByRole("row", { name: /^Applied \d+ 2 / })).toBeAttached();
+  await expect(funnel.getByRole("row", { name: /Completed take-home \d+ 1 / })).toBeAttached();
+  await expect(funnel.getByRole("row", { name: /Completed online assessment \d+ 1 / })).toBeAttached();
+  await expect(manager.getByTestId("agreement-breakdown")).toHaveText(/^Followed the recommendation\dDecided differently\d$/);
   await expect(manager.getByText("Released", { exact: false }).first()).toBeVisible();
   await expect(manager.getByRole("heading", { name: "Score distributions" })).toBeVisible();
   await shot(manager, "02-listing-analytics");

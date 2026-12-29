@@ -7,7 +7,9 @@ import {
   FairnessTable,
   FunnelChart,
   type NodeRate,
-  ScoreHistogram,
+  DayLine,
+  ScoreLine,
+  SpreadRadar,
   StageTimeChart,
   VolumeChart,
 } from "@hirevine/ui/blocks/analytics";
@@ -57,7 +59,7 @@ const NODES = [
   node("ai_interview", "AI interview", 6, 5, 3, 2, 40, 22),
 ];
 
-/** Horizontal bars from applied to shortlisted. The numbers are also in a table for screen readers. */
+/** A ring of where everyone is now, beside the count at each step. The numbers are also in a table for screen readers. */
 export const Funnel: Story = {
   args: { title: "Funnel", description: "Applied, then reached and completed each stage, then shortlisted.", children: <FunnelChart steps={FUNNEL} /> },
   play: async ({ canvasElement }) => {
@@ -77,10 +79,10 @@ export const Applications: Story = {
   },
 };
 
-/** A score distribution with the threshold: bars from the threshold's bin up in orange. */
+/** How scores spread, as a line, with the threshold marked. */
 export const ScoreDistribution: Story = {
   args: { title: "Resume analysis", description: "46 scored, median 68; 31 at or above the threshold",
-    children: <ScoreHistogram bins={BINS} threshold={60} label="Resume score" /> },
+    children: <ScoreLine bins={BINS} threshold={60} label="Resume score" /> },
 };
 
 /** Median days in each stage, against the candidates' own time to hand in. */
@@ -94,13 +96,38 @@ export const Agreement: Story = {
   args: { title: "AI agreement", description: "Your decisions against the AI's recommendation.",
     children: <AgreementRadial rate={0.82} agreed={41} decisions={50} /> },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByTestId("agreement-breakdown")).toHaveTextContent("41 of 50 decisions");
+    await expect(within(canvasElement).getByTestId("agreement-breakdown")).toHaveTextContent("Followed the recommendation41Decided differently9");
   },
 };
 
 /** No decisions yet: the radial shows a dash and says so. */
 export const AgreementEmpty: Story = {
   args: { title: "AI agreement", children: <AgreementRadial rate={null} agreed={0} decisions={0} /> },
+};
+
+/** What each feature spent, this period against the one before. */
+export const CostByFeature: Story = {
+  args: { title: "Cost by feature", description: "This month against last month.",
+    children: (
+      <SpreadRadar
+        now="This month"
+        before="Last month"
+        format={(n) => `$${n.toFixed(2)}`}
+        rows={[
+          { label: "Resume analysis", value: 8.2, previous: 6.1 },
+          { label: "Take-home review", value: 5.4, previous: 5.9 },
+          { label: "Assessment", value: 3.1, previous: 2.4 },
+          { label: "AI interview", value: 9.6, previous: 7.2 },
+          { label: "Outcome drafts", value: 2.2, previous: 1.8 },
+          { label: "Assistant", value: 1.4, previous: 0.9 },
+        ]}
+      />
+    ) },
+};
+
+/** One figure a day against its limit. */
+export const DailyLine: Story = {
+  args: { title: "AI spend per day", children: <DayLine label="Spend" limit={6} days={DAYS.map((d) => ({ day: d.day, value: d.count / 2 }))} /> },
 };
 
 /** The fairness view: pass rates per stage, a stage that passes far fewer people marked for review. */

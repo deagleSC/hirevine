@@ -58,7 +58,7 @@ test("a yes counts pages and the two clicks, and can be taken back", async ({ pa
   await expect.poll(() => names(sent)).toEqual(["/about", "/hiring-teams"]);
   // Stay here for the two links, so what they send can be read.
   await page.evaluate(() => window.addEventListener("click", (e) => e.preventDefault()));
-  await page.getByRole("banner").getByRole("link", { name: "Contact us" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Request access" }).click();
   await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
   await expect.poll(() => names(sent)).toEqual(["/about", "/hiring-teams", "contact_us_click", "sign_in_click"]);
   expect(sent.every((e) => e.properties.$process_person_profile === false)).toBe(true);
@@ -110,5 +110,5 @@ test("the admin app shows a week of enquiries and sign-ups, and says that visits
   await expect(page).toHaveURL(/\/site\?week=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("row")).toHaveCount(8);
   await page.getByRole("link", { name: "View the PostHog integration" }).click();
-  await expect(page.getByRole("link", { name: "Dashboard of PostHog" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: /^Open dashboard of PostHog/ })).toBeInViewport();
 });

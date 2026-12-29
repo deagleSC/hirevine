@@ -176,7 +176,7 @@ export function FunnelChart({ steps, className }: { steps: FunnelStep[]; classNa
         <ChartContainer config={config} className="aspect-square h-48 shrink-0" aria-hidden>
           <PieChart accessibilityLayer={false}>
             <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="key" />} />
-            <Pie {...draw} data={data.filter((d) => d.here)} dataKey="here" nameKey="key" innerRadius="60%" outerRadius="100%" startAngle={90} endAngle={-270} stroke="var(--card)" strokeWidth={3}>
+            <Pie {...draw} rootTabIndex={-1} data={data.filter((d) => d.here)} dataKey="here" nameKey="key" innerRadius="60%" outerRadius="100%" startAngle={90} endAngle={-270} stroke="var(--card)" strokeWidth={3}>
               <Label position="center" content={() => (
                 <text x="50%" y="50%" textAnchor="middle">
                   <tspan x="50%" className="fill-foreground font-heading text-2xl font-semibold">{total.toLocaleString("en-IN")}</tspan>

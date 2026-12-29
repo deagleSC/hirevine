@@ -158,7 +158,7 @@ export function pdf(lines: string[]): Buffer {
 export async function applyAsNewCandidate(browser: Browser, company: string, name = "Meera Iyer"): Promise<Page> {
   const candidate = await (await browser.newContext()).newPage();
   await candidate.goto(`${CANDIDATE}/jobs`);
-  await candidate.getByRole("searchbox").fill(company);
+  await candidate.getByRole("searchbox", { name: "Search jobs" }).fill(company);
   // The board filters as you type, so until it has, the first job can be someone else's.
   await candidate.getByRole("link", { name: /Senior Backend Engineer/ }).filter({ hasText: company }).first().click();
   await candidate.getByTestId("apply").click();
@@ -178,13 +178,49 @@ export async function applyAsNewCandidate(browser: Browser, company: string, nam
   await candidate.getByLabel("Current city").fill("Bengaluru");
   await candidate.getByLabel("Yes").check();
   await candidate.getByTestId("consent").click();
-  await candidate.getByRole("button", { name: "Submit application" }).click();
+  await candidate.getByRole("button", { name: "Send application" }).click();
   await candidate.waitForURL(/\/applications\/[0-9a-f-]{36}$/);
   return candidate;
 }
 
-/** Presses and holds a button that asks for it, such as "Hold to withdraw", until it acts. */
+/** Presses and holds a button that asks for it, such as "Hold to stop", until it acts. */
 export const hold = (button: Locator) => button.click({ delay: 1_100 });
+
+interface InterviewSession {
+  id: string;
+  voice_available: boolean;
+  current_question: number | null;
+}
+
+/** An interview held without a voice. Candidates only get the call, which a test has no one to speak in, but the
+ *  service still takes typed answers: they are sent to it as the candidate, and the page shows the same interview.
+ *  Call it on the interview page. */
+export async function typedInterview(candidate: Page) {
+  const [seen] = await Promise.all([
+    candidate.waitForRequest((r) => r.url().includes("/v1/interview/sessions/by-application/") && !!r.headers().authorization),
+    candidate.reload(),
+  ]);
+  const authorization = seen.headers().authorization!;
+  const token = authorization.replace("Bearer ", "");
+  let session = (await (await fetch(seen.url(), { headers: { authorization } })).json()) as InterviewSession;
+  const send = async (what: string, body: unknown) => {
+    session = await post<InterviewSession>(`/v1/interview/sessions/${session.id}/${what}`, body, token);
+  };
+  return {
+    voiceAvailable: session.voice_available,
+    async start() {
+      await send("start", { mode: "typed" });
+      await candidate.reload();
+      await expect(candidate.getByRole("region", { name: "Interview call" })).toBeVisible();
+    },
+    /** Our answer, then the interviewer's next words on the page. */
+    async answer(text: string) {
+      await send("answers", { question: session.current_question, text });
+      await candidate.reload();
+      await expect(candidate.getByRole("list", { name: "Interview so far" }).getByText(text)).toBeVisible();
+    },
+  };
+}
 
 /** The manager advances the candidate once their resume is scored. */
 export async function advanceWhenScored(manager: Page, listingUrl: string, name = "Meera Iyer") {

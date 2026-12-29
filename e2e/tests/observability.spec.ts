@@ -21,25 +21,27 @@ test("every integration shows, and a metric entered at 80% of its limit raises a
   await menu.getByRole("link", { name: "Observability" }).click();
   const tabs = page.getByRole("navigation", { name: "Observability" });
   await tabs.getByRole("link", { name: "Integrations" }).click();
-  await page.getByRole("button", { name: "Expand all" }).click();
   for (const vendor of ["Vercel", "Supabase", "Inngest", "GitHub Actions", "OpenRouter", "LiveKit", "Langfuse", "Sentry", "PostHog"]) {
-    await expect(page.getByRole("link", { name: `Dashboard of ${vendor}` })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: new RegExp(`^${vendor}`) })).toBeVisible();
   }
 
   const enter = async (value: string) => {
     await page.getByRole("button", { name: "Set Vercel: Active CPU this month" }).click();
     await page.getByRole("dialog").getByLabel("Used (hours)").fill(value);
     await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+    await expect(page.getByLabel("Used (hours)")).toHaveCount(0);
+    // The integration's own panel is still open.
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   };
+  await page.getByRole("main").getByRole("link", { name: /^Vercel/ }).click();
   await enter("3.2");
   await expect(menu).toContainText("requiring action");
   await tabs.getByRole("link", { name: "Summary" }).click();
   const alert = page.getByRole("region", { name: /Action required/ }).getByRole("listitem").filter({ hasText: "Active CPU this month is over 80% of its limit" });
   await alert.getByRole("link", { name: "View integration for Vercel" }).click();
   // The link opens the integration it is about.
-  await expect(page.getByRole("link", { name: "Dashboard of Vercel" })).toBeInViewport();
-  await expect(page.getByRole("link", { name: "Dashboard of Sentry" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /^Vercel/ }).getByRole("link", { name: /^Open dashboard/ })).toBeInViewport();
   await enter("");
   await tabs.getByRole("link", { name: "Summary" }).click();
   await expect(alert).toHaveCount(0);

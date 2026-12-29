@@ -134,18 +134,19 @@ export function PlanPage() {
                     <TableHead>When</TableHead>
                     <TableHead>Change</TableHead>
                     <TableHead className="hidden sm:table-cell">From</TableHead>
-                    <TableHead className="hidden 2xl:table-cell">Note</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {changes.rows.map((h) => (
                     <TableRow key={`${h.at}-${h.what}`}>
                       <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(h.at)}</TableCell>
-                      <TableCell className="font-medium tabular-nums">{h.what}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        <span className="font-medium tabular-nums">{h.what}</span>
+                        {h.reason ? <span className="block text-xs text-muted-foreground">{h.reason}</span> : null}
+                      </TableCell>
                       <TableCell className="hidden sm:table-cell">
                         <Badge variant={h.admin ? "info" : "outline"}>{h.source}</Badge>
                       </TableCell>
-                      <TableCell className="hidden whitespace-normal 2xl:table-cell">{h.reason}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

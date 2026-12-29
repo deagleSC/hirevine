@@ -21,7 +21,7 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   // A candidate finds it on the public board without signing in, then signs up from the Apply button.
   const candidate = await (await browser.newContext()).newPage();
   await candidate.goto(`${CANDIDATE}/jobs`);
-  await candidate.getByRole("searchbox").fill(company);
+  await candidate.getByRole("searchbox", { name: "Search jobs" }).fill(company);
   await candidate.getByRole("link", { name: /Senior Backend Engineer/ }).first().click();
   await expect(candidate.getByText(company)).toBeVisible();
   await expect(candidate.getByText("Resume analysis")).toBeVisible();
@@ -44,9 +44,9 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   await candidate.getByLabel("Current city").fill("Bengaluru");
   await candidate.getByLabel("Yes").check();
   await candidate.getByTestId("consent").click();
-  await candidate.getByRole("button", { name: "Submit application" }).click();
+  await candidate.getByRole("button", { name: "Send application" }).click();
   await candidate.waitForURL(/\/applications\/[0-9a-f-]{36}$/);
-  await expect(candidate.getByRole("heading", { level: 2, name: /Senior Backend Engineer/ })).toBeVisible();
+  await expect(candidate.getByRole("heading", { level: 1, name: /Senior Backend Engineer/ })).toBeVisible();
   await expect(candidate.getByText("Under review").first()).toBeVisible();
 
   // The manager sees the scored resume with evidence, and advances the candidate.

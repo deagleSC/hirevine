@@ -52,11 +52,11 @@ export function JobBoardPage({ q = "", city = "" }: JobSearch) {
           <p className="text-muted-foreground">Every candidate is reviewed the same way and hears back with reasons.</p>
         </div>
         <div role="search" className="flex max-w-3xl flex-col gap-2 sm:flex-row">
-          <InputGroup className="sm:flex-[5]">
+          <InputGroup className="max-md:h-11 max-md:[&_input]:h-11 sm:flex-[5]">
             <InputGroupAddon><Search aria-hidden /></InputGroupAddon>
             <InputGroupInput type="search" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role, skill or company" aria-label="Search jobs" maxLength={60} />
           </InputGroup>
-          <InputGroup className="sm:flex-[3]">
+          <InputGroup className="max-md:h-11 max-md:[&_input]:h-11 sm:flex-[3]">
             <InputGroupAddon><MapPin aria-hidden /></InputGroupAddon>
             <InputGroupInput type="search" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="City" aria-label="City" maxLength={36} />
           </InputGroup>

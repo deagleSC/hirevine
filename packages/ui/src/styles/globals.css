@@ -215,10 +215,10 @@
   --note-ai: #22223B;
   --note-ai-border: #3D3E66;
   --muted: oklch(0.285 0 0);
-  --muted-foreground: oklch(0.66 0 0);
+  --muted-foreground: oklch(0.685 0 0);
   --accent: oklch(0.338 0.0589 267.5867);
   --accent-foreground: oklch(0.8823 0.0571 254.1284);
-  --destructive: oklch(0.65 0.2078 25.3313);
+  --destructive: oklch(0.67 0.2 25.3313);
   --border: oklch(0.329 0 0);
   --input: oklch(0.34 0 0);
   --ring: oklch(0.6397 0.172 36.4421);

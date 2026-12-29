@@ -69,10 +69,11 @@ export function TopShell({ title, tabTitle, back, head, nav, homeHref = "/", acc
           {account ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full max-md:hidden" aria-label="Account">
+                <Button variant="ghost" size="icon" className="rounded-full max-md:hidden">
                   <Avatar className="size-8">
                     <AvatarFallback>{initials(account.user.name)}</AvatarFallback>
                   </Avatar>
+                  <span className="sr-only">{account.user.name}, account</span>
                 </Button>
               </DropdownMenuTrigger>
               <UserMenuContent {...account} side="bottom" Link={Link} />

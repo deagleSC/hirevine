@@ -36,7 +36,7 @@ test("someone turns motion off in User preferences, and it stays off", async ({ 
   await page.reload();
   await expect(page.getByRole("heading").first()).toBeVisible();
   expect(await arrival(page)).toBe(0);
-  await page.getByRole("link", { name: "Team" }).click();
+  await page.getByRole("link", { name: "Team", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
   expect(await arrival(page)).toBe(0.3);
 

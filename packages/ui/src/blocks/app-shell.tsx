@@ -288,7 +288,7 @@ export function AppShell({ product, nav, user, onSignOut, preferencesHref = "/pr
                   </span>
                   <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
                     <span className="truncate font-heading font-semibold">Hirevine</span>
-                    <span className="truncate text-xs text-muted-foreground">{product}</span>
+                    <span data-testid="workspace-name" className="truncate text-xs text-muted-foreground">{product}</span>
                   </div>
                 </Link>
               </SidebarMenuButton>

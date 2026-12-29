@@ -59,7 +59,7 @@ export const Grid: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("5 of 12 answered")).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: /, answered$/ })).toHaveLength(5);
     const q6 = canvas.getByRole("button", { name: "Question 6, not answered" });
     await userEvent.click(q6);
     await expect(q6).toHaveAttribute("aria-current", "step");

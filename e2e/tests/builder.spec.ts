@@ -49,7 +49,7 @@ test("the free plan publishes 2 listings and keeps the third as a draft", async 
     }
   }
   await page.goto(MANAGER);
-  await expect(page.getByText("Draft")).toHaveCount(1);
+  await expect(page.getByText("Draft", { exact: true })).toHaveCount(1);
   await expect(page.getByText("Published", { exact: true })).toHaveCount(2);
 });
 
