@@ -10,18 +10,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { AUDIENCES, CONTAINER, HIRING, JOBSEEKERS, LINKS } from "@/lib/site";
+import { AUDIENCES, CONTAINER, JOBSEEKERS, LINKS } from "@/lib/site";
 
-/** Each audience signs in to its own app, and sees its own first action. */
-const ACTIONS: Record<string, { signIn: string; action?: { label: string; href: string } }> = {
-  [HIRING]: { signIn: LINKS.managerSignIn, action: { label: "Contact us", href: LINKS.contactUs } },
+/** Each audience signs in to its own app, and sees its own first action. Every other page is for hiring teams first. */
+const TEAMS = { signIn: LINKS.managerSignIn, action: { label: "Request access", href: LINKS.requestAccess } };
+const ACTIONS: Record<string, typeof TEAMS> = {
   [JOBSEEKERS]: { signIn: LINKS.candidateSignIn, action: { label: "Browse roles", href: LINKS.browseJobs } },
 };
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const { signIn, action } = ACTIONS[pathname] ?? { signIn: LINKS.managerSignIn };
+  const { signIn, action } = ACTIONS[pathname] ?? TEAMS;
 
   const audiences = AUDIENCES.map((a) => ({ ...a, current: pathname === a.href }));
   return (
@@ -48,11 +48,9 @@ export function SiteHeader() {
           <Button asChild variant="ghost">
             <a href={signIn}>Sign in</a>
           </Button>
-          {action ? (
-            <Button asChild>
-              <a href={action.href}>{action.label}</a>
-            </Button>
-          ) : null}
+          <Button asChild variant="outline">
+            <a href={action.href}>{action.label}</a>
+          </Button>
         </div>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
@@ -78,11 +76,9 @@ export function SiteHeader() {
               ))}
             </nav>
             <div className="flex flex-col gap-2 p-4">
-              {action ? (
-                <Button asChild className="h-11">
-                  <a href={action.href} onClick={() => setOpen(false)}>{action.label}</a>
-                </Button>
-              ) : null}
+              <Button asChild className="h-11">
+                <a href={action.href} onClick={() => setOpen(false)}>{action.label}</a>
+              </Button>
               <Button asChild variant="outline" className="h-11">
                 <a href={signIn}>Sign in</a>
               </Button>

@@ -20,7 +20,7 @@ const schema = z.object({
   email: z.string().trim().email("Enter a valid email address").max(254, "Use at most 254 characters"),
   company: short("Enter your company's name"),
   team_size: z.enum(TEAM_SIZES, { error: "Select your company size" }),
-  message: z.string().trim().min(1, "Describe your hiring needs").max(4000, "Use at most 4000 characters"),
+  message: z.string().trim().min(1, "Tell us what you are hiring for").max(4000, "Use at most 4000 characters"),
 });
 export type EnquiryValues = z.infer<typeof schema>;
 
@@ -75,15 +75,15 @@ export function EnquiryForm({ error, onSubmit }: { error?: string | null; onSubm
           </Field>
         </div>
         <Field data-invalid={!!errors.message}>
-          <FieldLabel htmlFor={`${id}-message`}>What are your hiring needs?</FieldLabel>
+          <FieldLabel htmlFor={`${id}-message`}>What are you hiring for?</FieldLabel>
           <Textarea id={`${id}-message`} rows={5} className="min-h-28" maxLength={4000} aria-invalid={!!errors.message} {...register("message")} />
-          <FieldDescription>For example, the roles you hire for, typical application volumes and your current challenges.</FieldDescription>
+          <FieldDescription>For example, two backend engineers, with around 150 applicants each.</FieldDescription>
           <FieldError errors={[errors.message]} />
         </Field>
         {error ? <Note tone="destructive" title={error} /> : null}
         <Button type="submit" className="self-start max-md:h-11 max-md:w-full" disabled={isSubmitting}>
           {isSubmitting ? <Spinner /> : null}
-          Contact us
+          Request access
         </Button>
       </FieldGroup>
     </form>

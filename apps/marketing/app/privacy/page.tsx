@@ -2,15 +2,15 @@ import { PageHeading, Prose } from "@/components/page-parts";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Privacy",
-  description: "What Hirevine’s website and apps keep about you, what is removed before any AI reads a resume, and how to ask for a copy or deletion.",
+  title: "Privacy policy",
+  description: "What Hirevine collects from candidates and hiring teams, who can see it, which parts reach an AI model, and how to ask for your data or have it deleted.",
   path: "/privacy",
 });
 
 export default function PrivacyPage() {
   return (
     <>
-      <PageHeading title="Privacy" intro="Last updated 25 December 2026. Draft for the preview, pending legal review." />
+      <PageHeading title="Privacy policy" intro="Last updated 29 December 2026. Draft for the preview, pending legal review." />
       <Prose>
         <h2>This website</h2>
         <p>
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
           We ask before counting visits with PostHog, an analytics company. If you decline, or don&apos;t answer, nothing is
           sent and nothing is stored. If you accept, PostHog&apos;s code sets a cookie that lasts up to a year and stores
           an ID in your browser. PostHog then tells us which pages are visited, how people found the site, their
-          approximate location and type of device, and clicks on &ldquo;Contact us&rdquo; and &ldquo;Sign in&rdquo;. It keeps this on
+          approximate location and type of device, and clicks on &ldquo;Request access&rdquo; and &ldquo;Sign in&rdquo;. It keeps this on
           servers in the European Union. We don&apos;t use it for advertising, we don&apos;t record your screen, and we
           never send it what you type in a form.
         </p>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         </p>
         <h2>Your choices</h2>
         <ul>
-          <li>Candidates can withdraw an application, and their consent with it, any time before the outcome.</li>
+          <li>Candidates can take back their consent, or ask for their data to be deleted, by contacting support.</li>
           <li>Hiring teams control their listings and can close them at any time. Their admins decide who in the organisation has an account.</li>
           <li>
             To ask for a copy of your data, a correction or its deletion, contact support from the app, or use the{" "}

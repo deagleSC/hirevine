@@ -1,19 +1,22 @@
 import { PageHeading, Prose } from "@/components/page-parts";
 import { Closing } from "@/components/parts";
-import { pageMetadata } from "@/lib/seo";
+import { StructuredData } from "@/components/structured-data";
+import { pageMetadata, pageSchema } from "@/lib/seo";
 import { LINKS } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "About",
-  description: "Most applicants never receive a response, and most hiring teams lack the time to read every resume. Why Hirevine exists, how it’s built, and where it is now.",
+  title: "About Hirevine: AI hiring people can check",
+  wholeTitle: true,
+  description: "Most applicants never hear back, and most teams have no time to read every resume. With Hirevine, AI does the reading, shows its evidence and people decide.",
   path: "/about",
 });
 
 export default function AboutPage() {
   return (
     <>
+      <StructuredData data={pageSchema("AboutPage", "About Hirevine", "/about")} />
       <PageHeading
-        title="Faster screening, without compromising fairness"
+        title="Faster screening, without cutting corners on fairness"
         intro="Most applicants never receive a response, and most hiring teams do not have the time to read every resume carefully. AI can take on the reading, provided that it shows its evidence and people remain in control."
       />
       <Prose>
@@ -45,7 +48,7 @@ export default function AboutPage() {
           <a href="/contact">contact support</a>.
         </p>
       </Prose>
-      <Closing title="Make your next hire with Hirevine." action={{ label: "Contact us", href: LINKS.contactUs }} />
+      <Closing title="Fill your next role with evidence, not guesswork." action={{ label: "Request access", href: LINKS.requestAccess }} />
     </>
   );
 }

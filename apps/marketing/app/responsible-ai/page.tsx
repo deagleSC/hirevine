@@ -1,14 +1,14 @@
 import { PageHeading } from "@/components/page-parts";
 import { Row } from "@/components/parts";
 import { Results } from "@/components/results";
-import { pageMetadata } from "@/lib/seo";
+import { StructuredData } from "@/components/structured-data";
+import { breadcrumbs, pageMetadata } from "@/lib/seo";
 import { CONTAINER, LINKS } from "@/lib/site";
 
 export const metadata = pageMetadata({
   title: "Responsible AI in hiring, with test results",
-  description: "How Hirevine keeps AI screening explainable and fair: quoted evidence, personal details removed, human decisions, and measured results.",
+  description: "How Hirevine keeps AI hiring fair and explainable: quoted evidence, personal details removed, human decisions, and published bias and accuracy test results.",
   path: "/responsible-ai",
-  share: "responsible-ai",
 });
 
 const RULES = [
@@ -50,6 +50,7 @@ const EVALS = [
 export default function ResponsibleAiPage() {
   return (
     <>
+      <StructuredData data={breadcrumbs("Responsible AI", "/responsible-ai")} />
       <PageHeading
         title="Screening you can explain to every candidate"
         intro="Hiring decisions matter. Hirevine's AI operates under rules enforced in code, and we measure how well they hold."

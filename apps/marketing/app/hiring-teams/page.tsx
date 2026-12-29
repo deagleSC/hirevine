@@ -1,207 +1,189 @@
 import { Note } from "@hirevine/ui/blocks/note";
-import { Flag, ListChecks, Mail, Quote, ShieldCheck } from "lucide-react";
+import { Check, Clock, Flag, Mail, Quote, ShieldCheck, Sparkles } from "lucide-react";
 
-import { Enquiry } from "@/components/enquiry";
-import { Faq, faqSchema, type FaqItem } from "@/components/faq";
-import { ArrowLink, BigButton, Chip, Feature, Row } from "@/components/parts";
-import { PipelineScene } from "@/components/pipeline-scene";
-import { Results } from "@/components/results";
-import { Screen } from "@/components/screen";
-import { Story } from "@/components/story";
 import { Arrive } from "@/components/arrive";
+import { Enquiry } from "@/components/enquiry";
+import { EvidenceFlow } from "@/components/evidence-flow";
+import { Faq, type FaqItem } from "@/components/faq";
+import { ArrowLink, BigButton, Chip, Feature, Row, Ticks } from "@/components/parts";
+import { Screen } from "@/components/screen";
 import { StructuredData } from "@/components/structured-data";
-import { appSchema, pageMetadata } from "@/lib/seo";
+import { appSchema, breadcrumbs, pageMetadata } from "@/lib/seo";
 import { CONTAINER, HIRING, LINKS } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "AI screening and interviews for hiring teams",
-  description: "Resume review, take-homes, assessments and spoken AI interviews. Every score quotes its evidence, and your team makes every decision.",
+  title: "AI resume screening and interview software",
+  description: "Go from 200 applicants to a shortlist you can defend. AI resume screening, take-home review and voice interviews, with quoted evidence behind every score.",
   path: HIRING,
   share: "hiring-teams",
 });
 
 const FAQ: FaqItem[] = [
   {
-    q: "How do we request access?",
-    a: "Access is by invitation. Contact us with details of your hiring needs. If Hirevine is a good fit, we send you a link to set up your organisation, and you can then invite the rest of your team.",
+    q: "Does the AI make hiring decisions?",
+    a: "No. The AI scores, quotes its evidence and suggests a next step. Your team decides, can change any score with a reason, and nothing reaches a candidate until you release it.",
   },
   {
-    q: "Does the AI make hiring decisions?",
-    a: "No. AI scores and drafts, and your team decides. Any score can be overridden with a reason, every decision requires a note, and nothing reaches candidates until your team releases it.",
+    q: "How does AI resume screening work in Hirevine?",
+    a: "You set the criteria for the role. The AI scores each resume against them and has to quote the line each score rests on. The quote is then checked against the resume, and a score with no matching quote counts as zero.",
   },
   {
     q: "How does the AI interview work?",
-    a: "Candidates are informed in advance that the interviewer is an AI. The interview is a voice call in which the interviewer asks questions, listens and follows up. Speech is transcribed in real time, and no audio or video is stored. Questions follow the role’s themes and refer to projects from the candidate’s own resume.",
+    a: "It is a voice interview that candidates take when they are ready. They are told beforehand that the interviewer is an AI. It asks about the role and their own projects, follows up on their answers and shows a live transcript. No audio or video is stored.",
   },
   {
     q: "How do you prevent bias?",
-    a: "Personal details are removed before any model sees a resume, models are told not to consider protected characteristics, accent or writing style, and every score must cite evidence. Our bias audit swaps names and gendered signals: none of 42 variants moved beyond run-to-run noise.",
+    a: "Names, contact details, links, addresses and dates of birth are removed before the AI reads a resume, and every score must cite evidence. In our bias tests we swapped names and gendered signals 42 times, and no score moved beyond normal variation.",
   },
   {
-    q: "What happens with candidate data?",
-    a: "Resumes are stored privately, only redacted text goes to AI models, and interview audio is never stored. Candidates can withdraw an application, and their consent with it, before the outcome. Automatic deletion and self-serve data export come before we open for live hiring.",
+    q: "Is Hirevine an applicant tracking system?",
+    a: "It covers listings, screening, interviews and outcomes for a role. It does not connect to other applicant tracking systems yet. That is planned for the Team plan.",
   },
   {
-    q: "Is it ready for real hiring?",
-    a: "Not yet. Hirevine is in preview. Invited teams can use the complete workflow, but the legal terms are in draft and usage limits are conservative.",
+    q: "What happens to candidate data?",
+    a: "Resumes are stored privately and only text with personal details removed goes to AI models. Interview audio is never stored.",
   },
   {
     q: "Which AI models do you use?",
     a: "Models are routed through OpenRouter: OpenAI’s open-weight gpt-oss-120b, with gpt-oss-20b as a fallback, for drafting, scoring and conversation. Voice interviews run on LiveKit, with Deepgram for speech to text and Cartesia for the interviewer’s voice.",
   },
+  {
+    q: "Can we use it for live hiring today?",
+    a: "Not yet. Hirevine is in preview. Invited teams can use the whole process, while the legal terms are still in draft and usage limits are low.",
+  },
 ];
 
-const FEATURE_SIZES = "(min-width: 1440px) 760px, (min-width: 1024px) 54vw, 94vw";
+const SIZES = "(min-width: 1440px) 760px, (min-width: 1024px) 54vw, 94vw";
 
 export default function HiringTeamsPage() {
   return (
-    <>
+    <div className={CONTAINER}>
       <StructuredData data={appSchema()} />
-      <StructuredData data={faqSchema(FAQ)} />
+      <StructuredData data={breadcrumbs("For hiring teams", HIRING)} />
 
-      <div className={CONTAINER}>
-        <section className="grid items-center gap-12 pt-12 pb-14 sm:pt-16 lg:grid-cols-2 lg:gap-16 lg:pt-20 lg:pb-20">
-          <div className="arrive-each flex flex-col items-start gap-6">
-            <h1 className="type-display">
-              <span className="block text-balance">Screen every applicant fairly.</span>
-              <span className="block text-balance">Decide every hire yourself.</span>
-            </h1>
-            <p className="type-lead max-w-[37.5rem] text-muted-foreground">
-              Resume review, take-homes, assessments and spoken AI interviews. Every AI stage works only from your job
-              description, your criteria and the applicant’s own work, and every score quotes its evidence.
-            </p>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <BigButton href={LINKS.contactUs}>Contact us</BigButton>
-              <ArrowLink href="#how">See how it works</ArrowLink>
-            </div>
-          </div>
-          <PipelineScene />
-        </section>
+      <section className="arrive-each flex max-w-4xl flex-col items-start gap-6 pt-10 pb-10 sm:pt-16 lg:pt-24 lg:pb-14">
+        <h1 className="type-display text-balance">Go from 200 applicants to a shortlist you can defend.</h1>
+        <p className="type-lead max-w-[41.25rem] text-muted-foreground">
+          AI resume screening, take-home review, assessments and voice interviews in one place. Every score quotes the
+          candidate’s own words, so your team can check it, change it and explain it.
+        </p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <BigButton href={LINKS.requestAccess}>Request access</BigButton>
+          <ArrowLink href="#how">See how it works</ArrowLink>
+        </div>
+      </section>
 
-        <section className="relative pb-14 lg:px-6 lg:pb-24">
-          <Screen
-            name="board"
-            alt="The candidates board: eleven applicants with their stage, status, resume score and the AI’s recommendation"
-            sizes="(min-width: 1440px) 1296px, 94vw"
-            priority
-            className="tilt"
-          />
-          <Chip icon={ShieldCheck} className="absolute top-[6%] right-0 hidden lg:flex">Names hidden from the model</Chip>
-          <Chip icon={ListChecks} className="absolute right-[4%] bottom-[16%] hidden lg:flex">No action until you confirm</Chip>
-        </section>
+      <section className="relative pb-12 lg:px-6 lg:pb-6">
+        <Screen
+          name="home"
+          alt="Hirevine home for hiring teams: open listings, what needs attention and how many applicants are waiting for review"
+          sizes="(min-width: 1440px) 1296px, 94vw"
+          priority
+          className="tilt"
+        />
+        <Chip icon={Sparkles} className="absolute top-[18%] left-0 hidden lg:flex">17 candidates ready for your decision</Chip>
+        <Chip icon={ShieldCheck} className="absolute top-[-2%] right-0 hidden lg:flex">Fairness check passed</Chip>
+        <Chip icon={Check} className="absolute right-[4%] bottom-8 lg:bottom-[14%]">Nothing is sent until you confirm</Chip>
+      </section>
 
-        <section id="how" className="scroll-mt-16 border-t pt-14 lg:pt-18">
-          <Arrive className="grid items-end gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
-            <div className="flex flex-col gap-4">
-              <p className="font-heading text-sm font-semibold text-link">Grounded in your data</p>
-              <h2 className="type-headline max-w-2xl">Every AI stage works from information you already hold.</h2>
-              <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
-                Your job description and criteria, and the applicant’s own resume, work and answers. No web searches and no assumptions about the person. Follow a single resume line through the entire process.
-              </p>
-            </div>
-            <Note tone="ai" title="Removed before any model reads a resume">
-              Names, email addresses, phone numbers, links, street addresses and dates of birth.
-            </Note>
-          </Arrive>
-          <div className="story-space pt-12 pb-16"><Story /></div>
-        </section>
-
-        <Feature
-          eyebrow="01 · Set up"
-          title="From job description to hiring pipeline."
-          body="Provide a job description. Hirevine drafts the listing and an editable hiring pipeline, and flags potentially discriminatory requirements before you publish."
-          points={["Resume criteria from your must-haves", "A take-home, an assessment and interview topics", "Requirements about age, gender or background are flagged"]}
-        >
-          <Screen name="builder" alt="A job description in the chat, and the five-stage pipeline drafted from it" sizes={FEATURE_SIZES} />
-          <Chip icon={Flag} className="absolute bottom-[12%] -left-3 hidden lg:flex">Requirement flagged</Chip>
-        </Feature>
-        <Feature
-          flip
-          eyebrow="02 · Review"
-          title="Evidence behind every score."
-          body="Every score cites its source: a line in the resume, a passage in the assignment, an answer in the interview. Your team decides, with the AI recommendation for reference."
-          points={["Quotes are checked against the source", "You see the resume exactly as the AI saw it", "Override any score, with a reason on record"]}
-        >
-          <Screen name="report" alt="A candidate’s resume report: each criterion with its quoted line, beside the resume with the name removed" sizes={FEATURE_SIZES} />
-          <Chip icon={Quote} className="absolute top-[8%] -right-3 hidden lg:flex">“3k requests a second” · line 4</Chip>
-        </Feature>
-        <Feature
-          eyebrow="03 · Decide"
-          title="Release all outcomes together."
-          body="Shortlist and not-selected messages are drafted with feedback from each stage and sent to all applicants at the same time."
-          points={["A response for every applicant", "Feedback written for each person", "Every message editable before release"]}
-        >
-          <Screen name="outcome" alt="The outcome page: ranked candidates and their drafted messages, ready to release" sizes={FEATURE_SIZES} />
-          <Chip icon={Mail} className="absolute bottom-[16%] -left-3 hidden lg:flex">Nothing is sent until you release</Chip>
-        </Feature>
-        <Feature
-          flip
-          eyebrow="04 · Improve"
-          title="Full visibility of your funnel."
-          body="Pass rates, drop-off and time in stage for every listing, so you can refine your process with data."
-          points={["Pass rates by stage", "Where applicants drop off", "Agreement between your team and the AI"]}
-        >
-          <Screen name="analytics" alt="Listing analytics: the funnel by stage, and how often decisions matched the AI" sizes={FEATURE_SIZES} />
-        </Feature>
-
-        <Row label="Evaluation results">
-          <Results />
-          <ArrowLink href="/responsible-ai" className="mt-6">How we test</ArrowLink>
-        </Row>
-
-        <Row id="pricing" label="Pricing">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="panel flex flex-col items-start gap-4 p-6">
-              <div className="flex w-full items-baseline justify-between font-heading">
-                <h3 className="text-lg font-semibold">Preview</h3>
-                <span className="text-3xl font-bold">₹0</span>
-              </div>
-              <ul className="flex flex-col gap-2 text-muted-foreground">
-                <li>By invitation, for your whole hiring team</li>
-                <li>2 job listings to start, 200 applicants each</li>
-                <li>All five stages, AI interview included</li>
-                <li>Requirement checks and a complete change history</li>
-              </ul>
-              <BigButton href={LINKS.contactUs}>Contact us</BigButton>
-            </div>
-            <div className="well flex flex-col gap-4 p-6">
-              <div className="flex items-baseline justify-between font-heading">
-                <h3 className="text-lg font-semibold">Team</h3>
-                <span className="text-3xl font-bold">Coming soon</span>
-              </div>
-              <ul className="flex flex-col gap-2 text-muted-foreground">
-                <li>Higher listing and applicant limits</li>
-                <li>Single sign-on and granular roles</li>
-                <li>Integration with your applicant tracking system</li>
-              </ul>
-              <p className="text-sm text-muted-foreground">Planned. Availability and pricing to be announced.</p>
-            </div>
-          </div>
-        </Row>
-
-        <Row id="faq" label="FAQ">
-          <Faq items={FAQ} />
-          <p className="mt-6 text-muted-foreground">
-            Have another question?{" "}
-            <a href="/contact" className="font-medium text-link hover:opacity-80">
-              Contact support
-            </a>
-          </p>
-        </Row>
-        <Arrive as="section" id="contact" className="grid scroll-mt-16 gap-10 border-t py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:py-24">
+      <Arrive as="section" id="grounded" className="scroll-mt-16 border-t py-14 lg:mt-16 lg:py-18">
+        <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
           <div className="flex flex-col gap-4">
-            <h2 className="type-closing">Make your next hire with Hirevine.</h2>
-            <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
-              Hiring teams join by invitation. Tell us about your needs, and our team will be in touch.
-            </p>
-            <p className="max-w-md text-muted-foreground">
-              Already using Hirevine? Ask your organisation&apos;s administrator for an invitation, or{" "}
-              <a href={LINKS.managerSignIn} className="font-medium text-link hover:opacity-80">sign in</a>.
+            <h2 className="type-headline text-balance">Every score comes from something you can open and read</h2>
+            <p className="type-lead max-w-[42.5rem] text-muted-foreground">
+              The AI only sees your job description, your rubric and what the candidate gave you. It never searches the web
+              or guesses about the person. Choose a stage to see exactly what it reads.
             </p>
           </div>
-          <Enquiry />
-        </Arrive>
+          <Note tone="ai" icon={ShieldCheck} title="Never used for scoring">
+            Names, contact details, links, addresses and dates of birth are removed before the AI reads a resume.
+          </Note>
+        </div>
+        <EvidenceFlow />
+      </Arrive>
+
+      <div id="how" className="scroll-mt-16">
+        <Feature
+          eyebrow="Step 1: set up"
+          title="Paste a job description. Get a hiring process."
+          body="Hirevine turns it into a listing, screening criteria and the stages to run. Edit any of it, and see unfair requirements flagged before you publish."
+          points={["Screening criteria from your must-haves", "A take-home, an assessment and interview topics", "Age, gender and college requirements flagged"]}
+        >
+          <Screen name="builder" alt="A job description in the chat and the hiring stages drafted from it" sizes={SIZES} />
+          <Chip icon={Flag} className="absolute bottom-[16%] -left-3 hidden lg:flex">Requirement flagged</Chip>
+        </Feature>
+        <Feature
+          flip
+          eyebrow="Step 2: review"
+          title="See why, not only how much."
+          body="Open any score to read the resume line, the passage in the take-home or the interview answer behind it. If you disagree, change it and leave a reason."
+          points={["Quotes are checked against the original", "The strongest candidates first, with reasons", "Every change is recorded"]}
+        >
+          <Screen name="report" alt="A candidate report where each score sits beside its quoted evidence" sizes={SIZES} />
+          <Chip icon={Quote} className="absolute -right-3 bottom-[14%] hidden lg:flex">Quoted from the resume</Chip>
+        </Feature>
+        <Feature
+          eyebrow="Step 3: decide"
+          title="Reply to everyone in one go."
+          body="Hirevine drafts a personal message for each candidate, with feedback from the stages they took. Edit what you like, then release them all at the same time."
+          points={["No candidate left waiting", "Feedback based on their own work", "Nothing is sent until you release it"]}
+        >
+          <Screen name="outcome" alt="Ranked candidates with their drafted outcome messages, ready to release" sizes={SIZES} />
+          <Chip icon={Mail} className="absolute bottom-[18%] -left-3 hidden lg:flex">Outcomes ready to release</Chip>
+        </Feature>
+        <Feature
+          flip
+          eyebrow="Step 4: improve"
+          title="Find where good candidates drop out."
+          body="See pass rates, drop-off and how often your team agrees with the AI for each listing, and adjust the next one with real numbers."
+          points={["Pass rates by stage", "Where applicants stop", "Agreement between your team and the AI"]}
+        >
+          <Screen name="analytics" alt="Listing analytics with the hiring funnel by stage" sizes={SIZES} />
+        </Feature>
       </div>
-    </>
+
+      <Row id="pricing" label="Pricing">
+        <div className="grid gap-12 md:grid-cols-2">
+          <div className="flex flex-col items-start gap-4">
+            <div className="flex w-full items-baseline justify-between font-heading">
+              <h3 className="text-lg font-semibold">Preview</h3>
+              <span className="text-3xl font-bold">₹0</span>
+            </div>
+            <Ticks points={["2 job listings, 200 applicants each", "All five stages, voice interviews included", "Fairness checks and a full change history", "By invitation, for your whole hiring team"]} />
+            <BigButton href={LINKS.requestAccess}>Request access</BigButton>
+          </div>
+          <div className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between font-heading">
+              <h3 className="text-lg font-semibold">Team</h3>
+              <span className="text-3xl font-bold">Coming soon</span>
+            </div>
+            <Ticks icon={Clock} points={["More listings and applicants", "Single sign-on and detailed roles", "Connection to your applicant tracking system"]} />
+          </div>
+        </div>
+      </Row>
+
+      <Row id="faq" label="Questions hiring teams ask">
+        <Faq items={FAQ} />
+        <p className="mt-6 text-muted-foreground">
+          Have another question?{" "}
+          <a href="/contact" className="font-medium text-link hover:opacity-80">Contact support</a>
+        </p>
+      </Row>
+
+      <Arrive as="section" id="contact" className="grid scroll-mt-16 items-start gap-10 border-t py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-18 lg:py-24">
+        <div className="flex flex-col gap-4">
+          <h2 className="type-headline text-balance">Fill your next role with evidence, not guesswork</h2>
+          <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
+            Hirevine is free during the preview and open by invitation. Tell us what you are hiring for. If it is a good fit,
+            we email you a link to set up your team.
+          </p>
+          <p className="max-w-md text-muted-foreground">
+            Already using Hirevine? Ask your organisation&apos;s administrator for an invitation, or{" "}
+            <a href={LINKS.managerSignIn} className="font-medium text-link hover:opacity-80">sign in</a>.
+          </p>
+        </div>
+        <Enquiry />
+      </Arrive>
+    </div>
   );
 }
