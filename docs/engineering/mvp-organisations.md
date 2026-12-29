@@ -1,8 +1,7 @@
 # MVP: organisations and invite-only access
 
 Built Dec 25, 2026. Hiring teams join by invitation, as an organisation with its own admins and members. Candidates
-still sign up themselves. It replaces the invite links from [Phase 9](phase-9-contact-support.md), which only added
-listings.
+still sign up themselves. It replaced the invite links of Phase 9, which only added listings.
 
 **Done when: met.** `e2e/tests/invites.spec.ts` and the service tests check that nobody can create a hiring account
 without an invite, a member is refused every team action, an enquiry never shows in the support inbox, a removed person
@@ -64,10 +63,3 @@ its own address and `next.config.ts` passes it on.
 
 The migrations run on merge. They turn owners into admins, and drop plan's `invite_links`, which was empty in production.
 There are no new variables, services or gateway projects.
-
-## Also in this change
-
-- The landing page fits the window without scrolling from 1024 × 768 and 1280 × 720 up to 1920 × 1080.
-- The hiring teams page opens with a job description turning into a five-stage pipeline.
-- `pnpm speed` and the [first baseline](performance.md).
-- Outcome's AI budget check was refused by plan, so it always went ahead. Plan now answers it.

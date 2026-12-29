@@ -1,16 +1,15 @@
-# Phase 9: contact support, invite links and password resets
+# Phase 9: contact support and password resets
 
 Built Dec 24, 2026. Password reset, email verification and notification emails wait for a sending domain, so this phase
-gives people another way to reach us (decided Dec 24, 2026). It also adds admin invite links, and a password reset
-that an admin starts and the person finishes.
+gives people another way to reach us (decided Dec 24, 2026). It also adds a password reset that an admin
+starts and the person finishes.
 
 **Exit criterion: met.** `e2e/tests/support.spec.ts`: a manager asks for help, an admin answers from the inbox, and the
 manager reads the answer from the notification; a visitor who can't sign in writes from the public site. `e2e/tests/invites.spec.ts`: an invite adds its listings
 once, for its own address, and someone who forgot their password gets back in with a link from an admin.
 
-> **Changed Dec 25, 2026:** the invite links described here only added listings. They were replaced by invites that start
-> an organisation or join one, and are the only way to a hiring account. See
-> [Organisations and invite-only access](mvp-organisations.md).
+This phase also shipped invite links that only added listings. They were replaced on Dec 25, 2026 by invites that start an
+organisation or join one: see [Organisations and invite-only access](mvp-organisations.md).
 
 ## What shipped
 
@@ -20,8 +19,6 @@ once, for its own address, and someone who forgot their password gets back in wi
 | Sign-in pages | "Can't sign in? Contact support" opens the public form |
 | Marketing site | `/contact`, a form for anyone. It gives a reference such as HV-1001 and says we reply by email |
 | Admin app | **Support** with a count of open requests. An inbox filtered by status, sender and search, longest wait first. A request page with the conversation, who wrote and their account, a reply, a note only admins see, Resolve and Open again. The overview says when requests wait |
-| Admin app, **Invites** | Make a link for one email address with 1 to 50 listings and 7, 14 or 30 days to use it; see which were used; cancel one |
-| Manager app, `/invite` | Sign up with the invited address (or sign in) and the listings are added |
 | Admin app, **Reset password** | On the Users page and beside a support request: makes a one-time link to send |
 | Manager and candidate apps, `/reset-password` | The person chooses a new password with that link |
 | Notifications | "Hirevine support replied", linking to the request |
@@ -51,17 +48,6 @@ A visitor has no inbox and we can't send email yet. The request page opens the r
 **Record reply** saves what was sent. Nobody has checked a visitor's address: the page shows the account that uses it,
 if there is one, and warns against changing an account on the message alone.
 
-## Invite links
-
-- The **plan service owns them** (`invite_links`). Using one adds a grant with source `invite_link` on top of the free
-  plan's two listings, in the same transaction that marks it used, with the row locked. So it grants once.
-- **It is tied to an address.** The admin service looks up the signed-in account's email in identity and passes it to
-  plan; the browser never says whose invite it is. `/v1/invites` is the admin service's third gateway prefix, because
-  that service can already call both. Plan needs no new address or key in production.
-- An address that belongs to a candidate or an admin is refused when the invite is made, since it can't post listings.
-- Someone with a manager account uses the same link: they sign in and press **Add listings**.
-- `user.deleted` deletes the invites that person used. The grant stays with the workspace.
-
 ## Password resets
 
 1. An admin presses **Reset password** and gives a reason. Identity makes a token that works once for 24 hours
@@ -73,7 +59,7 @@ if there is one, and warns against changing an account on the message alone.
 The admin never sees or sets a password. Suspended accounts must be reinstated first, and admin accounts can't be
 reset here. Emailed resets can use the same table when there is a domain.
 
-**Both kinds of link** hold a random code after the `#`, which browsers don't send to servers. Only its hash is
+**The link** holds a random code after the `#`, which browsers don't send to servers. Only its hash is
 stored, the audit log records that a link was made but not the code, and error reports drop it. That is why a link is
 shown once and can't be looked up later.
 
@@ -93,9 +79,6 @@ shown once and can't be looked up later.
 | Sending fails | The text stays in the form with the reason. The public form also gives our email address |
 | The identity service is down | The request is saved without a name; the inbox looks the account up when it's opened |
 | The event can't be sent | The outbox retries it; the reply is on the request page meanwhile |
-
-| An invite is used, cancelled, expired or for someone else | The page says which, and links to support |
-| Sign-up works but adding the listings fails | They are signed in, and the page offers **Add listings** again |
 | A reset link is used twice or too late | The page says so and links to support |
 
 ## Tests
@@ -106,5 +89,3 @@ shown once and can't be looked up later.
   concurrency, dead links, other addresses, sessions ending, and codes kept out of the audit log.
 - `services/notification/tests`: the reply reaches the person who asked, not their whole workspace.
 - `e2e/tests/support.spec.ts` and `e2e/tests/invites.spec.ts` for the journeys, and the new pages in `e2e/tests/accessibility.spec.ts`.
-
-Screenshots: [docs/screenshots/phase-9](../screenshots/phase-9).

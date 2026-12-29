@@ -111,5 +111,3 @@ usage page (`pnpm eval:builder`, `pnpm eval:screening`).
   and the template service (failed jobs and retry, rate limit under concurrency).
 - `e2e/tests/plan.spec.ts`: the third-listing and admin-grant journey, and the moderation journey. All 10 e2e
   journeys pass on the full local stack.
-
-Screenshots: [docs/screenshots/phase-3](../screenshots/phase-3).

@@ -1,26 +1,18 @@
 # Phase 6: AI interview
 
-**Done Dec 19, 2026** in [PR 62](https://github.com/deagleSC/hirevine/pull/62), except for voice on real devices, which was
-marked done on Dec 25, 2026. The exit criteria, as they stood when the phase shipped:
+**Done Dec 19, 2026** in [PR 62](https://github.com/deagleSC/hirevine/pull/62), and changed after the first live interviews on
+Dec 23, 2026. A live voice interview on the new design was marked done on Dec 29, 2026.
 
-- **A 20-minute interview completes on desktop Chrome, a mid-range Android phone over 4G and mobile Safari: met for
-  typing, open for voice.** The typed interview runs end to end in the e2e journey (desktop Chromium): device check,
-  start, answers, a reload, end early, scoring and the manager's report. The voice path is built (LiveKit join token
-  with agent dispatch, the voice agent, the room in the candidate page, switch to typing at any time) and its
-  service side is unit tested, but it needs a LiveKit Cloud project and real phones, which this environment doesn't
-  have. The device checks are listed under [Real-device voice checks](#real-device-voice-checks).
-- **Rejoin works: met.** The clock runs on the server and never pauses. A reload shows the same transcript and the
-  current question; in voice the page offers **Rejoin by voice** (a fresh token for the same room, and the agent
-  repeats the last question) or **Switch to typing**. Covered by `services/interview/tests/test_interview.py` and the
-  e2e journey.
-- **No audio stored: met.** Audio goes from the browser to LiveKit and the agent's speech to text; only the text of
+- **Voice works in production.** Android over 4G and mobile Safari were marked done on Dec 25, 2026. The
+  [device checks](#real-device-voice-checks) say what to repeat after a change to the voice agent.
+- **Rejoin works.** The clock runs on the server and never pauses. A reload shows the same transcript, and **Rejoin the
+  call** gives a fresh token for the same room, where the agent repeats the last question. Covered by
+  `services/interview/tests/test_interview.py` and the e2e journey.
+- **No audio is stored.** Audio goes from the browser to LiveKit and the agent's speech to text; only the text of
   each turn reaches the interview service. There is no recording, egress or audio column anywhere, and the candidate
   is told so before the start and in the interviewer's greeting.
 
-## Changed after the live test (Dec 23, 2026)
-
-Voice runs in production, and the first live interviews changed how it works. Where the rest of this page says
-otherwise, this section wins.
+## How the interview runs
 
 - **A call, not a form.** The interviewer and the candidate side by side, the transcript on the right with who is
   speaking, thinking or typing, and a red **End interview** (`InterviewCall` in `packages/ui`). The sidebar folds.
@@ -48,15 +40,15 @@ otherwise, this section wins.
   times and flags the interview, so the hiring team decides what they mean. Full screen ends with the interview.
 
 The page reports leaving through `POST /v1/interview/sessions/{id}/events`, then tells the agent over LiveKit's data
-channel, which asks the service what to say. An agent deployed before this change still says the warning with its next
-reply, but has no silence clock, so deploy the agent again after the service (`lk agent deploy`).
+channel, which asks the service what to say. Merging doesn't deploy the agent: run
+`lk agent deploy` after changing it.
 
 ## What shipped
 
 A hiring team with an AI interview in the pipeline gets a plan per candidate (themes from the listing's focus areas
 and resume criteria, seed questions grounded in the resume), a live interviewer that follows up on what the
 candidate says, and a score where every theme level is backed by quotes from the candidate's own answers. The
-candidate gets a page with what to expect, a device check, and the interview by voice or typed against the server's
+candidate gets a page with what to expect, a device check, and the interview by voice against the server's
 clock.
 
 | Part | What it does |
@@ -64,7 +56,7 @@ clock.
 | `services/interview` (:8011) | Schema `interview` with `plans`, `sessions` and `turns` under RLS: managers read their workspace's interviews, a candidate reads only their own, writes are by the service |
 | `interview_plan` graph | clean context (the manager's notes go through the policy scan) → draft themes with seed questions from the resume excerpts → check. 3, 4 or 5 themes by duration. A failed or empty draft falls back to themes from the focus areas and criteria, so a plan never blocks an invite |
 | `interviewer` graph | choose (in code: follow up while the theme has time and the last answer had 20 words or more, else the next theme, and wrap up at 2 minutes left) → retrieve resume excerpts → ask → guard. The guard refuses a question over 70 words, with more than one question, unspeakable characters or a protected trait, and falls back to the plan's seed question. The opening says it's an AI interviewer and that no audio is kept |
-| Typed answers | `POST /v1/interview/sessions/{id}/answers` with the question's ordinal, so a retried request doesn't count twice and an answer to a question that has moved on is refused. Accepted until the end plus a 30 second grace |
+| Answers without voice | Tests and scripts only; the candidate app has no answer box. `POST /v1/interview/sessions/{id}/answers` with the question's ordinal, so a retried request doesn't count twice and an answer to a question that has moved on is refused. Accepted until the end plus a 30 second grace |
 | Voice | `POST /sessions/{id}/start` with `mode: voice` returns a LiveKit join token whose room configuration dispatches the `hirevine-interviewer` agent with the session id and a per-session token. The room closes two minutes after the last person leaves. See [ADR 0011](../adr/0011-livekit-voice-with-typed-fallback.md) |
 | `services/voice-agent` | A LiveKit Agents worker (not in the uv workspace): speech to text, voice activity and turn detection, text to speech. Each finished turn goes to `POST /v1/interview/agent/sessions/{id}/turns`; it speaks the reply. It holds no interview logic |
 | Resume retrieval | Screening embeds resume chunks after analysis (`hirevine_ai.embeddings`, OpenRouter `openai/text-embedding-3-small` by default) and serves `POST /internal/applications/{id}/resume-search`: BM25 plus vectors fused by reciprocal rank (`hirevine_ai.retrieval`). Name and contact lines are skipped. Embedder down or slower than 4 s means words only, never a failed turn. See [ADR 0012](../adr/0012-hybrid-resume-retrieval-in-screening.md) |
@@ -75,12 +67,12 @@ clock.
 | `services/notification` | The invite says it is a voice call; the team hears when an interview is handed in, scored or needs a manual score |
 | Events | Interview consumes `stage.invited` (prepare the plan), its own `stage.submitted` (score), `application.withdrawn` (close) and `user.deleted` (erase answers), and produces `stage.started`, `stage.submitted`, `stage.scored` and `ai.usage.recorded` |
 | `packages/ui` | `InterviewReport`: score against the threshold, mode, minutes used, how it ended, rejoins, flags, each theme's level with quotes, and the transcript with answer numbers. A quote's `A3` opens the transcript at answer 3. Stories axe-clean in dark and light |
-| Candidate app | `/applications/:id/interview`: how it works, the device check (browser support, microphone permission and a live level, a chime the candidate confirms, round trip to Hirevine), **Start by voice** (enabled once the microphone check passes) or **Type instead**, the transcript, the timer from the server's clock, **Switch to typing**, **End interview** with a confirm, and the handed-in, missed and closed states. The application page links to it |
-| Manager app | The interview report in the candidate sheet, with **Change score** |
+| Candidate app | `/applications/:id/interview`: how it works, the device check (browser support, microphone permission and a live level, a chime the candidate confirms, round trip to Hirevine), **Start interview** (enabled once the checks pass), the transcript, the timer from the server's clock, **End interview** with a confirm, and the handed-in, missed and closed states. The application page links to it |
+| Manager app | The interview report on the candidate's page, with **Change score** |
 
 ### Deviations from the engineering design, on purpose
 
-- **The interviewer graph runs in the interview service, not in the voice agent.** Typed and voice interviews share
+- **The interviewer graph runs in the interview service, not in the voice agent.** Voice and the API's typed answers share
   one graph, one transcript and one set of tests; the agent is a thin speech bridge. The agent runs on LiveKit Cloud
   outside our network, so it calls public routes (`/v1/interview/agent/*`, hidden from the OpenAPI document) with a
   token scoped to one session and its deadline, instead of `/internal`. A turn costs one extra HTTP hop (about
@@ -91,7 +83,7 @@ clock.
 - **Hybrid retrieval from the start.** v1's issue #29 asked for keyword plus vector ranking; it's what shipped, so
   the search still works when the embedder is down.
 - **Rejoin is allowed until the end; a second disconnect doesn't end the interview.** Mobile networks drop often,
-  and ending on the second drop would punish the candidates the typed fallback is meant to protect. The clock not
+  and ending on the second drop would punish candidates for their connection. The clock not
   pausing already bounds it.
 - **Scoring prompt v5 (v3 plus quotes and level anchors), three scorings with the median.** v1's v3 cited answers by number only;
   quotes make each level checkable, as for the other stages, and the first real-model run showed three scorings were not enough: a theme flipped between levels 3 and 4
@@ -104,7 +96,7 @@ clock.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | none | The LiveKit Cloud project. Without all three, interviews are typed only and the candidate is told why |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | none | The LiveKit Cloud project. Without all three, the page says interviews can't start |
 | `INTERVIEW_LIVEKIT_AGENT_NAME` | `hirevine-interviewer` | The agent dispatched into each room; must match the voice agent's `HIREVINE_AGENT_NAME` |
 | `INTERVIEW_AGENT_API_URL` | `http://localhost:8080` | Where the voice agent reaches the interview service: the public gateway URL when the agent is hosted |
 | `INTERVIEW_AGENT_TOKEN_SECRET` | from `pnpm setup:env` | Signs the per-session agent token |
@@ -191,7 +183,7 @@ These need a LiveKit Cloud project (the free Build plan is enough) and the voice
 
 | Failure | What happens |
 | --- | --- |
-| No LiveKit project, or the browser can't do voice | Without a project the answers are typed and scored the same way. A browser that can't do voice can't start: the page says which ones work |
+| No LiveKit project, or the browser can't do voice | Without a project the page says interviews can't start. A browser that can't do voice can't start: the page says which ones work |
 | Microphone blocked or missing | The device check says how to fix it; **Start interview** stays disabled |
 | Connection drops in voice | The page offers **Rejoin the call**; the clock keeps running |
 | The agent can't reach the interview service | It says a holding line and retries; the words heard are resent with the next turn |
@@ -222,5 +214,3 @@ These need a LiveKit Cloud project (the free Build plan is enough) and the voice
   check answered, a warning for leaving full screen, a reload that keeps the
   transcript and the running clock, an answer aimed at the scorer, end early, and the manager's scored report with
   quotes, the flag and the transcript; and an interview that runs out of time.
-
-Screenshots: [docs/screenshots/phase-6](../screenshots/phase-6).

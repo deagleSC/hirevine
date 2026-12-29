@@ -60,8 +60,8 @@ psql "$DATABASE_URL" -v run="$E2E_RUN_ID" -f e2e/production/cleanup.sql   # afte
 - **Test data:** every account is `e2e-<run>-...@example.com`, and cleanup only touches those accounts and their
   organisations. While it runs, the job board shows a listing from "E2E test <run>, please ignore".
 - **What stays:** cached model answers, idempotency keys and Inngest's own run history, which can't be traced to a run.
-- **Not covered:** the voice call, which needs someone to talk. The test checks that voice is offered, then holds the
-  interview typed. Check voice by hand with the
+- **Not covered:** the voice call, which needs someone to talk. The test checks that voice is offered, then answers
+  the interview through the API. Check voice by hand with the
   [real-device checks](phase-6-ai-interview.md#real-device-voice-checks).
 - **Rehearse it locally** with `E2E_VOICE=off` and the four `E2E_*_URL` variables from
   `e2e/playwright.production.config.ts` set to your local apps.

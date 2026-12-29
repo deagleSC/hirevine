@@ -1,6 +1,6 @@
 # ADR 0013: Analytics as event read models, charts as shadcn charts
 
-Status: accepted (December 2026). Supersedes [ADR 0008](0008-analytics-as-queries-and-svg-charts.md) for v2.
+Status: accepted (December 2026). Supersedes v1's ADR 0008 (queries run as the caller, and hand-drawn SVG charts).
 
 ## Decision
 
@@ -17,7 +17,7 @@ touches another service's database, analytics can be down without affecting anyt
 change nothing because each fact keeps its first time. RLS on the read models gives managers their workspace's rows
 and nothing else.
 
-ADR 0008 chose hand-drawn SVG because every chart was single-series. The MVP design asks for a funnel, histograms
+v1 chose hand-drawn SVG because every chart was single-series. The MVP design asks for a funnel, histograms
 with a pass-mark line, a daily or weekly area chart and a radial, which the design system already specifies as shadcn
 charts with the `chart-1` to `chart-5` tokens. Each chart still has a screen-reader table with the same numbers.
 

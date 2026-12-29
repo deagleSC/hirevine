@@ -25,7 +25,7 @@ Running a demo? See [Demo readiness](demo-readiness.md).
 | `packages/ui` | shadcn `chart` (Recharts 3) and `blocks/analytics`: `FunnelChart`, `VolumeChart` (daily or weekly), `ScoreHistogram` (pass-mark reference line, bars at or above it in orange), `StageTimeChart`, `AgreementRadial`, `FairnessTable`, `ChartCard` and a `Toggle` (a button group with `aria-pressed`). Each chart has a screen-reader table with the same numbers. Stories axe-clean in dark and light |
 | Manager app | **Analytics** in the sidebar: the overview (7, 30 or 90 days) and a listing page (from the candidates board's **Analytics** button) with the cap meter, funnel, AI agreement, applications per day, time in each stage, score spreads per stage and the fairness view |
 | Admin app | **AI usage** gains "Cost per candidate": AI cost, voice minutes and cost, and cost per candidate overall and per listing |
-| Full journey | `e2e/tests/journey.spec.ts`: a manager drafts the default pipeline from a JD and publishes; one candidate goes through resume, take-home (Markdown), online assessment and a typed AI interview; another is stopped at the resume; the manager closes with "stop now", shortlists and releases; both candidates read their letters; the analytics page shows the funnel and AI agreement and the overview counts the listing. `E2E_SCREENSHOTS=<dir>` saves the analytics pages |
+| Full journey | `e2e/tests/journey.spec.ts`: a manager drafts the default pipeline from a JD and publishes; one candidate goes through resume, take-home (Markdown), online assessment and an AI interview, answered through the API; another is stopped at the resume; the manager closes with "stop now", shortlists and releases; both candidates read their letters; the analytics page shows the funnel and AI agreement and the overview counts the listing. `E2E_SCREENSHOTS=<dir>` saves the analytics pages |
 | Demo seed | `pnpm seed:demo` (`-- --fresh` for a new account): workspace "Northwind Pay". "Senior Backend Engineer, Payments" is open with 11 candidates covering every stage (resume waiting, stopped, take-home invited and scored, assessment invited, in progress and scored, interview invited and scored, withdrawn); "Product Designer, Merchant Dashboard" (resume and interview) is closed, shortlisted and released. Listings get the criteria, take-home rubric and interview focus areas the builder would draft, so the AI's scores and recommendations look like a real run even on the fake model |
 | Load test | `pnpm load-test` (below) |
 | Cutover | `scripts/cutover.sh` (below) |
@@ -35,13 +35,13 @@ Running a demo? See [Demo readiness](demo-readiness.md).
 - **Read models, not queries over other services' tables.** Each service owns its schema, so analytics keeps its
   own copy of the facts it needs from events. That is what lets it work across services under RLS, and it means
   a slow analytics page never loads another service's database. [ADR 0013](../adr/0013-analytics-read-models-and-shadcn-charts.md)
-  replaces v1's ADR 0008 (queries and hand-drawn SVG charts).
+  replaces v1's queries and hand-drawn SVG charts.
 - **Two numbers come from their owners at read time.** The pipeline (stage order and pass marks) is read from the
   listing service and frozen decisions from the outcome service, rather than copied, because both can change after
   the events analytics saw (a pipeline edit before the first applicant; a switched decision before release).
 - **AI agreement leaves auto-advances out.** They follow the AI by definition and would inflate the number.
-- **No radar or donut yet.** The design system lists radar (rubric averages) and donut (applicant sources); there is
-  no source tracking yet, and rubric averages are on each candidate's report, so neither earns a chart now.
+- **Radar and donut charts** came with the new design on Dec 29, 2026. There is still no chart of applicant sources,
+  because applications don't record where someone came from.
 
 ## Load test
 
@@ -53,7 +53,7 @@ Running a demo? See [Demo readiness](demo-readiness.md).
 | The 201st applicant refused | **Pass**: 409 `applications_closed` |
 | Every resume analysed | **Pass**: 200 of 200; apply to scored p50 9.8 s, p95 17.9 s |
 | p95 apply under 3 s | **Pass**: p50 1.82 s, p95 2.35 s (upload URL, upload, apply) |
-| 5 typed interviews at once | **Pass**: all 5 scored; turn p50 0.12 s, p95 0.16 s on the fake model |
+| 5 interviews at once, answered through the API | **Pass**: all 5 scored; turn p50 0.12 s, p95 0.16 s on the fake model |
 | No failed calls | **Pass**: 0 |
 
 With a real model the interview turn is bound by the model (the target is under 8 s at p95). Run it against a
@@ -81,37 +81,22 @@ raised on Dec 27, 2026 by estimate, when both went from three scorings to five:
 | Resume analysis only | 4k / 0.8k | ₹0.08 | | ₹0.08 |
 | Take-home | + 50k / 5k (five reviews per rubric item) | + ₹0.87 | | ₹0.95 |
 | Online assessment | + 8k / 1.5k | + ₹0.16 | | ₹1.11 |
-| AI interview, typed | + 105k / 6k (25 turns, plan, five scorings) | + ₹1.67 | | ₹2.78 |
+| AI interview, without voice | + 105k / 6k (25 turns, plan, five scorings) | + ₹1.67 | | ₹2.78 |
 | AI interview, voice, 20 minutes | same | same | ₹62 | about ₹65 |
 | Outcome message | + 2k / 0.5k | + ₹0.05 | | |
 
 **What this means for the free plan.** The AI side is cheap: a workspace's ₹100 daily budget covers about 1,200
-resume screens or about 35 candidates through every typed stage, so the 200-applicant cap is the real limit, and
+resume screens or about 35 candidates through every stage without voice, so the 200-applicant cap is the real limit, and
 the platform's ₹2,000 a day covers 20 busy workspaces. Voice is the cost: about ₹62 per 20-minute interview, and
 LiveKit's free Build plan includes 1,000 agent minutes a month (about 50 interviews) and 5 at once. Voice minutes
 are not counted against the AI budget today; the caps stay as they are for the demo and pilot, and the admin page
 now shows the measured figure so paid plans can be priced from real data (beyond MVP). Before interviews
 overlap past 5, move LiveKit to Ship.
 
-## Cutover rehearsal
+## Cutover
 
-`scripts/cutover.sh` clones the repository into a scratch folder, tags `main` as `v1-final`, makes `main` equal to
-`refactor/mvp`, and checks that the new `main` has exactly the rebuild's tree and that every v1 commit is still
-reachable. It pushes nothing unless run with `--execute`, which asks you to type "cutover" and then pushes the tag
-and a plain (never forced) `main`.
-
-Rehearsed on Dec 21, 2026:
-
-- **`main` is an ancestor of `refactor/mvp`** (the branch was never made an orphan), so `main` fast-forwards: no force
-  push, no branch protection change, and v1's history stays on `main` as well as under `v1-final`. Result: OK, 241
-  commits.
-- **The replace-tree merge**, the design's fallback if `main` moves on, rehearsed with `MODE=replace`: one commit
-  swaps the tree, both histories kept. Result: OK.
-- `inngest-sync.yml` and `migrate-production.yml` only ran on `refactor/mvp`; they now also run on `main`, so the
-  first push after cutover syncs Inngest and migrates as before.
-
-The real move ran on Dec 22, 2026. After it: point every Vercel project's production branch at `main` with
-`scripts/set-production-branch.sh`, then run the demo checklist on production.
+`main` moved from v1 to the rebuild on Dec 22, 2026 with `scripts/cutover.sh`. It fast-forwarded, so v1's history stays on
+`main` and under the `v1-final` tag. The [build record](../product/build-record.md#background-v1-and-the-rebuild) has the background.
 
 ## Configuration
 
@@ -144,7 +129,4 @@ pnpm dev                               # the three apps
 pnpm seed:demo -- --fresh              # a demo workspace; prints the sign-in
 pnpm load-test                         # 200 applicants, 5 interviews, gates
 pnpm test:e2e -- tests/journey.spec.ts # the full journey
-scripts/cutover.sh                     # the cutover rehearsal, pushes nothing
 ```
-
-Screenshots are in `docs/screenshots/phase-8/`.

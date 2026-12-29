@@ -122,5 +122,3 @@ top of this doc. Grading runs at temperature 0. If a later model change pushes t
 - `e2e/tests/assessment.spec.ts`: publish with an assessment, read the pool, apply, advance, start, answer, reload
   (resume), submit and see the graded report; and the time-out journey. All 12 e2e journeys pass on the full local
   stack.
-
-Screenshots: [docs/screenshots/phase-4](../screenshots/phase-4).

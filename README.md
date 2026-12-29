@@ -4,7 +4,7 @@
 
 # Hirevine
 
-**AI does the screening work; people make the decisions.**
+**Every applicant assessed. Every decision explained.**
 
 Paste a job description and Hirevine builds a hiring pipeline: resume analysis, a take-home, an online assessment, an
 AI interview and an outcome for every candidate. Every score quotes the evidence behind it, and nobody is rejected
@@ -25,10 +25,9 @@ without a person deciding.
 
 | | |
 | --- | --- |
-| Now | The demo: the full loop from job description to outcome, with contact support and invite links |
-| Live | In production on Vercel, Supabase (Mumbai) and Inngest |
-| Still open | A full voice interview on the newest voice agent, and a click through the newest admin screens |
-| Next | MVP: motion and marketing polish, an internal admin section, site analytics, speed work, then a closed pilot with real managers and candidates |
+| Now | Ready to demo: the full loop from job description to outcome, with organisations, reports and the new design |
+| Live | In production on Vercel, Supabase (Mumbai), Inngest and LiveKit |
+| Next | The rest of the MVP: trials, compliance basics, alerts, then a closed pilot with real managers and candidates |
 | Later | Beyond MVP: a domain and email, public launch, paid plans, AWS |
 
 The [roadmap](docs/product/hirevine-roadmap.md) has the full plan.

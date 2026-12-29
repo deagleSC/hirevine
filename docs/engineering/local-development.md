@@ -67,8 +67,8 @@ settings.
 
 ## Voice interviews
 
-Interviews are typed until you add a LiveKit project. The [voice agent's README](../../services/voice-agent/README.md)
-has the steps.
+Interviews need a LiveKit project. Without one the interview page says they can't start, and tests answer through the API.
+The [voice agent's README](../../services/voice-agent/README.md) has the steps.
 
 ## When something doesn't work
 

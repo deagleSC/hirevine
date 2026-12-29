@@ -1,6 +1,6 @@
 # ADR 0012: Hybrid resume retrieval lives in the screening service
 
-Status: accepted (December 2026). Amends [ADR 0010](0010-resume-retrieval-for-interviews.md).
+Status: accepted (December 2026). Amends v1's ADR 0010, which ranked excerpts by vectors only.
 
 ## Decision
 

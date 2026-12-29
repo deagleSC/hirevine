@@ -28,6 +28,16 @@ within the free plan's 2 listings.
   need", without and similar). Otherwise it is treated as an invalid change and retried, so a settings request can
   never delete a step.
 
+- **"Only keep the interview"** suggests removing the other optional steps, and still refuses to remove the step it names.
+- **"Looks good to me"** opens the same publish dialog as the **Publish** button. The chat never publishes by itself, and
+  asks to apply or discard a waiting change first.
+
+### After publishing
+
+A published listing and its pipeline can't change: edits return `409 listing_published`, or `listing_locked` once a
+candidate has applied (`jobs.first_applied_at`, set from `application.submitted`). The page drops the chat and shows the
+details as text.
+
 ### Deviations from the engineering design, on purpose
 
 - Typed patch operations instead of RFC 6902 JSON Patch: they validate per step, describe themselves for the diff,
