@@ -24,7 +24,7 @@ import { UsersPage } from "./routes/users";
 import { WorkspacePage } from "./routes/workspace";
 import { WorkspacesPage } from "./routes/workspaces";
 
-const TAGLINE = "Operations for Hirevine.";
+const TAGLINE = ["Operations for Hirevine.", "For administrators only."] as const;
 
 const rootRoute = createRootRoute({ component: Outlet });
 

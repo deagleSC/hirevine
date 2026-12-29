@@ -3,29 +3,35 @@ import type { ReactNode } from "react";
 import { HirevineLogo, HirevineMark } from "./hirevine-mark";
 import { ThemeToggle } from "./theme-toggle";
 
-/** Full-screen sign-in layout from shadcn's login-02 block: a brand panel on the left, the form on the
- *  right. Tablet and mobile show the form only. */
-export function AuthLayout({ tagline, children, homeHref = "/" }: { tagline: string; children: ReactNode; homeHref?: string }) {
+/** What an app is for, in two short sentences. The second one is quieter. */
+export type Tagline = readonly [string, string];
+
+/** Full-screen sign-in layout: a quiet panel with the mark on the left, the form on the right, and the way to the other
+ *  form at the top. Tablet and mobile show the form only. */
+export function AuthLayout({ tagline, action, children, homeHref = "/" }: { tagline: Tagline; action?: ReactNode; children: ReactNode; homeHref?: string }) {
+  const home = (
+    <a href={homeHref} className="flex min-h-11 items-center rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" aria-label="Hirevine home">
+      <HirevineLogo />
+    </a>
+  );
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      <aside aria-label="About Hirevine" className="relative hidden items-center justify-center bg-gradient-to-br from-primary/15 via-primary/5 to-background p-10 lg:flex">
-        <div className="flex max-w-sm flex-col items-center gap-6 text-center">
-          <HirevineMark size={88} />
-          <div>
-            <p className="font-heading text-2xl font-semibold tracking-tight">Hirevine</p>
-            <p className="mt-2 text-muted-foreground">{tagline}</p>
-          </div>
-        </div>
+      <aside aria-label="About Hirevine" className="hidden flex-col justify-between bg-muted px-10 py-8 lg:flex">
+        <div className="self-start">{home}</div>
+        <HirevineMark size={160} className="self-center" />
+        <p className="font-heading text-xl font-medium">
+          <span className="block">{tagline[0]}</span>
+          <span className="block text-muted-foreground">{tagline[1]}</span>
+        </p>
       </aside>
-      <main className="flex flex-col gap-4 p-6 md:p-10">
-        <div className="relative flex min-h-11 items-center justify-center">
-          <a href={homeHref} className="rounded-md lg:hidden" aria-label="Hirevine home">
-            <HirevineLogo />
-          </a>
+      <main className="flex flex-col gap-4 px-6 py-6 md:px-10 md:py-8">
+        <div className="flex min-h-11 items-center gap-2">
+          <div className="lg:hidden">{home}</div>
           {/* Signed out there is no user menu, so the theme is here. */}
-          <ThemeToggle className="absolute right-0" />
+          <ThemeToggle className="ml-auto" />
+          {action}
         </div>
-        <div className="flex flex-1 items-center justify-center">
+        <div className="flex flex-1 items-center justify-center pb-11">
           <div className="motion-page w-full max-w-sm">{children}</div>
         </div>
       </main>

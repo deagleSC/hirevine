@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
 import { AuthForm, type AuthValues } from "@hirevine/ui/blocks/auth-form";
-import { AuthLayout } from "@hirevine/ui/blocks/auth-layout";
+import { AuthLayout, type Tagline } from "@hirevine/ui/blocks/auth-layout";
 import { Button } from "@hirevine/ui/components/button";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
 import { ApiError, errorMessage, linkCode, unwrap } from "@hirevine/web-core";
@@ -24,7 +24,7 @@ function Message({ title, children }: { title: string; children: ReactNode }) {
 
 /** Where an invite's link lands, and the only way to a hiring account. Without a live invite it says why, and how to
  *  get one. The link's code sits after the #, so servers never see it. */
-export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () => void }) {
+export function SignUpPage({ tagline, onDone }: { tagline: Tagline; onDone: () => void }) {
   useTabTitle("Create your hiring account");
   const [code] = useState(linkCode);
   const [error, setError] = useState<string | null>(null);
@@ -58,13 +58,10 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
           <p className="text-center text-balance text-muted-foreground">
             {failed
               ? (detail ?? "Please try the link again in a minute.")
-              : "If your organisation uses Hirevine, ask an administrator for an invitation. Otherwise, contact us to request access."}
+              : "If your organisation uses Hirevine, ask an administrator for an invitation. Otherwise, request access and tell us what you are hiring for."}
           </p>
           <Button asChild>
-            <a href={`${APP_URLS.marketing}/hiring-teams#contact`}>Contact us</a>
-          </Button>
-          <Button asChild variant="ghost">
-            <Link to="/sign-in">Sign in</Link>
+            <a href={`${APP_URLS.marketing}/hiring-teams#contact`}>Request access</a>
           </Button>
         </Message>
       );
@@ -96,12 +93,10 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
         error={error}
         onSubmit={submit}
         footer={
-          <>
-            Already have an account?{" "}
-            <Link to="/sign-in" className="text-link hover:opacity-80">
-              Sign in
-            </Link>
-          </>
+          <p className="text-xs">
+            By continuing, you agree to our <a href={`${APP_URLS.marketing}/terms`} className="text-link hover:opacity-80">Terms</a> and{" "}
+            <a href={`${APP_URLS.marketing}/privacy`} className="text-link hover:opacity-80">Privacy policy</a>.
+          </p>
         }
       />
     );
@@ -109,7 +104,7 @@ export function SignUpPage({ tagline, onDone }: { tagline: string; onDone: () =>
 
   if (me.status === "loading" || (code && offer.isPending)) return <FullScreenSpinner label="Opening your invitation" />;
   return (
-    <AuthLayout tagline={tagline} homeHref={APP_URLS.marketing}>
+    <AuthLayout tagline={tagline} action={<Button asChild variant="ghost"><Link to="/sign-in">Sign in</Link></Button>} homeHref={APP_URLS.marketing}>
       {content()}
     </AuthLayout>
   );

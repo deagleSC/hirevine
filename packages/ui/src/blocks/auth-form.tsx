@@ -55,7 +55,7 @@ export function AuthForm({ mode, title, description, email = "", error, onSubmit
       <FieldGroup>
         {signUp ? (
           <Field data-invalid={!!errors.displayName}>
-            <FieldLabel htmlFor="displayName">Your name</FieldLabel>
+            <FieldLabel htmlFor="displayName">Full name</FieldLabel>
             <Input id="displayName" autoComplete="name" aria-invalid={!!errors.displayName} {...register("displayName")} />
             <FieldError errors={[errors.displayName]} />
           </Field>

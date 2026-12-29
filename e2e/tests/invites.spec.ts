@@ -34,7 +34,7 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
   await expect(visitor.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", `${MARKETING}/hiring-teams#contact`);
 
   await visitor.goto(`${MARKETING}/hiring-teams#contact`);
-  await visitor.getByLabel("Your name").fill("Asha Rao");
+  await visitor.getByLabel("Full name").fill("Asha Rao");
   await visitor.getByLabel("Work email").fill(email);
   await visitor.getByLabel("Company", { exact: true }).fill(company);
   await visitor.getByRole("button", { name: "Contact us" }).click();

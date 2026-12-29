@@ -7,7 +7,7 @@ import { Button } from "@hirevine/ui/components/button";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Note } from "@hirevine/ui/blocks/note";
 import { AuthForm, NewPasswordForm, type AuthMode, type AuthValues } from "@hirevine/ui/blocks/auth-form";
-import { AuthLayout } from "@hirevine/ui/blocks/auth-layout";
+import { AuthLayout, type Tagline } from "@hirevine/ui/blocks/auth-layout";
 import { HirevineLogo } from "@hirevine/ui/blocks/hirevine-mark";
 import { useTabTitle } from "@hirevine/ui/hooks/use-tab-title";
 
@@ -22,16 +22,18 @@ import { useAuth, useAuthClient } from "./react";
 export interface AuthPageProps {
   mode: AuthMode;
   role: Role;
-  tagline: string;
+  tagline: Tagline;
   title: string;
   description?: string;
-  /** The link to the other form, or null when the role can't sign up (admin). */
+  /** The link to the other form, at the top. Left out when the role can't sign up (admin). */
   switchLink?: ReactNode;
+  /** Under the form, below the line about support or terms: a way on for someone who is in the wrong place. */
+  aside?: ReactNode;
   onDone: () => void;
   marketingUrl?: string;
 }
 
-export function AuthPage({ mode, role, tagline, title, description, switchLink, onDone, marketingUrl = "/" }: AuthPageProps) {
+export function AuthPage({ mode, role, tagline, title, description, switchLink, aside, onDone, marketingUrl = "/" }: AuthPageProps) {
   useTabTitle(title);
   const auth = useAuthClient();
   const [error, setError] = useState<string | null>(null);
@@ -52,24 +54,27 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
     }
   }
 
-  // Passwords can't be reset by email yet, so the way back in is through us.
+  const site = marketingUrl.replace(/\/$/, "");
+  const link = "text-link hover:opacity-80";
   const footer =
-    mode === "sign-in" && role !== "admin" ? (
-      <div className="flex flex-col gap-2">
-        <div>{switchLink}</div>
-        <div>
-          Trouble signing in?{" "}
-          <a href={contactUrl(marketingUrl)} className="text-link hover:opacity-80">
-            Contact support
-          </a>
-        </div>
+    role === "admin" ? null : (
+      <div className="flex flex-col gap-5">
+        {mode === "sign-up" ? (
+          <p className="text-xs">
+            By continuing, you agree to our <a href={`${site}/terms`} className={link}>Terms</a> and <a href={`${site}/privacy`} className={link}>Privacy policy</a>.
+          </p>
+        ) : (
+          // Passwords can't be reset by email yet, so the way back in is through us.
+          <p>
+            Trouble signing in? <a href={contactUrl(marketingUrl)} className={link}>Contact support</a>
+          </p>
+        )}
+        {aside ? <p className="border-t pt-5">{aside}</p> : null}
       </div>
-    ) : (
-      switchLink
     );
 
   return (
-    <AuthLayout tagline={tagline} homeHref={marketingUrl}>
+    <AuthLayout tagline={tagline} action={switchLink} homeHref={marketingUrl}>
       <AuthForm mode={mode} title={title} description={description} error={error} onSubmit={submit} footer={footer} />
     </AuthLayout>
   );
@@ -78,7 +83,7 @@ export function AuthPage({ mode, role, tagline, title, description, switchLink, 
 const contactUrl = (marketingUrl: string) => `${marketingUrl.replace(/\/$/, "")}/contact?topic=account`;
 
 /** Where a password reset link lands. The link carries a one-time token after the #, so servers never see it. */
-export function ResetPasswordPage({ tagline, marketingUrl = "/", signInHref = "/sign-in" }: { tagline: string; marketingUrl?: string; signInHref?: string }) {
+export function ResetPasswordPage({ tagline, marketingUrl = "/", signInHref = "/sign-in" }: { tagline: Tagline; marketingUrl?: string; signInHref?: string }) {
   const [token] = useState(linkCode);
   const [state, setState] = useState<"form" | "saved" | "ended">(token ? "form" : "ended");
   const [error, setError] = useState<string | null>(null);

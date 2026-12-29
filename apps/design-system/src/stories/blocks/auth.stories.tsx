@@ -8,9 +8,9 @@ const meta = {
   title: "Blocks/Auth",
   component: AuthForm,
   parameters: { layout: "fullscreen" },
-  args: { mode: "sign-in", title: "Sign in to Hirevine", description: "For hiring managers and their teams.", onSubmit: () => {} },
+  args: { mode: "sign-in", title: "Welcome back", description: "Sign in with your email and password.", onSubmit: () => {} },
   render: (args) => (
-    <AuthLayout tagline="Hiring that shows its work.">
+    <AuthLayout tagline={["Every applicant assessed.", "Every decision explained."]}>
       <AuthForm {...args} />
     </AuthLayout>
   ),
@@ -20,11 +20,11 @@ type Story = StoryObj<typeof meta>;
 
 export const SignIn: Story = {};
 export const CandidateSignUp: Story = {
-  args: { mode: "sign-up", title: "Create a candidate account", description: "Apply once and see every step." },
+  args: { mode: "sign-up", title: "Create your account", description: "Apply for roles and follow every step in one place." },
 };
 export const WithError: Story = { args: { error: "The email or password is not right" } };
 export const Validation: Story = {
-  args: { mode: "sign-up", title: "Create a candidate account" },
+  args: { mode: "sign-up", title: "Create your account" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Email"), "not-an-email");
@@ -40,7 +40,7 @@ export const Invited: Story = {
 };
 export const NewPassword: Story = {
   render: () => (
-    <AuthLayout tagline="Hiring that shows its work.">
+    <AuthLayout tagline={["Every applicant assessed.", "Every decision explained."]}>
       <NewPasswordForm error={null} onSubmit={() => {}} />
     </AuthLayout>
   ),

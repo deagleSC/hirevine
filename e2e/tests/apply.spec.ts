@@ -28,7 +28,7 @@ test("a candidate applies, the resume is scored, and the manager advances them",
   await candidate.getByTestId("apply").click();
   await candidate.waitForURL(/\/sign-in\?redirect=/);
   await candidate.getByRole("link", { name: "Create an account" }).click();
-  await candidate.getByLabel("Your name").fill("Meera Iyer");
+  await candidate.getByLabel("Full name").fill("Meera Iyer");
   await candidate.getByLabel("Email").fill(`candidate-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
   await candidate.getByLabel("Password").fill(PASSWORD);
   await candidate.getByRole("button", { name: "Create account" }).click();

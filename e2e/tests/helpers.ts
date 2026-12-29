@@ -65,7 +65,7 @@ export async function organisationInvite(organisation: string, email: string, li
 /** Fills in the sign-up page that an invite's link opens. The email is the invite's, and can't be changed. */
 export async function acceptInvite(page: Page, link: string, name = "Asha Rao") {
   await page.goto(link);
-  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
 }
@@ -81,7 +81,7 @@ export async function signUp(page: Page, company = "Builder Journey", name = "As
 /** A new candidate, signed in on the page. Returns their email. */
 export async function candidateSignUp(page: Page, name: string, email = testEmail("candidate")) {
   await page.goto(`${CANDIDATE}/sign-up`);
-  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -164,7 +164,7 @@ export async function applyAsNewCandidate(browser: Browser, company: string, nam
   await candidate.getByTestId("apply").click();
   await candidate.waitForURL(/\/sign-in\?redirect=/);
   await candidate.getByRole("link", { name: "Create an account" }).click();
-  await candidate.getByLabel("Your name").fill(name);
+  await candidate.getByLabel("Full name").fill(name);
   await candidate.getByLabel("Email").fill(testEmail("candidate"));
   await candidate.getByLabel("Password").fill(PASSWORD);
   await candidate.getByRole("button", { name: "Create account" }).click();

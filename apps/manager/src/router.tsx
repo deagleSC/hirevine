@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
+import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
@@ -17,7 +18,7 @@ import { ManagerShell } from "./routes/shell";
 import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
 
-const TAGLINE = "Hiring that shows its work.";
+const TAGLINE = ["Every applicant assessed.", "Every decision explained."] as const;
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -29,15 +30,11 @@ function SignIn() {
       mode="sign-in"
       role="manager"
       tagline={TAGLINE}
-      title="Sign in to Hirevine"
-      description="For hiring managers and their teams."
+      title="Welcome back"
+      description="Sign in with your email and password."
       marketingUrl={APP_URLS.marketing}
       onDone={() => history.push(safeRedirect(search.redirect))}
-      switchLink={
-        <>
-          New to Hirevine? <a href={`${APP_URLS.marketing}/hiring-teams#contact`} className="text-link hover:opacity-80">Contact us</a>
-        </>
-      }
+      switchLink={<Button asChild variant="ghost"><a href={`${APP_URLS.marketing}/hiring-teams#contact`}>Request access</a></Button>}
     />
   );
 }
