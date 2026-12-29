@@ -21,6 +21,16 @@ def _db(request: Request) -> Database:
     return request.app.state.db
 
 
+@internal.get("/applications/{application_id}/transcript")
+async def transcript(application_id: uuid.UUID, request: Request,
+                     caller: str = require_service("outcome")) -> dict[str, list[dict[str, str]]]:
+    """What was said, in order, for an exported report."""
+    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
+        s = await repo.session_for_application(tx, application_id)
+        turns = await repo.turns(tx, s["id"]) if s else []
+    return {"turns": [{"speaker": t["speaker"], "text": t["text"]} for t in turns if t["text"].strip()]}
+
+
 @internal.get("/applications/{application_id}/evidence", response_model=StageEvidence)
 async def evidence(application_id: uuid.UUID, request: Request,
                    caller: str = require_service("outcome")) -> StageEvidence:

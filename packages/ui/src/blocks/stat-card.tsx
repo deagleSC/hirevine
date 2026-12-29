@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { cn } from "@hirevine/ui/lib/utils";
 
 export interface Meter {
@@ -39,11 +38,11 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
         aria-valuemax={meter.limit}
         aria-valuenow={Math.min(meter.used, meter.limit)}
         aria-valuetext={text}
-        className="relative h-2 w-full overflow-hidden rounded-full bg-muted shadow-well"
+        className="relative h-2 w-full overflow-hidden rounded-full bg-foreground/15"
       >
         <div className={cn("h-full rounded-full motion-fill transition-all", BAR[tone])} style={{ width: `${pct}%` }} />
       </div>
-      <p className="flex justify-between text-xs text-muted-foreground">
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
         <span>{text}</span>
         {LABEL[tone] ? <span className="font-medium text-foreground">{LABEL[tone]}</span> : null}
       </p>
@@ -51,13 +50,14 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
   );
 }
 
-/** Related figures read as one instrument: a single panel divided by hairlines, not a card for each. */
-export function FigureStrip({ className, ...props }: ComponentProps<"div">) {
+/** Related figures in a row of cards. `compact` folds them into one strip on phones, for a page whose list matters more. */
+export function FigureStrip({ compact = false, className, ...props }: ComponentProps<"div"> & { compact?: boolean }) {
   return (
     <div
       className={cn(
-        "motion-list grid overflow-hidden panel sm:grid-cols-2 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none",
-        "*:-mt-px *:-ml-px *:rounded-none *:border-t *:border-l *:bg-transparent *:shadow-none",
+        "motion-list grid shrink-0 grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] md:gap-4 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none",
+        compact &&
+          "group/strip is-compact max-md:auto-cols-fr max-md:grid-flow-col max-md:grid-cols-none max-md:gap-0 max-md:divide-x max-md:overflow-hidden max-md:rounded-xl max-md:border max-md:bg-card max-md:*:rounded-none max-md:*:border-y-0 max-md:*:border-r-0 max-md:*:shadow-none max-md:*:first:border-l-0",
         className,
       )}
       {...props}
@@ -65,8 +65,7 @@ export function FigureStrip({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** A dashboard figure: a label, a big value, an optional meter and a line of context.
- *  The section cards of shadcn's dashboard block, with Hirevine's usage meter. */
+/** A dashboard figure: a label, a big value, an optional meter and a line of context. */
 export function StatCard({
   label,
   value,
@@ -85,21 +84,17 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <Card className={cn("gap-4", className)}>
-      <CardHeader>
-        <CardDescription className="flex items-center gap-2">
-          {Icon ? <Icon className="size-4" aria-hidden /> : null}
+    <div data-slot="card" className={cn("flex min-w-0 flex-col gap-1.5 panel p-4 max-md:group-[.is-compact]/strip:flex-col-reverse max-md:group-[.is-compact]/strip:justify-end max-md:group-[.is-compact]/strip:gap-0.5 max-md:group-[.is-compact]/strip:p-2.5", className)}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground max-md:group-[.is-compact]/strip:text-xs">
+          {Icon ? <Icon className="size-4 shrink-0 max-md:group-[.is-compact]/strip:hidden" aria-hidden /> : null}
           {label}
-        </CardDescription>
-        <CardTitle className="font-heading text-3xl font-semibold tabular-nums">{value}</CardTitle>
-        {action ? <CardAction>{action}</CardAction> : null}
-      </CardHeader>
-      {meter || hint ? (
-        <CardFooter className="flex-col items-start gap-2 text-sm">
-          {meter ? <UsageMeter meter={meter} /> : null}
-          {hint ? <div className="text-muted-foreground">{hint}</div> : null}
-        </CardFooter>
-      ) : null}
-    </Card>
+        </p>
+        {action ? <div className="max-md:group-[.is-compact]/strip:hidden">{action}</div> : null}
+      </div>
+      <p className="font-heading text-2xl font-semibold tabular-nums max-md:group-[.is-compact]/strip:text-lg">{value}</p>
+      {meter ? <UsageMeter meter={meter} className="mt-1 max-md:group-[.is-compact]/strip:hidden" /> : null}
+      {hint ? <div className="text-xs text-muted-foreground max-md:group-[.is-compact]/strip:hidden">{hint}</div> : null}
+    </div>
   );
 }

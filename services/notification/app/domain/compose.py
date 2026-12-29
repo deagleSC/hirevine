@@ -56,7 +56,7 @@ class Rollup:
 
 @dataclass(frozen=True)
 class Note:
-    audience: str  # user | workspace
+    audience: str  # user | workspace | admin
     user_id: uuid.UUID | None
     workspace_id: uuid.UUID | None
     kind: str
@@ -138,6 +138,17 @@ def compose(event_type: str, data: dict[str, Any], workspace_id: uuid.UUID | Non
             return [Note("user", uuid.UUID(str(data["user_id"])), None, "support_replied",
                          "Hirevine support replied", "Open your request to read the answer.",
                          f"/support/{data['request_id']}")]
+        case "export.ready":
+            n = int(data["candidates"])
+            return [Note("user", uuid.UUID(str(data["user_id"])), workspace_id, "export_ready",
+                         f"{n} candidate report{'' if n == 1 else 's'} for {role} ready to download",
+                         "The download is available for 24 hours.",
+                         f"/listings/{data['listing_id']}/candidates?export={data['export_id']}")]
+        case "support.received":
+            # One row per request, however often they write: the admin app refreshes on each count.
+            text = ("New message to support", "Open the request to read it.", f"/support/{data['request_id']}")
+            return [Note("admin", None, None, "support_received", *text,
+                         rollup=Rollup(f"support:{data['request_id']}", *text))]
         case "application.submitted":
             return [routine("application_new", f"New application for {role}", "Resume analysis has started.",
                             "{n} new applications", "Resume analysis has started for each of them."),

@@ -4,8 +4,10 @@ import { ChevronLeft, ChevronRight, ExternalLink, Inbox, UserPlus, UserRound, Us
 import type { ReactNode } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
+import { DayLine } from "@hirevine/ui/blocks/analytics";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Section } from "@hirevine/ui/blocks/section";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
 import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Button } from "@hirevine/ui/components/button";
@@ -14,7 +16,7 @@ import { fullDate, shortDate } from "@hirevine/ui/lib/format";
 import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
-import { AdminShell, PageIntro } from "../components/shell";
+import { AdminShell } from "../components/shell";
 import { QueryState } from "../components/states";
 
 type Week = Schemas["AdminSiteWeek"];
@@ -36,7 +38,7 @@ function Counts({ title, about, heading, unit, rows, empty }: {
   return (
     <Section title={title} description={about}>
       {rows.length ? (
-        <Table>
+        <TableCard className="flex-none"><Table fill>
           <TableHeader>
             <TableRow>
               <TableHead>{heading}</TableHead>
@@ -51,7 +53,7 @@ function Counts({ title, about, heading, unit, rows, empty }: {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </Table></TableCard>
       ) : <p className="text-sm text-muted-foreground">{empty}</p>}
     </Section>
   );
@@ -59,8 +61,8 @@ function Counts({ title, about, heading, unit, rows, empty }: {
 
 function Days({ week }: { week: Week }) {
   return (
-    <Section title="Day by day" description="Days follow India Standard Time (IST).">
-      <Table>
+    <Section title="Day by day">
+      <TableCard className="flex-none"><Table fill>
         <TableHeader>
           <TableRow>
             <TableHead>Day</TableHead>
@@ -79,7 +81,7 @@ function Days({ week }: { week: Week }) {
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </Table></TableCard>
     </Section>
   );
 }
@@ -107,6 +109,15 @@ function Body({ week }: { week: Week }) {
         <StatCard icon={UserPlus} label="Hiring sign-ups" value={count(total.hiring_sign_ups)} hint={was(before.hiring_sign_ups)} />
         <StatCard icon={UserRound} label="Candidate sign-ups" value={count(total.candidate_sign_ups)} hint={was(before.candidate_sign_ups)} />
       </FigureStrip>
+      {connected ? (
+        <section aria-label="Visits per day" className="flex flex-col gap-4 panel p-5">
+          <div>
+            <h2 className="type-section">Visits per day</h2>
+            <p className="text-sm text-muted-foreground">Days follow India Standard Time (IST).</p>
+          </div>
+          <DayLine label="Visits" days={week.days.map((d) => ({ day: d.day, value: d.visits }))} dayLabel={(day) => WEEKDAY.format(new Date(midday(day)))} format={count} />
+        </section>
+      ) : null}
       <Days week={week} />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Counts title="Traffic sources" about="Grouped by PostHog channel, highest first." heading="Source" unit="Visits" rows={week.sources} empty={none} />
@@ -135,6 +146,18 @@ export function SitePage({ week, onWeek }: { week?: string; onWeek: (week?: stri
   return (
     <AdminShell
       title="Site visits"
+      head={{
+        description: "Weekly activity on the public website. Only visitors who accept cookies are counted, so actual traffic is higher.",
+        end: (
+          <div className="flex items-center gap-2">
+            {go(-7, "Previous week", <ChevronLeft />)}
+            <p aria-live="polite" className="min-w-44 text-center text-sm font-medium">
+              {shown ? `${shortDate(midday(shown.first))} to ${fullDate(midday(shown.last))}` : "Loading"}
+            </p>
+            {go(7, "Next week", <ChevronRight />, shown?.current)}
+          </div>
+        ),
+      }}
       actions={
         <Button asChild variant="outline" size="sm">
           <a href="https://eu.posthog.com" target="_blank" rel="noreferrer">
@@ -143,23 +166,8 @@ export function SitePage({ week, onWeek }: { week?: string; onWeek: (week?: stri
         </Button>
       }
     >
-      <div className="flex flex-col gap-6">
-        <PageIntro
-          aside={
-            <div className="flex items-center gap-2">
-              {go(-7, "Previous week", <ChevronLeft />)}
-              <p aria-live="polite" className="min-w-44 text-center text-sm font-medium">
-                {shown ? `${shortDate(midday(shown.first))} to ${fullDate(midday(shown.last))}` : "Loading"}
-              </p>
-              {go(7, "Next week", <ChevronRight />, shown?.current)}
-            </div>
-          }
-        >
-          Weekly activity on the public website. Only visitors who accept cookies are counted, so actual traffic is higher.
-        </PageIntro>
-        <QueryState {...query} label="site visits" />
-        {shown ? <Body week={shown} /> : null}
-      </div>
+      <QueryState {...query} label="site visits" />
+      {shown ? <Body week={shown} /> : null}
     </AdminShell>
   );
 }

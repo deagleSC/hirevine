@@ -7,12 +7,12 @@ test("an invited manager signs up, lands on the hiring app, stays signed in and 
   await expect(page).toHaveURL(`${MANAGER}/sign-in`);
 
   await signUp(page, "Acme Hiring");
-  await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good \w+, \w+$/ })).toBeVisible();
   await expect(page.getByTestId("workspace-name")).toHaveText("Acme Hiring");
 
   // The access token is in memory only: a reload restores the session from the refresh cookie.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good \w+, \w+$/ })).toBeVisible();
 
   // Outbox → Inngest → consumer, applied exactly once (the developer check page).
   await page.goto(`${MANAGER}/platform`);
@@ -29,14 +29,14 @@ test("an invited manager signs up, lands on the hiring app, stays signed in and 
 
 test("a manager returns to the page they asked for, and several tabs keep one session", async ({ page, context }) => {
   const email = await signUp(page, "Acme Hiring");
-  await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good \w+, \w+$/ })).toBeVisible();
 
   // Tabs restored together each refresh the session with the same cookie: none may be signed out.
   const tabs = await Promise.all(Array.from({ length: 4 }, () => context.newPage()));
   await Promise.all(tabs.map((t) => t.goto(`${MANAGER}/plan`)));
   for (const t of tabs) await expect(t.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Welcome, Asha Rao" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good \w+, \w+$/ })).toBeVisible();
   await Promise.all(tabs.map((t) => t.close()));
 
   // A link opened while signed out comes back after sign-in, with its query.
@@ -51,7 +51,7 @@ test("a manager returns to the page they asked for, and several tabs keep one se
 
 test("a candidate signs up and lands on the candidate app", async ({ page }) => {
   await candidateSignUp(page, "Vikram Iyer");
-  await expect(page.getByRole("heading", { level: 1, name: "My applications" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hi Vikram" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Vikram Iyer/ })).toBeVisible();
   await expect(page.getByText("No applications yet")).toBeVisible();
 });
@@ -77,7 +77,7 @@ test("signing in to another role's app sends you to your own app", async ({ page
 
 test("a wrong password shows the error from the identity service", async ({ page }) => {
   const email = await signUp(page, "Acme Hiring", "Ravi Menon");
-  await expect(page.getByRole("heading", { name: "Welcome, Ravi Menon" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Good \w+, \w+$/ })).toBeVisible();
   await page.context().clearCookies();
   await page.goto(`${MANAGER}/sign-in`);
   await page.getByLabel("Email").fill(email);

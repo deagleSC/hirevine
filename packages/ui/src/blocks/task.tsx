@@ -44,7 +44,7 @@ export function TaskSteps({ steps, label }: { steps: TaskStep[]; label: string }
     <ol aria-label={label} className="grid gap-4 md:grid-cols-3 md:gap-6">
       {steps.map((s, i) => (
         <li key={s.title} className="flex gap-3 md:flex-col">
-          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-muted-foreground shadow-raised-sm">
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-quiet text-foreground">
             <s.icon className="size-4" />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -60,16 +60,14 @@ export function TaskSteps({ steps, label }: { steps: TaskStep[]; label: string }
   );
 }
 
-/** How far along an application is: a bar per step, filled up to the current one. */
+/** How far along an application is: a bar per step, orange once done and half as strong for the current one. */
 export function StepBar({ done, total, className }: { done: number; total: number; className?: string }) {
   return (
-    <span className={cn("flex items-center gap-3", className)}>
-      <span aria-hidden className="flex flex-1 gap-1">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < done ? "bg-foreground/70" : i === done ? "bg-primary" : "bg-muted shadow-well")} />
-        ))}
-      </span>
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">Step {Math.min(done + 1, total)} of {total}</span>
+    <span className={cn("flex gap-1", className)}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} aria-hidden className={cn("h-1 flex-1 rounded-full", i < done ? "bg-primary" : i === done ? "bg-primary/50" : "bg-foreground/15")} />
+      ))}
+      <span className="sr-only">Step {Math.min(done + 1, total)} of {total}</span>
     </span>
   );
 }

@@ -101,7 +101,7 @@ test("an admin hides a listing; it leaves the board and the manager sees why", a
   // Off the public board.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(`${CANDIDATE}/jobs`);
-  await visitor.getByRole("searchbox").fill(company);
+  await visitor.getByRole("searchbox", { name: "Search jobs" }).fill(company);
   await expect(visitor.getByText("No matching jobs")).toBeVisible();
 
   await manager.goto(listingUrl);

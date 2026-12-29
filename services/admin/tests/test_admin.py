@@ -18,7 +18,7 @@ from hirevine_testing import rls_gaps
 
 from app.config import Settings
 from app.domain import clients
-from app.events.consumers import budget_exceeded, cap_reached, organisation_changed
+from app.events.consumers import budget_exceeded, candidates_exported, cap_reached, organisation_changed
 from tests.conftest import URLS, FakeDownstream, auth
 
 NOW = datetime.now(UTC).isoformat()
@@ -219,7 +219,9 @@ async def test_lists_pass_the_page_on_to_the_service_that_has_it(client: AsyncCl
         assert [r["id"] for r in page["items"]] == [str(a)] and page["next_cursor"] == "next"
         assert (service, "GET", f"/internal/admin/{path}?cursor=1_x&limit=1", None) in down.calls
     down.on("identity", "GET", "/internal/admin/invites", {"items": [], "next_cursor": "next"})
-    assert (await client.get("/v1/admin/invites", headers=auth())).json() == {"items": [], "next_cursor": "next"}
+    page = (await client.get("/v1/admin/invites", params={"page": 2}, headers=auth())).json()
+    assert page["items"] == [] and page["next_cursor"] == "next"
+    assert ("identity", "GET", "/internal/admin/invites?page=2&limit=25", None) in down.calls
     down.on("listing", "GET", "/internal/admin/listings", {"items": [], "next_cursor": None})
     await client.get("/v1/admin/listings", params={"ids": [str(a), str(b)]}, headers=auth())
     assert ("listing", "GET", f"/internal/admin/listings?ids={a}&ids={b}&limit=25", None) in down.calls
@@ -250,6 +252,20 @@ async def test_what_an_organisations_admin_does_is_in_the_audit_log(client: Asyn
     [entry] = (await client.get(f"/v1/admin/audit?workspace_id={ws}", headers=auth())).json()["items"]
     assert (entry["action"], entry["actor_kind"], entry["actor_email"], entry["target_id"], entry["detail"]) == (
         "team.role_changed", "manager", "founder@acme.in", str(person), {"role": "admin"})
+
+
+async def test_an_export_of_candidate_reports_is_audited(client: AsyncClient, down: FakeDownstream,
+                                                         db: Database) -> None:
+    ws, actor, listing = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    down.on("identity", "GET", f"/internal/admin/users/{actor}", user_row(actor, email="founder@acme.in"))
+    e = Envelope.new(type="candidates.exported", source="outcome", subject=listing, workspace_id=ws, data={
+        "export_id": uuid.uuid4(), "listing_id": listing, "actor_id": actor, "format": "pdf", "candidates": 3,
+        "names_hidden": True})
+    assert await handle(db, candidates_exported, e)
+    [entry] = (await client.get(f"/v1/admin/audit?workspace_id={ws}", headers=auth())).json()["items"]
+    assert (entry["action"], entry["actor_email"], entry["target_id"], entry["detail"]) == (
+        "candidates.exported", "founder@acme.in", str(listing),
+        {"format": "pdf", "candidates": 3, "names_hidden": True})
 
 
 async def test_another_services_refusal_keeps_its_facts(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -16,7 +16,7 @@ import { api } from "../api";
 import { used, type Figure, type Vendor } from "../lib/integrations";
 
 const LEVEL: Record<Figure["level"], { bar: string; text: string; word: string | null }> = {
-  ok: { bar: "[&>[data-slot=progress-indicator]]:bg-muted-foreground", text: "", word: null },
+  ok: { bar: "[&>[data-slot=progress-indicator]]:bg-chart-1", text: "", word: null },
   unknown: { bar: "", text: "", word: null },
   warning: { bar: "[&>[data-slot=progress-indicator]]:bg-warning-foreground", text: "text-warning-foreground", word: "Approaching the limit" },
   over: { bar: "[&>[data-slot=progress-indicator]]:bg-danger-foreground", text: "text-danger-foreground", word: "Limit reached" },
@@ -86,7 +86,7 @@ function FigureDialog({ vendor, figure }: { vendor: Vendor; figure: Figure }) {
               <FieldDescription>Leave empty to use the free plan&apos;s limit.</FieldDescription>
             </Field>
           </FieldGroup>
-          {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
+          {save.error ? <Note tone="destructive" title={errorMessage(save.error)} /> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={save.isPending}>Save</Button>

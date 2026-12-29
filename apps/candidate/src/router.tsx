@@ -1,15 +1,17 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
+import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
+import { pageSearch } from "@hirevine/web-core/pages";
 import { AuthPage, CrashScreen, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
 import { HomePage } from "./routes/home";
-import { JobBoardPage, JobPage } from "./routes/jobs";
+import { JobBoardPage, JobPage, type JobSearch } from "./routes/jobs";
 import { NotificationsPage } from "./routes/notifications";
 import { PreferencesPage } from "./routes/preferences";
 import { CandidateShell } from "./routes/shell";
@@ -21,7 +23,7 @@ const AssessmentPage = lazy(() => import("./routes/assessment").then((m) => ({ d
 const InterviewPage = lazy(() => import("./routes/interview").then((m) => ({ default: m.InterviewPage })));
 const TakeHomePage = lazy(() => import("./routes/takehome").then((m) => ({ default: m.TakeHomePage })));
 
-const TAGLINE = "Track every stage of your application and receive feedback based on your own work.";
+const TAGLINE = ["See every step.", "Hear back with reasons."] as const;
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -33,18 +35,11 @@ function SignIn() {
       mode="sign-in"
       role="candidate"
       tagline={TAGLINE}
-      title="Sign in to Hirevine"
-      description="Track your applications and next steps."
+      title="Welcome back"
+      description="Sign in with your email and password."
       marketingUrl={APP_URLS.marketing}
       onDone={() => void navigate({ to: safeRedirect(redirect) })}
-      switchLink={
-        <>
-          New to Hirevine?{" "}
-          <Link to="/sign-up" search={{ redirect }} className="text-link hover:opacity-80">
-            Create an account
-          </Link>
-        </>
-      }
+      switchLink={<Button asChild variant="ghost"><Link to="/sign-up" search={{ redirect }}>Create an account</Link></Button>}
     />
   );
 }
@@ -57,16 +52,14 @@ function SignUp() {
       mode="sign-up"
       role="candidate"
       tagline={TAGLINE}
-      title="Create a candidate account"
-      description="Free for candidates."
+      title="Create your account"
+      description="Apply for roles and follow every step in one place."
       marketingUrl={APP_URLS.marketing}
       onDone={() => void navigate({ to: safeRedirect(redirect) })}
-      switchLink={
+      switchLink={<Button asChild variant="ghost"><Link to="/sign-in" search={{ redirect }}>Sign in</Link></Button>}
+      aside={
         <>
-          Already have an account?{" "}
-          <Link to="/sign-in" search={{ redirect }} className="text-link hover:opacity-80">
-            Sign in
-          </Link>
+          Hiring for a team? <a href={`${APP_URLS.marketing}/hiring-teams#contact`} className="text-link hover:opacity-80">Request access</a>
         </>
       }
     />
@@ -101,6 +94,20 @@ function Protected({ children }: { children: ReactNode }) {
 const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
 const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp, validateSearch: validateAuthSearch });
 
+const jobsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/jobs",
+  validateSearch: (s: Record<string, unknown>): JobSearch & { page?: number } => ({
+    ...(typeof s.q === "string" && s.q ? { q: s.q } : {}),
+    ...(typeof s.city === "string" && s.city ? { city: s.city } : {}),
+    ...pageSearch(s),
+  }),
+  component: function Jobs() {
+    const { q, city } = jobsRoute.useSearch();
+    return <JobBoardPage q={q} city={city} />;
+  },
+});
+
 const jobRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/jobs/$listingId",
@@ -130,7 +137,7 @@ const applicationRoute = createRoute({
     const { applicationId } = applicationRoute.useParams();
     return (
       <Protected>
-        <ApplicationPage applicationId={applicationId} />
+        <ApplicationPage key={applicationId} applicationId={applicationId} />
       </Protected>
     );
   },
@@ -221,7 +228,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <ResetPasswordPage tagline={TAGLINE} marketingUrl={APP_URLS.marketing} /> }),
   signInRoute,
   signUpRoute,
-  createRoute({ getParentRoute: () => rootRoute, path: "/jobs", component: JobBoardPage }),
+  jobsRoute,
   jobRoute,
   applyRoute,
   applicationRoute,

@@ -270,6 +270,30 @@ class SupportRepliedV1(_Data):
     user_id: uuid.UUID
 
 
+class CandidatesExportedV1(_Data):
+    """Someone on the hiring team exported candidate reports. For the audit log, and it starts the slow ones."""
+
+    export_id: uuid.UUID
+    listing_id: uuid.UUID
+    actor_id: uuid.UUID
+    format: Literal["pdf", "csv"]
+    candidates: int
+    names_hidden: bool
+
+
+class ExportReadyV1(_Data):
+    export_id: uuid.UUID
+    listing_id: uuid.UUID
+    user_id: uuid.UUID
+    candidates: int
+
+
+class SupportReceivedV1(_Data):
+    """Someone sent a support request, or wrote again on one. What they wrote stays in the admin service."""
+
+    request_id: uuid.UUID
+
+
 @dataclass(frozen=True)
 class EventSpec:
     type: str
@@ -345,6 +369,12 @@ CATALOG: dict[str, EventSpec] = {
                   "A daily AI budget ran out, and new AI work waits until the next day"),
         EventSpec("support.replied", 1, SupportRepliedV1, "admin", ("notification",),
                   "Hirevine answered a support request, and the person who asked is told"),
+        EventSpec("candidates.exported", 1, CandidatesExportedV1, "outcome", ("outcome", "admin"),
+                  "A hiring team exported candidate reports, which goes in the audit log"),
+        EventSpec("export.ready", 1, ExportReadyV1, "outcome", ("notification",),
+                  "An export prepared in the background is ready to download"),
+        EventSpec("support.received", 1, SupportReceivedV1, "admin", ("notification",),
+                  "Someone wrote to support, and the admins who are signed in see it at once"),
         EventSpec("platform.pinged", 1, PlatformPingedV1, "template", ("template",),
                   "Test event for the delivery path"),
     )

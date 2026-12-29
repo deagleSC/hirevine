@@ -10,7 +10,7 @@ import { LINKS, POSTHOG_KEY } from "@/lib/site";
 
 /** The links worth counting, and the event each one sends. */
 const COUNTED: Record<string, string> = {
-  [LINKS.contactUs]: "contact_us_click",
+  [LINKS.requestAccess]: "contact_us_click",
   [LINKS.managerSignIn]: "sign_in_click",
   [LINKS.candidateSignIn]: "sign_in_click",
 };

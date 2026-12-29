@@ -1,14 +1,23 @@
 // In-app notifications: the first page from the API, then live updates over the notification service's
 // SSE stream. EventSource can't send the bearer token, so the stream is read with fetch. When streaming
 // fails three times in a row the hook falls back to polling every 30 seconds, and keeps trying to stream.
-import { CheckCheck } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Bell, CalendarClock, Check, CheckCheck, Clock, Download, FileText, Lock, LogOut, Mail, MessageSquare, Mic, Plus, Send, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
-import { NotificationItem, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
+import type { NotificationLink } from "@hirevine/ui/blocks/notification-bell";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
+import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { Button } from "@hirevine/ui/components/button";
 import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { cn } from "@hirevine/ui/lib/utils";
+
+import { ApiError } from "./errors";
+import { type NumberedPage, usePages } from "./pages";
 
 export interface AppNotification {
   id: string;
@@ -177,143 +186,114 @@ export function useNotifications({ baseUrl, fetch: fetcher, onNotification, enab
   return { items, unread, live, markRead, markAllRead, reload: load };
 }
 
-/** Every notification, a page at a time, for the notifications page. */
-export function useNotificationPages({ baseUrl, fetch: fetcher, pageSize = 20 }: {
-  baseUrl: string;
-  fetch: typeof fetch;
-  pageSize?: number;
-}) {
-  const base = baseUrl.replace(/\/$/, "");
-  const [items, setItems] = useState<AppNotification[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [loadingMore, setLoadingMore] = useState(false);
+type Mark = { icon: LucideIcon; tone: string };
+const TONES = {
+  info: "bg-info text-info-foreground",
+  success: "bg-success text-success-foreground",
+  warning: "bg-warning text-warning-foreground",
+  neutral: "bg-quiet text-foreground",
+};
+/** What each kind of news looks like at a glance. A kind that isn't here gets the bell. */
+const MARKS: Record<string, Mark> = {
+  application_new: { icon: Users, tone: TONES.info },
+  application_received: { icon: FileText, tone: TONES.info },
+  application_withdrawn: { icon: LogOut, tone: TONES.neutral },
+  stage_invited: { icon: Clock, tone: TONES.warning },
+  stage_extended: { icon: CalendarClock, tone: TONES.info },
+  stage_scored: { icon: Check, tone: TONES.success },
+  stage_needs_review: { icon: TriangleAlert, tone: TONES.warning },
+  takehome_submitted: { icon: FileText, tone: TONES.info },
+  interview_submitted: { icon: Mic, tone: TONES.info },
+  outcome_ready: { icon: Send, tone: TONES.success },
+  outcome_released: { icon: Mail, tone: TONES.success },
+  export_ready: { icon: Download, tone: TONES.success },
+  support_replied: { icon: MessageSquare, tone: TONES.info },
+  support_received: { icon: MessageSquare, tone: TONES.info },
+  listing_cap_reached: { icon: TriangleAlert, tone: TONES.warning },
+  listing_closed: { icon: Lock, tone: TONES.neutral },
+  listing_hidden: { icon: TriangleAlert, tone: TONES.warning },
+  listing_restored: { icon: Check, tone: TONES.success },
+  quota_granted: { icon: Plus, tone: TONES.success },
+  ai_budget_reached: { icon: TriangleAlert, tone: TONES.warning },
+};
+const OTHER: Mark = { icon: Bell, tone: TONES.neutral };
 
-  const fetchPage = useCallback(async (after: string | null) => {
-    const q = new URLSearchParams({ limit: String(pageSize) });
-    if (after) q.set("cursor", after);
-    const res = await fetcher(`${base}/v1/notification/notifications?${q}`);
-    if (!res.ok) throw new Error(`notifications ${res.status}`);
-    return (await res.json()) as { items: AppNotification[]; unread: number; next_cursor: string | null };
-  }, [base, fetcher, pageSize]);
+type NotificationList = NumberedPage<AppNotification> & { unread: number };
 
-  const reload = useCallback(async () => {
-    try {
-      const page = await fetchPage(null);
-      setItems(page.items);
-      setCursor(page.next_cursor);
-      setStatus("ready");
-    } catch {
-      setStatus("error");
-    }
-  }, [fetchPage]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const more = useCallback(async () => {
-    if (!cursor) return;
-    setLoadingMore(true);
-    try {
-      const page = await fetchPage(cursor);
-      setItems((prev) => [...prev, ...page.items.filter((n) => !prev.some((p) => p.id === n.id))]);
-      setCursor(page.next_cursor);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [cursor, fetchPage]);
-
-  /** Keep the page in step with the bell: read marks and live arrivals. */
-  const sync = useCallback((live: AppNotification[]) => {
-    setItems((prev) => {
-      const byId = new Map(live.map((n) => [n.id, n]));
-      const merged = prev.map((n) => byId.get(n.id) ?? n);
-      const fresh = live.filter((n) => !prev.some((p) => p.id === n.id));
-      return [...fresh, ...merged].sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at));
-    });
-  }, []);
-
-  const setRead = useCallback((ids: string[] | "all") => {
-    setItems((prev) => prev.map((n) => (ids === "all" || ids.includes(n.id) ? { ...n, read: true } : n)));
-  }, []);
-
-  return { items, status, hasMore: !!cursor, loadingMore, more, reload, sync, setRead };
-}
-
-/** The notifications page: everything, newest activity first, a page at a time. Opening one marks it read. */
-export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }: {
+/** The notifications page: everything, newest activity first, a page at a time, or only what is unread. Opening one
+ *  marks it read. `children` puts the controls and the list in the app's own shell. */
+export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText, children }: {
   baseUrl: string;
   fetch: typeof fetch;
   Link: NotificationLink;
   emptyText: string;
+  children: (parts: { controls: ReactNode; list: ReactNode }) => ReactNode;
 }) {
-  const pages = useNotificationPages({ baseUrl, fetch: fetcher });
   const base = baseUrl.replace(/\/$/, "");
-  const post = (body: unknown) =>
-    fetcher(`${base}/v1/notification/notifications/read`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  const unread = pages.items.some((n) => !n.read);
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground">Notifications are marked as read when opened.</p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!unread}
-          onClick={() => {
-            pages.setRead("all");
-            void post({});
-          }}
-        >
-          <CheckCheck aria-hidden /> Mark all as read
-        </Button>
-      </div>
-      {pages.status === "loading" ? (
-        <div className="flex flex-col gap-2" role="status" aria-label="Loading notifications">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-        </div>
-      ) : null}
-      {pages.status === "error" ? <Note tone="danger" title="Unable to load your notifications">Please try again in a minute.</Note> : null}
-      {pages.status === "ready" && !pages.items.length ? (
-        <Empty>
-          <EmptyArt kind="list" />
-          <EmptyHeader>
-            <EmptyTitle>No notifications yet</EmptyTitle>
-            <EmptyDescription>{emptyText}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : null}
-      {pages.items.length ? (
-        <ul className="rows" data-testid="notification-list">
-          {pages.items.map((n) => (
-            <li key={n.id}>
-              <NotificationItem
-                n={n}
-                Link={Link}
-                onOpen={(item) => {
-                  if (item.read) return;
-                  pages.setRead([item.id]);
-                  void post({ ids: [item.id] });
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {pages.hasMore ? (
-        <div>
-          <Button variant="outline" size="sm" onClick={() => void pages.more()} disabled={pages.loadingMore}>
-            Load more
-          </Button>
-        </div>
-      ) : null}
+  const queryClient = useQueryClient();
+  const [show, setShow] = useState<"all" | "unread">("all");
+  const { list, rows, pager } = usePages<AppNotification>(["notifications", show], async ({ page, limit }) => {
+    const q = new URLSearchParams({ page: String(page), limit: String(limit), ...(show === "unread" ? { unread_only: "true" } : {}) });
+    const res = await fetcher(`${base}/v1/notification/notifications?${q}`);
+    if (!res.ok) throw await ApiError.from(res);
+    return (await res.json()) as NotificationList;
+  }, { pageSize: 20 });
+  const unread = (list.data as NotificationList | undefined)?.unread ?? 0;
+  const read = async (body: { ids?: string[] }) => {
+    await fetcher(`${base}/v1/notification/notifications/read`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  };
+  const controls = (
+    <div className="flex items-center gap-2">
+      <Toggle label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "unread", label: unread ? `Unread ${unread}` : "Unread" }]} />
+      <Button variant="ghost" size="sm" disabled={!unread} onClick={() => void read({})}>
+        <CheckCheck aria-hidden /> <span className="max-sm:sr-only">Mark all as read</span>
+      </Button>
     </div>
   );
+  const body = (
+    <TableCard foot={pager.total ? <TablePager {...pager} label="Pages of notifications" /> : null}>
+      {list.isPending ? (
+        <div className="flex flex-col gap-2 p-4" role="status" aria-label="Loading notifications">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+        </div>
+      ) : list.isError ? (
+        <div className="p-4"><Note tone="destructive" title="Unable to load your notifications">Please try again in a minute.</Note></div>
+      ) : !rows?.length ? (
+        <Empty variant="bare">
+          <EmptyArt kind="inbox" />
+          <EmptyHeader>
+            <EmptyTitle>{show === "unread" ? "Nothing unread" : "No notifications yet"}</EmptyTitle>
+            <EmptyDescription>{show === "unread" ? "You have read everything." : emptyText}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ul className="min-h-0 flex-1 divide-y overflow-y-auto" data-testid="notification-list">
+          {rows.map((n) => {
+            const mark = MARKS[n.kind] ?? OTHER;
+            return (
+              <li key={n.id}>
+                <Link href={n.link} onClick={() => (n.read ? undefined : void read({ ids: [n.id] }))}
+                  className="flex items-center gap-3 px-4 py-3 outline-none hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset">
+                  <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-full [&>svg]:size-4", mark.tone)}><mark.icon /></span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={cn("text-sm", n.read ? "font-medium" : "font-semibold")}>
+                      {n.title}
+                      {n.read ? null : <span className="sr-only"> (unread)</span>}
+                    </span>
+                    {n.body ? <span className="line-clamp-2 text-sm text-muted-foreground">{n.body}</span> : null}
+                  </span>
+                  <TimeAgo at={n.updated_at ?? n.created_at} className="shrink-0 text-xs text-muted-foreground" />
+                  <span aria-hidden className={cn("size-2 shrink-0 rounded-full", !n.read && "bg-primary")} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </TableCard>
+  );
+  return children({ controls, list: body });
 }

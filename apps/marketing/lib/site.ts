@@ -1,9 +1,8 @@
 /** Site-wide constants and URLs for the Hirevine marketing site. */
 
 export const SITE_NAME = "Hirevine";
-export const SITE_TAGLINE = "Hiring that shows its work.";
 export const SITE_DESCRIPTION =
-  "AI screens resumes, take-homes, assessments and interviews, and cites its evidence. Your team decides, and every applicant receives an outcome with reasons.";
+  "AI candidate screening software that reviews resumes, take-homes, assessments and interviews, quotes its evidence, and leaves every decision to your team.";
 
 function url(name: string, fallback: string): string {
   return (process.env[name]?.trim() || fallback).replace(/\/+$/, "");
@@ -29,7 +28,7 @@ export const POSTHOG_HOST = "https://eu.i.posthog.com";
 
 export const LINKS = {
   /** Hiring teams come on by invite, so their first step is to write to us. */
-  contactUs: "/hiring-teams#contact",
+  requestAccess: "/hiring-teams#contact",
   managerSignIn: `${MANAGER_URL}/sign-in`,
   browseJobs: `${CANDIDATE_URL}/jobs`,
   candidateSignUp: `${CANDIDATE_URL}/sign-up`,
@@ -50,13 +49,35 @@ export const AUDIENCES = [
   { label: "For jobseekers", href: JOBSEEKERS },
 ];
 
+/** Every page links to the others by what they are about. */
 export const FOOTER = [
-  { label: "Responsible AI", href: "/responsible-ai" },
-  { label: "About", href: "/about" },
-  { label: "Privacy", href: "/privacy" },
-  { label: "Terms", href: "/terms" },
-  { label: "Contact", href: "/contact" },
-  { label: "GitHub", href: LINKS.github },
+  {
+    title: "Product",
+    links: [
+      { label: "AI screening for hiring teams", href: HIRING },
+      { label: "Pricing", href: `${HIRING}#pricing` },
+      { label: "Request access", href: LINKS.requestAccess },
+    ],
+  },
+  {
+    title: "Jobseekers",
+    links: [
+      { label: "How it works", href: JOBSEEKERS },
+      { label: "Browse open roles", href: LINKS.browseJobs },
+      { label: "Create an account", href: LINKS.candidateSignUp },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "Responsible AI", href: "/responsible-ai" },
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+      { label: "GitHub", href: LINKS.github },
+    ],
+  },
 ];
 
 /** Measured on synthetic data with the production code paths (docs/engineering, phases 2 and 4, on openai/gpt-oss-120b). */

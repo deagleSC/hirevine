@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Flag, Lock, RefreshCw, Save, Send, Sparkles, ThumbsUp, UserRound } from "lucide-react";
+import { ChevronRight, Flag, Lock, RefreshCw, Save, Send, Sparkles, ThumbsUp } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
@@ -15,8 +15,10 @@ import {
 } from "@hirevine/ui/blocks/outcome";
 import { Note } from "@hirevine/ui/blocks/note";
 import { PeopleList } from "@hirevine/ui/blocks/people-list";
+import { PersonAvatar } from "@hirevine/ui/blocks/person-avatar";
 import { QueueNav } from "@hirevine/ui/blocks/queue-nav";
 import { StageBadge, StageStatusBadge, type StageStatus, type StageType } from "@hirevine/ui/blocks/stage-badge";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
 import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
@@ -37,6 +39,8 @@ import { toast } from "@hirevine/ui/components/sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Textarea } from "@hirevine/ui/components/textarea";
 import { errorMessage, unwrap, unwrapNumbered } from "@hirevine/web-core";
+
+import { usePageParam } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { CloseListingButton, StopWaitingButton } from "../components/close-listing";
@@ -158,7 +162,7 @@ function ReleaseDialog({ report }: { report: Report }) {
         }
       }}
     >
-      <Button size="sm" onClick={() => setOpen(true)} disabled={report.status !== "ready"}>
+      <Button onClick={() => setOpen(true)} disabled={report.status !== "ready"}>
         <Send aria-hidden /> Release outcomes
       </Button>
       <DialogContent>
@@ -174,7 +178,7 @@ function ReleaseDialog({ report }: { report: Report }) {
             people={told.map((c) => ({ id: c.application_id, name: c.candidate_name, detail: <DecisionBadge decision={c.decision ?? null} /> }))}
           />
         ) : everyone.error ? (
-          <Note tone="danger" title={errorMessage(everyone.error)} />
+          <Note tone="destructive" title={errorMessage(everyone.error)} />
         ) : (
           <Skeleton className="h-24" />
         )}
@@ -183,7 +187,7 @@ function ReleaseDialog({ report }: { report: Report }) {
           <Input id={`${id}-title`} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={report.listing_title} autoComplete="off" />
           <FieldDescription>{report.listing_title}</FieldDescription>
         </Field>
-        {release.error ? <Note tone="danger" title={errorMessage(release.error)} /> : null}
+        {release.error ? <Note tone="destructive" title={errorMessage(release.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
@@ -204,7 +208,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
   const navigate = useNavigate();
   const listing = useListing(listingId);
   const report = useReport(listingId, listing.data?.status === "closed");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = usePageParam();
   const table = useCandidates(listingId, page, listing.data?.status === "closed");
   const r = report.data;
   const t = table.data;
@@ -219,7 +223,9 @@ export function OutcomePage({ listingId }: { listingId: string }) {
     <ListingShell
       listingId={listingId}
       tab="outcome"
-      actions={
+      full
+      about={r ? `Scores average each candidate's completed stages (${r.nodes.map((n) => `${n.label} ${n.weight}`).join(", ")}). Ranks compare people who completed the same stages.` : null}
+      headActions={
         <>
           {l?.status === "published" ? <CloseListingButton listingId={listingId} title={l.title} /> : null}
           {l?.status === "closed" && l.close_mode === "wait" && r?.status === "live" ? <StopWaitingButton listingId={listingId} /> : null}
@@ -227,16 +233,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
         </>
       }
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          {r ? (
-            <p className="text-muted-foreground">
-              The score is the weighted average of each candidate's completed stages (
-              {r.nodes.map((n) => `${n.label} ${n.weight}`).join(", ")}). Candidates are ranked against others who completed the same stages.
-            </p>
-          ) : null}
-        </div>
-        {report.error ?? table.error ? <Note tone="danger" title={errorMessage(report.error ?? table.error)} /> : null}
+        {report.error ?? table.error ? <Note tone="destructive" title={errorMessage(report.error ?? table.error)} /> : null}
         {r ? <StatusNote report={r} listing={l} /> : null}
         {report.isPending || table.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading outcomes">
@@ -244,8 +241,8 @@ export function OutcomePage({ listingId }: { listingId: string }) {
             <Skeleton className="h-10" />
           </div>
         ) : r && t?.items.length ? (
-          <div className="flex flex-col gap-4">
-          <Table>
+          <TableCard foot={<TablePager page={t.page} pageSize={t.page_size} total={t.total} onPage={setPage} label="Pages of candidates" />}>
+          <Table fill>
             <TableHeader>
               <TableRow>
                 <TableHead>Candidate</TableHead>
@@ -297,23 +294,19 @@ export function OutcomePage({ listingId }: { listingId: string }) {
               ))}
             </TableBody>
           </Table>
-          <TablePager page={t.page} pages={Math.ceil(t.total / t.page_size)} onPage={setPage}>
-            {(t.page - 1) * t.page_size + 1} to {(t.page - 1) * t.page_size + t.items.length} of {t.total}
-          </TablePager>
-          </div>
+          </TableCard>
         ) : r && t ? (
           <p className="text-sm text-muted-foreground">No candidates.</p>
         ) : null}
-      </div>
     </ListingShell>
   );
 }
 
-const STRENGTH: Record<string, "success" | "outline" | "warning" | "secondary"> = {
+const STRENGTH: Record<string, "success" | "outline" | "warning" | "muted"> = {
   strong: "success",
   adequate: "outline",
   weak: "warning",
-  none: "secondary",
+  none: "muted",
 };
 
 /** One candidate's outcome: the frozen scores, the message they'll get (edit it, switch the decision or draft it
@@ -374,10 +367,24 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
       title={c?.candidate_name ?? "Outcome"}
       tabTitle={c ? `${c.candidate_name}: Outcome` : undefined}
       crumbs={[
-        { title: "Listings", href: "/" },
+        { title: "Home", href: "/" },
         { title: d?.listing_title || "Listing", href: `/listings/${listingId}` },
         { title: "Outcome", href: `/listings/${listingId}/outcome` },
       ]}
+      head={{
+        media: c ? <PersonAvatar name={c.candidate_name} className="size-12 max-sm:hidden" /> : null,
+        badge: c ? (
+          <>
+            <DecisionBadge decision={c.decision ?? null} />
+            <MessageStatusBadge status={c.message_status ?? null} />
+          </>
+        ) : null,
+        actions: c ? (
+          <Button asChild variant="outline">
+            <Link to="/listings/$listingId/candidates/$applicationId" params={{ listingId, applicationId }}>Stage reports</Link>
+          </Button>
+        ) : null,
+      }}
       subheader={
         queue ? (
           <QueueNav previous={stop(queue.previous)} next={stop(queue.next)} Link={NoteLink}>
@@ -386,33 +393,11 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
         ) : null
       }
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          {q.isPending ? <Skeleton className="h-16 w-80" /> : null}
-          {q.error ? <Note tone="danger" title={errorMessage(q.error)} /> : null}
-          {c ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
-                <UserRound className="size-6" />
-              </span>
-              <div className="flex min-w-0 flex-col">
-                <p className="text-muted-foreground">
-                  <Link to="/listings/$listingId/candidates/$applicationId" params={{ listingId, applicationId }} className="text-link">
-                    Stage reports
-                  </Link>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 sm:ml-auto">
-                <DecisionBadge decision={c.decision ?? null} />
-                <MessageStatusBadge status={c.message_status ?? null} />
-              </div>
-            </div>
-          ) : null}
-        </div>
-
+      {q.isPending ? <Skeleton className="h-16 w-80" /> : null}
+      {q.error ? <Note tone="destructive" title={errorMessage(q.error)} /> : null}
         {c ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <div className="flex flex-col gap-6">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="flex flex-col gap-4">
               <Card>
                 <CardHeader>
                   <CardDescription>Score</CardDescription>
@@ -495,7 +480,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                 </CardDescription>
                 {m && m.status === "drafted" ? (
                   <CardAction>
-                    <Badge variant="violet">
+                    <Badge variant="ai">
                       <Sparkles aria-hidden /> AI draft
                     </Badge>
                   </CardAction>
@@ -525,7 +510,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         <span className="text-sm font-medium">Decision</span>
                         <Button
                           size="sm"
-                          variant={m.decision === "shortlist" ? "selected" : "ghost"}
+                          variant={m.decision === "shortlist" ? "secondary" : "ghost"}
                           aria-pressed={m.decision === "shortlist"}
                           disabled={edit.isPending}
                           onClick={() => m.decision !== "shortlist" && edit.mutate({ decision: "shortlist" })}
@@ -534,7 +519,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         </Button>
                         <Button
                           size="sm"
-                          variant={m.decision === "not_selected" ? "selected" : "ghost"}
+                          variant={m.decision === "not_selected" ? "secondary" : "ghost"}
                           aria-pressed={m.decision === "not_selected"}
                           disabled={edit.isPending}
                           onClick={() => m.decision !== "not_selected" && edit.mutate({ decision: "not_selected" })}
@@ -550,9 +535,9 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         <FieldDescription>Plain text. Lines starting with "- " appear as a list.</FieldDescription>
                       </Field>
                     ) : (
-                      <LetterBody body={m.body} className="well p-4" />
+                      <LetterBody body={m.body} className="rounded-lg border bg-muted p-4" />
                     )}
-                    {edit.error || redraft.error ? <Note tone="danger" title={errorMessage(edit.error ?? redraft.error)} /> : null}
+                    {edit.error || redraft.error ? <Note tone="destructive" title={errorMessage(edit.error ?? redraft.error)} /> : null}
                     {editable ? (
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" disabled={edit.isPending || body.trim() === m.body.trim() || !body.trim()} onClick={() => edit.mutate({ body })}>
@@ -591,7 +576,6 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
             </Card>
           </div>
         ) : null}
-      </div>
     </ManagerShell>
   );
 }

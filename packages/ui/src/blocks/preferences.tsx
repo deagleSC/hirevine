@@ -44,7 +44,7 @@ function Choices<T extends string>({ labelledBy, value, onChange, items }: { lab
           value={item.value}
           aria-labelledby={`${id}-${item.value}`}
           aria-describedby={`${id}-${item.value}-hint`}
-          className="group/choice flex flex-col gap-4 rounded-xl bg-card p-4 text-left shadow-raised transition-shadow outline-none hover:shadow-raised-lg focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:bg-muted data-[state=checked]:shadow-pressed"
+          className="group/choice flex flex-col gap-4 panel p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:border-primary data-[state=checked]:bg-primary/5"
         >
           {item.picture}
           <span className="flex items-start justify-between gap-3">
@@ -52,7 +52,7 @@ function Choices<T extends string>({ labelledBy, value, onChange, items }: { lab
               <span id={`${id}-${item.value}`} className="font-medium">{item.label}</span>
               <span id={`${id}-${item.value}-hint`} className="text-sm text-muted-foreground">{item.hint}</span>
             </span>
-            <span className="grid size-5 shrink-0 place-items-center rounded-full shadow-well group-data-[state=checked]/choice:bg-primary group-data-[state=checked]/choice:text-primary-foreground group-data-[state=checked]/choice:shadow-key">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full border border-input group-data-[state=checked]/choice:border-primary group-data-[state=checked]/choice:bg-primary group-data-[state=checked]/choice:text-primary-foreground">
               <RadioGroup.Indicator asChild>
                 <Check className="size-3" aria-hidden />
               </RadioGroup.Indicator>
@@ -68,10 +68,10 @@ function Choices<T extends string>({ labelledBy, value, onChange, items }: { lab
 function Sample({ theme, className }: { theme: "light" | "dark"; className?: string }) {
   return (
     <span className={cn(theme === "dark" ? "dark" : "light-sample", "flex flex-1 gap-2 bg-background p-3", className)}>
-      <span className="w-1/4 rounded-md shadow-well" />
+      <span className="w-1/4 rounded-md bg-quiet" />
       <span className="flex flex-1 flex-col gap-2">
         <span className="h-2 w-1/2 rounded-full bg-foreground/60" />
-        <span className="h-6 rounded-md bg-card shadow-raised-sm" />
+        <span className="h-6 rounded-md border bg-card" />
         <span className="h-3 w-1/3 rounded-full bg-primary" />
       </span>
     </span>
@@ -80,7 +80,7 @@ function Sample({ theme, className }: { theme: "light" | "dark"; className?: str
 
 function ThemePicture({ value }: { value: "light" | "dark" | "system" }) {
   return (
-    <span aria-hidden className="flex h-24 overflow-hidden rounded-lg shadow-raised-sm">
+    <span aria-hidden className="flex h-24 overflow-hidden rounded-lg border">
       {value === "system" ? (
         <>
           <Sample theme="light" className="*:first:hidden" />
@@ -96,8 +96,8 @@ function ThemePicture({ value }: { value: "light" | "dark" | "system" }) {
 /** A ball in a track, moving the way everything else will. */
 function MotionPicture({ value }: { value: MotionLevel }) {
   return (
-    <span aria-hidden className="flex h-10 items-center rounded-full bg-muted px-2 shadow-well">
-      <span className={cn("size-6 rounded-full bg-primary shadow-key", { full: "motion-sample-full", reduced: "motion-sample-reduced", off: "" }[value])} />
+    <span aria-hidden className="flex h-10 items-center rounded-full bg-quiet px-2">
+      <span className={cn("size-6 rounded-full bg-primary", { full: "motion-sample-full", reduced: "motion-sample-reduced", off: "" }[value])} />
     </span>
   );
 }

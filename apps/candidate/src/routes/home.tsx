@@ -1,25 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, CircleCheck, Search } from "lucide-react";
+import { CircleCheck, Search } from "lucide-react";
+import { useState } from "react";
 
-import { NeedsYou } from "@hirevine/ui/blocks/needs-you";
 import { Note } from "@hirevine/ui/blocks/note";
 import { STAGES } from "@hirevine/ui/blocks/stage-badge";
-import { StepBar, TaskTime } from "@hirevine/ui/blocks/task";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
+import { StepBar } from "@hirevine/ui/blocks/task";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Empty, EmptyArt, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { dateTime, duration, timeLeft } from "@hirevine/ui/lib/format";
+import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage, unwrapAll } from "@hirevine/web-core";
+import { usePageParam } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
 import { date } from "../lib/format";
 import { finished, running, shortExpect, TASKS, yourTurn, type Application } from "../lib/next";
 import { StateBadge } from "./application";
-import { CandidateShell, Link as ShellLink } from "./shell";
+import { CandidateShell } from "./shell";
 
-/** One application as a whole-row link: where it stands, how far along it is, and when to expect news. */
+/** One application: where it stands, how far along it is, and when to expect news. */
 function Row({ a }: { a: Application }) {
   const s = a.current_stage;
   const done = finished(a);
@@ -30,128 +35,129 @@ function Row({ a }: { a: Application }) {
       <Link
         to="/applications/$applicationId"
         params={{ applicationId: a.id }}
-        className="flex items-center gap-4 p-4 outline-none hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+        className="flex h-full flex-col gap-3 panel p-5 transition-colors outline-none hover:border-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <span className="min-w-0">
-              <span className="block font-medium">{a.listing_title}</span>
-              <span className="block text-sm text-muted-foreground">
-                {a.company ? `${a.company} · ` : ""}Applied {date(a.applied_at)}
-              </span>
+        <span className="flex items-start justify-between gap-4">
+          <span className="min-w-0">
+            <span className="block type-section">{a.listing_title}</span>
+            <span className="block text-sm text-muted-foreground">
+              {[a.company, done ? `Applied ${date(a.applied_at)}` : s ? STAGES[s.node_type].label : null, when].filter(Boolean).join(" · ")}
             </span>
-            {a.status === "withdrawn" ? (
-              <Badge variant="secondary">Withdrawn</Badge>
-            ) : a.outcome_released ? (
-              <Badge variant="info">
-                <CircleCheck aria-hidden /> Decision available
-              </Badge>
-            ) : s ? (
-              <StateBadge state={s.state} text={s.status_text} />
-            ) : null}
           </span>
-          {!done && s ? (
-            <>
-              <StepBar done={at} total={a.stages.length} className="max-w-sm" />
-              <span className="text-sm text-muted-foreground">
-                {STAGES[s.node_type].label}
-                {when ? `. ${when}.` : ""}
-              </span>
-            </>
+          {a.status === "withdrawn" ? (
+            <Badge variant="muted">Withdrawn</Badge>
+          ) : a.outcome_released ? (
+            <Badge variant="info">
+              <CircleCheck aria-hidden /> Decision available
+            </Badge>
+          ) : s ? (
+            <StateBadge state={s.state} text={s.status_text} />
           ) : null}
         </span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        {!done && s ? <StepBar done={at} total={a.stages.length} className="mt-auto" /> : null}
       </Link>
     </li>
   );
 }
 
-function List({ title, apps }: { title: string; apps: Application[] }) {
-  if (!apps.length) return null;
+/** A task that waits on the candidate, by when, and the way to it. */
+function Todo({ a }: { a: Application }) {
+  const s = a.current_stage!;
+  const task = TASKS[s.node_type]!;
+  const now = running(s);
   return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <h2 className="type-section">{title}</h2>
-      <ul className="rows">
-        {apps.map((a) => (
-          <Row key={a.id} a={a} />
-        ))}
-      </ul>
-    </section>
+    <Note
+      tone="warning"
+      title={now ? `${task.title} in progress` : s.deadline ? `${task.title}: ${task.verb.toLowerCase()} ${dateTime(s.deadline)}` : task.title}
+      action={
+        <Button asChild size="sm" variant="outline">
+          <Link to={task.to} params={{ applicationId: a.id }}>
+            {now ? "Resume" : "Open"}<span className="sr-only">: {task.title}, {a.listing_title}</span>
+          </Link>
+        </Button>
+      }
+    >
+      {[a.listing_title, a.company, !now && s.deadline ? timeLeft(s.deadline) : null, !now && s.minutes ? (task.work === "timed" ? `${duration(s.minutes)}, timed` : `about ${duration(s.minutes)} of work`) : null].filter(Boolean).join(" · ")}
+    </Note>
   );
 }
 
-/** My applications: what waits on the candidate and by when, then every application, open ones first. */
+const SIZE = 10;
+
+/** Applications: what waits on the candidate and by when, then every application, open ones first. */
 export function HomePage() {
   const state = useAuth();
-  // All of them, not a page: "Action required" would miss a deadline on an older application.
+  // All of them, not a page: a deadline on an older application must not be missed.
   const apps = useQuery({
     queryKey: ["applications"],
     queryFn: () => unwrapAll((query) => api.GET("/v1/application/applications/mine", { params: { query } })),
   });
   const name = state.status === "signed-in" ? state.user.display_name.split(" ")[0] : "";
-  const todo = yourTurn(apps.data ?? []);
+  const all = apps.data ?? [];
+  const todo = yourTurn(all);
+  const active = all.filter((a) => !finished(a));
+  const closed = all.filter(finished);
+  const [picked, setShow] = useState<"active" | "closed" | null>(null);
+  const show = picked ?? (active.length || !closed.length ? "active" : "closed");
+  const [at, go] = usePageParam(show);
+  const shown = show === "active" ? active : closed;
+  const page = Math.min(at, Math.max(1, Math.ceil(shown.length / SIZE)));
+  const rows = shown.slice((page - 1) * SIZE, page * SIZE);
   return (
-    <CandidateShell title="My applications">
-      <div className="flex flex-col gap-8">
-        {apps.isPending ? (
-          <div className="motion-list grid gap-4">
-            <Skeleton className="h-36" />
-            <Skeleton className="h-36" />
-          </div>
-        ) : apps.isError ? (
-          <Note tone="danger" title="Unable to load your applications">
-            {errorMessage(apps.error)}
-          </Note>
-        ) : apps.data.length === 0 ? (
-          <Empty>
-            <EmptyArt kind="pipeline" />
-            <EmptyHeader>
-              <EmptyTitle>No applications yet</EmptyTitle>
-              <EmptyDescription>When you apply for a job, its stages and deadlines appear here.</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button asChild>
-                <Link to="/jobs">
-                  <Search aria-hidden /> Find jobs
-                </Link>
-              </Button>
-            </EmptyContent>
-          </Empty>
-        ) : (
-          <>
-            {apps.data.some((a) => !finished(a)) ? (
-              <section aria-label="Action required" className="flex flex-col gap-3">
-                <h2 className="type-section">
-                  Welcome, {name}, {todo.length === 0 ? "no action is required" : todo.length === 1 ? "1 action required" : `${todo.length} actions required`}
-                </h2>
-                <NeedsYou
-                  Link={ShellLink}
-                  empty="You are up to date. You will be notified when a new step opens or a decision is available."
-                  items={todo.map((a) => {
-                    const s = a.current_stage!;
-                    const task = TASKS[s.node_type]!;
-                    return {
-                      id: a.id,
-                      icon: STAGES[s.node_type].icon,
-                      title: running(s) ? `${task.title} in progress` : task.title,
-                      detail: (
-                        <span className="flex flex-col gap-1">
-                          <span>{[a.listing_title, a.company].filter(Boolean).join(" · ")}</span>
-                          {running(s) ? null : <TaskTime deadline={s.deadline} minutes={s.minutes} verb={task.verb} work={task.work} />}
-                        </span>
-                      ),
-                      action: running(s) ? "Resume" : "Open",
-                      href: task.to.replace("$applicationId", a.id),
-                    };
-                  })}
-                />
-              </section>
-            ) : null}
-            <List title="In progress" apps={apps.data.filter((a) => !finished(a))} />
-            <List title="Completed" apps={apps.data.filter(finished)} />
-          </>
-        )}
-      </div>
+    <CandidateShell
+      title="Applications"
+      head={{
+        title: `Hi ${name}`,
+        description: !apps.data ? null : !all.length ? "Your applications and their next steps appear here." : todo.length === 0 ? "There is nothing for you to do right now." : todo.length === 1 ? "One thing needs you." : `${todo.length} things need you.`,
+      }}
+    >
+      {apps.isPending ? (
+        <div className="grid gap-4 md:grid-cols-2" role="status" aria-label="Loading your applications">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+      ) : apps.isError ? (
+        <Note tone="destructive" title="Unable to load your applications">
+          {errorMessage(apps.error)}
+        </Note>
+      ) : all.length === 0 ? (
+        <Empty>
+          <EmptyArt kind="grow" />
+          <EmptyHeader>
+            <EmptyTitle>No applications yet</EmptyTitle>
+            <EmptyDescription>When you apply for a job, its stages and deadlines appear here.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild>
+              <Link to="/jobs">
+                <Search aria-hidden /> Find jobs
+              </Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <>
+          {todo.length ? (
+            <section aria-label="Needs you" className="flex flex-col gap-3">
+              {todo.map((a) => <Todo key={a.id} a={a} />)}
+            </section>
+          ) : null}
+          <section aria-labelledby="applications" className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="applications" className="type-section">Applications</h2>
+              <Toggle label="Show" value={show} onChange={setShow} options={[{ value: "active", label: "Active", count: active.length }, { value: "closed", label: "Closed", count: closed.length }]} />
+            </div>
+            {rows.length ? (
+              <ul className={cn("motion-list grid gap-4", rows.length > 1 && "md:grid-cols-2")}>
+                {rows.map((a) => <Row key={a.id} a={a} />)}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">{show === "active" ? "No active applications." : "No closed applications."}</p>
+            )}
+            {shown.length > SIZE ? <TablePager page={page} pageSize={SIZE} total={shown.length} onPage={go} label="Pages of applications"> applications</TablePager> : null}
+          </section>
+        </>
+      )}
     </CandidateShell>
   );
 }

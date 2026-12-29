@@ -17,7 +17,7 @@ from fastapi import APIRouter, Query, Request, Response
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, PageNumber, decode, turn
 
 from app.api import schemas
 from app.domain.clients import Downstream
@@ -119,11 +119,12 @@ async def users(
     q: str = Query("", max_length=120),
     role: str | None = None,
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminUserPage:
     """Accounts, newest first."""
-    path = f"/internal/admin/users{_qs(q=q, role=role, cursor=cursor, limit=limit)}"
+    path = f"/internal/admin/users{_qs(q=q, role=role, cursor=cursor, page=page, limit=limit)}"
     return await _down(request).call("identity", "GET", path)
 
 
@@ -192,12 +193,13 @@ async def workspaces(
     request: Request,
     q: str = Query("", max_length=120),
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminWorkspacePage:
     """Organisations with their plan figures, newest first."""
     down = _down(request)
-    path = f"/internal/admin/workspaces{_qs(q=q, cursor=cursor, limit=limit)}"
+    path = f"/internal/admin/workspaces{_qs(q=q, cursor=cursor, page=page, limit=limit)}"
     found = await down.call("identity", "GET", path)
     rows = found["items"]
     if not rows:
@@ -216,7 +218,7 @@ async def workspaces(
             schemas.AdminWorkspaceRow(**r, **{k: v for k, v in summary.get(r["id"], {}).items() if k != "workspace_id"})
             for r in rows
         ],
-        next_cursor=found["next_cursor"],
+        **{k: found.get(k) for k in ("next_cursor", "page", "total")},
     )
 
 
@@ -384,11 +386,12 @@ async def listings(
     hidden: bool | None = None,
     ids: Ids = None,
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminListingPage:
     """Published and closed listings, newest first. `ids` asks for those alone, drafts included, in one page."""
-    path = f"/internal/admin/listings{_qs(q=q, hidden=hidden, ids=ids, cursor=cursor, limit=limit)}"
+    path = f"/internal/admin/listings{_qs(q=q, hidden=hidden, ids=ids, cursor=cursor, page=page, limit=limit)}"
     return await _down(request).call("listing", "GET", path)
 
 
@@ -481,6 +484,7 @@ async def job_failures(
     service: str,
     request: Request,
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminFailurePage:
@@ -488,9 +492,9 @@ async def job_failures(
     if service == "admin":
         from hirevine_events.jobs import failures
 
-        own = await failures(_db(request), cursor=cursor, limit=limit)
+        own = await failures(_db(request), cursor=cursor, limit=limit, page=page)
         return schemas.AdminFailurePage(**own.model_dump())
-    path = f"/internal/jobs/failures{_qs(limit=limit, cursor=cursor)}"
+    path = f"/internal/jobs/failures{_qs(limit=limit, cursor=cursor, page=page)}"
     return schemas.AdminFailurePage(**await _down(request).call(service, "GET", path))
 
 
@@ -530,13 +534,14 @@ async def audit_log(
     target_id: str | None = None,
     workspace_id: uuid.UUID | None = None,
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminAuditPage:
     """What admins, organisations' own admins and the system did, newest first. Nothing here can change an entry."""
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await audit.page(
-            tx, action=action, target_id=target_id, workspace_id=workspace_id, before=decode(cursor), limit=limit + 1
-        )
-    rows, next_cursor = cut(rows, limit, "at")
-    return schemas.AdminAuditPage(items=await _entries(request, rows), next_cursor=next_cursor)
+        rows, rest = await turn(
+            lambda n, o: audit.page(tx, action=action, target_id=target_id, workspace_id=workspace_id,
+                                    before=decode(cursor), limit=n, offset=o),
+            page, limit, "at")
+    return schemas.AdminAuditPage(items=await _entries(request, rows), **rest)

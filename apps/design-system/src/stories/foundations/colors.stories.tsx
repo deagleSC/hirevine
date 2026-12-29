@@ -5,14 +5,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const CORE = ["background", "card", "popover", "primary", "secondary", "muted", "accent", "destructive", "border", "sidebar"];
-const PAIRS = ["success", "warning", "info", "violet", "danger", "attention", "teal", "rose"];
+const PAIRS = ["success", "warning", "info", "danger", "teal", "rose"];
 const CHARTS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"];
 
 function Swatch({ name, fg }: { name: string; fg?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div
-        className="flex h-16 items-end rounded-lg p-2 text-xs font-medium shadow-card"
+        className={`flex h-16 items-end rounded-lg p-2 text-xs font-medium shadow-card ${name === "primary" ? "bg-primary" : ""}`}
         style={{ background: `var(--${name})`, color: fg ? `var(--${fg})` : undefined }}
       >
         {fg ? "Aa" : null}
@@ -22,25 +22,22 @@ function Swatch({ name, fg }: { name: string; fg?: string }) {
   );
 }
 
-const DEPTH = [
-  { name: "raised-sm", className: "bg-card shadow-raised-sm", use: "Buttons, chips" },
-  { name: "raised", className: "bg-card shadow-raised", use: "Panels, cards" },
-  { name: "raised-lg", className: "bg-popover shadow-raised-lg", use: "Menus, what the pointer is on" },
-  { name: "well", className: "bg-muted shadow-well", use: "Fields, tracks, empty places" },
-  { name: "pressed", className: "bg-muted shadow-pressed", use: "Chosen, or held down" },
-  { name: "key", className: "bg-primary text-primary-foreground shadow-key", use: "The main button" },
-];
+const NOTES = ["info", "warning", "success", "destructive", "ai"];
 
-/** What sits on the page is raised; what holds something is a well; what is chosen is pressed in. */
-export const Depth: Story = {
+/** Notes sit on a solid colour with an edge a little stronger. The gradient belongs to AI and nothing else. */
+export const NotesAndAi: Story = {
+  name: "Notes and AI",
   render: () => (
-    <div className="grid grid-cols-2 gap-8 p-6 md:grid-cols-3">
-      {DEPTH.map((d) => (
-        <div key={d.name} className={`flex h-28 flex-col justify-end rounded-xl p-4 ${d.className}`}>
-          <code className="text-xs">shadow-{d.name}</code>
-          <span className="text-sm">{d.use}</span>
-        </div>
-      ))}
+    <div className="flex max-w-3xl flex-col gap-6 p-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+        {NOTES.map((n) => (
+          <div key={n} className="flex h-20 items-end rounded-lg border p-3 text-sm" style={{ background: `var(--note-${n})`, borderColor: `var(--note-${n}-border)` }}>
+            {n}
+          </div>
+        ))}
+      </div>
+      <div className="flex h-20 items-end rounded-lg bg-ai-deep p-3 text-sm text-ai-foreground">bg-ai-deep, under white text</div>
+      <div className="flex h-20 items-end rounded-lg ai-edge p-3 text-sm">ai-edge, for badges and marks</div>
     </div>
   ),
 };

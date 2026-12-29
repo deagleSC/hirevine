@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BriefcaseBusiness, Users } from "lucide-react";
+import { useState } from "react";
 
+import { Button } from "@hirevine/ui/components/button";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { Note } from "@hirevine/ui/blocks/note";
-import { Section } from "@hirevine/ui/blocks/section";
+import { TableCard, TableCardHead } from "@hirevine/ui/blocks/table-card";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { FigureStrip, StatCard, UsageMeter } from "@hirevine/ui/blocks/stat-card";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
@@ -18,6 +21,15 @@ import { ManagerShell } from "./shell";
 const SOURCE = { free_plan: "Free plan", admin: "Added by Hirevine", invite_link: "Invitation", purchase: "Purchase" } as const;
 
 type HistoryRow = { at: string; what: string; source: string; admin: boolean; reason: string };
+
+const SIZE = 10;
+
+/** A list that arrives whole, a page at a time. */
+function useSlice<T>(all: T[]) {
+  const [at, go] = useState(1);
+  const page = Math.min(at, Math.max(1, Math.ceil(all.length / SIZE)));
+  return { page, go, rows: all.slice((page - 1) * SIZE, page * SIZE) };
+}
 
 export function PlanPage() {
   const navigate = useNavigate();
@@ -37,14 +49,12 @@ export function PlanPage() {
         ...u.cap_changes.map((c) => ({ at: c.created_at, what: `Up to ${c.applicant_cap} applicants a listing`, source: SOURCE.admin, admin: true, reason: c.reason })),
       ].sort((a, b) => b.at.localeCompare(a.at))
     : [];
+  const byListing = useSlice(u?.listings ?? []);
+  const changes = useSlice(history);
 
   return (
-    <ManagerShell title="Plan">
-      <div className="flex flex-col gap-8">
-        <div>
-          <p className="text-muted-foreground">Your organisation's listing quota and applicant limits.</p>
-        </div>
-        {usage.error ? <Note tone="danger" title={errorMessage(usage.error)} /> : null}
+    <ManagerShell title="Plan" full="tall" head={{ title: "Plan and usage", description: "Your organisation's listing quota and applicant limits." }}>
+        {usage.error ? <Note tone="destructive" title={errorMessage(usage.error)} /> : null}
         {usage.isPending ? (
           <div className="grid gap-6 md:grid-cols-2" role="status" aria-label="Loading your plan">
             <Skeleton className="h-40" />
@@ -53,7 +63,7 @@ export function PlanPage() {
         ) : null}
         {u ? (
           <>
-            <FigureStrip>
+            <FigureStrip className="grid-cols-1 sm:grid-cols-2">
               <StatCard
                 label="Listings"
                 icon={BriefcaseBusiness}
@@ -74,26 +84,23 @@ export function PlanPage() {
               />
             </FigureStrip>
             {!left ? (
-              <Note tone="info" title="Need additional listings?">
-                <p>
-                  Contact Hirevine to increase your listing quota.{" "}
-                  <Link to="/support" search={{ topic: "listings" }} className="font-medium text-link hover:opacity-80">
-                    Contact us
-                  </Link>
-                </p>
+              <Note tone="info" title="Need more listings?" action={<Button asChild size="sm" variant="outline"><Link to="/support" search={{ topic: "listings" }}>Contact us</Link></Button>}>
+                Contact Hirevine to increase your listing quota.
               </Note>
             ) : null}
+            <div className="flex min-h-0 flex-1 gap-4 max-lg:flex-col">
             {u.listings.length ? (
-              <Section title="Applicants by listing" description="Applicant usage for each published listing.">
-                <Table>
+              <TableCard className="max-lg:min-h-64" head={<TableCardHead title="Applicants by listing" description="Applicant usage for each published listing." />}
+                foot={<TablePager page={byListing.page} pageSize={SIZE} total={u.listings.length} onPage={byListing.go} label="Pages of listings" />}>
+                <Table fill>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Role</TableHead>
-                      <TableHead className="w-64">Applicants</TableHead>
+                      <TableHead className="w-48">Applicants</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {u.listings.map((l) => (
+                    {byListing.rows.map((l) => (
                       <TableRow
                         key={l.listing_id}
                         className="cursor-pointer"
@@ -117,35 +124,37 @@ export function PlanPage() {
                     ))}
                   </TableBody>
                 </Table>
-              </Section>
+              </TableCard>
             ) : null}
-            <Section title="History" description="All changes to your plan, including adjustments made by Hirevine.">
-              <Table data-testid="plan-history">
+            <TableCard className="max-lg:min-h-64" head={<TableCardHead title="History" description="All changes to your plan, including adjustments made by Hirevine." />}
+              foot={<TablePager page={changes.page} pageSize={SIZE} total={history.length} onPage={changes.go} label="Pages of changes" />}>
+              <Table fill data-testid="plan-history">
                 <TableHeader>
                   <TableRow>
                     <TableHead>When</TableHead>
                     <TableHead>Change</TableHead>
                     <TableHead className="hidden sm:table-cell">From</TableHead>
-                    <TableHead className="hidden md:table-cell">Note</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {history.map((h) => (
+                  {changes.rows.map((h) => (
                     <TableRow key={`${h.at}-${h.what}`}>
                       <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(h.at)}</TableCell>
-                      <TableCell className="font-medium tabular-nums">{h.what}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        <span className="font-medium tabular-nums">{h.what}</span>
+                        {h.reason ? <span className="block text-xs text-muted-foreground">{h.reason}</span> : null}
+                      </TableCell>
                       <TableCell className="hidden sm:table-cell">
                         <Badge variant={h.admin ? "info" : "outline"}>{h.source}</Badge>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">{h.reason}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </Section>
+            </TableCard>
+            </div>
           </>
         ) : null}
-      </div>
     </ManagerShell>
   );
 }

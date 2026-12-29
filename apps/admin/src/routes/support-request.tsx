@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Mail } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Check, Mail, RotateCcw } from "lucide-react";
+import { useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
-import { SUPPORT_TOPICS, SupportComposer, SupportStatusBadge, SupportThread } from "@hirevine/ui/blocks/support";
+import { SUPPORT_TOPICS, SupportComposer, SupportConversation, SupportStatusBadge } from "@hirevine/ui/blocks/support";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
+import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage, unwrap } from "@hirevine/web-core";
+import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
+import { ContactCard, ContactSheet, Fact } from "../components/contact-details";
 import { ResetPassword } from "../components/reset-password";
 import { AdminShell } from "../components/shell";
 import { QueryState } from "../components/states";
@@ -24,24 +26,11 @@ type Detail = Schemas["AdminSupportDetail"];
 const mailto = (to: string, reference: string, body: string) =>
   `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(`Your message to Hirevine (${reference})`)}&body=${encodeURIComponent(body)}`;
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </div>
-  );
-}
-
 /** Who wrote, and the account behind it as it is now. */
 function Person({ detail: { request: r, account } }: { detail: Detail }) {
   const visitor = r.source === "public";
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Contact details</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <>
         <dl className="flex flex-col gap-4 text-sm">
           <Fact label="Name">{account && !visitor ? account.display_name : r.name || "Unknown"}</Fact>
           <Fact label="Email">{account && !visitor ? account.email : r.email || "Unknown"}</Fact>
@@ -63,19 +52,19 @@ function Person({ detail: { request: r, account } }: { detail: Detail }) {
           ) : null}
         </dl>
         {account?.status === "active" ? (
-          <div className="mt-4 border-t pt-4">
+          <div className="border-t pt-4">
             <ResetPassword user={account} />
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+    </>
   );
 }
 
 /** One support request: the conversation, a reply or a note, and who wrote. */
 export function SupportRequestPage({ requestId }: { requestId: string }) {
+  const me = useAuth();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState("reply");
+  const [tab, setTab] = useState<"reply" | "note">("reply");
   const path = { params: { path: { request_id: requestId } } };
   const request = useQuery({
     queryKey: ["support", "request", requestId],
@@ -108,60 +97,55 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
     <AdminShell
       title={r ? r.reference : "Support request"}
       crumbs={[{ title: "Support", href: "/support" }]}
+      fill
       actions={
-        r ? (
-          <Button variant="outline" size="sm" disabled={status.isPending} onClick={() => status.mutate(r.status === "resolved" ? "open" : "resolved")}>
-            {r.status === "resolved" ? "Reopen" : "Resolve"}
-          </Button>
+        d && r ? (
+          <>
+            <Button variant="outline" size="sm" disabled={status.isPending} onClick={() => status.mutate(r.status === "resolved" ? "open" : "resolved")}>
+              {r.status === "resolved" ? <RotateCcw aria-hidden /> : <Check aria-hidden />} {r.status === "resolved" ? "Reopen" : "Resolve"}
+            </Button>
+            <ContactSheet><Person detail={d} /></ContactSheet>
+          </>
         ) : null
       }
     >
-      <QueryState isPending={request.isPending} error={d ? null : request.error} label="support request" />
       {d && r ? (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="flex max-w-2xl min-w-0 flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="type-section">{SUPPORT_TOPICS[r.topic]}</h2>
-              <SupportStatusBadge ours status={r.status} />
-            </div>
-            {status.error ? <Note tone="danger" title={errorMessage(status.error)} /> : null}
-            <SupportThread
+        <div className="flex min-h-0 flex-1 gap-5 p-4 md:p-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {status.error ? <Note tone="destructive" title={errorMessage(status.error)} /> : null}
+            <SupportConversation
+              head={
+                <>
+                  <h2 className="type-section">{SUPPORT_TOPICS[r.topic]}</h2>
+                  <SupportStatusBadge ours status={r.status} />
+                </>
+              }
               messages={d.messages.map((m) => ({
                 id: m.id,
                 body: m.body,
                 created_at: m.created_at,
-                author: m.author_kind === "admin" ? (m.author_email ?? "Admin") : r.name || r.email || "Unknown",
+                author: m.author_kind !== "admin" ? r.name || r.email || "Unknown" : me.status === "signed-in" && m.author_email === me.user.email ? "You" : (m.author_email ?? "Admin"),
                 mine: m.author_kind === "admin",
                 note: m.kind === "note",
               }))}
-            />
-            <Tabs value={tab} onValueChange={setTab} className="gap-4">
-              <TabsList>
-                <TabsTrigger value="reply">Reply</TabsTrigger>
-                <TabsTrigger value="note">Note</TabsTrigger>
-              </TabsList>
-              {/* Both stay mounted, so switching doesn't lose what was typed. */}
-              <TabsContent value="reply" forceMount className="flex flex-col gap-4 data-[state=inactive]:hidden">
+            >
+              <div className="flex flex-col gap-3">
+                <Toggle label="Write" value={tab} onChange={setTab} options={[{ value: "reply", label: "Reply" }, { value: "note", label: "Note" }]} />
+                {/* Both stay mounted, so switching doesn't lose what was typed. */}
+                <div className={cn("flex flex-col gap-3", tab !== "reply" && "hidden")}>
                 {visitor ? (
                   <Note tone="warning" title="Reply to this visitor by email">
                     <p>Visitors do not have an inbox in Hirevine. Write the reply, send it from your email application, then record it here so that other administrators can see it. The address has not been verified: do not share or change account information on the basis of this message alone.</p>
                   </Note>
                 ) : null}
-                <SupportComposer
-                  label={visitor ? "Reply sent" : "Reply"}
-                  hint={visitor ? undefined : "The requester is notified and reads the reply in their application. Your name is not shown."}
-                  error={reply.error ? errorMessage(reply.error) : null}
-                  actions={
-                    visitor
-                      ? [
-                          { label: "Record reply", onSend: send(false) },
-                          { label: "Record and resolve", onSend: send(true) },
-                        ]
-                      : [
-                          { label: "Send reply", onSend: send(false) },
-                          { label: "Send and resolve", onSend: send(true) },
-                        ]
-                  }
+                  <SupportComposer
+                    label={visitor ? "Reply sent" : "Reply"}
+                    hint={visitor ? undefined : `${r.name.split(" ")[0] || "The requester"} is notified. Your name is not shown.`}
+                    error={reply.error ? errorMessage(reply.error) : null}
+                    actions={[
+                      { label: visitor ? "Record reply" : "Send reply", onSend: send(false) },
+                      { label: visitor ? "Record and resolve" : "Send and resolve", onSend: send(true) },
+                    ]}
                   extra={
                     visitor
                       ? (text) => (
@@ -173,21 +157,24 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
                         )
                       : undefined
                   }
-                />
-              </TabsContent>
-              <TabsContent value="note" forceMount className="data-[state=inactive]:hidden">
-                <SupportComposer
-                  label="Internal note"
-                  hint="Not visible to the requester."
-                  error={note.error ? errorMessage(note.error) : null}
-                  actions={[{ label: "Add note", onSend: (text) => note.mutateAsync(text).then(() => true, () => false) }]}
-                />
-              </TabsContent>
-            </Tabs>
+                  />
+                </div>
+                <div className={cn(tab !== "note" && "hidden")}>
+                  <SupportComposer
+                    label="Internal note"
+                    hint="Not visible to the requester."
+                    error={note.error ? errorMessage(note.error) : null}
+                    actions={[{ label: "Add note", onSend: (text) => note.mutateAsync(text).then(() => true, () => false) }]}
+                  />
+                </div>
+              </div>
+            </SupportConversation>
           </div>
-          <Person detail={d} />
+          <ContactCard><Person detail={d} /></ContactCard>
         </div>
-      ) : null}
+      ) : (
+        <div className="p-4 md:p-6"><QueryState isPending={request.isPending} error={request.error} label="support request" /></div>
+      )}
     </AdminShell>
   );
 }

@@ -62,6 +62,8 @@ async def test_a_request_is_answered_and_opens_again_when_the_person_writes(
     r = await client.post(f"/v1/support/requests/{asked['id']}/messages", headers=auth("candidate", user),
                           json={"message": "That worked, thank you"})
     assert r.json()["status"] == "open" and len(r.json()["messages"]) == 3
+    told = [e.data for e in dispatcher.sent if e.type == "support.received"]
+    assert told == [{"request_id": asked["id"]}] * 2  # when it was sent, and when they wrote again
     assert (await act(client, asked["id"], "reply", {"message": "Glad to hear it.", "resolve": True})
             )["request"]["status"] == "resolved"
 
@@ -86,7 +88,7 @@ async def test_notes_and_other_peoples_requests_stay_hidden(client: AsyncClient,
     asked = await ask(client, user, "manager", topic="listings", message="Can we have two more listings?")
     noted = await act(client, asked["id"], "notes", {"message": "Pilot customer, grant them"})
     assert noted["request"]["status"] == "open" and noted["messages"][-1]["kind"] == "note"
-    assert not dispatcher.sent
+    assert not [e for e in dispatcher.sent if e.type == "support.replied"]
 
     mine = await client.get(f"/v1/support/requests/{asked['id']}", headers=auth("manager", user))
     assert len(mine.json()["messages"]) == 1 and "Pilot customer" not in mine.text
@@ -121,7 +123,8 @@ async def test_a_visitor_writes_without_an_account(client: AsyncClient, down: Fa
 
     detail = await act(client, row["id"], "reply", {"message": "Emailed: here is how we can help"})
     assert detail["account"]["id"] == str(account)  # the exact address, not one that contains it
-    assert detail["request"]["status"] == "answered" and not dispatcher.sent  # nobody to notify in the app
+    assert detail["request"]["status"] == "answered"
+    assert not [e for e in dispatcher.sent if e.type == "support.replied"]  # nobody to notify in the app
 
     for bad in ({"email": "not an address"}, {"message": "  "}, {"message": "x" * 4001}, {"topic": "spam"},
                 {"message": "a\x00b"}):

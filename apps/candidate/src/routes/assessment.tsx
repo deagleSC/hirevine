@@ -1,12 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CircleCheck, Clock, ListChecks, Play, Send } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Flag, LayoutGrid, ListChecks, Play, Send } from "lucide-react";
+import { useId, useState } from "react";
 
-import { AppPane, PaneSection } from "@hirevine/ui/blocks/app-pane";
-import { AssessmentTimer, QuestionGrid, SaveStatus } from "@hirevine/ui/blocks/assessment";
+import { PageBody } from "@hirevine/ui/blocks/app-shell";
+import { AssessmentTimer, gridSummary, QuestionGrid, SaveStatus } from "@hirevine/ui/blocks/assessment";
 import { Note } from "@hirevine/ui/blocks/note";
+import { PaneSection } from "@hirevine/ui/blocks/pane-section";
 import { TaskSteps, TaskTime } from "@hirevine/ui/blocks/task";
+import { TaskFoot, TaskShell } from "@hirevine/ui/blocks/top-shell";
 import { Button } from "@hirevine/ui/components/button";
 import {
   Dialog,
@@ -22,12 +23,13 @@ import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group"
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Textarea } from "@hirevine/ui/components/textarea";
-import { errorMessage, isProblem, unwrap } from "@hirevine/web-core";
+import { cn } from "@hirevine/ui/lib/utils";
+import { errorMessage, isProblem } from "@hirevine/web-core";
 
-import { api } from "../api";
-import { answered, useAttempt, type Attempt, type LocalAnswer, type Question } from "../lib/assessment";
+import { useApplication } from "../lib/application";
+import { answered, useAttempt, useFlags, type Attempt, type LocalAnswer, type Question } from "../lib/assessment";
 import { dateTime } from "../lib/format";
-import { CandidateShell } from "./shell";
+import { CandidateShell, Link as ShellLink } from "./shell";
 
 const MAX_CHARS = 5000;
 
@@ -57,15 +59,10 @@ function HowItWorks({ a }: { a: Attempt }) {
 function QuestionView({ q, value, onChange }: { q: Question; value: LocalAnswer | undefined; onChange: (v: { choice?: number; text?: string }) => void }) {
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-prompt`} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Question {q.number} · {q.kind === "mcq" ? "Select one option" : "Answer in a few sentences"}
-        </p>
-        <h2 id={`${id}-prompt`} className="font-heading text-xl font-semibold leading-snug whitespace-pre-wrap">
-          {q.prompt}
-        </h2>
-      </div>
+    <section aria-labelledby={`${id}-prompt`} className="flex flex-col gap-4">
+      <h2 id={`${id}-prompt`} className="max-w-prose font-heading text-lg leading-snug font-semibold whitespace-pre-wrap">
+        {q.prompt}
+      </h2>
       {q.kind === "mcq" ? (
         <RadioGroup
           aria-labelledby={`${id}-prompt`}
@@ -74,16 +71,14 @@ function QuestionView({ q, value, onChange }: { q: Question; value: LocalAnswer 
           className="flex flex-col gap-2"
         >
           {q.options.map((o, i) => (
-            <Field
+            <label
               key={o}
-              orientation="horizontal"
-              className="rounded-md border px-3 py-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+              htmlFor={`${id}-${i}`}
+              className="flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3.5 text-sm transition-colors hover:bg-accent has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10"
             >
               <RadioGroupItem value={String(i)} id={`${id}-${i}`} />
-              <FieldLabel htmlFor={`${id}-${i}`} className="font-normal">
-                {o}
-              </FieldLabel>
-            </Field>
+              <span className="min-w-0 break-words">{o}</span>
+            </label>
           ))}
         </RadioGroup>
       ) : (
@@ -105,79 +100,107 @@ function QuestionView({ q, value, onChange }: { q: Question; value: LocalAnswer 
           </p>
         </Field>
       )}
+      <p className="text-xs text-muted-foreground">The timer runs on our server and keeps going if you lose connection. Your answers are saved as you go.</p>
     </section>
   );
 }
 
-function Running({ s }: { s: ReturnType<typeof useAttempt> }) {
+function Running({ s, applicationId, role }: { s: ReturnType<typeof useAttempt>; applicationId: string; role: string }) {
   const a = s.attempt!;
   const [current, setCurrent] = useState(a.questions[0]?.id ?? "");
+  const [flags, toggleFlag] = useFlags(a.id);
+  const [showGrid, setShowGrid] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
   const index = Math.max(0, a.questions.findIndex((q) => q.id === current));
   const q = a.questions[index];
-  const grid = a.questions.map((x) => ({ id: x.id, number: x.number, answered: answered(s.answers[x.id]) }));
+  const grid = a.questions.map((x) => ({ id: x.id, number: x.number, answered: answered(s.answers[x.id]), flagged: flags.includes(x.id) }));
   const blank = grid.filter((g) => !g.answered).length;
+  const flagged = !!q && flags.includes(q.id);
   const go = (i: number) => setCurrent(a.questions[Math.min(Math.max(i, 0), a.questions.length - 1)]?.id ?? current);
+  const bar = { title: "Online assessment", context: role, homeHref: `/applications/${applicationId}`, Link: ShellLink };
 
   if (s.timeUp) {
     return (
-      <AppPane>
-        <div className="flex flex-col gap-4">
+      <TaskShell {...bar}>
+        <PageBody label="Online assessment">
           <Note tone="warning" title="Time limit reached">
             Submitting your saved answers. This takes a few seconds.
           </Note>
           <SaveStatus state={s.saveState} />
-        </div>
-      </AppPane>
+        </PageBody>
+      </TaskShell>
     );
   }
   return (
-    <>
-      <AppPane
-        head={
-          <div className="flex w-full items-center justify-between gap-3">
-            <SaveStatus state={s.saveState} />
-            {s.secondsLeft !== null ? <AssessmentTimer secondsLeft={s.secondsLeft} /> : null}
+    <TaskShell
+      {...bar}
+      end={
+        <>
+          {s.secondsLeft !== null ? <AssessmentTimer secondsLeft={s.secondsLeft} /> : null}
+          <Button size="sm" className="md:hidden" onClick={() => setConfirm(true)}>Finish</Button>
+        </>
+      }
+    >
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 border-b px-4 py-2 text-sm text-muted-foreground md:px-6">
+            <p>Question {index + 1} of {a.questions.length} · {q?.kind === "open" ? "Answer in a few sentences" : "Select one option"}</p>
+            <SaveStatus state={s.saveState} className="text-xs" />
           </div>
-        }
-        aside={<QuestionGrid questions={grid} current={current} onSelect={setCurrent} />}
-        foot={
-          <>
+          <PageBody label="Question">
+            {q ? <QuestionView key={q.id} q={q} value={s.answers[q.id]} onChange={(v) => s.change(q, v)} /> : null}
+          </PageBody>
+          <TaskFoot>
+            <Button variant="ghost" aria-pressed={flagged} onClick={() => q && toggleFlag(q.id)}>
+              <Flag aria-hidden className={cn(flagged && "fill-current text-warning-foreground")} /> {flagged ? "Flagged" : "Flag"}
+            </Button>
+            <Button variant="ghost" className="md:hidden" onClick={() => setShowGrid(true)}>
+              <LayoutGrid aria-hidden /> {index + 1} of {a.questions.length}<span className="sr-only">, all questions</span>
+            </Button>
             <div className="flex items-center gap-2">
               <Button variant="outline" onClick={() => go(index - 1)} disabled={index === 0}>
-                <ArrowLeft aria-hidden /> <span className="max-sm:sr-only">Previous</span>
+                <ChevronLeft aria-hidden /> <span className="max-md:sr-only">Previous</span>
               </Button>
               <Button variant="outline" onClick={() => go(index + 1)} disabled={index === a.questions.length - 1}>
-                <span className="max-sm:sr-only">Next</span> <ArrowRight aria-hidden />
+                Next <ChevronRight aria-hidden />
               </Button>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {index + 1} of {a.questions.length}
-              </span>
             </div>
-            <Button onClick={() => setConfirm(true)}>
-              <Send aria-hidden /> Submit assessment
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-6">
-          <QuestionGrid questions={grid} current={current} onSelect={setCurrent} className="lg:hidden" />
-          {q ? <QuestionView key={q.id} q={q} value={s.answers[q.id]} onChange={(v) => s.change(q, v)} /> : null}
+          </TaskFoot>
         </div>
-      </AppPane>
+        <aside aria-label="All questions" className="flex w-72 shrink-0 flex-col border-l max-md:hidden">
+          <div className="flex min-h-14 shrink-0 flex-col justify-center border-b px-5 py-2">
+            <h2 className="type-section">Questions</h2>
+            <p className="text-sm text-muted-foreground">{gridSummary(grid)}</p>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <QuestionGrid questions={grid} current={current} onSelect={setCurrent} />
+          </div>
+          <TaskFoot className="md:px-5"><Button className="w-full" onClick={() => setConfirm(true)}>Finish assessment</Button></TaskFoot>
+        </aside>
+      </div>
+      <Dialog open={showGrid} onOpenChange={setShowGrid}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Questions</DialogTitle>
+            <DialogDescription>{gridSummary(grid)}</DialogDescription>
+          </DialogHeader>
+          <QuestionGrid questions={grid} current={current} onSelect={(id) => { setCurrent(id); setShowGrid(false); }} />
+        </DialogContent>
+      </Dialog>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Submit your assessment?</DialogTitle>
+            <DialogTitle>Finish your assessment?</DialogTitle>
             <DialogDescription>
               {blank
-                ? `${blank} of ${a.questions.length} questions are unanswered. Answers cannot be changed after submission.`
-                : "All questions are answered. Answers cannot be changed after submission."}
+                ? `${blank} of ${a.questions.length} questions are unanswered.`
+                : "All questions are answered."}
+              {flags.length ? ` You flagged ${flags.length} to come back to.` : ""} Answers cannot be changed after you finish.
             </DialogDescription>
           </DialogHeader>
-          {submitError ? <Note tone="danger" title={errorMessage(submitError)} /> : null}
+          {submitError ? <Note tone="destructive" title={errorMessage(submitError)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Return to assessment</Button>
@@ -196,128 +219,99 @@ function Running({ s }: { s: ReturnType<typeof useAttempt> }) {
                 }
               }}
             >
-              {submitting ? <Spinner /> : <Send aria-hidden />} Submit
+              {submitting ? <Spinner /> : null} Finish
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </TaskShell>
   );
 }
 
 /** The candidate's online assessment: the rules and Start, then the timed questions, then the hand-in. */
 export function AssessmentPage({ applicationId }: { applicationId: string }) {
   const s = useAttempt(applicationId);
-  const app = useQuery({
-    queryKey: ["applications", applicationId],
-    queryFn: () => unwrap(api.GET("/v1/application/applications/mine/{application_id}", { params: { path: { application_id: applicationId } } })),
-  });
+  const { app, role, stage, back } = useApplication(applicationId, "online_assessment");
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<unknown>(null);
   const a = s.attempt;
   const shell = {
     title: "Online assessment",
-    tabTitle: app.data ? `Assessment: ${app.data.listing_title}` : undefined,
-    crumbs: [{ title: "My applications", href: "/" }, { title: "Application", href: `/applications/${applicationId}` }],
-    fill: true,
-    task: true,
+    tabTitle: app ? `Assessment: ${app.listing_title}` : undefined,
+    back,
+    head: { description: [stage, role].filter(Boolean).join(" · ") },
   };
-  const body = useMemo(() => {
-    if (s.error) {
-      return (
-        <AppPane>
-          <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment is not ready yet" : "Unable to load your assessment"}>
-            {isProblem(s.error, "not_found") ? "It becomes available shortly after you are invited. This page updates automatically." : errorMessage(s.error)}
-          </Note>
-        </AppPane>
-      );
-    }
-    if (!a) {
-      return (
-        <AppPane>
-          <Skeleton className="h-72" />
-        </AppPane>
-      );
-    }
-    return null;
-  }, [a, s.error]);
-
-  if (body) return <CandidateShell {...shell}>{body}</CandidateShell>;
-  const attempt = a!;
-  if (attempt.status === "in_progress") {
+  if (s.error) {
+    const early = isProblem(s.error, "not_found");
     return (
       <CandidateShell {...shell}>
-        <Running s={s} />
+        <Note tone={early ? "info" : "destructive"} title={early ? "Your assessment is not ready yet" : "Unable to load your assessment"}>
+          {early ? "It becomes available shortly after you are invited. This page updates automatically." : errorMessage(s.error)}
+        </Note>
       </CandidateShell>
     );
   }
+  if (!a) return <CandidateShell {...shell}><Skeleton className="h-72" /></CandidateShell>;
+  const attempt = a;
+  if (attempt.status === "in_progress") return <Running s={s} applicationId={applicationId} role={role} />;
+  const open = attempt.status === "ready" || attempt.status === "preparing";
   return (
-    <CandidateShell {...shell}>
-      {attempt.status === "ready" || attempt.status === "preparing" ? (
-        <AppPane
-          foot={
-            <>
-              <p className="text-sm text-muted-foreground max-sm:hidden">
-                <Clock className="mr-1 inline size-4 align-text-bottom" aria-hidden />
-                {attempt.time_limit_minutes} minutes once you start
-              </p>
-              <Button
-                className="max-sm:w-full"
-                disabled={attempt.status !== "ready" || starting}
-                onClick={async () => {
-                  setStarting(true);
-                  setStartError(null);
-                  try {
-                    await s.start();
-                  } catch (e) {
-                    setStartError(e);
-                  } finally {
-                    setStarting(false);
-                  }
-                }}
-              >
-                {starting ? <Spinner /> : <Play aria-hidden />} Start assessment
-              </Button>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-1">
-            {app.data ? <p className="text-muted-foreground">{[app.data.listing_title, app.data.company].filter(Boolean).join(" · ")}</p> : null}
-            <TaskTime deadline={attempt.window_closes_at} minutes={attempt.time_limit_minutes} verb="Start by" work="timed" />
-          </div>
+    <CandidateShell
+      {...shell}
+      foot={
+        open ? (
+          <>
+            <p className="text-sm text-muted-foreground max-sm:hidden">
+              {attempt.window_closes_at ? `You can start any time before ${dateTime(attempt.window_closes_at)}.` : `${attempt.time_limit_minutes} minutes once you start.`}
+            </p>
+            <Button
+              className="max-sm:w-full"
+              disabled={attempt.status !== "ready" || starting}
+              onClick={async () => {
+                setStarting(true);
+                setStartError(null);
+                try {
+                  await s.start();
+                } catch (e) {
+                  setStartError(e);
+                } finally {
+                  setStarting(false);
+                }
+              }}
+            >
+              {starting ? <Spinner /> : null} Start assessment
+            </Button>
+          </>
+        ) : (
+          <Button asChild variant="outline">
+            <Link to="/applications/$applicationId" params={{ applicationId }}>Back to application</Link>
+          </Button>
+        )
+      }
+    >
+      {open ? (
+        <>
+          <TaskTime deadline={attempt.window_closes_at} minutes={attempt.time_limit_minutes} verb="Start by" work="timed" />
           {attempt.status === "preparing" ? (
             <Note tone="info" title="Your questions are being prepared">
               This usually takes a few minutes. This page updates automatically.
             </Note>
           ) : null}
           <HowItWorks a={attempt} />
-          {startError ? <Note tone="danger" title={errorMessage(startError)} /> : null}
-        </AppPane>
+          {startError ? <Note tone="destructive" title={errorMessage(startError)} /> : null}
+        </>
+      ) : attempt.status === "submitted" ? (
+        <Note tone="success" title={attempt.submitted_by === "timeout" ? "Time limit reached. Your saved answers were submitted" : "Assessment submitted"}>
+          {attempt.submitted_at ? `Submitted ${dateTime(attempt.submitted_at)}. ` : ""}
+          The hiring team will review it next. You will be notified of any update.
+        </Note>
+      ) : attempt.status === "missed" ? (
+        <Note tone="warning" title="The start window for this assessment has closed">
+          {attempt.window_closes_at ? `It was available until ${dateTime(attempt.window_closes_at)}. ` : ""}
+          The hiring team can see that it was not completed.
+        </Note>
       ) : (
-        <AppPane>
-          <div className="flex flex-col gap-4">
-            {attempt.status === "submitted" ? (
-              <Note tone="success" title={attempt.submitted_by === "timeout" ? "Time limit reached. Your saved answers were submitted" : "Assessment submitted"}>
-                {attempt.submitted_at ? `Submitted ${dateTime(attempt.submitted_at)}. ` : ""}
-                The hiring team will review it next. You will be notified of any update.
-              </Note>
-            ) : attempt.status === "missed" ? (
-              <Note tone="warning" title="The start window for this assessment has closed">
-                {attempt.window_closes_at ? `It was available until ${dateTime(attempt.window_closes_at)}. ` : ""}
-                The hiring team can see that it was not completed.
-              </Note>
-            ) : (
-              <Note tone="info" title="This assessment is closed">
-                You withdrew this application.
-              </Note>
-            )}
-            <Button asChild variant="outline" className="w-fit">
-              <Link to="/applications/$applicationId" params={{ applicationId }}>
-                <CircleCheck aria-hidden /> Back to application
-              </Link>
-            </Button>
-          </div>
-        </AppPane>
+        <Note tone="info" title="This assessment is closed">No further action is needed.</Note>
       )}
     </CandidateShell>
   );

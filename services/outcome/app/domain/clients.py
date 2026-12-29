@@ -30,6 +30,10 @@ class Services(Protocol):
 
     async def evidence(self, application_id: uuid.UUID, node_types: list[str]) -> list[dict[str, Any]]: ...
 
+    async def record(self, application_id: uuid.UUID, workspace_id: uuid.UUID) -> dict[str, Any]: ...
+
+    async def transcript(self, application_id: uuid.UUID) -> list[dict[str, Any]]: ...
+
 
 def resume_items(d: dict[str, Any]) -> list[dict[str, Any]]:
     """Screening's criteria (0 to 4 each, with a verified quote) as evidence items."""
@@ -59,6 +63,17 @@ class HttpServices:
                                    f"/internal/listings/{listing_id}/snapshot?workspace_id={workspace_id}")
         resp.raise_for_status()
         return list(resp.json()["rows"])
+
+    async def record(self, application_id: uuid.UUID, workspace_id: uuid.UUID) -> dict[str, Any]:
+        """One candidate's facts, stages and history, for an exported report."""
+        resp = await call_internal(self.s, "application", self.s.application_url, "GET",
+                                   f"/internal/applications/{application_id}/record?workspace_id={workspace_id}")
+        resp.raise_for_status()
+        return resp.json()
+
+    async def transcript(self, application_id: uuid.UUID) -> list[dict[str, Any]]:
+        d = await self._get("interview", self.s.interview_url, f"/internal/applications/{application_id}/transcript")
+        return list((d or {}).get("turns", []))
 
     async def _get(self, service: str, base: str, path: str) -> dict[str, Any] | None:
         try:

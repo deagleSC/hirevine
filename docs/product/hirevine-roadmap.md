@@ -143,6 +143,10 @@ Hiring teams generate a report for a period, keep it, and export it as CSV or PD
 
 Every app and the marketing site share one neumorphic design system, live since Dec 28, 2026. Yellow surfaces mark work that requires action, destructive actions use hold to confirm, and theme and motion settings are on a User preferences page. The wording across the apps follows one enterprise vocabulary: [Hirevine design system](https://claude.ai/artifact/Gj5GLLk1dFjstTrP2FjsR8) and [MVP screens](https://claude.ai/artifact/UBCPzHPLYvyAMDrSgJBnqm).
 
+#### 16. New design in the product (built)
+
+Every app and the marketing site moved to one flat design on the Astro Vista theme: lists that fill the screen and are paged by number, notes in a solid colour by type, line, donut and radar charts, a top bar for candidates, and a marketing site with a clearer story. New with it: a candidate's report exports as a PDF, and messages to support reach admins without a refresh. Gone with it: withdrawing an application from the app, and typing in the AI interview, which is now a voice call only.
+
 ### Prove
 
 | Item | What it covers | Done when |

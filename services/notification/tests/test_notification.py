@@ -269,3 +269,41 @@ async def test_a_support_reply_reaches_the_person_who_asked(client: AsyncClient,
     assert [(n["title"], n["link"]) for n in mine["items"]] == [("Hirevine support replied", f"/support/{request}")]
     other = await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))
     assert other.json()["items"] == []  # the person, not the whole workspace
+
+
+async def test_messages_to_support_reach_admins_alone_one_row_a_request(client: AsyncClient, db: Database) -> None:
+    ws, request = uuid.uuid4(), uuid.uuid4()
+    for _ in range(2):
+        await deliver(db, "support.received", ws, {"request_id": str(request)})
+    seen = (await client.get("/v1/notification/notifications", headers=auth("admin"))).json()["items"]
+    mine = [n for n in seen if n["link"] == f"/support/{request}"]
+    assert [(n["kind"], n["count"]) for n in mine] == [("support_received", 2)]
+    for who in (auth("manager", workspace_id=ws), auth("candidate")):
+        assert (await client.get("/v1/notification/notifications", headers=who)).json()["items"] == []
+
+
+async def test_notifications_are_read_a_numbered_page_at_a_time(client: AsyncClient, db: Database) -> None:
+    ws, candidate = uuid.uuid4(), uuid.uuid4()
+    for _ in range(3):
+        await deliver(db, "application.submitted", ws, ids(uuid.uuid4(), candidate) | {
+            "resume_id": str(uuid.uuid4()), "pipeline_version": 1})
+    url, me = "/v1/notification/notifications?limit=2&page=", auth("candidate", candidate)
+    first, last = [(await client.get(f"{url}{n}", headers=me)).json() for n in (1, 7)]
+    assert (len(first["items"]), first["page"], first["total"]) == (2, 1, 3)
+    assert (len(last["items"]), last["page"], last["total"]) == (1, 2, 3)
+
+    # Only the unread ones: what the bell counts, and what "Unread" shows.
+    await client.post("/v1/notification/notifications/read", headers=me, json={"ids": [first["items"][0]["id"]]})
+    unread = (await client.get(f"{url}1&unread_only=true", headers=me)).json()
+    assert unread["total"] == 2 and first["items"][0]["id"] not in [n["id"] for n in unread["items"]]
+
+
+async def test_an_export_tells_only_the_person_who_asked(client: AsyncClient, db: Database) -> None:
+    ws, manager, listing, export = (uuid.uuid4() for _ in range(4))
+    await deliver(db, "export.ready", ws, {"export_id": str(export), "listing_id": str(listing),
+                                           "user_id": str(manager), "candidates": 3})
+    [mine] = (await client.get("/v1/notification/notifications", headers=auth("manager", manager, ws))).json()["items"]
+    assert mine["title"].startswith("3 candidate reports for ")
+    assert mine["link"] == f"/listings/{listing}/candidates?export={export}"
+    other = await client.get("/v1/notification/notifications", headers=auth("manager", workspace_id=ws))
+    assert other.json()["items"] == []

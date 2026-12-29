@@ -11,7 +11,7 @@ const meta = {
   component: Button,
   args: { children: "Publish listing" },
   argTypes: {
-    variant: { control: "select", options: ["default", "secondary", "outline", "ghost", "destructive", "attention", "link"] },
+    variant: { control: "select", options: ["default", "secondary", "outline", "ghost", "destructive", "ai", "link"] },
     size: { control: "select", options: ["xs", "sm", "default", "lg"] },
   },
 } satisfies Meta<typeof Button>;
@@ -24,7 +24,7 @@ export const Variants: Story = {
     <div className="flex flex-wrap items-center gap-3">
       <Button>Publish listing</Button>
       <Button variant="secondary">Save draft</Button>
-      <Button variant="selected">Selected filter</Button>
+      <Button variant="secondary">Selected filter</Button>
       <Button variant="outline">Preview</Button>
       <Button variant="ghost">Cancel</Button>
       <Button variant="destructive">

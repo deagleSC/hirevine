@@ -44,16 +44,16 @@ async def by_thread(tx: Tx, thread_id: uuid.UUID) -> dict[str, Any] | None:
 
 
 async def list_for_workspace(tx: Tx, limit: int, before: tuple[datetime, uuid.UUID] | None,
-                             ids: list[uuid.UUID] | None = None) -> list[dict[str, Any]]:
-    where, params = ["true"], {"limit": limit}
+                             ids: list[uuid.UUID] | None = None, offset: int = 0) -> list[dict[str, Any]]:
+    where, params = ["true"], {"limit": limit, "o": offset}
     if ids:
         where.append("id = any(:ids)")
         params["ids"] = ids
     if before:
         where.append("(created_at, id) < (:before_at, :before_id)")
         params |= {"before_at": before[0], "before_id": before[1]}
-    return await tx.fetch_all(f"select {_JOB} from jobs where {' and '.join(where)} "
-                              "order by created_at desc, id desc limit :limit", params)
+    return await tx.fetch_all(f"select {_JOB}, count(*) over () as total from jobs where {' and '.join(where)} "
+                              "order by created_at desc, id desc limit :limit offset :o", params)
 
 
 async def update_fields(tx: Tx, job_id: uuid.UUID, fields: dict[str, Any]) -> None:
@@ -122,11 +122,12 @@ async def close(tx: Tx, job_id: uuid.UUID, mode: str, cutoff_at: datetime | None
 # ---- public board ------------------------------------------------------------------------------
 
 
-async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.UUID] | None) -> list[dict[str, Any]]:
+async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.UUID] | None,
+                offset: int = 0) -> list[dict[str, Any]]:
     """Published listings, newest first, optionally matching words in the title, company, location or
     summary. Every word must match somewhere."""
     where = ["status = 'published'", "hidden_at is null"]
-    params: dict[str, Any] = {"limit": limit}
+    params: dict[str, Any] = {"limit": limit, "o": offset}
     for i, word in enumerate(query.split()[:6]):
         params[f"w{i}"] = "%" + word.replace("\\", "").replace("%", "").replace("_", "") + "%"
         where.append(f"(title ilike :w{i} or company ilike :w{i} or location ilike :w{i} or summary ilike :w{i})")
@@ -134,7 +135,8 @@ async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.
         where.append("(published_at, id) < (:before_at, :before_id)")
         params |= {"before_at": before[0], "before_id": before[1]}
     return await tx.fetch_all(
-        f"select {_JOB} from jobs where {' and '.join(where)} order by published_at desc, id desc limit :limit",
+        f"select {_JOB}, count(*) over () as total from jobs where {' and '.join(where)} "
+        "order by published_at desc, id desc limit :limit offset :o",
         params)
 
 
@@ -143,10 +145,11 @@ async def board(tx: Tx, *, query: str, limit: int, before: tuple[datetime, uuid.
 
 async def admin_search(tx: Tx, *, query: str, status: str | None, hidden: bool | None,
                        workspace_id: uuid.UUID | None, limit: int, ids: list[uuid.UUID] | None = None,
-                       before: tuple[datetime, uuid.UUID] | None = None) -> list[dict[str, Any]]:
+                       before: tuple[datetime, uuid.UUID] | None = None,
+                       offset: int = 0) -> list[dict[str, Any]]:
     """Each row's `sort_at` is when it was published, or created if it never was. Drafts are left out, unless one
     workspace's listings or listings by ID are asked for."""
-    where, params = ["status <> 'draft'"], {"limit": limit, "q": f"%{query}%"}
+    where, params = ["status <> 'draft'"], {"limit": limit, "o": offset, "q": f"%{query}%"}
     if query:
         where.append("(title ilike :q or company ilike :q)")
     if status:
@@ -166,8 +169,9 @@ async def admin_search(tx: Tx, *, query: str, status: str | None, hidden: bool |
         where.append("(coalesce(published_at, created_at), id) < (:before_at, :before_id)")
         params |= {"before_at": before[0], "before_id": before[1]}
     return await tx.fetch_all(
-        f"select {_JOB}, coalesce(published_at, created_at) as sort_at from jobs where {' and '.join(where) or 'true'} "
-        "order by coalesce(published_at, created_at) desc, id desc limit :limit", params)
+        f"select {_JOB}, coalesce(published_at, created_at) as sort_at, count(*) over () as total from jobs "
+        f"where {' and '.join(where) or 'true'} "
+        "order by coalesce(published_at, created_at) desc, id desc limit :limit offset :o", params)
 
 
 async def set_hidden(tx: Tx, job_id: uuid.UUID, reason: str | None) -> dict[str, Any] | None:

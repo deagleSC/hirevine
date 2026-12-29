@@ -1,23 +1,21 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { SUPPORT_TOPICS, SupportStatusBadge, type SupportStatus } from "@hirevine/ui/blocks/support";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Badge } from "@hirevine/ui/components/badge";
-import { Button } from "@hirevine/ui/components/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { unwrap } from "@hirevine/web-core";
+import { useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing, SearchBox } from "../components/states";
 import { SOURCE } from "../lib/support";
-import { useDebounced } from "@hirevine/web-core/pages";
 
 type Source = Schemas["AdminSupportRequest"]["source"];
 export type SupportFilter = SupportStatus | "all";
@@ -29,46 +27,27 @@ const FILTERS: [SupportFilter, string][] = [
   ["all", "All"],
 ];
 
-/** The support inbox. Open requests come first, longest wait at the top. */
+/** The support inbox. Open requests come first, longest wait at the top. A new message shows as it arrives. */
 export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f: SupportFilter) => void }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [source, setSource] = useState<Source | "all">("all");
   const search = useDebounced(q);
-  const inbox = useInfiniteQuery({
-    queryKey: ["support", "list", show, source, search],
-    initialPageParam: undefined as string | undefined,
-    placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
-    queryFn: ({ pageParam }) =>
+  const inbox = usePages(
+    ["support", "list", show, source, search],
+    (page) =>
       unwrap(
         api.GET("/v1/admin/support/requests", {
-          params: {
-            query: {
-              q: search,
-              ...(show !== "all" ? { status: show } : {}),
-              ...(source !== "all" ? { source } : {}),
-              ...(pageParam ? { cursor: pageParam } : {}),
-            },
-          },
+          params: { query: { q: search, ...(show !== "all" ? { status: show } : {}), ...(source !== "all" ? { source } : {}), ...page } },
         }),
       ),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const items = inbox.data?.pages.flatMap((p) => p.items) ?? [];
+    { refetchInterval: 30_000 },
+  );
   const filtered = !!search || source !== "all";
   return (
-    <AdminShell title="Support">
-      <div className="flex flex-col gap-6">
-        <PageIntro>Requests from hiring teams, candidates and website visitors. Open requests are awaiting a response, longest wait first.</PageIntro>
-        <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-            {FILTERS.map(([value, label]) => (
-              <Button key={value} size="sm" variant={show === value ? "selected" : "outline"} aria-pressed={show === value} onClick={() => onShow(value)}>
-                {label}
-              </Button>
-            ))}
-          </div>
+    <AdminShell title="Support" full head={{ description: "Requests from hiring teams, candidates and website visitors. Open requests are awaiting a response, longest wait first." }}>
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <Toggle label="Show" value={show} onChange={onShow} options={FILTERS.map(([value, label]) => ({ value, label }))} />
           <Select value={source} onValueChange={(v) => setSource(v as Source | "all")}>
             <SelectTrigger className="w-44" aria-label="From">
               <SelectValue />
@@ -82,22 +61,21 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
               ))}
             </SelectContent>
           </Select>
-          <InputGroup className="max-w-xs">
-            <InputGroupInput aria-label="Search support" placeholder="Name, email or HV-1001" value={q} onChange={(e) => setQ(e.target.value)} />
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
-        <QueryState isPending={inbox.isPending} error={inbox.error} label="support requests" />
-        {inbox.isSuccess && !items.length ? (
+        <SearchBox label="Search support" placeholder="Name, email or HV-1001" value={q} onChange={setQ} />
+      </div>
+      <ListCard
+        {...inbox}
+        label="support requests"
+        empty={
           <Nothing
+            art={filtered ? "search" : "inbox"}
             title={filtered ? "No matching requests" : show === "open" ? "No open requests" : "No requests"}
             description={filtered ? "Try a different name, email address or reference." : "New requests appear here and are counted next to Support in the sidebar."}
           />
-        ) : null}
-        {items.length ? (
-          <Table>
+        }
+      >
+        {(rows) => (
+          <>
             <TableHeader>
               <TableRow>
                 <TableHead>Request</TableHead>
@@ -111,7 +89,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((r) => (
+              {rows.map((r) => (
                 <TableRow key={r.id} className="cursor-pointer" onClick={() => void navigate({ to: "/support/$requestId", params: { requestId: r.id } })}>
                   <TableCell className="max-w-0 w-1/2">
                     <Link
@@ -143,16 +121,9 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        ) : null}
-        {inbox.hasNextPage ? (
-          <div>
-            <Button variant="outline" size="sm" onClick={() => void inbox.fetchNextPage()} disabled={inbox.isFetchingNextPage}>
-              Load more
-            </Button>
-          </div>
-        ) : null}
-      </div>
+          </>
+        )}
+      </ListCard>
     </AdminShell>
   );
 }

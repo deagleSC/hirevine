@@ -104,14 +104,15 @@ async def open_invites(tx: Tx, workspace_id: uuid.UUID) -> list[dict[str, Any]]:
         "and accepted_at is null and revoked_at is null order by created_at desc limit 100", {"w": workspace_id})
 
 
-async def organisation_invites(tx: Tx, before: Position | None, limit: int) -> list[dict[str, Any]]:
+async def organisation_invites(tx: Tx, before: Position | None, limit: int,
+                               offset: int = 0) -> list[dict[str, Any]]:
     """Hirevine's invites to start an organisation, newest first."""
-    where, params = "organisation_name is not null", {"n": limit}
+    where, params = "organisation_name is not null", {"n": limit, "o": offset}
     if before:
         where += " and (created_at, id) < (:at, :id)"
         params |= {"at": before[0], "id": before[1]}
-    return await tx.fetch_all(f"select {_INVITE} from invites where {where} "
-                              "order by created_at desc, id desc limit :n", params)
+    return await tx.fetch_all(f"select {_INVITE}, count(*) over () as total from invites where {where} "
+                              "order by created_at desc, id desc limit :n offset :o", params)
 
 
 async def get_invite(tx: Tx, invite_id: uuid.UUID) -> dict[str, Any] | None:

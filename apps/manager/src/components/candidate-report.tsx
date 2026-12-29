@@ -43,7 +43,7 @@ function flagLabel(f: string) {
 /** The redacted resume, line-numbered, so every quote in the score card can be found. */
 function ResumeText({ report, highlight }: { report: Report; highlight: number | null }) {
   return (
-    <ScrollArea className="h-[32rem] well">
+    <ScrollArea className="h-[32rem] rounded-lg border">
       <ol className="p-3 font-mono text-xs leading-relaxed">
         {report.redacted_lines.map((line, i) => {
           const n = i + 1;
@@ -51,7 +51,7 @@ function ResumeText({ report, highlight }: { report: Report; highlight: number |
             <li
               key={n}
               id={`resume-line-${n}`}
-              className={cn("flex gap-3 rounded-sm px-1", highlight === n && "bg-violet ring-1 ring-violet-foreground/40")}
+              className={cn("flex gap-3 rounded-sm px-1", highlight === n && "bg-note-ai ring-1 ring-note-ai-border")}
             >
               <span className="w-8 shrink-0 text-right text-muted-foreground select-none">{n}</span>
               <span className="whitespace-pre-wrap break-words">{line || " "}</span>
@@ -92,7 +92,7 @@ function OverrideForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: D
           <FieldDescription>Recorded in the audit trail with the AI score.</FieldDescription>
         </Field>
       </FieldGroup>
-      {save.error ? <Note tone="danger" title={errorMessage(save.error)}>{save.error instanceof ApiError ? save.error.detail : null}</Note> : null}
+      {save.error ? <Note tone="destructive" title={errorMessage(save.error)}>{save.error instanceof ApiError ? save.error.detail : null}</Note> : null}
       <div>
         <Button type="submit" size="sm" disabled={!valid || save.isPending}>
           Save score
@@ -135,7 +135,7 @@ function ExtendForm({ run, onDone }: { run: Schemas["StageRun"]; onDone: (d: Det
           <FieldDescription>Recorded in the history. The candidate is notified of the new deadline but does not see the note.</FieldDescription>
         </Field>
       </FieldGroup>
-      {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
+      {save.error ? <Note tone="destructive" title={errorMessage(save.error)} /> : null}
       <div>
         <Button type="submit" size="sm" disabled={!valid || save.isPending}>
           <CalendarPlus aria-hidden /> Extend deadline
@@ -185,7 +185,7 @@ export function ResumeStage({ d, listingId }: StageProps) {
         </Note>
       ) : null}
       {report.error && !(report.error instanceof ApiError && report.error.status === 404) ? (
-        <Note tone="danger" title={errorMessage(report.error)} />
+        <Note tone="destructive" title={errorMessage(report.error)} />
       ) : null}
       {r && r.injection_flags.length ? (
         <Note tone="warning" title="Embedded instructions detected in the resume">
@@ -488,7 +488,7 @@ function StageError({ error }: { error: unknown }) {
   if (error instanceof ApiError && error.status === 404) {
     return <Note tone="info" title="No report available">The report becomes available once the candidate reaches this stage.</Note>;
   }
-  return <Note tone="danger" title={errorMessage(error)} />;
+  return <Note tone="destructive" title={errorMessage(error)} />;
 }
 
 /** What the candidate told us on the form, and everything that happened to the application. */

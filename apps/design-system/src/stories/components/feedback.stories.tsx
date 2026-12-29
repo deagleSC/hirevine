@@ -36,7 +36,7 @@ export const EmptyState: Story = {
     <div className="flex max-w-4xl flex-col gap-8 bg-background p-8">
       <h2 className="font-heading text-3xl font-semibold tracking-tight">Applicants</h2>
       <Empty>
-        <EmptyArt kind="list" />
+        <EmptyArt kind="candidates" />
         <EmptyHeader>
           <EmptyTitle>No applicants yet</EmptyTitle>
           <EmptyDescription>Share the listing link to start receiving applications. Each one is scored as it arrives.</EmptyDescription>
@@ -51,15 +51,14 @@ export const EmptyState: Story = {
     </div>
   ),
 };
-/** Use `align="center"` only inside a region that already has edges: a table body,
- *  a board column, a pane or a dialog. Never for a whole page. */
+/** Inside a card, a pane or a dialog it takes the height that is left. */
 export const EmptyStateInRegion: Story = {
   name: "Empty state in a region",
   render: () => (
     <div className="flex max-w-xl flex-col bg-background p-8">
       <div className="flex h-72 flex-col rounded-xl bg-card">
         <div className="px-4 py-3 text-sm font-medium">Shortlisted</div>
-        <Empty align="center">
+        <Empty>
           <EmptyArt kind="search" />
           <EmptyHeader>
             <EmptyTitle>Nobody matches these filters</EmptyTitle>
@@ -75,11 +74,11 @@ export const EmptyStateInRegion: Story = {
     </div>
   ),
 };
-/** One shape for each kind of content. */
+/** One moving picture for each kind of content. Someone who asked for less motion sees a still one. */
 export const EmptyShapes: Story = {
   render: () => (
     <div className="flex max-w-4xl flex-col gap-6 p-8">
-      {(["list", "pipeline", "chart", "search", "chat"] as const).map((kind) => (
+      {(["candidates", "grow", "inbox", "search"] as const).map((kind) => (
         <Empty key={kind}>
           <EmptyArt kind={kind} />
           <EmptyHeader>

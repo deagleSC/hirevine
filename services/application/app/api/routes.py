@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query, Request, Response, status
@@ -15,7 +15,7 @@ from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database, Tx
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, PageNumber, cut, decode, within
+from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, PageNumber, decode, turn, within
 from hirevine_core.ratelimit import Limit
 from hirevine_events import EventBus
 
@@ -148,17 +148,19 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
 @public.get("/applications/mine", response_model=schemas.CandidateApplicationPage,
             operation_id="application_mine")
 async def mine(request: Request, listing_id: uuid.UUID | None = None, cursor: str | None = None,
-               limit: PageLimit = DEFAULT_LIMIT, principal: Principal = Candidate) -> schemas.CandidateApplicationPage:
+               page: PageNumber | None = None, limit: PageLimit = DEFAULT_LIMIT,
+               principal: Principal = Candidate) -> schemas.CandidateApplicationPage:
     """The candidate's applications, newest first. `listing_id` finds the one for a job, if they applied."""
     async with _db(request).transaction(principal.claims()) as tx:
-        apps = await repo.for_candidate(tx, principal.user_id, job_id=listing_id, before=decode(cursor),
-                                        limit=limit + 1)
-        apps, next_cursor = cut(apps, limit, "created_at")
+        apps, rest = await turn(
+            lambda n, o: repo.for_candidate(tx, principal.user_id, job_id=listing_id, before=decode(cursor),
+                                            limit=n, offset=o),
+            page, limit, "created_at")
         runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
         dates = await repo.reply_dates(tx, [(a["workspace_id"], a["job_id"]) for a in apps])
     return schemas.CandidateApplicationPage(
         items=[domain.candidate_view(a, runs[a["id"]], reply_by=dates.get(a["job_id"])) for a in apps],
-        next_cursor=next_cursor)
+        **rest)
 
 
 @public.get("/applications/mine/{application_id}", response_model=schemas.CandidateApplication,
@@ -169,23 +171,6 @@ async def mine_one(application_id: uuid.UUID, request: Request,
         app = domain.require_candidate(principal, await repo.get(tx, application_id))
         dates = await repo.reply_dates(tx, [(app["workspace_id"], app["job_id"])])
         return domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]), reply_by=dates.get(app["job_id"]))
-
-
-@public.post("/applications/mine/{application_id}/withdraw", response_model=schemas.CandidateApplication,
-             operation_id="application_withdraw")
-async def withdraw(application_id: uuid.UUID, request: Request,
-                   principal: Principal = Candidate) -> schemas.CandidateApplication:
-    """Withdraw an application: it leaves the ranking and consent to AI processing is withdrawn with it."""
-    async with _db(request).transaction(principal.claims()) as tx:
-        app = domain.require_candidate(principal, await repo.get(tx, application_id, for_update=True))
-        await domain.withdraw(tx, _bus(request), app, actor="candidate", actor_id=principal.user_id)
-        app = await repo.get(tx, application_id)
-        assert app is not None
-        view = domain.candidate_view(app, await repo.runs_for(tx, [app["id"]]))
-    # A withdrawal can be the last thing a closed listing waits for. The closure isn't the candidate's to read.
-    async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        await closures.settle(tx, _bus(request), app["job_id"])
-    return view
 
 
 # ---- managers ------------------------------------------------------------------------------------
@@ -289,11 +274,8 @@ async def snapshot(listing_id: uuid.UUID, workspace_id: uuid.UUID, request: Requ
     return schemas.PipelineSnapshot(listing_id=listing_id, rows=rows)
 
 
-@public.get("/applications/{application_id}", response_model=schemas.ApplicationDetail,
-            operation_id="application_detail")
-async def detail(application_id: uuid.UUID, request: Request, principal: Principal = Manager
-                 ) -> schemas.ApplicationDetail:
-    async with _db(request).transaction(principal.claims()) as tx:
+async def _detail(request: Request, claims: dict[str, Any], application_id: uuid.UUID) -> schemas.ApplicationDetail:
+    async with _db(request).transaction(claims) as tx:
         app = await repo.get(tx, application_id)
         if app is None:
             raise Problem(404, "not_found", "No such application")
@@ -305,6 +287,21 @@ async def detail(application_id: uuid.UUID, request: Request, principal: Princip
         **row.model_dump(), listing_title=app["listing_title"], stages=[domain.stage_run(app, r) for r in runs],
         history=[schemas.HistoryEntry(**{k: h[k] for k in schemas.HistoryEntry.model_fields}) for h in hist],
         consents=consents)
+
+
+@public.get("/applications/{application_id}", response_model=schemas.ApplicationDetail,
+            operation_id="application_detail")
+async def detail(application_id: uuid.UUID, request: Request, principal: Principal = Manager
+                 ) -> schemas.ApplicationDetail:
+    return await _detail(request, principal.claims(), application_id)
+
+
+@internal.get("/applications/{application_id}/record", response_model=schemas.ApplicationDetail)
+async def record(application_id: uuid.UUID, workspace_id: uuid.UUID, request: Request,
+                 caller: str = require_service("outcome")) -> schemas.ApplicationDetail:
+    """The same page of facts for an exported report. Runs as a manager of `workspace_id`, so RLS refuses any other
+    workspace's candidate."""
+    return await _detail(request, {"role": "manager", "workspace_id": str(workspace_id), "sub": None}, application_id)
 
 
 @public.post("/listings/{listing_id}/decisions", response_model=schemas.StageDecisionResult,

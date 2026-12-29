@@ -141,7 +141,7 @@ export function CloseListingButton({ listingId, title }: { listingId: string; ti
             <FieldDescription>In your local time zone, up to 30 days from today.</FieldDescription>
           </Field>
         ) : null}
-        {close.error ? <Note tone="danger" title={errorMessage(close.error)} /> : null}
+        {close.error ? <Note tone="destructive" title={errorMessage(close.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
@@ -181,7 +181,7 @@ export function StopWaitingButton({ listingId }: { listingId: string }) {
           </DialogDescription>
         </DialogHeader>
         <Affected listingId={listingId} />
-        {close.error ? <Note tone="danger" title={errorMessage(close.error)} /> : null}
+        {close.error ? <Note tone="destructive" title={errorMessage(close.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Continue waiting</Button>

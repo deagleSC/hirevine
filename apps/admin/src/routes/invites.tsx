@@ -1,26 +1,27 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { unwrap } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { InviteOrganisation } from "../components/invite-organisation";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing } from "../components/states";
 import { shortDate } from "../lib/format";
 
 type Invite = Schemas["AdminInvite"];
 
-const STATUS: Record<Invite["status"], { label: string; variant: "info" | "success" | "secondary" | "warning" }> = {
+const STATUS: Record<Invite["status"], { label: string; variant: "info" | "success" | "muted" | "warning" }> = {
   open: { label: "Pending", variant: "info" },
   accepted: { label: "Joined", variant: "success" },
-  cancelled: { label: "Cancelled", variant: "secondary" },
+  cancelled: { label: "Cancelled", variant: "muted" },
   expired: { label: "Expired", variant: "warning" },
 };
 
@@ -44,15 +45,19 @@ function Cancel({ invite }: { invite: Invite }) {
 
 /** Invites to start an organisation, and whether they were used. An organisation's own invites are its admins'. */
 export function InvitesPage() {
-  const { list: invites, rows } = usePages(["invites"], (query) => unwrap(api.GET("/v1/admin/invites", { params: { query } })));
+  const invites = usePages(["invites"], (query) => unwrap(api.GET("/v1/admin/invites", { params: { query } })));
   return (
-    <AdminShell title="Invitations" actions={<InviteOrganisation trigger={<Button size="sm">Invite an organisation</Button>} />}>
-      <div className="flex flex-col gap-6">
-        <PageIntro>Each link creates an organisation and assigns its first administrator, who can then invite the rest of the team.</PageIntro>
-        <QueryState isPending={invites.isPending} error={invites.error} label="invites" />
-        {rows?.length === 0 ? <Nothing title="No invitations yet" description="Create an invitation, then send the link to the recipient." /> : null}
-        {rows?.length ? (
-          <Table>
+    <AdminShell
+      title="Invitations"
+      full
+      head={{
+        description: "Each link creates an organisation and assigns its first administrator, who can then invite the rest of the team.",
+        actions: <InviteOrganisation trigger={<Button><Plus aria-hidden /> Invite an organisation</Button>} />,
+      }}
+    >
+      <ListCard {...invites} label="invitations" empty={<Nothing title="No invitations yet" description="Create an invitation, then send the link to the recipient." />}>
+        {(rows) => (
+          <>
             <TableHeader>
               <TableRow>
                 <TableHead>Organisation</TableHead>
@@ -90,10 +95,9 @@ export function InvitesPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        ) : null}
-        <ShowMore list={invites} />
-      </div>
+          </>
+        )}
+      </ListCard>
     </AdminShell>
   );
 }

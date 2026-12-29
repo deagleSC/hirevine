@@ -42,8 +42,8 @@ test("closing a listing freezes outcomes and one release reaches every candidate
 
   // Nothing reaches candidates before release.
   await meera.reload();
-  await expect(meera.getByText("You have been shortlisted")).toHaveCount(0);
-  await expect(meera.getByText("Your application was not successful")).toHaveCount(0);
+  await expect(meera.getByText("You're on the shortlist")).toHaveCount(0);
+  await expect(meera.getByText("You were not selected this time")).toHaveCount(0);
 
   // Meera: shortlist her (the message is drafted again for the new decision).
   await meeraRow.getByRole("link", { name: /Meera Iyer/ }).click();
@@ -74,9 +74,9 @@ test("closing a listing freezes outcomes and one release reaches every candidate
   // Both candidates get their decision at once: feedback, no score, no rank.
   await expect(meera.getByRole("button", { name: /Notifications, \d+ unread/ })).toBeVisible({ timeout: 30_000 });
   await meera.reload();
-  await expect(meera.getByText("You have been shortlisted", { exact: true })).toBeVisible();
+  await expect(meera.getByRole("heading", { name: "You're on the shortlist" })).toBeVisible();
   await ravi.reload();
-  await expect(ravi.getByText("Your application was not successful")).toBeVisible();
+  await expect(ravi.getByRole("heading", { name: "You were not selected this time" })).toBeVisible();
   await expect(ravi.getByText("Thank you again for applying.")).toBeVisible();
   for (const page of [meera, ravi]) {
     await expect(page.getByText(/percentile|ranked|\b\d+ of \d+\b|score/i)).toHaveCount(0);

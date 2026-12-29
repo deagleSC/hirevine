@@ -75,11 +75,11 @@ export function DecisionBadge({ decision, suggested = false }: { decision: Outco
   );
 }
 
-const MESSAGE: Record<OutcomeMessageStatus, { label: string; variant: "outline" | "violet" | "warning" | "secondary"; icon: typeof Sparkles }> = {
+const MESSAGE: Record<OutcomeMessageStatus, { label: string; variant: "outline" | "ai" | "warning" | "muted"; icon: typeof Sparkles }> = {
   pending: { label: "Drafting", variant: "outline", icon: CircleDashed },
-  drafted: { label: "AI draft", variant: "violet", icon: Sparkles },
+  drafted: { label: "AI draft", variant: "ai", icon: Sparkles },
   template: { label: "Template", variant: "warning", icon: TriangleAlert },
-  edited: { label: "Edited", variant: "secondary", icon: CircleCheck },
+  edited: { label: "Edited", variant: "muted", icon: CircleCheck },
 };
 
 /** Where a candidate's message is: still drafting, an AI draft to review, the neutral template (the draft

@@ -1,13 +1,11 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-
-import { Button } from "@hirevine/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
 import { unwrap } from "@hirevine/web-core";
+import { usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
-import { AuditTable } from "../components/audit-table";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { AuditRows } from "../components/audit-table";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing } from "../components/states";
 
 const ACTIONS = [
   ["all", "Every action"],
@@ -40,50 +38,33 @@ const ACTIONS = [
 ] as const;
 
 export function AuditPage({ action, onAction }: { action: string; onAction: (a: string) => void }) {
-  const log = useInfiniteQuery({
-    queryKey: ["audit", action],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET("/v1/admin/audit", {
-          params: { query: { limit: 50, ...(action !== "all" ? { action } : {}), ...(pageParam ? { cursor: pageParam } : {}) } },
-        }),
-      ),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const items = log.data?.pages.flatMap((p) => p.items) ?? [];
+  const log = usePages(["audit", action], (page) =>
+    unwrap(api.GET("/v1/admin/audit", { params: { query: { ...(action !== "all" ? { action } : {}), ...page } } })));
   return (
-    <AdminShell title="Audit log">
-      <div className="flex flex-col gap-6">
-        <PageIntro
-          aside={
-            <Select value={action} onValueChange={onAction}>
-              <SelectTrigger className="w-56" aria-label="Show">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ACTIONS.map(([v, label]) => (
-                  <SelectItem key={v} value={v}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
-        >
-          Actions taken by Hirevine administrators, organisation administrators and the system, most recent first. Entries cannot be edited or deleted.
-        </PageIntro>
-        <QueryState isPending={log.isPending} error={log.error} label="audit log" />
-        {log.isSuccess && items.length === 0 ? <Nothing title="No activity recorded" description="Administrative actions are recorded here, including who performed them and the reason given." /> : null}
-        {items.length ? <AuditTable items={items} /> : null}
-        {log.hasNextPage ? (
-          <div>
-            <Button variant="outline" size="sm" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage}>
-              Load earlier entries
-            </Button>
-          </div>
-        ) : null}
-      </div>
+    <AdminShell
+      title="Audit log"
+      full
+      head={{
+        description: "Actions taken by Hirevine administrators, organisation administrators and the system, most recent first. Entries cannot be edited or deleted.",
+        end: (
+          <Select value={action} onValueChange={onAction}>
+            <SelectTrigger className="w-56 max-sm:w-full" aria-label="Show">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ACTIONS.map(([v, label]) => (
+                <SelectItem key={v} value={v}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ),
+      }}
+    >
+      <ListCard {...log} label="audit entries" empty={<Nothing title="No activity recorded" description="Administrative actions are recorded here, including who performed them and the reason given." />}>
+        {(rows) => <AuditRows items={rows} />}
+      </ListCard>
     </AdminShell>
   );
 }

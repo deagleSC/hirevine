@@ -61,7 +61,7 @@ export const EmptyPage: Story = {
       <div className="flex flex-col gap-8">
         <h2 className="font-heading text-3xl font-semibold tracking-tight">Hi, Cal Candidate</h2>
         <Empty>
-          <EmptyArt kind="pipeline" />
+          <EmptyArt kind="grow" />
           <EmptyHeader>
             <EmptyTitle>No applications yet</EmptyTitle>
             <EmptyDescription>When you apply for a job, its stages and deadlines appear here.</EmptyDescription>

@@ -1,35 +1,44 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Send, UserCheck } from "lucide-react";
+import { useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
+import { pct } from "@hirevine/ui/lib/format";
 import { NeedsYou, type NeedsYouItem } from "@hirevine/ui/blocks/needs-you";
+import { Note } from "@hirevine/ui/blocks/note";
+import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
+import { TableCard, TableCardHead } from "@hirevine/ui/blocks/table-card";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Empty, EmptyArt, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
 import { Progress } from "@hirevine/ui/components/progress";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { Note } from "@hirevine/ui/blocks/note";
+import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage, unwrap } from "@hirevine/web-core";
+import { usePages } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
 import { useOverview } from "../lib/overview";
+import { useListingTitles } from "../lib/titles";
 import { ManagerShell, NoteLink } from "./shell";
 
-const STATUS: Record<Schemas["ListingSummary"]["status"], { label: string; variant: "outline" | "success" | "secondary" }> = {
+const STATUS: Record<Schemas["ListingSummary"]["status"], { label: string; variant: "outline" | "success" | "muted" }> = {
   draft: { label: "Draft", variant: "outline" },
   published: { label: "Published", variant: "success" },
-  closed: { label: "Closed", variant: "secondary" },
+  closed: { label: "Closed", variant: "muted" },
 };
 
 const people = (n: number) => `${n} candidate${n === 1 ? "" : "s"}`;
 
 /** Decisions first, longest wait first (the service's order), then finished listings to release. */
-function needs(overview: Schemas["ListingOverview"][], titles: Map<string, string>): NeedsYouItem[] {
-  const known = overview.filter((o) => titles.has(o.listing_id));
+function needs(overview: Schemas["ListingOverview"][], titles: Record<string, string>): NeedsYouItem[] {
+  const known = overview.filter((o) => titles[o.listing_id]);
   return [
     ...known.filter((o) => o.waiting).map((o) => ({
       id: `${o.listing_id}:decide`,
@@ -37,7 +46,7 @@ function needs(overview: Schemas["ListingOverview"][], titles: Map<string, strin
       title: `${people(o.waiting)} awaiting your decision`,
       detail: (
         <>
-          {titles.get(o.listing_id)}
+          {titles[o.listing_id]}
           {o.recommended ? `, ${o.recommended} recommended to advance` : ""}
           {o.waiting_since ? <>. Longest wait: scored <TimeAgo at={o.waiting_since} /></> : null}
         </>
@@ -49,97 +58,140 @@ function needs(overview: Schemas["ListingOverview"][], titles: Map<string, strin
       id: `${o.listing_id}:release`,
       icon: Send,
       title: `${people(o.to_release)} awaiting an outcome`,
-      detail: `${titles.get(o.listing_id)}. Review the messages, then release all outcomes.`,
+      detail: `${titles[o.listing_id]}. Review the messages, then release all outcomes.`,
       action: "Open outcome",
       href: `/listings/${o.listing_id}/outcome`,
     })),
   ];
 }
 
-/** Quiet once people are waiting: deciding on them comes before hiring for something else. */
-export function NewListingButton({ quiet }: { quiet?: boolean }) {
+const NewListingButton = () => (
+  <Button asChild>
+    <Link to="/listings/new">
+      <Plus aria-hidden /> New listing
+    </Link>
+  </Button>
+);
+
+const hour = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" });
+function greeting(name: string) {
+  const h = Number(hour.format(new Date()));
+  return `Good ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"}, ${name.split(" ")[0]}`;
+}
+
+/** Rows of what waits that fit without crowding; the rest are a page away. */
+const WAITING = 8;
+
+function Attention({ items, pending, error, className }: { items: NeedsYouItem[]; pending: boolean; error: unknown; className?: string }) {
+  const [at, setAt] = useState(1);
+  const page = Math.min(at, Math.max(1, Math.ceil(items.length / WAITING)));
   return (
-    <Button asChild size="sm" variant={quiet ? "outline" : "default"}>
-      <Link to="/listings/new">
-        <Plus aria-hidden /> New listing
-      </Link>
-    </Button>
+    <TableCard role="region" aria-labelledby="needs-you" className={className}
+      head={<TableCardHead id="needs-you" title="Needs your attention" description="Longest wait first." />}
+      foot={items.length > WAITING ? <TablePager label="Pages of what needs your attention" page={page} pageSize={WAITING} total={items.length} onPage={setAt} /> : null}>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-2">
+        {pending ? <Skeleton className="h-18" /> : null}
+        {error ? <Note tone="destructive" title={errorMessage(error)} /> : null}
+        {items.length ? <NeedsYou items={items.slice((page - 1) * WAITING, page * WAITING)} Link={NoteLink} /> : null}
+        {!pending && !error && !items.length ? (
+          <Empty variant="bare" className="h-full">
+            <EmptyArt kind="inbox" />
+            <EmptyHeader>
+              <EmptyTitle>All caught up</EmptyTitle>
+              <EmptyDescription>Candidates who need a decision appear here.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : null}
+      </div>
+    </TableCard>
   );
 }
 
+/** Home: what waits on the manager beside every listing, both in the height of the screen. */
 export function ListingsPage() {
   const state = useAuth();
   const navigate = useNavigate();
-  const listings = useInfiniteQuery({
-    queryKey: ["listings"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      unwrap(api.GET("/v1/listing/listings", { params: { query: { limit: 25, ...(pageParam ? { cursor: pageParam } : {}) } } })),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const items = listings.data?.pages.flatMap((p) => p.items) ?? [];
+  const { list: listings, rows, pager } = usePages(["listings"], (query) => unwrap(api.GET("/v1/listing/listings", { params: { query } })), { pageSize: 20 });
   const overview = useOverview();
   const plan = useQuery({ queryKey: ["plan"], queryFn: () => unwrap(api.GET("/v1/plan/usage")) });
+  const analytics = useQuery({ queryKey: ["analytics", "overview", 7], queryFn: () => unwrap(api.GET("/v1/analytics/overview", { params: { query: { days: 7 } } })) });
+  const [tab, setTab] = useState<"listings" | "attention">("listings");
   const at = new Map(overview.data?.map((o) => [o.listing_id, o]));
-  const titles = new Map(items.map((l) => [l.id, l.title || "Untitled listing"]));
-  const waiting = needs(overview.data ?? [], titles);
-  const live = items.some((l) => l.status !== "draft");
+  const titles = useListingTitles(overview.data?.filter((o) => o.waiting || o.to_release).map((o) => o.listing_id));
+  const items = needs(overview.data ?? [], titles);
   const user = state.status === "signed-in" ? state.user : null;
+  const u = plan.data;
+  const a = analytics.data;
+  const waiting = overview.data?.reduce((n, o) => n + o.waiting, 0) ?? 0;
+  const inListings = overview.data?.filter((o) => o.waiting).length ?? 0;
+  const empty = listings.isSuccess && pager.total === 0;
+  const used = u && u.listings_used >= u.listings_quota;
 
   return (
-    <ManagerShell title="Listings" actions={items.length ? <NewListingButton quiet={waiting.length > 0} /> : null}>
-      <div className="flex flex-col gap-8">
-        <div>
-          <h2 className="type-section">Welcome, {user?.display_name}</h2>
-          <p className="mt-1 text-muted-foreground" data-testid="workspace-name">
-            {user?.workspace?.name}
-          </p>
-        </div>
-        {listings.error ? <Note tone="danger" title={errorMessage(listings.error)} /> : null}
-        {listings.isPending ? (
-          <div className="flex flex-col gap-2" role="status" aria-label="Loading listings">
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
-          </div>
-        ) : null}
-        {listings.isSuccess && items.length === 0 ? (
-          <Empty>
-            <EmptyArt kind="pipeline" />
-            <EmptyHeader>
-              <EmptyTitle>No listings yet</EmptyTitle>
-              <EmptyDescription>
-                Provide a job description and Hirevine drafts the listing and a five-stage hiring pipeline for your review.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <NewListingButton />
-            </EmptyContent>
-          </Empty>
-        ) : null}
-        {live ? (
-          <section aria-labelledby="needs-you" className="flex flex-col gap-3">
-            <h2 id="needs-you" className="type-section">Action required</h2>
-            {overview.data ? <NeedsYou items={waiting} Link={NoteLink} /> : null}
-            {overview.isPending ? <Skeleton className="h-18" /> : null}
-            {overview.error ? <Note tone="danger" title={errorMessage(overview.error)} /> : null}
-          </section>
-        ) : null}
-        {items.length ? (
-          <section aria-labelledby="your-listings" className="flex flex-col gap-3">
-            <h2 id="your-listings" className="type-section">Your listings</h2>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Applicants</TableHead>
-                  <TableHead className="hidden sm:table-cell">Awaiting your decision</TableHead>
-                  <TableHead className="hidden lg:table-cell">Last updated</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((l) => {
+    <ManagerShell
+      title="Home"
+      full="tall"
+      head={{
+        title: greeting(user?.display_name ?? ""),
+        description: waiting
+          ? `${people(waiting)} ${waiting === 1 ? "is" : "are"} waiting for a decision. Nobody moves forward until you confirm it.`
+          : empty ? "Create a listing to start hiring." : "Nobody is waiting for a decision.",
+        actions: empty ? null : <NewListingButton />,
+      }}
+    >
+      {listings.error ? <Note tone="destructive" title={errorMessage(listings.error)} /> : null}
+      {used && !empty ? (
+        <Note tone="warning" title={u.listings_quota === 1 ? "You've used your listing" : `You've used all ${u.listings_quota} listings`}
+          action={<Button asChild size="sm" variant="outline"><Link to="/support" search={{ topic: "listings" }}>Contact us</Link></Button>}>
+          You can draft a new listing now. Contact us when you need to publish it.
+        </Note>
+      ) : null}
+      {empty ? (
+        <Empty>
+          <EmptyArt kind="grow" />
+          <EmptyHeader>
+            <EmptyTitle>No listings yet</EmptyTitle>
+            <EmptyDescription>
+              Describe the role or paste a job description. Hirevine drafts the listing and a hiring pipeline for you to review.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <NewListingButton />
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <>
+          <FigureStrip compact>
+            <StatCard label="Open listings" value={a?.live ?? "–"} hint={u ? `${u.listings_used} of ${u.listings_quota} on the ${u.plan_name.toLowerCase()} plan` : null} />
+            <StatCard label="Applicants" value={a?.applicants ?? "–"} hint={a ? `${a.applicants_in_period} in the last 7 days` : null} />
+            <StatCard label="Waiting for you" value={overview.data ? waiting : "–"} hint={inListings ? `across ${inListings} listing${inListings === 1 ? "" : "s"}` : "No pending decisions"} />
+            <StatCard label="AI agreement" value={pct(a?.agreement.rate)} hint="your decisions compared with AI recommendations" />
+          </FigureStrip>
+          <Toggle grow label="Show" className="md:hidden" value={tab} onChange={setTab}
+            options={[{ value: "listings", label: "Your listings" }, { value: "attention", label: "Needs attention", count: items.length }]} />
+          <div className="flex min-h-0 flex-1 flex-col gap-4 xl:flex-row">
+            <TableCard role="region" aria-labelledby="your-listings" className={cn("flex-[5]", tab !== "listings" && "max-md:hidden")}
+              head={<TableCardHead id="your-listings" title="Your listings" description={u ? `Up to ${u.applicant_cap} applicants for each listing.` : null} />}
+              foot={<TablePager {...pager} label="Pages of listings" />}>
+              {listings.isPending ? (
+                <div className="flex flex-col gap-2 px-4" role="status" aria-label="Loading listings">
+                  <Skeleton className="h-10" />
+                  <Skeleton className="h-10" />
+                  <Skeleton className="h-10" />
+                </div>
+              ) : (
+                <Table fill>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Role</TableHead>
+                      <TableHead className="max-md:hidden">Status</TableHead>
+                      <TableHead>Applicants</TableHead>
+                      <TableHead className="hidden md:table-cell">Awaiting your decision</TableHead>
+                      <TableHead className="hidden 2xl:table-cell">Last updated</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                {rows?.map((l) => {
                   const o = at.get(l.id);
                   const cap = plan.data?.listings.find((p) => p.listing_id === l.id)?.cap ?? plan.data?.applicant_cap;
                   const to = l.status === "draft" ? "/listings/$listingId" : "/listings/$listingId/candidates";
@@ -161,7 +213,7 @@ export function ListingsPage() {
                       </Link>
                       {l.location ? <span className="block text-xs font-normal text-muted-foreground">{l.location}</span> : null}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-md:hidden">
                       {l.hidden ? <Badge variant="warning">Hidden by Hirevine</Badge> : <Badge variant={STATUS[l.status].variant}>{STATUS[l.status].label}</Badge>}
                     </TableCell>
                     <TableCell className="tabular-nums">
@@ -176,25 +228,21 @@ export function ListingsPage() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="hidden tabular-nums sm:table-cell">
+                    <TableCell className="hidden tabular-nums md:table-cell">
                       {o?.waiting ? <Badge variant="warning">{o.waiting} awaiting decision</Badge> : o?.to_release ? <Badge variant="warning">Outcomes ready</Badge> : <span className="text-muted-foreground">–</span>}
                     </TableCell>
-                    <TableCell className="hidden text-muted-foreground lg:table-cell"><TimeAgo at={l.updated_at} /></TableCell>
+                    <TableCell className="hidden text-muted-foreground 2xl:table-cell"><TimeAgo at={l.updated_at} /></TableCell>
                   </TableRow>
                   );
                 })}
-              </TableBody>
-            </Table>
-            {listings.hasNextPage ? (
-              <div>
-                <Button variant="outline" size="sm" onClick={() => void listings.fetchNextPage()} disabled={listings.isFetchingNextPage}>
-                  Load more
-                </Button>
-              </div>
-            ) : null}
-          </section>
-        ) : null}
-      </div>
+                  </TableBody>
+                </Table>
+              )}
+            </TableCard>
+            <Attention items={items} pending={overview.isPending} error={overview.error} className={cn("flex-[3]", tab !== "attention" && "max-md:hidden")} />
+          </div>
+        </>
+      )}
     </ManagerShell>
   );
 }

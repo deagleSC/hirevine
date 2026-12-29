@@ -51,11 +51,11 @@ export function AuthForm({ mode, title, description, email = "", error, onSubmit
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? <p className="text-sm text-balance text-muted-foreground">{description}</p> : null}
       </div>
-      {error ? <Note tone="danger" title={error} /> : null}
+      {error ? <Note tone="destructive" title={error} /> : null}
       <FieldGroup>
         {signUp ? (
           <Field data-invalid={!!errors.displayName}>
-            <FieldLabel htmlFor="displayName">Your name</FieldLabel>
+            <FieldLabel htmlFor="displayName">Full name</FieldLabel>
             <Input id="displayName" autoComplete="name" aria-invalid={!!errors.displayName} {...register("displayName")} />
             <FieldError errors={[errors.displayName]} />
           </Field>
@@ -95,7 +95,7 @@ export function NewPasswordForm({ error, onSubmit }: { error?: string | null; on
   const invalid = formState.errors.password;
   return (
     <form className="flex flex-col gap-6" onSubmit={handleSubmit((v) => onSubmit(v.password))} noValidate>
-      {error ? <Note tone="danger" title={error} /> : null}
+      {error ? <Note tone="destructive" title={error} /> : null}
       <FieldGroup>
         <Field data-invalid={!!invalid}>
           <FieldLabel htmlFor="new-password">New password</FieldLabel>

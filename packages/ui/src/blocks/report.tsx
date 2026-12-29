@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { FunnelChart, type Bin, type DayCount, type FunnelStep, ScoreHistogram, VolumeChart } from "@hirevine/ui/blocks/analytics";
+import { FunnelChart, type Bin, type DayCount, type FunnelStep, ScoreLine, VolumeChart } from "@hirevine/ui/blocks/analytics";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { fullDate } from "@hirevine/ui/lib/format";
 import { cn } from "@hirevine/ui/lib/utils";
@@ -114,7 +114,7 @@ export function ReportBody({ content, titles }: { content: ReportContent; titles
             {scores.map((s) => (
               <div key={s.label} className="flex min-w-0 break-inside-avoid flex-col gap-2">
                 <h3 className="text-sm font-medium">{s.label}</h3>
-                <ScoreHistogram bins={s.histogram} label={`${s.label} score`} />
+                <ScoreLine bins={s.histogram} label={`${s.label} score`} />
               </div>
             ))}
           </div>

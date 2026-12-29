@@ -1,6 +1,5 @@
 /* Hirevine tokens: shadcn new-york with the tweakcn Astro Vista theme (docs/design-system).
-   Surfaces are neumorphic: one base colour, with depth from paired light and shade (--depth-*).
-   Dark is the default theme. */
+   Colours are the Astro Vista defaults, plus Hirevine's status, note and AI colours. Dark is the default theme. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./motion.css";
@@ -26,8 +25,6 @@
   --color-link: var(--link);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-selected: var(--selected);
-  --color-selected-foreground: var(--selected-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
@@ -47,14 +44,27 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
-  --color-violet: var(--violet);
-  --color-violet-foreground: var(--violet-foreground);
   --color-teal: var(--teal);
   --color-teal-foreground: var(--teal-foreground);
   --color-rose: var(--rose);
   --color-rose-foreground: var(--rose-foreground);
-  --color-attention: var(--attention);
-  --color-attention-foreground: var(--attention-foreground);
+  --color-note-info: var(--note-info);
+  --color-note-info-border: var(--note-info-border);
+  --color-note-warning: var(--note-warning);
+  --color-note-warning-border: var(--note-warning-border);
+  --color-note-success: var(--note-success);
+  --color-note-success-border: var(--note-success-border);
+  --color-note-destructive: var(--note-destructive);
+  --color-note-destructive-border: var(--note-destructive-border);
+  --color-note-ai: var(--note-ai);
+  --color-note-ai-border: var(--note-ai-border);
+  --color-note-warning-ink: var(--note-warning-ink);
+  --color-quiet: var(--quiet);
+  --color-ai-foreground: var(--ai-foreground);
+  --color-ai-2: var(--ai-2);
+  --color-ai-ink: var(--ai-deep-2);
+  --background-image-ai: linear-gradient(90deg, var(--ai-1), var(--ai-2), var(--ai-3));
+  --background-image-ai-deep: linear-gradient(90deg, var(--ai-deep-1), var(--ai-deep-2), var(--ai-deep-3));
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-sidebar: var(--sidebar);
@@ -69,57 +79,32 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --shadow-card: var(--depth-raised);
-  --shadow-raised-sm: var(--depth-raised-sm);
-  --shadow-raised: var(--depth-raised);
-  --shadow-raised-lg: var(--depth-raised-lg);
-  --shadow-well: var(--depth-well);
-  --shadow-pressed: var(--depth-pressed);
-  --shadow-key: var(--depth-key);
+  --shadow-card: var(--depth-card);
 }
 
-/* Surfaces. Pick what a thing is, not a shadow: a panel sits on the page, a well holds something (rows, a field, a
-   meter's track), and a key is pressed. The tones carry meaning and nothing else. */
+/* Surfaces. A panel is a card: 1px of border and a soft shadow. Rows are a panel whose children are divided by
+   hairlines. Nothing else on a page has a shadow of its own. */
 @utility panel {
-  @apply rounded-xl bg-card text-card-foreground shadow-raised;
-}
-@utility well {
-  @apply rounded-xl bg-muted shadow-well;
-}
-/* On something that opens when it's pressed: it rises to meet the pointer and gives under it. */
-@utility surface-attention {
-  /* What waits on this person. Everything written on it takes its ink, quiet text included. */
-  @apply rounded-xl bg-attention text-attention-foreground shadow-raised;
-  --foreground: var(--attention-foreground);
-  --muted-foreground: var(--attention-foreground);
-}
-@utility surface-warning {
-  /* The same, further back in the queue. */
-  @apply rounded-xl bg-warning text-warning-foreground shadow-raised-sm;
-  --foreground: var(--warning-foreground);
-  --muted-foreground: var(--warning-foreground);
+  @apply rounded-xl border bg-card text-card-foreground shadow-card;
 }
 @utility rows {
-  /* A list of links or records on one panel, divided by hairlines. */
-  @apply divide-y overflow-hidden rounded-xl bg-card text-card-foreground shadow-raised;
+  @apply divide-y overflow-hidden rounded-xl border bg-card text-card-foreground shadow-card;
 }
-@utility lift {
-  transition: box-shadow var(--motion-base) var(--motion-ease), translate var(--motion-base) var(--motion-spring), background-color var(--motion-base) var(--motion-ease);
-  &:hover,
-  :is(a, button):hover > & {
-    @apply shadow-raised-lg;
-    [data-motion="full"] & { translate: 0 -2px; }
-  }
-  &:active,
-  :is(a, button):active > & {
-    @apply shadow-raised-sm;
-    translate: 0 0;
-  }
+/* What the AI made or suggests: a faint tint with the AI gradient as its edge. Deep gradient fills are for buttons. */
+@utility ai-edge {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--ai-1) 16%, var(--card)), color-mix(in oklab, var(--ai-2) 16%, var(--card)), color-mix(in oklab, var(--ai-3) 16%, var(--card))) padding-box,
+    linear-gradient(90deg, var(--ai-1), var(--ai-2), var(--ai-3)) border-box;
 }
 
 /* Type roles for app screens. Pick a role, not a size. */
 @utility type-page {
-  @apply font-heading text-lg font-semibold tracking-tight md:text-xl;
+  @apply font-heading text-2xl font-semibold tracking-tight;
+}
+/* The page's name in the top bar. */
+@utility type-bar {
+  @apply text-sm font-medium;
 }
 @utility type-section {
   @apply font-heading text-base font-semibold;
@@ -136,137 +121,135 @@
 
 :root,
 .light-sample {
-  --radius: 0.75rem;
+  color-scheme: light;
+  --radius: 0.5rem;
   --background: oklch(0.9383 0.0042 236.4993);
-  --foreground: oklch(0.29 0.01 260);
-  --card: oklch(0.957 0.004 236);
-  --card-foreground: oklch(0.29 0.01 260);
-  --popover: oklch(0.968 0.003 236);
-  --popover-foreground: oklch(0.29 0.01 260);
-  /* Darkened from Astro Vista #DF6035 (3.6:1) to #C94C1F so white labels meet WCAG AA (4.6:1). */
-  --primary: oklch(0.58 0.1691 38.5815);
+  --foreground: oklch(0.3211 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.3211 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.3211 0 0);
+  --primary: oklch(0.642 0.1691 38.5815);
+  --link: oklch(0.51 0.155 38.5);
   --primary-foreground: oklch(1 0 0);
-  /* Orange text (links) on the page and on cards: 4.5:1 or better in each theme. */
-  --link: oklch(0.5 0.16 38.5815);
-  /* Neutral: quiet buttons, finished states and your own chat messages. */
-  --secondary: oklch(0.885 0.007 245);
-  --secondary-foreground: oklch(0.29 0.01 260);
-  /* Navy means "selected", and nothing else. */
-  --selected: oklch(0.4138 0.0846 259.8759);
-  --selected-foreground: oklch(1 0 0);
-  --muted: oklch(0.912 0.006 240);
-  --muted-foreground: oklch(0.465 0.02 262);
-  --accent: oklch(0.895 0.022 245);
-  --accent-foreground: oklch(0.36 0.12 265);
-  --destructive: oklch(0.53 0.2 25.3313);
-  --border: oklch(0.868 0.006 240);
-  --input: oklch(0.8 0.01 245);
+  --secondary: oklch(0.4138 0.0846 259.8759);
+  --secondary-foreground: oklch(1 0 0);
+  --note-info: #E6F2FB;
+  --note-info-border: #BCD9F0;
+  --note-warning: #FFF5CC;
+  --note-warning-border: #EBD686;
+  --note-success: #E3F6EC;
+  --note-success-border: #B2DFC8;
+  --note-destructive: #FDEAEA;
+  --note-destructive-border: #F1C0C0;
+  --note-ai: #EEEFFC;
+  --note-ai-border: #CDD0F2;
+  --muted: oklch(0.9846 0.0017 247.8389);
+  --muted-foreground: oklch(0.49 0.0234 264.3637);
+  --accent: oklch(0.9119 0.0222 243.8174);
+  --accent-foreground: oklch(0.3791 0.1378 265.5222);
+  --destructive: oklch(0.54 0.2078 25.3313);
+  --border: oklch(0.8452 0 0);
+  --input: oklch(0.85 0.0029 264.542);
   --ring: oklch(0.6397 0.172 36.4421);
   --chart-1: oklch(0.6693 0.0706 248.923);
   --chart-2: oklch(0.6678 0.1546 41.62);
   --chart-3: oklch(0.5957 0.1807 19.9763);
   --chart-4: oklch(0.7859 0.1342 83.6986);
   --chart-5: oklch(0.4227 0.0732 267.3899);
-  --success: #c9f2dd;
-  --success-foreground: #04603f;
-  --warning: #ffe7a6;
-  --warning-foreground: #7a4100;
-  --info: #d3eafc;
-  --info-foreground: #075985;
-  --violet: #e6e0fd;
-  --violet-foreground: #5b21b6;
+  --success: #d1fae5;
+  --success-foreground: #047857;
+  --warning: #fef3c7;
+  --warning-foreground: #b45309;
+  --info: #e0f2fe;
+  --info-foreground: #0369a1;
+  --ai-1: #DF6035;
+  --ai-2: #7C9CFF;
+  --ai-3: #38BDF8;
+  --ai-deep-1: #C2451F;
+  --ai-deep-2: #5B63D9;
+  --ai-deep-3: #0A78B4;
+  --ai-foreground: #FFFFFF;
   --teal: #ccfbf1;
   --teal-foreground: #0f766e;
   --rose: #ffe4e6;
   --rose-foreground: #be123c;
-  /* Blocker notes (red-100 / red-700), the same pattern as the other soft pairs. */
-  --danger: #ffd9d6;
-  --danger-foreground: #a11616;
-  --sidebar: oklch(0.9383 0.0042 236.4993);
-  --sidebar-foreground: oklch(0.29 0.01 260);
+  --sidebar: oklch(0.903 0.0046 258.3257);
+  --sidebar-foreground: oklch(0.3211 0 0);
   --sidebar-primary: oklch(0.56 0.16 38);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.912 0.006 240);
-  --sidebar-accent-foreground: oklch(0.29 0.01 260);
-  --sidebar-border: oklch(0.868 0.006 240);
+  --sidebar-accent: oklch(0.845 0.025 250);
+  --sidebar-accent-foreground: oklch(0.3791 0.1378 265.5222);
+  --sidebar-border: oklch(0.9276 0.0058 264.5313);
   --sidebar-ring: oklch(0.6397 0.172 36.4421);
-  /* Attention: the one thing on a page that waits on this person. Solid, so it is seen first. */
-  --attention: #f8cf57;
-  --attention-foreground: #3a2500;
-  /* Depth. Light comes from the top left: what sits on the page is raised, what holds something is a well. */
-  --depth-light: rgb(255 255 255 / 0.85);
-  --depth-shade: rgb(110 124 140 / 0.42);
-  --depth-shade-soft: rgb(110 124 140 / 0.3);
+  --depth-card: 0px 1px 3px 0px hsl(0 0% 10.2% / 0.1), 0px 1px 2px -1px hsl(0 0% 10.2% / 0.1);
+  /* The same soft red as a note's, with ink dark enough to read on it. */
+  --danger: var(--note-destructive);
+  --danger-foreground: #a11616;
+  --note-warning-ink: #8f6400;
+  /* Grey that shows on a card: avatars, finished states, quiet chips. */
+  --quiet: color-mix(in oklab, var(--foreground) 10%, var(--card));
 }
 
 .dark {
-  --background: oklch(0.255 0.004 260);
-  --foreground: oklch(0.93 0.002 260);
-  --card: oklch(0.278 0.005 260);
-  --card-foreground: oklch(0.93 0.002 260);
-  --popover: oklch(0.292 0.005 260);
-  --popover-foreground: oklch(0.93 0.002 260);
-  /* Darkened from Astro Vista #DF6035 (3.6:1) to #C94C1F so white labels meet WCAG AA (4.6:1). */
-  --primary: oklch(0.58 0.1691 38.5815);
+  color-scheme: dark;
+  --background: oklch(0.2178 0 0);
+  --foreground: oklch(0.9219 0 0);
+  --card: oklch(0.2435 0 0);
+  --card-foreground: oklch(0.9219 0 0);
+  --popover: oklch(0.2435 0 0);
+  --popover-foreground: oklch(0.9219 0 0);
+  --primary: oklch(0.642 0.1691 38.5815);
+  --link: oklch(0.72 0.15 42);
   --primary-foreground: oklch(1 0 0);
-  --link: oklch(0.745 0.145 42);
-  --secondary: oklch(0.335 0.006 260);
-  --secondary-foreground: oklch(0.93 0.002 260);
-  --selected: oklch(0.3743 0.0726 258.5213);
-  --selected-foreground: oklch(0.9219 0 0);
-  --muted: oklch(0.228 0.004 260);
-  --muted-foreground: oklch(0.72 0.008 260);
-  --accent: oklch(0.345 0.045 262);
-  --accent-foreground: oklch(0.89 0.05 255);
-  --destructive: oklch(0.72 0.17 25.3313);
-  --border: oklch(0.335 0.005 260);
-  --input: oklch(0.4 0.008 260);
+  --secondary: oklch(0.3743 0.0726 258.5213);
+  --secondary-foreground: oklch(0.9219 0 0);
+  --note-info: #12263A;
+  --note-info-border: #21435F;
+  --note-warning: #33290C;
+  --note-warning-border: #5C4A16;
+  --note-success: #10291F;
+  --note-success-border: #1F4C39;
+  --note-destructive: #371A1C;
+  --note-destructive-border: #61302F;
+  --note-ai: #22223B;
+  --note-ai-border: #3D3E66;
+  --muted: oklch(0.285 0 0);
+  --muted-foreground: oklch(0.685 0 0);
+  --accent: oklch(0.338 0.0589 267.5867);
+  --accent-foreground: oklch(0.8823 0.0571 254.1284);
+  --destructive: oklch(0.67 0.2 25.3313);
+  --border: oklch(0.329 0 0);
+  --input: oklch(0.34 0 0);
   --ring: oklch(0.6397 0.172 36.4421);
   --chart-1: oklch(0.7124 0.0606 248.6896);
   --chart-2: oklch(0.6678 0.1546 41.62);
   --chart-3: oklch(0.5957 0.1807 19.9763);
   --chart-4: oklch(0.7859 0.1342 83.6986);
   --chart-5: oklch(0.4227 0.0732 267.3899);
-  --success: #0f3a2c;
-  --success-foreground: #7ce8bd;
-  --warning: #4a3508;
-  --warning-foreground: #ffd666;
-  --info: #113850;
-  --info-foreground: #8ad4ff;
-  --violet: #352a5e;
-  --violet-foreground: #cbbcff;
+  --success: #022c22;
+  --success-foreground: #6ee7b7;
+  --warning: #451a03;
+  --warning-foreground: #fcd34d;
+  --info: #082f49;
+  --info-foreground: #7dd3fc;
   --teal: #042f2e;
   --teal-foreground: #5eead4;
   --rose: #4c0519;
   --rose-foreground: #fda4af;
-  --danger: #50201f;
-  --danger-foreground: #ffb0aa;
-  --sidebar: oklch(0.255 0.004 260);
-  --sidebar-foreground: oklch(0.93 0.002 260);
-  --sidebar-primary: oklch(0.58 0.1691 38.5815);
+  --sidebar: oklch(0.2393 0 0);
+  --sidebar-foreground: oklch(0.9219 0 0);
+  --sidebar-primary: oklch(0.6397 0.172 36.4421);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.228 0.004 260);
-  --sidebar-accent-foreground: oklch(0.93 0.002 260);
-  --sidebar-border: oklch(0.335 0.005 260);
+  --sidebar-accent: oklch(0.321 0.045 267.5867);
+  --sidebar-accent-foreground: oklch(0.8823 0.0571 254.1284);
+  --sidebar-border: oklch(0.329 0 0);
   --sidebar-ring: oklch(0.6397 0.172 36.4421);
-  --attention: #f3c14b;
-  --attention-foreground: #2b1c00;
-  --depth-light: rgb(255 255 255 / 0.05);
-  --depth-shade: rgb(0 0 0 / 0.55);
-  --depth-shade-soft: rgb(0 0 0 / 0.38);
-}
-
-/* Worked out again wherever a theme starts, so a part of a page can be in the other theme. */
-:root,
-.dark,
-.light-sample {
-  --depth-raised-sm: -2px -2px 5px var(--depth-light), 2px 3px 6px var(--depth-shade-soft);
-  --depth-raised: -5px -5px 12px var(--depth-light), 5px 7px 16px var(--depth-shade-soft), 1px 2px 3px var(--depth-shade-soft);
-  --depth-raised-lg: -8px -8px 22px var(--depth-light), 12px 16px 34px var(--depth-shade), 2px 3px 6px var(--depth-shade-soft);
-  --depth-well: inset 2px 2px 5px var(--depth-shade-soft), inset -2px -2px 5px var(--depth-light);
-  --depth-pressed: inset 2px 3px 6px var(--depth-shade), inset -1px -1px 3px var(--depth-light);
-  /* The main button: lit along its top edge, with a little of its own colour under it. */
-  --depth-key: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 3px rgb(0 0 0 / 0.14), 2px 4px 9px var(--depth-shade-soft);
+  --depth-card: 0px 1px 3px 0px hsl(0 0% 0% / 0.35), 0px 1px 2px -1px hsl(0 0% 0% / 0.3);
+  --danger: var(--note-destructive);
+  --danger-foreground: #ffb0aa;
+  --note-warning-ink: var(--warning-foreground);
+  --quiet: color-mix(in oklab, var(--foreground) 10%, var(--card));
 }
 
 @layer base {
@@ -342,4 +325,8 @@
     background-color: var(--background);
     padding-block: 1rem;
   }
+}
+/* The AI interviewer on a call: a lit sphere in the brand's orange. */
+@utility orb {
+  background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--primary) 55%, white), var(--primary) 58%, color-mix(in oklab, var(--primary) 72%, black));
 }

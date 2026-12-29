@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 
-import { CONTACT_EMAIL, LINKS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { CONTACT_EMAIL, HIRING, LINKS, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
-/** The pictures in public/share, 2400 by 1260. `pnpm screens:marketing share` retakes them. */
+/** The pictures in public/share, 1200 by 630: the logo, and on the audience pages the product with it. No words, because
+ *  the title is shown right below. `pnpm screens:marketing share` retakes them. */
 const SHARE = {
-  home: "Hiring that shows its work. A candidate’s four scores beside the evidence for them.",
-  "hiring-teams": "Screen every applicant fairly. Decide every hire yourself. The candidates board in Hirevine.",
-  jobseekers: "Apply once. Know where you stand. An application and its outcome on a phone.",
-  "responsible-ai": "Screening you can explain to every candidate. Four measured results.",
+  home: "The Hirevine logo",
+  "hiring-teams": "The Hirevine logo above a candidate’s report",
+  jobseekers: "The Hirevine logo above three phones: applications, an AI interview and an outcome",
 };
 
 type Page = {
-  /** Without the site's name, which is added, unless `wholeTitle` is set. About 50 characters fit in search results. */
+  /** Without the site's name, which is added, unless `wholeTitle` is set. Up to 60 characters with it. */
   title: string;
   wholeTitle?: boolean;
-  /** Up to about 155 characters. */
+  /** Up to 160 characters. */
   description: string;
   path: string;
   share?: keyof typeof SHARE;
@@ -24,7 +24,7 @@ type Page = {
  *  instead of merging it, so a page that only set its title would be shared as the home page. */
 export function pageMetadata({ title, wholeTitle, description, path, share = "home" }: Page): Metadata {
   const full = wholeTitle ? title : `${title} | ${SITE_NAME}`;
-  const image = { url: `/share/${share}.png`, width: 2400, height: 1260, alt: SHARE[share] };
+  const image = { url: `/share/${share}.png`, width: 1200, height: 630, alt: SHARE[share] };
   return {
     title: { absolute: full },
     description,
@@ -65,9 +65,26 @@ export function appSchema() {
     name: SITE_NAME,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
-    url: siteUrl(),
+    url: `${siteUrl()}${HIRING}`,
     description: SITE_DESCRIPTION,
     publisher: organization(),
     offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
   };
+}
+
+/** Where a page sits, for the line above its title in search results. */
+export function breadcrumbs(name: string, path: string) {
+  const url = siteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: SITE_NAME, item: url },
+      { "@type": "ListItem", position: 2, name, item: `${url}${path}` },
+    ],
+  };
+}
+
+export function pageSchema(type: "AboutPage" | "ContactPage", name: string, path: string) {
+  return { "@context": "https://schema.org", "@type": type, name, url: `${siteUrl()}${path}`, isPartOf: { "@id": `${siteUrl()}/#website` }, about: organization() };
 }

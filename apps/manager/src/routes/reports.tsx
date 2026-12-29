@@ -4,6 +4,8 @@ import { Download, ListChecks, Printer, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { ReportBody } from "@hirevine/ui/blocks/report";
 import { Button } from "@hirevine/ui/components/button";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
@@ -18,7 +20,7 @@ import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { ApiError, done, downloadCsv, errorMessage, unwrap, unwrapAll } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { usePages } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
@@ -53,7 +55,7 @@ function ListingPicker({ value, onChange }: { value: string[] | null; onChange: 
         </SelectContent>
       </Select>
       {value ? (
-        <fieldset className="max-h-56 overflow-y-auto well p-1">
+        <fieldset className="max-h-56 overflow-y-auto rounded-lg border p-1">
           <legend className="sr-only">Listings to include</legend>
           {listings.isPending ? <Skeleton className="m-2 h-6" /> : null}
           {listings.error ? <p className="p-2 text-sm">{errorMessage(listings.error)}</p> : null}
@@ -98,7 +100,7 @@ function NewReport() {
         <legend className="mb-3 type-section">Report type</legend>
         <RadioGroup value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-0 rows">
           {KIND_IDS.map((k) => (
-            <label key={k} className="flex cursor-pointer items-start gap-3 px-5 py-4 transition-shadow hover:bg-muted/60 has-data-[state=checked]:bg-muted has-data-[state=checked]:shadow-well">
+            <label key={k} className="flex cursor-pointer items-start gap-3 px-5 py-4 transition-shadow hover:bg-muted/60 has-data-[state=checked]:bg-muted">
               <RadioGroupItem value={k} aria-labelledby={`${id}-${k}`} aria-describedby={`${id}-${k}-about`} className="mt-0.5" />
               <span className="flex flex-col gap-0.5 text-sm">
                 <span id={`${id}-${k}`} className="font-medium">{KINDS[k].title}</span>
@@ -136,7 +138,7 @@ function NewReport() {
           </div>
         ) : null}
         <ListingPicker value={listings} onChange={setListings} />
-        {generate.error ? <Note tone="danger" title={problem(generate.error)} /> : null}
+        {generate.error ? <Note tone="destructive" title={problem(generate.error)} /> : null}
         <Button type="submit" disabled={generate.isPending || !!wrong || listings?.length === 0}>
           {generate.isPending ? <Spinner /> : null}
           Generate report
@@ -147,17 +149,17 @@ function NewReport() {
 }
 
 function SavedReports() {
-  const { list, rows } = usePages(["reports"], (query) => unwrap(api.GET("/v1/analytics/reports", { params: { query } })));
+  const { list, rows, pager } = usePages(["reports"], (query) => unwrap(api.GET("/v1/analytics/reports", { params: { query } })), { pageSize: 10 });
   const auth = useAuth();
   const me = auth.status === "signed-in" ? auth.user.id : null;
   return (
     <section aria-labelledby="saved-reports" className="flex flex-col gap-4">
       <h2 id="saved-reports" className="type-section">Saved reports</h2>
-      {list.error ? <Note tone="danger" title={errorMessage(list.error)} /> : null}
+      {list.error ? <Note tone="destructive" title={errorMessage(list.error)} /> : null}
       {list.isPending ? <Skeleton className="h-32" /> : null}
       {rows?.length === 0 ? (
         <Empty>
-          <EmptyArt kind="list" />
+          <EmptyArt kind="grow" />
           <EmptyHeader>
             <EmptyTitle>No saved reports</EmptyTitle>
             <EmptyDescription>Generated reports are saved here and available to everyone in your organisation.</EmptyDescription>
@@ -165,7 +167,8 @@ function SavedReports() {
         </Empty>
       ) : null}
       {rows?.length ? (
-        <Table>
+        <TableCard foot={<TablePager {...pager} label="Pages of reports" />}>
+        <Table fill>
           <TableHeader>
             <TableRow>
               <TableHead>Report</TableHead>
@@ -187,16 +190,16 @@ function SavedReports() {
             ))}
           </TableBody>
         </Table>
+        </TableCard>
       ) : null}
-      <ShowMore list={list} />
     </section>
   );
 }
 
 export function ReportsPage() {
   return (
-    <ManagerShell title="Reports">
-      <div className="flex max-w-6xl flex-col gap-12">
+    <ManagerShell title="Reports" head={{ description: "Generate a report for a period, and reopen the ones your team saved." }}>
+      <div className="flex flex-col gap-8">
         <NewReport />
         <SavedReports />
       </div>
@@ -238,14 +241,14 @@ function DeleteReport({ report }: { report: SavedReport }) {
   return (
     <Dialog onOpenChange={() => remove.reset()}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm"><Trash2 aria-hidden /> Delete</Button>
+        <Button variant="ghost"><Trash2 aria-hidden /> Delete</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete this report?</DialogTitle>
           <DialogDescription>This removes the report for everyone in your organisation. A new report for the same period may show different figures.</DialogDescription>
         </DialogHeader>
-        {remove.error ? <Note tone="danger" title={errorMessage(remove.error)} /> : null}
+        {remove.error ? <Note tone="destructive" title={errorMessage(remove.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <HoldButton action="Delete report" onConfirm={() => remove.mutate()} busy={remove.isPending} />
@@ -283,7 +286,7 @@ function DecisionLog({ report }: { report: SavedReport }) {
         Download log
       </Button>
       <div role="status" className={empty ? "text-sm" : "sr-only"}>{empty ? "No decisions were made in this period." : null}</div>
-      {download.error ? <Note tone="danger" title={errorMessage(download.error)} /> : null}
+      {download.error ? <Note tone="destructive" title={errorMessage(download.error)} /> : null}
     </div>
   );
 }
@@ -305,22 +308,21 @@ export function ReportPage({ reportId }: { reportId: string }) {
       title={r ? KINDS[r.kind].title : "Report"}
       tabTitle={r ? `${KINDS[r.kind].title}, ${periodLabel(r)}` : undefined}
       crumbs={[{ title: "Reports", href: "/reports" }]}
-      pinActions
-      actions={
+      head={{ description: r ? [organisation, periodLabel(r)].filter(Boolean).join(", ") : null, actions:
         r ? (
           <>
             <DeleteReport report={r} />
-            <Button variant="outline" size="sm" onClick={() => downloadCsv(fileName(r), reportRows(r, titles, organisation))}>
+            <Button variant="outline" onClick={() => downloadCsv(fileName(r), reportRows(r, titles, organisation))}>
               <Download aria-hidden /> CSV
             </Button>
-            <Button size="sm" onClick={() => window.print()}>
+            <Button onClick={() => window.print()}>
               <Printer aria-hidden /> Print or save PDF
             </Button>
           </>
-        ) : undefined
-      }
+        ) : undefined,
+      }}
     >
-      {query.error ? <Note tone="danger" title={errorMessage(query.error)} /> : null}
+      {query.error ? <Note tone="destructive" title={errorMessage(query.error)} /> : null}
       {query.isPending ? (
         <div className="flex flex-col gap-6" role="status" aria-label="Loading the report">
           <Skeleton className="h-12 w-72" />
@@ -332,7 +334,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         <article className="mx-auto flex max-w-5xl flex-col gap-8">
           <header className="flex flex-col gap-1">
             <p className="hidden font-heading text-2xl font-semibold print:block">{KINDS[r.kind].title}</p>
-            <p className="text-lg font-medium">{[organisation, periodLabel(r)].filter(Boolean).join(", ")}</p>
+            <p className="hidden text-lg font-medium print:block">{[organisation, periodLabel(r)].filter(Boolean).join(", ")}</p>
             <p className="text-sm text-muted-foreground">
               {r.listing_ids ? r.listing_ids.map((l) => titles[l] ?? "Listing").join(", ") : "All listings"}. Generated {dateTime(r.created_at)}.
             </p>

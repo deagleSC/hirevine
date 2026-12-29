@@ -152,11 +152,11 @@ Every app calls the gateway, which routes to one service per path prefix. Servic
 | screening | Resumes, extracted and redacted text, chunks and vectors, resume scores | Resume upload URL, report | stage.scored (resume), ai.usage.recorded | application.submitted, user.deleted |
 | assessment | OA question pools, attempts and answers; take-home briefs and submissions; their scores | Start attempt, save answer, submit; submit take-home | stage.started, stage.submitted, stage.scored (OA, take-home), ai.usage.recorded | stage.invited (OA, take-home), listing.published, application.withdrawn, user.deleted |
 | interview | Interview plans, sessions, turns, scores; LiveKit tokens; internal API for the voice agent | Start interview (token), device check | stage.submitted, stage.scored (interview), ai.usage.recorded | stage.invited (interview), user.deleted |
-| outcome | Final reports, ranks, outcome messages, release | Report, drafts, edit, release | outcome.released, ai.usage.recorded | stage.scored, applications.settled, user.deleted |
+| outcome | Final reports, ranks, outcome messages, release | Report, drafts, edit, release, export candidate reports | outcome.released, candidates.exported, export.ready, ai.usage.recorded | stage.scored, applications.settled, user.deleted |
 | plan | Plans, quota grants, applicant counters, AI budgets | Plan usage; internal: reserve-listing, admit-applicant, check-budget, add-grant | quota.granted, listing.cap_reached, budget.exceeded | workspace.created, ai.usage.recorded |
 | notification | Notifications (routine events rolled up per listing), SSE streams | List, mark read, `/v1/notification/stream` | none | Events marked for notification in the event catalog, user.deleted |
 | analytics | Read models built from events (funnels, stage times, score distributions, AI cost) | Manager analytics, admin usage | none | Most domain events, ai.usage.recorded |
-| admin | Audit log, moderation records, support requests, enquiries | Admin endpoints; the public support and enquiry forms. Changes go through the owning service's internal API (such as hiding a listing or adding a grant), and that service publishes the event. | support.replied | organisation.changed, user.deleted, listing.cap_reached |
+| admin | Audit log, moderation records, support requests, enquiries | Admin endpoints; the public support and enquiry forms. Changes go through the owning service's internal API (such as hiding a listing or adding a grant), and that service publishes the event. | support.replied, support.received | organisation.changed, user.deleted, listing.cap_reached |
 
 ### **Communication rules**
 
@@ -217,6 +217,9 @@ Every event uses the same envelope, defined in `libs/hirevine_events`.
 | quota.granted | plan | analytics, notification | Listings were added to a workspace's quota |
 | listing.cap_reached | plan | notification, admin | A listing reached its applicant cap and stopped taking applications |
 | support.replied | admin | notification | Hirevine answered a support request from someone signed in |
+| candidates.exported | outcome | outcome, admin | A hiring team exported candidate reports: goes in the audit log, and starts preparing several at once |
+| export.ready | outcome | notification | An export prepared in the background can be downloaded for a day |
+| support.received | admin | notification | Someone wrote to support; admins who are signed in see it at once |
 | budget.exceeded | plan | notification, analytics | A daily AI budget ran out, and new AI work waits until the next day |
 | ai.usage.recorded | builder, screening, assessment, interview, outcome | plan, analytics | Tokens and cost of one model call |
 

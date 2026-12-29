@@ -37,7 +37,7 @@ export function ReasonPicker({ label, description, suggestions, value, onChange,
                 key={s}
                 type="button"
                 size="sm"
-                variant={on ? "selected" : "outline"}
+                variant={on ? "secondary" : "outline"}
                 aria-pressed={on}
                 disabled={next.length > maxLength}
                 className="h-auto min-h-8 max-w-full justify-start py-1.5 text-left font-normal whitespace-normal"

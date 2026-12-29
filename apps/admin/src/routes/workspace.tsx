@@ -10,13 +10,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Note } from "@hirevine/ui/blocks/note";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
 import { Section } from "@hirevine/ui/blocks/section";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
 import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { done, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
 import { ResetPassword } from "../components/reset-password";
-import { AdminShell, PageIntro } from "../components/shell";
+import { AdminShell } from "../components/shell";
 import { QueryState } from "../components/states";
 import { dateTime, inr, shortDate } from "../lib/format";
 
@@ -63,17 +64,7 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
   });
   const grantOk = inRange(listings, -50, 50) && Number(listings) !== 0;
   return (
-    <div className="flex flex-wrap gap-2">
-      <ReasonDialog
-        trigger={<Button size="sm">Adjust listing quota</Button>}
-        title="Adjust listing quota"
-        description="Takes effect immediately. Enter a negative number to reduce the quota."
-        confirmLabel={grantOk && Number(listings) < 0 ? `Remove ${-Number(listings)}` : `Grant ${grantOk ? listings : ""}`.trim()}
-        disabled={!grantOk}
-        onConfirm={(r) => grant.mutateAsync(r)}
-      >
-        <NumberField label="Listings" hint="Between -50 and 50." value={listings} onChange={setListings} min={-50} max={50} />
-      </ReasonDialog>
+    <>
       <ReasonDialog
         trigger={<Button size="sm" variant="outline">Change applicant limit</Button>}
         title="Change the applicant limit"
@@ -94,7 +85,17 @@ function Actions({ workspaceId, cap, budget }: { workspaceId: string; cap: numbe
       >
         <NumberField label="Rupees per day" hint="Enter 0 to pause AI processing for this organisation." value={limit} onChange={setLimit} min={0} max={1_000_000} step={0.5} />
       </ReasonDialog>
-    </div>
+      <ReasonDialog
+        trigger={<Button size="sm">Adjust listing quota</Button>}
+        title="Adjust listing quota"
+        description="Takes effect immediately. Enter a negative number to reduce the quota."
+        confirmLabel={grantOk && Number(listings) < 0 ? `Remove ${-Number(listings)}` : `Grant ${grantOk ? listings : ""}`.trim()}
+        disabled={!grantOk}
+        onConfirm={(r) => grant.mutateAsync(r)}
+      >
+        <NumberField label="Listings" hint="Between -50 and 50." value={listings} onChange={setListings} min={-50} max={50} />
+      </ReasonDialog>
+    </>
   );
 }
 
@@ -106,23 +107,29 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
   const d = detail.data;
   const titles = Object.fromEntries((d?.listings ?? []).map((l) => [l.id, l.title || "Untitled listing"]));
   return (
-    <AdminShell title={d?.workspace.name ?? "Organisation"} crumbs={[{ title: "Organisations", href: "/workspaces" }]}>
-      <div className="flex flex-col gap-8">
+    <AdminShell
+      title={d?.workspace.name ?? "Organisation"}
+      crumbs={[{ title: "Organisations", href: "/workspaces" }]}
+      head={{
+        description: d ? `${d.members.length === 1 ? "1 person" : `${d.members.length} people`}, member since ${shortDate(d.workspace.created_at)}.` : null,
+        actions: d ? (
+          <Actions
+            key={`${d.plan.applicant_cap}-${d.plan.budget.workspace_limit_inr}`}
+            workspaceId={workspaceId}
+            cap={d.plan.applicant_cap}
+            budget={d.plan.budget.workspace_limit_inr}
+          />
+        ) : null,
+      }}
+    >
         <QueryState isPending={detail.isPending} error={detail.error} label="organisation" />
         {d ? (
           <>
-            <PageIntro
-              aside={
-                <Actions
-                  key={`${d.plan.applicant_cap}-${d.plan.budget.workspace_limit_inr}`}
-                  workspaceId={workspaceId}
-                  cap={d.plan.applicant_cap}
-                  budget={d.plan.budget.workspace_limit_inr}
-                />
-              }
-            >
-              {d.members.length === 1 ? "1 person" : `${d.members.length} people`}, member since {shortDate(d.workspace.created_at)}.
-            </PageIntro>
+            {!d.plan.budget.allowed ? (
+              <Note tone="warning" title="AI processing is paused for today">
+                {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget has been reached." : "This organisation's daily AI budget has been reached."} It resets at midnight IST.
+              </Note>
+            ) : null}
             <FigureStrip>
               <StatCard
                 label="Listings"
@@ -144,13 +151,8 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                 meter={{ used: d.plan.budget.workspace_spent_inr, limit: d.plan.budget.workspace_limit_inr, unit: "rupees", format: inr }}
               />
             </FigureStrip>
-            {!d.plan.budget.allowed ? (
-              <Note tone="warning" title="AI processing is paused for today">
-                {d.plan.budget.scope === "platform" ? "Hirevine's daily AI budget has been reached." : "This organisation's daily AI budget has been reached."} It resets at midnight IST.
-              </Note>
-            ) : null}
             <Section title="Members" description="The organisation's administrators manage its members. Reset a password here only when no administrator can sign in.">
-              <Table>
+              <TableCard className="flex-none"><Table fill>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -181,10 +183,10 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </Table></TableCard>
             </Section>
             <Section title="Quota history" description="All changes to the listing quota and applicant limit, with their source and reason.">
-              <Table>
+              <TableCard className="flex-none"><Table fill>
                 <TableHeader>
                   <TableRow>
                     <TableHead>When</TableHead>
@@ -215,11 +217,11 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+              </Table></TableCard>
             </Section>
             <Section title="Listings" description="Applicant usage and moderation.">
               {d.listings.length ? (
-                <Table>
+                <TableCard className="flex-none"><Table fill>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Role</TableHead>
@@ -250,14 +252,13 @@ export function WorkspacePage({ workspaceId }: { workspaceId: string }) {
                       );
                     })}
                   </TableBody>
-                </Table>
+                </Table></TableCard>
               ) : (
                 <p className="text-sm text-muted-foreground">No listings yet.</p>
               )}
             </Section>
           </>
         ) : null}
-      </div>
     </AdminShell>
   );
 }

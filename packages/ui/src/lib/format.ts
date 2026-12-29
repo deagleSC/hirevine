@@ -55,3 +55,6 @@ export const duration = (minutes: number) =>
 /** Rupees as Indian teams read them: ₹1,234.50. */
 export const inr = (v: number | null | undefined) =>
   v === null || v === undefined ? "–" : `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** A share as a whole percentage: "84%". */
+export const pct = (share: number | null | undefined) => (share == null ? "–" : `${Math.round(share * 100)}%`);

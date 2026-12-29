@@ -6,7 +6,6 @@ import { Button } from "@hirevine/ui/components/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@hirevine/ui/components/sheet";
 import { Spinner } from "@hirevine/ui/components/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@hirevine/ui/components/tooltip";
 
 const AssistantChat = lazy(() => import("./assistant-chat").then((m) => ({ default: m.AssistantChat })));
 
@@ -28,10 +27,9 @@ function useAtLeast(px: number) {
 const TITLE = "Ask about candidates";
 const ABOUT = "Ask about candidate progress, pending decisions and scores.";
 
-/** "Ask about candidates" answers questions about one listing's pipeline. Where there's room for
- *  both it sits on the left of the page, with a draggable border like the listing editor's; on smaller screens it
- *  opens over the page. On wide screens it starts open. What the manager chooses, and the width, are remembered. */
-export function AssistantDock({ listingId, owner, children }: { listingId: string; owner: string; children: ReactNode }) {
+/** Whether the chat about a listing's candidates is open, and how: beside the page where there's room for both, or over
+ *  it on smaller screens. On wide screens it starts open. What the manager chooses is remembered. */
+export function useAssistant() {
   const beside = useAtLeast(1280);
   const roomy = useAtLeast(1400);
   const [choice, setChoice] = useState(() => localStorage.getItem(COLLAPSED));
@@ -44,7 +42,26 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
   // Following a link in an answer: get out of the way of the page it opens.
   const href = useRouterState({ select: (s) => s.location.href });
   useEffect(() => setSheet(false), [href]);
+  return { beside, docked, sheet: sheet && !beside, setSheet, fold, open: () => (beside ? fold(false) : setSheet(true)) };
+}
 
+export type Assistant = ReturnType<typeof useAssistant>;
+
+/** Opens the chat, from the top bar. Gone while the chat sits beside the page. */
+export function AssistantButton({ assistant }: { assistant: Assistant }) {
+  if (assistant.docked) return null;
+  return (
+    <Button size="sm" variant="ai" aria-label={`Open ${TITLE}`} className="max-md:w-8 max-md:px-0" onClick={assistant.open}>
+      <Sparkles aria-hidden />
+      <span className="max-md:hidden">{TITLE}</span>
+    </Button>
+  );
+}
+
+/** "Ask about candidates" answers questions about one listing's pipeline. It sits on the left of the page, with a
+ *  draggable border like the listing editor's, or opens over it. The width is remembered. */
+export function AssistantDock({ listingId, owner, assistant, children }: { listingId: string; owner: string; assistant: Assistant; children: ReactNode }) {
+  const { docked, sheet, setSheet, fold } = assistant;
   const chat = (
     <Suspense fallback={<div role="status" aria-label="Opening the chat" className="flex flex-1 items-center justify-center"><Spinner /></div>}>
       <AssistantChat listingId={listingId} owner={owner} />
@@ -53,19 +70,6 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
 
   return (
     <div className="flex min-h-0 flex-1">
-      {/* Closed, the chat leaves a strip on the edge it opens from, so nothing on the page is covered. */}
-      {beside && !docked ? (
-        <div className="flex w-12 shrink-0 flex-col items-center border-r py-3">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button size="icon-sm" variant="ghost" aria-label={`Open ${TITLE}`} onClick={() => fold(false)}>
-                <Sparkles className="text-violet-foreground" aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="right">{TITLE}</TooltipContent>
-          </Tooltip>
-        </div>
-      ) : null}
       {/* The page's panel is always here, so opening or closing the chat never resets the page. */}
       <ResizablePanelGroup direction="horizontal" autoSaveId="hirevine-candidate-chat" className="min-h-0 flex-1">
         {docked ? (
@@ -89,18 +93,7 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
           <div className="flex h-full min-w-0 flex-col">{children}</div>
         </ResizablePanel>
       </ResizablePanelGroup>
-      {beside ? null : (
-        <Button
-          variant="outline"
-          className="fixed right-4 bottom-4 z-20 h-12 rounded-full bg-background shadow-lg max-sm:w-12 max-sm:p-0 sm:px-5 dark:bg-card"
-          aria-label={`Open ${TITLE}`}
-          onClick={() => setSheet(true)}
-        >
-          <Sparkles className="text-violet-foreground" aria-hidden />
-          <span className="max-sm:hidden">{TITLE}</span>
-        </Button>
-      )}
-      <Sheet open={sheet && !beside} onOpenChange={setSheet}>
+      <Sheet open={sheet} onOpenChange={setSheet}>
         <SheetContent tall className="flex w-full flex-col gap-0 sm:max-w-lg">
           <SheetHeader className="border-b">
             <SheetTitle>{TITLE}</SheetTitle>

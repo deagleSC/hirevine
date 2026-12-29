@@ -44,7 +44,7 @@ export function ReadMore({ children, className }: { children: string; className?
         {children}
       </p>
       {long ? (
-        <Button type="button" variant="link" size="sm" className="h-6 px-0 font-semibold text-foreground" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <Button type="button" variant="link" size="sm" className="h-6 px-0 font-semibold text-inherit" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
           {open ? "Read less" : "Read more"}
         </Button>
       ) : null}
@@ -244,7 +244,7 @@ export function ChangeCard({ groups, status, busy = false, onApply, onDiscard, o
   return (
     <ChatCard
       data-testid="proposal"
-      icon={<Sparkles className="size-4 text-violet-foreground" aria-hidden />}
+      icon={<Sparkles className="size-4 text-ai-ink dark:text-ai-2" aria-hidden />}
       title={count === 1 ? "Suggested change" : "Suggested changes"}
       badge={closed ? <Badge variant={closed.variant}>{closed.label}</Badge> : null}
       footer={

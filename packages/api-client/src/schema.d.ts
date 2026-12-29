@@ -88,7 +88,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Page */
+        /** Enquiry Page */
         get: operations["admin_enquiries"];
         put?: never;
         post?: never;
@@ -878,26 +878,6 @@ export interface paths {
         get: operations["application_mine_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/application/applications/mine/{application_id}/withdraw": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Withdraw
-         * @description Withdraw an application: it leaves the ranking and consent to AI processing is withdrawn with it.
-         */
-        post: operations["application_withdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2170,6 +2150,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/outcome/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["outcome_export_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/exports/{export_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["outcome_export_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/outcome/listings/{listing_id}/candidates": {
         parameters: {
             query?: never;
@@ -2230,6 +2244,26 @@ export interface paths {
          * @description Draft this candidate's message again from the evidence, replacing any edits.
          */
         post: operations["outcome_redraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outcome/listings/{listing_id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create
+         * @description Export the named candidates, or everyone on the listing for a CSV. Recorded in the audit log.
+         */
+        post: operations["outcome_export"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2624,6 +2658,10 @@ export interface components {
             items: components["schemas"]["AdminAuditEntry"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminBudgetOverride */
         AdminBudgetOverride: {
@@ -2836,6 +2874,10 @@ export interface components {
             items: components["schemas"]["AdminEnquiry"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminEnquirySetStatus */
         AdminEnquirySetStatus: {
@@ -2886,6 +2928,10 @@ export interface components {
             items: components["schemas"]["AdminFailure"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminGrant */
         AdminGrant: {
@@ -2953,6 +2999,10 @@ export interface components {
             items: components["schemas"]["AdminInvite"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminJobs */
         AdminJobs: {
@@ -2960,6 +3010,10 @@ export interface components {
             items: components["schemas"]["AdminServiceJobs"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminListing */
         AdminListing: {
@@ -3031,6 +3085,10 @@ export interface components {
             items: components["schemas"]["AdminListing"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminListingUsage */
         AdminListingUsage: {
@@ -3147,6 +3205,10 @@ export interface components {
             items: components["schemas"]["AdminServiceHealth"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminServiceJobs */
         AdminServiceJobs: {
@@ -3315,6 +3377,10 @@ export interface components {
             items: components["schemas"]["AdminSupportRequest"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminSupportReply */
         AdminSupportReply: {
@@ -3453,6 +3519,10 @@ export interface components {
             items: components["schemas"]["AdminUser"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminVendor */
         AdminVendor: {
@@ -3599,6 +3669,10 @@ export interface components {
             items: components["schemas"]["AdminWorkspaceRow"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** AdminWorkspacePlan */
         AdminWorkspacePlan: {
@@ -3937,6 +4011,10 @@ export interface components {
             items: components["schemas"]["CandidateApplication"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /**
          * CandidateOutcome
@@ -4063,6 +4141,10 @@ export interface components {
             items: components["schemas"]["QueueRow"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /**
          * CandidatesSummary
@@ -4299,6 +4381,10 @@ export interface components {
             items: components["schemas"]["LoggedDecision"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** CursorPage[SavedReportSummary] */
         CursorPage_SavedReportSummary_: {
@@ -4306,6 +4392,10 @@ export interface components {
             items: components["schemas"]["SavedReportSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** DayCount */
         DayCount: {
@@ -4382,6 +4472,38 @@ export interface components {
             quote: string;
             /** Url */
             url?: string | null;
+        };
+        /** Export */
+        Export: {
+            /** Candidates */
+            candidates: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Filename */
+            filename: string | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "csv";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Listing Id
+             * Format: uuid
+             */
+            listing_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "preparing" | "ready" | "failed" | "expired";
         };
         /** Extension */
         Extension: {
@@ -5092,6 +5214,10 @@ export interface components {
             items: components["schemas"]["ListingOverview"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** ListingPage */
         ListingPage: {
@@ -5099,6 +5225,10 @@ export interface components {
             items: components["schemas"]["ListingSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** ListingSummary */
         ListingSummary: {
@@ -5338,6 +5468,45 @@ export interface components {
              */
             team_size: "1-10" | "11-50" | "51-200" | "201-1000" | "1000+";
         };
+        /** NewExport */
+        NewExport: {
+            /**
+             * Application Ids
+             * @description Whom to export. Empty with a CSV: everyone on the listing
+             * @default []
+             */
+            application_ids: string[];
+            /**
+             * Evidence
+             * @description Each score with the evidence behind it
+             * @default true
+             */
+            evidence: boolean;
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format: "pdf" | "csv";
+            /**
+             * Hide Names
+             * @description Show each candidate by number, without contact details
+             * @default false
+             */
+            hide_names: boolean;
+            /**
+             * Notes
+             * @description The team's decision and notes
+             * @default true
+             */
+            notes: boolean;
+            /**
+             * Transcript
+             * @description The whole interview, word for word
+             * @default false
+             */
+            transcript: boolean;
+        };
         /**
          * NewListing
          * @description A listing started from the form instead of the chat: details plus the five default steps.
@@ -5520,6 +5689,10 @@ export interface components {
             items: components["schemas"]["Notification"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
             /** Unread */
             unread: number;
         };
@@ -6321,6 +6494,10 @@ export interface components {
             items: components["schemas"]["PublicListingSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** PublicListingSummary */
         PublicListingSummary: {
@@ -6636,6 +6813,10 @@ export interface components {
             items: components["schemas"]["Resume"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** ResumeUpload */
         ResumeUpload: {
@@ -7114,6 +7295,10 @@ export interface components {
             items: components["schemas"]["SupportRequest"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /**
          * TakeHomeCandidate
@@ -7460,6 +7645,10 @@ export interface components {
             items: components["schemas"]["VersionSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /** Page */
+            page?: number | null;
+            /** Total */
+            total?: number | null;
         };
         /** VersionSummary */
         VersionSummary: {
@@ -7635,6 +7824,7 @@ export interface operations {
                 target_id?: string | null;
                 workspace_id?: string | null;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -7669,6 +7859,7 @@ export interface operations {
                 status?: ("new" | "contacted" | "invited" | "closed") | null;
                 q?: string;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -7831,6 +8022,7 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -7960,6 +8152,7 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -8029,6 +8222,7 @@ export interface operations {
                 hidden?: boolean | null;
                 ids?: string[] | null;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -8293,6 +8487,7 @@ export interface operations {
                 topic?: ("account" | "listings" | "application" | "problem" | "data" | "other") | null;
                 q?: string;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -8492,6 +8687,7 @@ export interface operations {
                 q?: string;
                 role?: string | null;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -8661,6 +8857,7 @@ export interface operations {
             query?: {
                 q?: string;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -8887,6 +9084,7 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -9080,6 +9278,7 @@ export interface operations {
             query?: {
                 listing_id?: string | null;
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;
@@ -9109,37 +9308,6 @@ export interface operations {
         };
     };
     application_mine_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                application_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CandidateApplication"];
-                };
-            };
-            /** @description An error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    application_withdraw: {
         parameters: {
             query?: never;
             header?: never;
@@ -10805,6 +10973,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string | null;
+                page?: number | null;
                 ids?: string[] | null;
             };
             header?: never;
@@ -11143,6 +11312,7 @@ export interface operations {
                 q?: string;
                 limit?: number;
                 cursor?: string | null;
+                page?: number | null;
             };
             header?: never;
             path?: never;
@@ -11206,6 +11376,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string | null;
+                page?: number | null;
+                unread_only?: boolean;
             };
             header?: never;
             path?: never;
@@ -11313,6 +11485,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyOutcome"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    outcome_export_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    outcome_export_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             /** @description An error */
@@ -11447,6 +11681,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CandidateOutcome"];
+                };
+            };
+            /** @description An error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    outcome_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewExport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
                 };
             };
             /** @description An error */
@@ -11716,6 +11985,7 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
+                page?: number | null;
                 limit?: number;
             };
             header?: never;

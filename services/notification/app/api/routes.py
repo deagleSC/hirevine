@@ -14,7 +14,7 @@ from fastapi.responses import StreamingResponse
 
 from hirevine_core.auth import CurrentPrincipal
 from hirevine_core.db import Database
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, PageNumber, decode, turn
 
 from app.api import schemas
 from app.config import Settings
@@ -38,12 +38,13 @@ def _view(row: dict[str, Any]) -> schemas.Notification:
 
 @public.get("/notifications", response_model=schemas.NotificationPage, operation_id="notification_list")
 async def list_notifications(request: Request, principal: CurrentPrincipal, limit: PageLimit = DEFAULT_LIMIT,
-                             cursor: str | None = None) -> schemas.NotificationPage:
+                             cursor: str | None = None, page: PageNumber | None = None,
+                             unread_only: bool = False) -> schemas.NotificationPage:
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await repo.page(tx, limit + 1, decode(cursor))
+        rows, rest = await turn(
+            lambda n, o: repo.page(tx, n, decode(cursor), o, unread_only=unread_only), page, limit, "updated_at")
         unread = await repo.unread(tx)
-    rows, next_cursor = cut(rows, limit, "updated_at")
-    return schemas.NotificationPage(items=[_view(r) for r in rows], unread=unread, next_cursor=next_cursor)
+    return schemas.NotificationPage(items=[_view(r) for r in rows], unread=unread, **rest)
 
 
 @public.post("/notifications/read", response_model=schemas.Unread, operation_id="notification_mark_read")

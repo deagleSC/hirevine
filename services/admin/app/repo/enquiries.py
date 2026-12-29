@@ -20,8 +20,8 @@ async def get(tx: Tx, enquiry_id: uuid.UUID, *, lock: bool = False) -> dict[str,
 
 
 async def page(tx: Tx, *, status: str | None, q: str, before: tuple[datetime, uuid.UUID] | None,
-               limit: int) -> list[dict[str, Any]]:
-    where, params = ["true"], {"n": limit}
+               limit: int, offset: int = 0) -> list[dict[str, Any]]:
+    where, params = ["true"], {"n": limit, "o": offset}
     if status:
         where.append("status = :s")
         params["s"] = status
@@ -31,8 +31,8 @@ async def page(tx: Tx, *, status: str | None, q: str, before: tuple[datetime, uu
     if before:
         where.append("(created_at, id) < (:at, :id)")
         params |= {"at": before[0], "id": before[1]}
-    return await tx.fetch_all(f"select * from enquiries where {' and '.join(where)} "
-                              "order by created_at desc, id desc limit :n", params)
+    return await tx.fetch_all(f"select *, count(*) over () as total from enquiries where {' and '.join(where)} "
+                              "order by created_at desc, id desc limit :n offset :o", params)
 
 
 async def set_status(tx: Tx, enquiry_id: uuid.UUID, status: str, invite_id: uuid.UUID | None = None) -> None:

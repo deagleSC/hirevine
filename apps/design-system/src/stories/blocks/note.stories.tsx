@@ -19,7 +19,7 @@ export const AllTones: Story = {
       <Note tone="success" title="Listing published">Candidates can apply now.</Note>
       <Note tone="info" title="How scores work">Each criterion cites the line it came from.</Note>
       <Note tone="ai" title="AI summary">Generated from the resume and the rubric only.</Note>
-      <Note tone="danger" title="Couldn't publish">Your plan allows 2 listings.</Note>
+      <Note tone="destructive" title="Couldn't publish">Your plan allows 2 listings.</Note>
     </div>
   ),
 };

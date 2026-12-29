@@ -8,21 +8,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-key hover:brightness-110 active:shadow-pressed active:brightness-95",
+        default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
         destructive:
-          "bg-danger text-danger-foreground shadow-raised-sm hover:shadow-raised active:shadow-pressed focus-visible:ring-destructive/40",
+          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
-          "bg-card text-card-foreground shadow-raised-sm hover:shadow-raised active:bg-muted active:shadow-pressed aria-expanded:bg-muted aria-expanded:shadow-pressed",
-        /** Pressed in, and stays in. */
-        selected: "bg-selected text-selected-foreground shadow-pressed hover:brightness-110",
+          "border bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        /** Navy: something chosen, or the second of two actions that matter. */
         secondary:
-          "bg-secondary text-secondary-foreground shadow-raised-sm hover:shadow-raised active:shadow-pressed",
-        /** For the attention panel only: ink on yellow. */
-        attention:
-          "bg-attention-foreground text-attention shadow-key hover:brightness-125 active:shadow-pressed",
+          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/85",
         ghost:
-          "hover:bg-muted hover:shadow-well active:shadow-pressed aria-expanded:bg-muted aria-expanded:shadow-well",
+          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-link hover:opacity-80",
+        /** Opens a conversation with the AI, with a Sparkles icon. One per screen, never on a decision a person makes. */
+        ai: "bg-ai-deep bg-size-[160%_100%] font-semibold text-ai-foreground shadow-xs transition-[background-position,box-shadow,scale] duration-(--motion-slow) hover:bg-position-[60%_0]",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

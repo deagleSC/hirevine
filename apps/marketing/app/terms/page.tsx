@@ -2,15 +2,15 @@ import { PageHeading, Prose } from "@/components/page-parts";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Terms",
-  description: "The terms for using the Hirevine preview, for hiring teams and for candidates.",
+  title: "Terms of service",
+  description: "The terms for using Hirevine during the preview, for hiring teams and for candidates, including usage limits and how AI is used in screening.",
   path: "/terms",
 });
 
 export default function TermsPage() {
   return (
     <>
-      <PageHeading title="Terms" intro="Last updated 16 November 2026. Draft for the preview, pending legal review." />
+      <PageHeading title="Terms of service" intro="Last updated 16 November 2026. Draft for the preview, pending legal review." />
       <Prose>
         <h2>The preview</h2>
         <p>

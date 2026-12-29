@@ -1,9 +1,11 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, type ReactNode } from "react";
 
+import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
+import { pageSearch } from "@hirevine/web-core/pages";
 import { AuthPage, CrashScreen, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
@@ -16,7 +18,7 @@ import { ManagerShell } from "./routes/shell";
 import { SignUpPage } from "./routes/sign-up";
 import { SupportPage, SupportRequestPage } from "./routes/support";
 
-const TAGLINE = "Hiring that shows its work.";
+const TAGLINE = ["Every applicant assessed.", "Every decision explained."] as const;
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -28,15 +30,11 @@ function SignIn() {
       mode="sign-in"
       role="manager"
       tagline={TAGLINE}
-      title="Sign in to Hirevine"
-      description="For hiring managers and their teams."
+      title="Welcome back"
+      description="Sign in with your email and password."
       marketingUrl={APP_URLS.marketing}
       onDone={() => history.push(safeRedirect(search.redirect))}
-      switchLink={
-        <>
-          New to Hirevine? <a href={`${APP_URLS.marketing}/hiring-teams#contact`} className="text-link hover:opacity-80">Contact us</a>
-        </>
-      }
+      switchLink={<Button asChild variant="ghost"><a href={`${APP_URLS.marketing}/hiring-teams#contact`}>Request access</a></Button>}
     />
   );
 }
@@ -81,7 +79,9 @@ const CandidatesPage = lazy(() => import("./routes/candidates").then((m) => ({ d
 const candidatesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/listings/$listingId/candidates",
-  validateSearch: (s: Record<string, unknown>): CandidatesSearch & { application?: string; select?: string } => ({
+  validateSearch: (s: Record<string, unknown>): CandidatesSearch & { application?: string; select?: string; export?: string; page?: number } => ({
+    ...pageSearch(s),
+    ...(typeof s.export === "string" && s.export ? { export: s.export } : {}),
     ...(typeof s.q === "string" && s.q ? { q: s.q } : {}),
     ...(s.show === "waiting" || STAGE_ORDER.includes(s.show as never) ? { show: s.show as Filter } : {}),
     ...(typeof s.sort === "string" && s.sort in SORTS ? { sort: s.sort as Sort } : {}),
@@ -100,8 +100,8 @@ const candidatesRoute = createRoute({
   },
   component: function CandidatesRoute() {
     const { listingId } = candidatesRoute.useParams();
-    const { application: _, ...search } = candidatesRoute.useSearch();
-    return <Protected><CandidatesPage key={listingId} listingId={listingId} {...search} /></Protected>;
+    const { application: _, export: exported, page: __, ...search } = candidatesRoute.useSearch();
+    return <Protected><CandidatesPage key={listingId} listingId={listingId} exported={exported} {...search} /></Protected>;
   },
 });
 
@@ -237,8 +237,8 @@ export const router = createRouter({
   routeTree,
   // The marker beside the current page slides to the next one (packages/ui/src/styles/motion.css).
   defaultViewTransition: true,
-  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to listings" />,
-  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to listings" />,
+  defaultNotFoundComponent: () => <NotFoundScreen homeHref="/" homeLabel="Go to Home" />,
+  defaultErrorComponent: ({ error }) => <CrashScreen error={error} homeHref="/" homeLabel="Go to Home" />,
 });
 
 declare module "@tanstack/react-router" {

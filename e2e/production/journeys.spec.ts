@@ -2,14 +2,14 @@ import { mkdirSync } from "node:fs";
 
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import { advanceWhenScored, applyAsNewCandidate, CANDIDATE, draftFromJd, hold, MANAGER, openCandidate, publish, resolveFlags, SCORED_MS, signUp } from "../tests/helpers";
+import { advanceWhenScored, applyAsNewCandidate, CANDIDATE, draftFromJd, hold, MANAGER, openCandidate, publish, resolveFlags, SCORED_MS, signUp, typedInterview } from "../tests/helpers";
 
 // The production journeys: one hiring round on the deployed apps, with real models, as a manager, two candidates and
 // an admin. Each test is one step of the same round, so a failure names the step that broke and the rest are skipped.
 // Assertions are about what the product promises (a scored stage, a released outcome), never a model's exact words.
 //
-// Not covered here: the voice call itself, which needs someone to talk. The interview runs in typed mode, which the
-// server still accepts; see the "AI interview" step.
+// Not covered here: the voice call itself, which needs someone to talk. The interview is answered
+// in writing through the API, which the server still accepts; see the "AI interview" step.
 const ADMIN = process.env.E2E_ADMIN_URL!;
 const MARKETING = process.env.E2E_MARKETING_URL!;
 const RUN = process.env.E2E_RUN_ID!;
@@ -113,7 +113,7 @@ test("the public site, the job board and all three sign-in pages load", async ()
   await visitor.goto(MARKETING);
   await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
   await visitor.goto(`${CANDIDATE}/jobs`);
-  await expect(visitor.getByRole("searchbox")).toBeVisible();
+  await expect(visitor.getByRole("searchbox", { name: "Search jobs" })).toBeVisible();
   // Hiring accounts are by invitation: without a link there is nothing to fill in.
   await visitor.goto(`${MANAGER}/sign-up`);
   await expect(visitor.getByRole("heading", { name: "Hiring accounts require an invitation" })).toBeVisible();
@@ -180,10 +180,10 @@ test("manager: reads the scored resume with its evidence, asks about candidates,
 test("take-home: the candidate hands in a document and it is reviewed", async () => {
   await openStage("Open assignment");
   await meera.waitForURL(/\/take-home$/);
-  await meera.getByRole("tab", { name: "Document" }).click();
+  await meera.getByRole("button", { name: "Upload file" }).click();
   await meera.getByLabel("Document to submit").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
-  await meera.getByRole("button", { name: "Submit", exact: true }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await meera.getByRole("button", { name: "Send take-home" }).click();
+  await meera.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click();
   await expect(meera.getByText("Assignment submitted")).toBeVisible({ timeout: 60_000 });
   await settleScore("Meera Iyer");
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
@@ -202,52 +202,30 @@ test("online assessment: the candidate answers, reconnects, submits, and it is g
     await expect(open.or(meera.getByRole("radio").first())).toBeVisible();
     if (await open.isVisible()) await open.fill(OPEN_ANSWER);
     else await meera.getByRole("radio").first().check();
-    await expect(meera.getByText("All answers saved").first()).toBeVisible();
+    await expect(meera.getByText("Saved", { exact: true }).first()).toBeVisible();
   }
   await meera.reload();
   await expect(meera.getByRole("timer")).toBeVisible();
   await expect(meera.getByRole("radio").first()).toBeChecked();
   await shot(meera, "04-candidate-assessment");
-  await meera.getByRole("button", { name: "Submit assessment" }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Submit", exact: true }).click();
+  await meera.getByRole("button", { name: "Finish assessment" }).click();
+  await meera.getByRole("dialog").getByRole("button", { name: "Finish", exact: true }).click();
   await expect(meera.getByText("Assessment submitted")).toBeVisible();
   await settleScore("Meera Iyer");
   await advanceWhenScored(manager, listingUrl, "Meera Iyer");
 });
 
-test("AI interview: voice is offered; a typed interview is held, ended and scored", async () => {
-  // Production interviews are voice calls, which a browser with no one speaking can't hold. The page only shows the
-  // typed composer when the server has no voice, so the browser is told that. Everything after it is the real server.
-  let voiceOffered: boolean | undefined;
-  await meera.route(/\/v1\/interview\/sessions\//, async (route) => {
-    const response = await route.fetch();
-    if (!response.ok()) return route.fulfill({ response });
-    const body = await response.json();
-    if (typeof body.voice_available === "boolean") {
-      voiceOffered ??= body.voice_available;
-      body.voice_available = false;
-    }
-    return route.fulfill({ response, json: body });
-  });
+test("AI interview: voice is offered; an interview is held in writing, ended and scored", async () => {
+  // Production interviews are voice calls, which a browser with no one speaking can't hold. The answers go to the
+  // real server in writing, and the page shows the same interview.
   await openStage("Open interview");
   await meera.waitForURL(/\/interview$/);
-  await expect(meera.getByText("How it works", { exact: true })).toBeVisible({ timeout: 90_000 });
+  await expect(meera.getByRole("heading", { name: "Before your AI interview" })).toBeVisible({ timeout: 90_000 });
+  const interview = await typedInterview(meera);
   // E2E_VOICE=off is for rehearsing this suite against a local stack, which has no LiveKit project.
-  if (process.env.E2E_VOICE !== "off") expect(voiceOffered, "voice interviews should be switched on").toBe(true);
-  await meera.getByRole("button", { name: "Enter full screen" }).click();
-  await meera.getByRole("checkbox", { name: /interviewer is an AI/ }).check();
-  await meera.getByRole("button", { name: "Start interview" }).click();
-  await meera.getByRole("dialog").getByRole("button", { name: "Start" }).click();
-  const answer = meera.getByRole("textbox", { name: "Your answer" });
-  await expect(answer).toBeVisible({ timeout: 60_000 });
-  const turns = meera.getByRole("list", { name: "Interview so far" }).getByRole("listitem");
-  for (const text of INTERVIEW_ANSWERS) {
-    const before = await turns.count();
-    await answer.fill(text);
-    await meera.getByRole("button", { name: "Send answer" }).click();
-    // The answer, and the interviewer's next question.
-    await expect.poll(() => turns.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(before + 2);
-  }
+  if (process.env.E2E_VOICE !== "off") expect(interview.voiceAvailable, "voice interviews should be switched on").toBe(true);
+  await interview.start();
+  for (const text of INTERVIEW_ANSWERS) await interview.answer(text);
   await shot(meera, "05-candidate-interview");
   await meera.getByRole("button", { name: "End interview" }).click();
   await hold(meera.getByRole("dialog").getByRole("button", { name: "Hold to end and submit" }));
@@ -299,7 +277,7 @@ test("admin: every service is up, a listing grant reaches the manager, and a lis
   await expect(listing.getByText("Hidden", { exact: true })).toBeVisible();
   const visitor = await person("visitor");
   await visitor.goto(`${CANDIDATE}/jobs`);
-  await visitor.getByRole("searchbox").fill(COMPANY);
+  await visitor.getByRole("searchbox", { name: "Search jobs" }).fill(COMPANY);
   await expect(visitor.getByText("No matching jobs")).toBeVisible();
   await visitor.context().close();
   await listing.getByRole("button", { name: "Restore" }).click();
@@ -334,8 +312,8 @@ test("outcome: the manager closes the listing and releases, and both candidates 
   await expect(manager.getByText(/^Released /)).toBeVisible();
 
   for (const [page, url, decision] of [
-    [meera, meeraApplication, "You have been shortlisted"],
-    [ravi, ravi.url(), "Your application was not successful"],
+    [meera, meeraApplication, "You're on the shortlist"],
+    [ravi, ravi.url(), "You were not selected this time"],
   ] as const) {
     await expect(async () => {
       await page.goto(url);
@@ -350,7 +328,7 @@ test("analytics: the listing's funnel shows both candidates and every completed 
   await expect(async () => {
     await manager.goto(`${listingUrl}/analytics`);
     const funnel = manager.getByRole("table", { name: "Pipeline funnel" });
-    for (const row of [/^Applied 2/, /Completed take-home 1/, /Completed online assessment 1/, /Completed AI interview 1/, /Shortlisted 1/]) {
+    for (const row of [/^Applied \d+ 2 /, /Completed take-home \d+ 1 /, /Completed online assessment \d+ 1 /, /Completed AI interview \d+ 1 /, /Shortlisted \d+ 1 /]) {
       await expect(funnel.getByRole("row", { name: row })).toBeAttached({ timeout: 10_000 });
     }
   }).toPass({ timeout: 120_000, intervals: [3_000] });

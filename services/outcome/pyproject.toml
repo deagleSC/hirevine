@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "Outcomes: absolute and relative scores frozen at close, feedback drafted from cited evidence, edited and released to every candidate at once"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-  "hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "langgraph>=1.0",
+  "hirevine-core", "hirevine-events", "hirevine-ai", "hirevine-pipeline", "langgraph>=1.0", "fpdf2>=2.8",
 ]
+
+[dependency-groups]
+# Tests read the exported PDFs back.
+dev = ["pymupdf>=1.26,<2"]
 
 [tool.uv]
 package = false

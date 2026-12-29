@@ -24,10 +24,11 @@ async def save(tx: Tx, *, workspace_id: uuid.UUID, kind: str, start: date, end: 
     return row
 
 
-async def page(tx: Tx, limit: int, after: Position | None) -> list[dict[str, Any]]:
+async def page(tx: Tx, limit: int, after: Position | None, offset: int = 0) -> list[dict[str, Any]]:
     where = "where (created_at, id) < (:at, :id)" if after else ""
-    return await tx.fetch_all(f"select {_HEAD} from reports {where} order by created_at desc, id desc limit :n",
-                              {"n": limit, **({"at": after[0], "id": after[1]} if after else {})})
+    return await tx.fetch_all(f"select {_HEAD}, count(*) over () as total from reports {where} "
+                              "order by created_at desc, id desc limit :n offset :o",
+                              {"n": limit, "o": offset, **({"at": after[0], "id": after[1]} if after else {})})
 
 
 async def get(tx: Tx, report_id: uuid.UUID) -> dict[str, Any] | None:

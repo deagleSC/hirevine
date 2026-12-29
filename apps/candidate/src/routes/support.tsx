@@ -27,7 +27,7 @@ export function SupportPage({ topic }: { topic?: SupportTopic }) {
 /** One support request and its replies. */
 export function SupportRequestPage({ requestId }: { requestId: string }) {
   return (
-    <CandidateShell title="Support request" crumbs={[{ title: "Contact support", href: "/support" }]}>
+    <CandidateShell title="Support request" full back={{ title: "Contact support", href: "/support" }}>
       <SupportRequestScreen api={api} requestId={requestId} />
     </CandidateShell>
   );

@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, House, Mic, MessagesSquare, Search, Send, UserRoundCheck } from "lucide-react";
+import { Bell, ListChecks, Mic, MessagesSquare, Search, Send, UserRoundCheck } from "lucide-react";
 import { ThemeProvider } from "next-themes";
 import { expect, within } from "storybook/test";
 
-import { AppPane, PaneSection } from "@hirevine/ui/blocks/app-pane";
-import { AppShell } from "@hirevine/ui/blocks/app-shell";
+import { AssessmentTimer } from "@hirevine/ui/blocks/assessment";
+import { PaneSection } from "@hirevine/ui/blocks/pane-section";
 import { StepBar, TaskSteps, TaskTime } from "@hirevine/ui/blocks/task";
+import { TaskShell, TopShell } from "@hirevine/ui/blocks/top-shell";
 import { Button } from "@hirevine/ui/components/button";
 
 /** What a candidate needs to know about a task: how long is left, how long it takes, and what happens in it. */
@@ -50,48 +51,57 @@ export const Progress: Story = {
 };
 
 const shell = {
-  product: "Candidate",
-  user: { name: "Cal Candidate", email: "candidate@example.com" },
-  onSignOut: () => {},
+  account: { user: { name: "Cal Candidate", email: "candidate@example.com" }, onSignOut: () => {}, preferencesHref: "#preferences" },
   nav: [
-    { title: "My applications", short: "Applications", href: "#home", icon: House, active: true },
-    { title: "Find jobs", short: "Jobs", href: "#jobs", icon: Search },
-    { title: "Notifications", href: "#notifications", icon: Bell, count: 2, phoneOnly: true },
+    { title: "Jobs", href: "#jobs", icon: Search },
+    { title: "Applications", href: "#applications", icon: ListChecks, active: true },
+    { title: "Inbox", href: "#inbox", icon: Bell, count: 2, phoneOnly: true },
   ],
 };
 
-/** One task filling the shell: the body scrolls and the action stays at the foot. */
-export const Pane: Story = {
+/** A page with one main action: the page scrolls and the action stays at the foot. */
+export const Page: Story = {
   parameters: { layout: "fullscreen" },
   decorators: [(S) => <ThemeProvider attribute="class" defaultTheme="dark"><S /></ThemeProvider>],
   render: () => (
-    <AppShell {...shell} title="Take-home assignment" crumbs={[{ title: "Application", href: "#application" }]} fill phoneNav="none">
-      <AppPane
-        foot={
-          <>
-            <span className="text-sm text-muted-foreground">Submissions cannot be changed.</span>
-            <Button><Send aria-hidden /> Submit</Button>
-          </>
-        }
-      >
-        <TaskTime deadline="2026-12-26T13:51:00Z" minutes={240} now={NOW} />
-        <PaneSection title="The brief" description="Written by the hiring team.">
-          <p className="text-sm">Build a small payments API in Python with PostgreSQL.</p>
-        </PaneSection>
-      </AppPane>
-    </AppShell>
+    <TopShell
+      {...shell}
+      title="Take-home assignment"
+      back={{ title: "Senior Backend Engineer", href: "#application" }}
+      foot={
+        <>
+          <span className="text-sm text-muted-foreground max-sm:hidden">Submissions cannot be changed.</span>
+          <Button className="max-sm:w-full"><Send aria-hidden /> Submit</Button>
+        </>
+      }
+    >
+      <TaskTime deadline="2026-12-26T13:51:00Z" minutes={240} now={NOW} />
+      <PaneSection title="The brief" description="Written by the hiring team.">
+        <p className="text-sm">Build a small payments API in Python with PostgreSQL.</p>
+      </PaneSection>
+    </TopShell>
   ),
 };
 
-/** On a phone, an app with a few destinations keeps them in a bar at the foot instead of behind a menu. */
+/** On a phone the pages are in a bar at the foot instead of behind a menu. */
 export const PhoneTabs: Story = {
   name: "Phone tab bar",
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "mobile" } },
-  decorators: Pane.decorators,
+  decorators: Page.decorators,
   render: () => (
-    <AppShell {...shell} title="My applications" phoneNav="tabs">
+    <TopShell {...shell} title="Applications">
       <StepBar done={1} total={5} />
-    </AppShell>
+    </TopShell>
+  ),
+};
+
+/** A task with a clock has nothing to wander off to: its name, the time left, and the way back. */
+export const Timed: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => (
+    <TaskShell title="Online assessment" context="Senior Backend Engineer" homeHref="#application" end={<AssessmentTimer secondsLeft={1458} />}>
+      <p className="p-6 text-sm">One question at a time.</p>
+    </TaskShell>
   ),
 };

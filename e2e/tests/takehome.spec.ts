@@ -56,14 +56,14 @@ async function openTakeHome(candidate: Page) {
   await candidate.getByRole("link", { name: "Open assignment" }).click();
   await candidate.waitForURL(/\/take-home$/);
   await expect(candidate.getByRole("heading", { name: "Take-home assignment", level: 1 })).toBeVisible();
-  await expect(candidate.getByRole("heading", { name: "Evaluation criteria" })).toBeVisible();
+  await expect(candidate.getByRole("heading", { name: "How it is scored" })).toBeVisible();
 }
 
 async function handInRepository(candidate: Page, url: string) {
-  await candidate.getByRole("tab", { name: "GitHub repository" }).click();
+  await candidate.getByRole("button", { name: "GitHub repo" }).click();
   await candidate.getByLabel("Repository link").fill(url);
-  await candidate.getByRole("button", { name: "Submit", exact: true }).click();
-  await candidate.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await candidate.getByRole("button", { name: "Send take-home" }).click();
+  await candidate.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click();
 }
 
 test("refused hand-ins say why, a document is reviewed with quotes, and planted instructions are flagged", async ({ browser }) => {
@@ -82,18 +82,18 @@ test("refused hand-ins say why, a document is reviewed with quotes, and planted 
   await expect(candidate.getByRole("region", { name: "Previous attempts" })).toBeVisible();
 
   // An oversized document is refused before it is uploaded.
-  await candidate.getByRole("tab", { name: "Document" }).click();
+  await candidate.getByRole("button", { name: "Upload file" }).click();
   await candidate.getByLabel("Document to submit").setInputFiles({
     name: "huge.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(10 * 1024 * 1024 + 10, 32),
   });
-  await candidate.getByRole("button", { name: "Submit", exact: true }).click();
-  await candidate.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await candidate.getByRole("button", { name: "Send take-home" }).click();
+  await candidate.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click();
   await expect(candidate.getByText("The file is larger than 10 MB.")).toBeVisible();
 
   // A Markdown document is accepted.
   await candidate.getByLabel("Document to submit").setInputFiles({ name: "approach.md", mimeType: "text/markdown", buffer: Buffer.from(APPROACH) });
-  await candidate.getByRole("button", { name: "Submit", exact: true }).click();
-  await candidate.getByRole("dialog").getByRole("button", { name: "Submit" }).click();
+  await candidate.getByRole("button", { name: "Send take-home" }).click();
+  await candidate.getByRole("dialog").getByRole("button", { name: "Send", exact: true }).click();
   await expect(candidate.getByText("Assignment submitted")).toBeVisible({ timeout: 30_000 });
   await expect(candidate.getByText("approach.md")).toBeVisible();
 

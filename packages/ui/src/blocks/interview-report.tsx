@@ -92,14 +92,14 @@ const ENDED: Record<string, string> = {
   inactivity: "Closed after one minute without a response",
 };
 
-const LEVEL_TONE = ["bg-muted", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
+const LEVEL_TONE = ["bg-quiet", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
 
 function Level({ level, label }: { level: number; label: string }) {
   return (
     <span className="flex items-center gap-2">
       <span className="flex gap-0.5" aria-hidden>
         {[1, 2, 3, 4].map((n) => (
-          <span key={n} className={cn("h-2 w-4 rounded-full", n <= level ? LEVEL_TONE[level] : "bg-muted")} />
+          <span key={n} className={cn("h-2 w-4 rounded-full", n <= level ? LEVEL_TONE[level] : "bg-quiet")} />
         ))}
       </span>
       <span className="w-20 text-right text-sm tabular-nums">
@@ -159,7 +159,7 @@ export function InterviewReport(props: InterviewReportProps) {
           {override ? (
             <Badge variant="outline">Adjusted by your team</Badge>
           ) : score !== null ? (
-            <Badge variant="violet">
+            <Badge variant="ai">
               <Sparkles aria-hidden /> AI scored
             </Badge>
           ) : null}

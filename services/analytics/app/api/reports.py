@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query, Request
 
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, PageNumber, cut, decode, turn
 
 from app.api import schemas
 from app.api.common import claims_of, db_of, services_of
@@ -59,11 +59,12 @@ async def generate(body: schemas.NewReport, request: Request, principal: Princip
 
 @router.get("", response_model=CursorPage[schemas.SavedReportSummary], operation_id="analytics_reports")
 async def saved(request: Request, principal: Principal = Manager, cursor: str | None = None,
+                page: PageNumber | None = None,
                 limit: PageLimit = DEFAULT_LIMIT) -> CursorPage[schemas.SavedReportSummary]:
     """The organisation's saved reports, newest first."""
     async with db_of(request).transaction(claims_of(principal)) as tx:
-        rows, after = cut(await repo.page(tx, limit + 1, decode(cursor)), limit, "created_at")
-    return CursorPage(items=[schemas.SavedReportSummary.model_validate(r) for r in rows], next_cursor=after)
+        rows, rest = await turn(lambda n, o: repo.page(tx, n, decode(cursor), o), page, limit, "created_at")
+    return CursorPage(items=[schemas.SavedReportSummary.model_validate(r) for r in rows], **rest)
 
 
 @router.get("/{report_id}", response_model=schemas.SavedReport, operation_id="analytics_report")

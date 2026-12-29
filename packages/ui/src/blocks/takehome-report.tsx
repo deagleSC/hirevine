@@ -94,14 +94,14 @@ const SKIPPED: Record<string, string> = {
   empty: "empty",
 };
 
-const LEVEL_TONE = ["bg-muted", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
+const LEVEL_TONE = ["bg-quiet", "bg-destructive", "bg-warning-foreground", "bg-success-foreground", "bg-teal-foreground"] as const;
 
 function Level({ level, label }: { level: number; label: string }) {
   return (
     <span className="flex items-center gap-2">
       <span className="flex gap-0.5" aria-hidden>
         {[1, 2, 3, 4].map((n) => (
-          <span key={n} className={cn("h-2 w-4 rounded-full", n <= level ? LEVEL_TONE[level] : "bg-muted")} />
+          <span key={n} className={cn("h-2 w-4 rounded-full", n <= level ? LEVEL_TONE[level] : "bg-quiet")} />
         ))}
       </span>
       <span className="w-20 text-right text-sm tabular-nums">
@@ -152,7 +152,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
           {override ? (
             <Badge variant="outline">Adjusted by your team</Badge>
           ) : score !== null ? (
-            <Badge variant="violet">
+            <Badge variant="ai">
               <Sparkles aria-hidden /> AI reviewed
             </Badge>
           ) : null}
@@ -186,7 +186,7 @@ export function TakeHomeReport(props: TakeHomeReportProps) {
         </div>
 
         {submission ? (
-          <section aria-label="Submission" className="flex flex-col gap-1 well p-3 text-sm">
+          <section aria-label="Submission" className="flex flex-col gap-1 rounded-lg border bg-muted p-3 text-sm">
             {submission.kind === "github" ? (
               <>
                 <span className="flex flex-wrap items-center gap-2">

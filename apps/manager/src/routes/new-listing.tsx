@@ -86,7 +86,7 @@ export function NewListingPage() {
   const drafting = opening || !!steps?.some((s) => s.node !== "classify_input");
 
   return (
-    <ManagerShell title="New listing" crumbs={[{ title: "Listings", href: "/" }]} fill>
+    <ManagerShell title="New listing" crumbs={[{ title: "Home", href: "/" }]} fill>
       <div className="flex min-h-0 flex-1">
         <section aria-label="Assistant" className="flex min-h-0 min-w-0 flex-[2] flex-col">
           <BuilderChat

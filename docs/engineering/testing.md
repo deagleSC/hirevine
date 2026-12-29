@@ -26,7 +26,7 @@ Install Chromium once with `pnpm --filter @hirevine/design-system exec playwrigh
 | `plan` | An admin grants a third listing; an admin hides a listing |
 | `assessment` | A timed attempt survives a reload and is graded; it hands itself in when time runs out |
 | `takehome` | Bad hand-ins are refused, planted instructions are flagged, a GitHub hand-in is pinned and reviewed |
-| `interview` | A typed interview survives a reload and is scored; it hands itself in when time runs out |
+| `interview` | An interview, answered through the API because there is no voice here, survives a reload and is scored; it hands itself in when time runs out |
 | `outcome` | Closing freezes scores; one release reaches every candidate |
 | `journey` | The whole loop, from job description to released outcome, analytics and reports |
 | `support` | A manager and a visitor contact support; an admin answers; the manager reads the reply |

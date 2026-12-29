@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { Schemas } from "@hirevine/api-client";
 import { LinkDialog, type OneTimeLink } from "@hirevine/ui/blocks/link-dialog";
 import { Note } from "@hirevine/ui/blocks/note";
+import { TableCard, TableCardHead } from "@hirevine/ui/blocks/table-card";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@hirevine/ui/components/dialog";
@@ -78,7 +79,7 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           {children}
-          {error ? <Note tone="danger" title={error} /> : null}
+          {error ? <Note tone="destructive" title={error} /> : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>
               {children ? "Cancel" : "Keep invitation"}
@@ -275,24 +276,22 @@ export function TeamPage() {
   return (
     <ManagerShell
       title="Team"
-      actions={
-        team.data ? (
-          <Button size="sm" onClick={() => setInviting(true)}>
-            <UserPlus aria-hidden /> Invite member
-          </Button>
-        ) : null
-      }
-    >
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <p className="text-muted-foreground">All members of {organisation} have access to the same listings and candidates.</p>
-          {team.data ? (
-            <Button variant="outline" size="sm" className="max-md:h-11" onClick={() => setRenaming(true)}>
+      full
+      head={{
+        description: `All members of ${organisation} have access to the same listings and candidates.`,
+        actions: team.data ? (
+          <>
+            <Button variant="outline" onClick={() => setRenaming(true)}>
               Rename organisation
             </Button>
-          ) : null}
-        </div>
-        {team.error ? <Note tone="danger" title={errorMessage(team.error)}>{team.error instanceof ApiError && team.error.detail ? <p>{team.error.detail}</p> : null}</Note> : null}
+            <Button onClick={() => setInviting(true)}>
+              <UserPlus aria-hidden /> Invite member
+            </Button>
+          </>
+        ) : null,
+      }}
+    >
+        {team.error ? <Note tone="destructive" title={errorMessage(team.error)}>{team.error instanceof ApiError && team.error.detail ? <p>{team.error.detail}</p> : null}</Note> : null}
         {team.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading your team">
             <Skeleton className="h-10" />
@@ -300,9 +299,8 @@ export function TeamPage() {
           </div>
         ) : null}
         {team.data ? (
-          <section className="flex flex-col gap-3" aria-labelledby="people">
-            <h2 id="people" className="type-section">Members</h2>
-            <Table>
+          <TableCard role="region" aria-labelledby="people" className="min-h-56 flex-[2]" head={<TableCardHead id="people" title="Members" />}>
+            <Table fill>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
@@ -357,12 +355,11 @@ export function TeamPage() {
                 ))}
               </TableBody>
             </Table>
-          </section>
+          </TableCard>
         ) : null}
         {team.data?.invites.length ? (
-          <section className="flex flex-col gap-3" aria-labelledby="invited">
-            <h2 id="invited" className="type-section">Invited</h2>
-            <Table>
+          <TableCard role="region" aria-labelledby="invited" className="min-h-40" head={<TableCardHead id="invited" title="Invited" />}>
+            <Table fill>
               <TableHeader>
                 <TableRow>
                   <TableHead>Email</TableHead>
@@ -390,9 +387,8 @@ export function TeamPage() {
                 ))}
               </TableBody>
             </Table>
-          </section>
+          </TableCard>
         ) : null}
-      </div>
       <InviteDialog open={inviting} organisation={organisation} onClose={() => setInviting(false)} onMade={setMade} />
       <RenameDialog key={organisation} open={renaming} name={organisation} onClose={() => setRenaming(false)} />
       <MemberDialog key={asking ? `${asking.what}-${asking.member.id}` : "none"} asking={asking} onClose={() => setAsking(null)} onMade={setMade} />

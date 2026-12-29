@@ -7,7 +7,7 @@
 // How much moves is settled here too, so nothing moves before the app has loaded for someone who turned it off.
 
 /** The page background in each theme (--background in globals.css), for the browser's own bars. */
-export const THEME_COLOR = { dark: "#222325", light: "#E8EBED" };
+export const THEME_COLOR = { dark: "#1A1A1A", light: "#E8EBED" };
 
 function applyTheme(colors) {
   const root = document.documentElement;

@@ -186,3 +186,26 @@ class DecisionRow(BaseModel):
 
 class Decisions(BaseModel):
     rows: list[DecisionRow]
+
+
+# ---- exports --------------------------------------------------------------------------------------
+
+
+class NewExport(BaseModel):
+    format: Literal["pdf", "csv"] = "pdf"
+    application_ids: list[uuid.UUID] = Field(default=[], max_length=1000,
+                                             description="Whom to export. Empty with a CSV: everyone on the listing")
+    evidence: bool = Field(default=True, description="Each score with the evidence behind it")
+    notes: bool = Field(default=True, description="The team's decision and notes")
+    transcript: bool = Field(default=False, description="The whole interview, word for word")
+    hide_names: bool = Field(default=False, description="Show each candidate by number, without contact details")
+
+
+class Export(BaseModel):
+    id: uuid.UUID
+    listing_id: uuid.UUID
+    format: Literal["pdf", "csv"]
+    status: Literal["preparing", "ready", "failed", "expired"]
+    filename: str | None
+    candidates: int
+    expires_at: datetime

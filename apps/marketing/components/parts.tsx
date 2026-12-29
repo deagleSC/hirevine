@@ -11,9 +11,23 @@ import { CONTAINER } from "@/lib/site";
 export function Row({ id, label, children }: { id?: string; label: string; children: ReactNode }) {
   return (
     <Arrive as="section" id={id} className="grid scroll-mt-16 gap-5 border-t py-12 lg:grid-cols-[13.75rem_minmax(0,1fr)] lg:gap-12 lg:py-16">
-      <h2 className="font-heading text-sm font-semibold text-muted-foreground">{label}</h2>
+      <h2 className="font-heading text-xl font-semibold">{label}</h2>
       <div>{children}</div>
     </Arrive>
+  );
+}
+
+/** Points with a mark in front of each: a tick unless said otherwise. */
+export function Ticks({ points, icon: Icon = Check }: { points: string[]; icon?: LucideIcon }) {
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {points.map((p) => (
+        <li key={p} className="flex gap-2.5 text-muted-foreground">
+          <Icon className="mt-1 size-4 shrink-0" aria-hidden />
+          {p}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -29,17 +43,10 @@ export function Feature({ eyebrow, title, body, points, flip, children }: {
   return (
     <Arrive as="section" className={cn("grid items-center gap-7 border-t py-14 lg:gap-14 lg:py-18", flip ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
       <div className={cn("flex flex-col gap-3.5", flip && "lg:order-2")}>
-        <p className="font-heading text-sm font-semibold text-link">{eyebrow}</p>
-        <h2 className="type-feature">{title}</h2>
+        <p className="font-heading text-sm font-semibold text-muted-foreground">{eyebrow}</p>
+        <h2 className="type-feature text-balance">{title}</h2>
         <p className="text-lg leading-relaxed text-muted-foreground">{body}</p>
-        <ul className="mt-1 flex flex-col gap-2.5">
-          {points.map((p) => (
-            <li key={p} className="flex gap-2.5 text-muted-foreground">
-              <Check className="mt-1 size-4 shrink-0 text-link" aria-hidden />
-              {p}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-1"><Ticks points={points} /></div>
       </div>
       <div className="relative min-w-0">{children}</div>
     </Arrive>
@@ -78,7 +85,7 @@ export function Closing({ title, action }: { title: string; action: { label: str
   return (
     <section className="border-t">
       <Arrive className={`${CONTAINER} flex flex-wrap items-end justify-between gap-8 py-16 lg:py-24`}>
-        <h2 className="type-closing max-w-3xl">{title}</h2>
+        <h2 className="type-closing max-w-3xl text-balance">{title}</h2>
         <BigButton href={action.href}>{action.label}</BigButton>
       </Arrive>
     </section>

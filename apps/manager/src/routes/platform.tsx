@@ -30,7 +30,7 @@ function PlatformCheck() {
         <CardDescription>Sends a test event from the template service and waits for its consumer to apply it.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {send.error ? <Note tone="danger" title={errorMessage(send.error)} /> : null}
+        {send.error ? <Note tone="destructive" title={errorMessage(send.error)} /> : null}
         {!pingId ? <p className="text-muted-foreground">No test event sent yet.</p> : null}
         {pingId && !ping?.delivered ? (
           <p className="flex items-center gap-2" role="status">

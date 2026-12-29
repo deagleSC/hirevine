@@ -63,7 +63,7 @@ function ConfirmFlag({ listing, flag, onClose }: { listing: Listing; flag: Flag 
             <Textarea id={id} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} minLength={10} maxLength={500} required />
             <FieldDescription>At least 10 characters.</FieldDescription>
           </Field>
-          {confirm.error ? <Note tone="danger" title={errorMessage(confirm.error)} /> : null}
+          {confirm.error ? <Note tone="destructive" title={errorMessage(confirm.error)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
@@ -131,7 +131,7 @@ export function FlaggedLines({ listing, onEdit, testId, disabled }: {
         ))}
       </ul>
       {disabled ? <p className="text-sm text-muted-foreground">{disabled}</p> : null}
-      {fix.error ? <Note tone="danger" title={errorMessage(fix.error)} /> : null}
+      {fix.error ? <Note tone="destructive" title={errorMessage(fix.error)} /> : null}
       <ConfirmFlag listing={listing} flag={keeping} onClose={() => setKeeping(null)} />
     </>
   );
@@ -155,7 +155,7 @@ export function PublishError({ error }: { error: unknown }) {
   if (!error) return null;
   if (isProblem(error, "plan_limit")) {
     return (
-      <Note tone="danger" title={error.message}>
+      <Note tone="destructive" title={error.message}>
         <p>{error.detail}</p>
         <p>
           <Link to="/plan" className="font-medium text-link hover:opacity-80">
@@ -169,7 +169,7 @@ export function PublishError({ error }: { error: unknown }) {
       </Note>
     );
   }
-  return <Note tone="danger" title={errorMessage(error)}>{isProblem(error, "publish_blocked") ? "Your draft has been saved." : null}</Note>;
+  return <Note tone="destructive" title={errorMessage(error)}>{isProblem(error, "publish_blocked") ? "Your draft has been saved." : null}</Note>;
 }
 
 /** What has to be true before a listing can go live, with a way to fix each thing that isn't. */

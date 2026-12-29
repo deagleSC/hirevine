@@ -31,18 +31,18 @@ test("a hiring team writes to us, is invited from their enquiry, and starts thei
   await visitor.goto(`${MANAGER}/sign-up`);
   await expect(visitor.getByRole("heading", { name: "Hiring accounts require an invitation" })).toBeVisible();
   await expect(visitor.getByLabel("Password")).toHaveCount(0);
-  await expect(visitor.getByRole("link", { name: "Contact us" })).toHaveAttribute("href", `${MARKETING}/hiring-teams#contact`);
+  await expect(visitor.getByRole("link", { name: "Request access" })).toHaveAttribute("href", `${MARKETING}/hiring-teams#contact`);
 
   await visitor.goto(`${MARKETING}/hiring-teams#contact`);
   await visitor.getByLabel("Your name").fill("Asha Rao");
   await visitor.getByLabel("Work email").fill(email);
-  await visitor.getByLabel("Company", { exact: true }).fill(company);
-  await visitor.getByRole("button", { name: "Contact us" }).click();
+  await visitor.getByRole("textbox", { name: "Company", exact: true }).fill(company);
+  await visitor.getByRole("button", { name: "Request access" }).click();
   await expect(visitor.getByText("Select your company size")).toBeVisible();
   await visitor.getByLabel("Company size").click();
   await visitor.getByRole("option", { name: "11 to 50" }).click();
-  await visitor.getByLabel("What are your hiring needs?").fill("Two backend engineers, about 300 applicants each.");
-  await visitor.getByRole("button", { name: "Contact us" }).click();
+  await visitor.getByLabel("What are you hiring for?").fill("Two backend engineers, about 300 applicants each.");
+  await visitor.getByRole("button", { name: "Request access" }).click();
   await expect(visitor.getByText("Thank you. Your enquiry has been received")).toBeVisible();
 
   // It is an enquiry, not a support request.
@@ -115,7 +115,7 @@ test("an admin runs their team: invites, roles, a lost password and removal", as
   await expect(member.getByTestId("workspace-name")).toHaveText(company);
 
   // A member hires, but doesn't manage the team.
-  await expect(member.getByRole("link", { name: "Team" })).toHaveCount(0);
+  await expect(member.getByRole("link", { name: "Team", exact: true })).toHaveCount(0);
   await member.goto(`${MANAGER}/team`);
   await expect(member.getByRole("button", { name: "Invite member" })).toHaveCount(0);
   await expect(member.getByRole("main").getByRole("table")).toHaveCount(0);

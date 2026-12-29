@@ -24,7 +24,7 @@ export const TASKS: Partial<Record<Stage["node_type"], Task>> = {
 
 export const running = (s: Stage) => s.status_text === "In progress";
 
-/** Finished for the candidate: they withdrew, or the decision is out. */
+/** Finished for the candidate: the decision is out, or the application is closed. */
 export const finished = (a: Application) => a.status === "withdrawn" || a.outcome_released;
 
 /** Applications waiting on the candidate: running tasks first, then the nearest deadline. */

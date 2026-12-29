@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
 
-type Tone = "success" | "warning" | "destructive" | "secondary";
+import type { Vendor } from "../lib/integrations";
+
+type Tone = "success" | "warning" | "destructive" | "muted";
 type Look = [tone: Tone, icon: LucideIcon, label: string];
 
 const LOOKS = {
@@ -12,17 +14,24 @@ const LOOKS = {
   degraded: ["warning", TriangleAlert, "Degraded"],
   slow: ["warning", TriangleAlert, "Slow"],
   down: ["destructive", CircleX, "Down"],
-  unknown: ["secondary", CircleHelp, "Unknown"],
+  unknown: ["muted", CircleHelp, "Unknown"],
   live: ["success", CircleCheck, "Live"],
   passed: ["success", CircleCheck, "Passed"],
   failed: ["destructive", CircleX, "Failed"],
-  building: ["secondary", RotateCw, "Building"],
-  running: ["secondary", RotateCw, "Running"],
-  skipped: ["secondary", CircleHelp, "Skipped"],
-  cancelled: ["secondary", CircleHelp, "Cancelled"],
+  building: ["muted", RotateCw, "Building"],
+  running: ["muted", RotateCw, "Running"],
+  skipped: ["muted", CircleHelp, "Skipped"],
+  cancelled: ["muted", CircleHelp, "Cancelled"],
 } satisfies Record<string, Look>;
 
 export type Status = keyof typeof LOOKS;
+
+/** How an integration is: what it reports, unless we are close to a limit of our own. */
+export function VendorBadge({ vendor: v }: { vendor: Vendor }) {
+  const near = v.figures.reduce<string | null>((worst, f) => (f.level === "over" ? "over" : f.level === "warning" && worst !== "over" ? "warning" : worst), null);
+  if (v.health !== "ok" || !near) return <StatusBadge status={v.health} />;
+  return <Badge variant={near === "over" ? "destructive" : "warning"}><TriangleAlert aria-hidden /> {near === "over" ? "At its limit" : "Near a limit"}</Badge>;
+}
 
 /** One word for how something is doing, the same on every page. */
 export function StatusBadge({ status }: { status: Status }) {

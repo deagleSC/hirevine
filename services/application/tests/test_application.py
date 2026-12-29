@@ -240,8 +240,8 @@ async def test_unscorable_resume_fails_and_the_manager_scores_it(client: AsyncCl
     assert cur["recommendation"] == "advance" and "strong payments" in cur["override_note"]
 
 
-async def test_withdraw_and_workspace_isolation(client: AsyncClient, services: FakeServices, settings: Settings,
-                                                dispatcher: RecordingDispatcher) -> None:
+async def test_other_candidates_and_workspaces_see_nothing(client: AsyncClient, services: FakeServices,
+                                                           settings: Settings) -> None:
     listing = services.add_listing()
     r, candidate = await apply(client, services, settings, listing=listing)
     app_id = r.json()["id"]
@@ -253,24 +253,25 @@ async def test_withdraw_and_workspace_isolation(client: AsyncClient, services: F
     assert other.json()["items"] == []
     assert (await client.get(f"/v1/application/applications/{app_id}",
                              headers=auth("manager", workspace_id=uuid.uuid4()))).status_code == 404
-
+    # There's no withdrawing one application: consent ends with the account.
     r = await client.post(f"/v1/application/applications/mine/{app_id}/withdraw",
                           headers=auth("candidate", candidate))
-    assert r.json()["status"] == "withdrawn" and r.json()["current_stage"]["state"] == "withdrawn"
-    assert any(e.type == "application.withdrawn" for e in dispatcher.sent)
-    detail = (await client.get(f"/v1/application/applications/{app_id}",
-                               headers=auth("manager", workspace_id=listing.workspace_id))).json()
-    assert detail["consents"][0]["withdrawn_at"] is not None
+    assert r.status_code == 404
 
 
 async def test_account_deletion_withdraws_and_anonymises(client: AsyncClient, services: FakeServices,
-                                                         settings: Settings, db: Database) -> None:
+                                                         settings: Settings, db: Database,
+                                                         dispatcher: RecordingDispatcher) -> None:
     listing = services.add_listing()
     r, candidate = await apply(client, services, settings, listing=listing, current_city="Pune")
     await deliver(db, "user.deleted", listing.workspace_id, {"user_id": str(candidate)})
     row = (await client.get(f"/v1/application/listings/{listing.id}/candidates",
                             headers=auth("manager", workspace_id=listing.workspace_id))).json()["items"][0]
     assert row["status"] == "withdrawn" and row["candidate_name"] == "" and row["fields"]["current_city"] == ""
+    assert any(e.type == "application.withdrawn" for e in dispatcher.sent)
+    detail = (await client.get(f"/v1/application/applications/{r.json()['id']}",
+                               headers=auth("manager", workspace_id=listing.workspace_id))).json()
+    assert detail["consents"][0]["withdrawn_at"] is not None
 
 
 async def test_plan_service_admits_and_a_failed_apply_gives_the_place_back(
@@ -436,6 +437,12 @@ async def test_snapshot_is_for_the_builder_and_keeps_to_the_workspace(client: As
     manager = auth("manager", workspace_id=listing.workspace_id)
     assert (await client.get(url, params={"workspace_id": str(listing.workspace_id)}, headers=manager)).status_code in (
         401, 403)
+    # One candidate's record, for an exported report: the page the team sees, and only their workspace's.
+    record, outcome = f"/internal/applications/{a.json()['id']}/record", outcome_token(settings)
+    r = await client.get(record, params={"workspace_id": str(listing.workspace_id)}, headers=outcome)
+    assert r.json()["listing_title"] and r.json()["history"]
+    r = await client.get(record, params={"workspace_id": str(uuid.uuid4())}, headers=outcome)
+    assert r.status_code == 404
 
 
 # ---- closing a listing (Phase 7) ------------------------------------------------------------------

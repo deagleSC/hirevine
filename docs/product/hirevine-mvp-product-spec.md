@@ -122,7 +122,7 @@ The demo covers the full loop from JD to outcome for one manager, plus the free 
 - Application tracker showing the current stage, the time left and how long each step takes, what happens next, and when to expect a decision.
 - Final outcome and feedback after release.
 - In-app notification centre.
-- Data rights: download own data, withdraw an application, delete account.
+- Data rights: download own data, delete account. Someone who wants to withdraw an application or their consent writes to support; there is no button for it.
 
 **Admin app**
 
@@ -347,14 +347,14 @@ India's Digital Personal Data Protection Act is the law the MVP must meet first;
 **Product requirements**
 
 - **Human decision.** No candidate is stopped or rejected without a manager action (see the advancement rule).
-- **Notice and consent.** A clear, standalone notice before applying says what data is collected, which stages use AI, the purpose, and how to withdraw consent or complain. Consent is explicit, versioned and stored, with a separate consent for the voice interview. Withdrawing is as easy as giving it.
+- **Notice and consent.** A clear, standalone notice before applying says what data is collected, which stages use AI, the purpose, and how to withdraw consent or complain. Consent is explicit, versioned and stored, with a separate consent for the voice interview. Withdrawing should be as easy as giving it: today it goes through support, so check that with the lawyer before the public launch.
 - **Disclosure.** The interviewer says it is an AI.
 - **Explanation.** Every score shows its cited evidence; stopped candidates get plain-language feedback and a way to ask for human review.
 - **Minimisation.** Names, photos, contact details, age, gender, caste, religion and similar signals are redacted before any model call. CTC and notice period are shown to the manager but never sent to scoring models. Interview audio is not stored.
 - **Accessibility.** The alternative to a voice interview for candidates who can't use voice is still to be designed (moved out of the MVP on Dec 23, 2026). It has to exist before the public launch, in line with India's Rights of Persons with Disabilities Act.
 - **Bias testing.** Each scoring node has name-swap and gender-signal evals (including Indian names across regions and communities) that must stay within re-run noise, rerun on every prompt or model change.
 - **Manager inputs.** JDs and interviewer context are checked for discriminatory requirements, such as age limits, gender or "native speaker".
-- **Data rights.** Candidates can access, correct, export and delete their data, and withdraw consent, from the app. A named grievance contact answers complaints.
+- **Data rights.** Candidates can access, correct, export and delete their data, and withdraw consent, by writing to support. A named grievance contact answers complaints.
 - **Breaches.** An incident runbook covers notifying affected people and the Data Protection Board promptly, as the Rules require.
 
 **Laws this design is shaped by**

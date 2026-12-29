@@ -1,20 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { FileText, ShieldCheck, Upload } from "lucide-react";
+import { FileText, Upload } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
-import { AppPane } from "@hirevine/ui/blocks/app-pane";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@hirevine/ui/components/field";
 import { Input } from "@hirevine/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@hirevine/ui/components/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@hirevine/ui/components/select";
-import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
+import { cn } from "@hirevine/ui/lib/utils";
 import { ApiError, errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -63,7 +61,7 @@ function CtcField({ id, label, value, onChange }: { id: string; label: string; v
 export function ApplyPage({ listingId }: { listingId: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const ids = { file: useId(), cur: useId(), exp: useId(), notice: useId(), city: useId(), consent: useId() };
+  const ids = { form: useId(), file: useId(), cur: useId(), exp: useId(), notice: useId(), city: useId(), consent: useId() };
   const fileInput = useRef<HTMLInputElement>(null);
   const [resume, setResume] = useState<Resume | null>(null);
   const [form, setForm] = useState({ current: "", expected: "", notice: "", city: "", relocate: "" });
@@ -117,144 +115,121 @@ export function ApplyPage({ listingId }: { listingId: string }) {
   const ready = !!resume && consent && !submit.isPending;
 
   return (
-    <CandidateShell title="Apply" tabTitle={job.data ? `Apply for ${job.data.title}` : undefined} crumbs={[{ title: "Find jobs", href: "/jobs" }, { title: job.data?.title || "Job", href: `/jobs/${listingId}` }]} fill task>
+    <CandidateShell
+      title="Apply"
+      tabTitle={job.data ? `Apply for ${job.data.title}` : undefined}
+      back={{ title: [job.data?.title || "Job", job.data?.company].filter(Boolean).join(" · "), href: `/jobs/${listingId}` }}
+      head={{ description: resume ? "Add your details, then send your application" : "Start with your resume" }}
+      foot={
+        <>
+          <p className={cn("text-sm text-muted-foreground", ready && "max-sm:hidden")} role="status">
+            {!resume ? "Add your resume to continue." : !consent ? "Accept the notice to continue." : "Ready to send."}
+          </p>
+          <Button type="submit" form={ids.form} className="max-sm:flex-1" disabled={!ready || job.data?.open === false}>
+            {submit.isPending ? <Spinner /> : null} Send application
+          </Button>
+        </>
+      }
+    >
       <form
-        className="flex min-h-0 flex-1 flex-col"
+        id={ids.form}
+        className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) submit.mutate();
         }}
       >
-        <AppPane
-          foot={
-            <>
-              <p className="text-sm text-muted-foreground" role="status">{!resume ? "Upload your resume to continue." : !consent ? "Accept the notice to continue." : "Ready to submit."}</p>
-              <Button type="submit" className="max-sm:w-full" disabled={!ready || job.data?.open === false}>
-                {submit.isPending ? <Spinner /> : null} Submit application
-              </Button>
-            </>
-          }
-        >
-        {job.isPending ? <Skeleton className="h-10 w-80" /> : null}
-        {job.data ? (
-          <div>
-            <h2 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">{job.data.title}</h2>
-            <p className="text-muted-foreground">{[job.data.company, job.data.location].filter(Boolean).join(" · ")}</p>
-          </div>
-        ) : null}
         {job.data && !job.data.open ? <Note tone="warning" title="This job is no longer accepting applications" /> : null}
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Your resume</CardTitle>
-            <CardDescription>PDF or Word (.docx), up to 10 MB. Scanned documents are not supported.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+        <section aria-label="Your resume" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3 panel px-4 py-3" data-testid={resume ? "resume-ready" : undefined}>
+            <FileText className="size-5 shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate font-medium">{resume ? resume.filename : "Your resume"}</h2>
+              <p className="text-xs text-muted-foreground">{resume ? "Checked and ready to send" : "PDF or Word (.docx), up to 10 MB. Scanned documents are not supported."}</p>
+            </div>
+            <input
+              ref={fileInput}
+              id={ids.file}
+              aria-label="Resume file"
+              tabIndex={-1}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="sr-only"
+              data-testid="resume-input"
+              onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
             {resume ? (
-              <div className="flex items-center gap-3 rounded-md bg-muted px-3 py-2 text-sm" data-testid="resume-ready">
-                <FileText className="size-4" aria-hidden />
-                <span className="font-medium">{resume.filename}</span>
-                <span className="text-muted-foreground">ready</span>
-                <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={() => setResume(null)}>
-                  Change
-                </Button>
-              </div>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setResume(null)}>Replace</Button>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
-                <input
-                  ref={fileInput}
-                  id={ids.file}
-                  aria-label="Resume file"
-                  tabIndex={-1}
-                  type="file"
-                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                  className="sr-only"
-                  data-testid="resume-input"
-                  onChange={(e) => pick(e.target.files?.[0])}
-                />
-                <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={upload.isPending}>
-                  {upload.isPending ? <Spinner /> : <Upload aria-hidden />} {upload.isPending ? "Verifying your file" : "Upload resume"}
-                </Button>
+              <div className="flex min-w-0 flex-wrap gap-2 max-sm:w-full max-sm:flex-col">
                 {latest ? (
-                  <Button type="button" variant="secondary" className="min-w-0" onClick={() => setResume(latest)}>
-                    <FileText aria-hidden /> <span className="truncate">Use {latest.filename} ({date(latest.created_at)})</span>
+                  <Button type="button" variant="outline" className="min-w-0" onClick={() => setResume(latest)}>
+                    <span className="truncate">Use {latest.filename} ({date(latest.created_at)})</span>
                   </Button>
                 ) : null}
+                <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={upload.isPending}>
+                  {upload.isPending ? <Spinner /> : <Upload aria-hidden />} {upload.isPending ? "Checking your file" : "Upload resume"}
+                </Button>
               </div>
             )}
-            {rejected ? <Note tone="danger" title="This file cannot be used">{rejected}</Note> : null}
-            {upload.error ? <Note tone="danger" title={errorMessage(upload.error)} /> : null}
-          </CardContent>
-        </Card>
+          </div>
+          {rejected ? <Note tone="destructive" title="This file cannot be used">{rejected}</Note> : null}
+          {upload.error ? <Note tone="destructive" title={errorMessage(upload.error)} /> : null}
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Current employment</CardTitle>
-            <CardDescription>Optional. Shared only with the hiring team and never used in scoring.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup className="grid gap-4 md:grid-cols-2">
-              <CtcField id={ids.cur} label="Current CTC" value={form.current} onChange={(current) => setForm({ ...form, current })} />
-              <CtcField id={ids.exp} label="Expected CTC" value={form.expected} onChange={(expected) => setForm({ ...form, expected })} />
-              <Field>
-                <FieldLabel htmlFor={ids.notice}>Notice period</FieldLabel>
-                <Select value={form.notice} onValueChange={(notice) => setForm({ ...form, notice })}>
-                  <SelectTrigger id={ids.notice}>
-                    <SelectValue placeholder="Choose" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {NOTICE_PERIODS.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>
-                        {p.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor={ids.city}>Current city</FieldLabel>
-                <Input id={ids.city} value={form.city} maxLength={80} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-              </Field>
-              <FieldSet className="md:col-span-2">
-                <FieldLegend variant="label">Willing to relocate?</FieldLegend>
-                <RadioGroup value={form.relocate} onValueChange={(relocate) => setForm({ ...form, relocate })} className="flex gap-6">
-                  <Field orientation="horizontal">
-                    <RadioGroupItem value="yes" id={`${ids.city}-yes`} />
-                    <FieldLabel htmlFor={`${ids.city}-yes`} className="font-normal">Yes</FieldLabel>
-                  </Field>
-                  <Field orientation="horizontal">
-                    <RadioGroupItem value="no" id={`${ids.city}-no`} />
-                    <FieldLabel htmlFor={`${ids.city}-no`} className="font-normal">No</FieldLabel>
-                  </Field>
-                </RadioGroup>
-              </FieldSet>
-            </FieldGroup>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-5" aria-hidden /> {NOTICE.title}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <ul className="flex list-disc flex-col gap-2 pl-5 text-sm">
-              {NOTICE.points.map((p) => (
-                <li key={p}>{p}</li>
+        <FieldGroup className="grid gap-4 md:grid-cols-2">
+          <CtcField id={ids.cur} label="Current CTC" value={form.current} onChange={(current) => setForm({ ...form, current })} />
+          <CtcField id={ids.exp} label="Expected CTC" value={form.expected} onChange={(expected) => setForm({ ...form, expected })} />
+          <Field>
+            <FieldLabel htmlFor={ids.notice}>Notice period</FieldLabel>
+            <Select value={form.notice} onValueChange={(notice) => setForm({ ...form, notice })}>
+              <SelectTrigger id={ids.notice}>
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                {NOTICE_PERIODS.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={ids.city}>Current city</FieldLabel>
+            <Input id={ids.city} value={form.city} maxLength={80} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+          </Field>
+          <FieldSet className="md:col-span-2">
+            <FieldLegend variant="label">Willing to relocate?</FieldLegend>
+            <RadioGroup value={form.relocate} onValueChange={(relocate) => setForm({ ...form, relocate })} className="flex gap-6">
+              {[["yes", "Yes"], ["no", "No"]].map(([value, label]) => (
+                <Field key={value} orientation="horizontal" className="w-auto">
+                  <RadioGroupItem value={value!} id={`${ids.city}-${value}`} />
+                  <FieldLabel htmlFor={`${ids.city}-${value}`} className="font-normal">{label}</FieldLabel>
+                </Field>
               ))}
-            </ul>
-            <Field orientation="horizontal">
-              <Checkbox id={ids.consent} checked={consent} onCheckedChange={(v) => setConsent(v === true)} data-testid="consent" />
-              <FieldLabel htmlFor={ids.consent} className="font-normal">
-                I have read this notice and consent to AI processing of my application.
-              </FieldLabel>
-            </Field>
-          </CardContent>
-        </Card>
+            </RadioGroup>
+            <FieldDescription>These details are optional. The hiring team sees them, and they are never used in scoring.</FieldDescription>
+          </FieldSet>
+        </FieldGroup>
 
-        {submit.error ? <Note tone="danger" title={errorMessage(submit.error)}>{submit.error instanceof ApiError ? submit.error.detail : null}</Note> : null}
-        </AppPane>
+        <Note tone="info" title={NOTICE.title}>
+          <ul className="flex max-w-prose list-disc flex-col gap-1.5 pl-4">
+            {NOTICE.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </Note>
+        <Field orientation="horizontal">
+          <Checkbox id={ids.consent} checked={consent} onCheckedChange={(v) => setConsent(v === true)} data-testid="consent" />
+          <FieldLabel htmlFor={ids.consent} className="font-normal">
+            I have read this notice and consent to AI processing of my application.
+          </FieldLabel>
+        </Field>
+        {submit.error ? <Note tone="destructive" title={errorMessage(submit.error)}>{submit.error instanceof ApiError ? submit.error.detail : null}</Note> : null}
       </form>
     </CandidateShell>
   );

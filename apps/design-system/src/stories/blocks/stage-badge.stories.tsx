@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** One colour per stage: violet for the AI screen, teal for take-home and assessment, rose for the interview. */
+/** One colour per stage: blue for the AI screen, teal for take-home and assessment, rose for the interview. */
 export const AllStages: Story = {
   render: () => (
     <div className="flex flex-col gap-3">

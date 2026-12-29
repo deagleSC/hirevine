@@ -14,7 +14,16 @@ from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database
 from hirevine_core.errors import Problem
 from hirevine_core.http import call_internal
-from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, Ids, PageLimit, cut, decode, decode_number
+from hirevine_core.pagination import (
+    DEFAULT_LIMIT,
+    CursorPage,
+    Ids,
+    PageLimit,
+    PageNumber,
+    decode,
+    decode_number,
+    turn,
+)
 from hirevine_events import EventBus
 from hirevine_pipeline import PipelineDefinition, default_pipeline
 
@@ -60,15 +69,16 @@ async def _view(db: Database, claims: dict[str, Any], job_id: uuid.UUID) -> sche
 
 @public.get("/listings", response_model=schemas.ListingPage, operation_id="listing_list")
 async def list_listings(request: Request, principal: Principal = Manager, limit: PageLimit = DEFAULT_LIMIT,
-                        cursor: str | None = None, ids: Ids = None) -> schemas.ListingPage:
+                        cursor: str | None = None, page: PageNumber | None = None,
+                        ids: Ids = None) -> schemas.ListingPage:
     """The workspace's listings, newest first. `ids` asks for those listings alone, all in one page, such as for the
     titles of the listings another page shows."""
     _workspace(principal)
     limit = len(ids) if ids else limit
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await listings.list_for_workspace(tx, limit + 1, decode(cursor), ids)
-    rows, next_cursor = cut(rows, limit, "created_at")
-    return schemas.ListingPage(items=[domain.summary(r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(lambda n, o: listings.list_for_workspace(tx, n, decode(cursor), ids, o),
+                                page, limit, "created_at")
+    return schemas.ListingPage(items=[domain.summary(r) for r in rows], **rest)
 
 
 @public.post("/listings", response_model=schemas.Listing, status_code=status.HTTP_201_CREATED,
@@ -270,12 +280,12 @@ async def _workspace_name(request: Request, workspace_id: uuid.UUID) -> str:
 
 @public.get("/public/listings", response_model=schemas.PublicListingPage, operation_id="listing_board")
 async def board(request: Request, q: str = Query("", max_length=100), limit: PageLimit = DEFAULT_LIMIT,
-                cursor: str | None = None) -> schemas.PublicListingPage:
+                cursor: str | None = None, page: PageNumber | None = None) -> schemas.PublicListingPage:
     """Published listings, newest first. `q` matches words in the title, company, location or summary."""
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        rows = await listings.board(tx, query=q, limit=limit + 1, before=decode(cursor))
-    rows, next_cursor = cut(rows, limit, "published_at")
-    return schemas.PublicListingPage(items=[domain.public_summary(r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(lambda n, o: listings.board(tx, query=q, limit=n, before=decode(cursor), offset=o),
+                                page, limit, "published_at")
+    return schemas.PublicListingPage(items=[domain.public_summary(r) for r in rows], **rest)
 
 
 @public.get("/public/listings/{listing_id}", response_model=schemas.PublicListing, operation_id="listing_board_get")
@@ -374,16 +384,17 @@ async def internal_undo(listing_id: uuid.UUID, body: schemas.InternalUndo, reque
 @internal.get("/admin/listings", response_model=CursorPage[schemas.AdminListing])
 async def admin_listings(request: Request, q: str = Query("", max_length=100), status: str | None = None,
                          hidden: bool | None = None, workspace_id: uuid.UUID | None = None,
-                         ids: Ids = None, cursor: str | None = None,
+                         ids: Ids = None, cursor: str | None = None, page: PageNumber | None = None,
                          limit: int = Query(DEFAULT_LIMIT, ge=1, le=200),  # an organisation's page shows 200 at once
                          caller: str = require_service("admin")) -> CursorPage[schemas.AdminListing]:
     """Listings on the board, for moderation. A workspace's, or those named by `ids`, include drafts."""
     limit = len(ids) if ids else limit
     async with _db(request).transaction(SYSTEM_CLAIMS) as tx:
-        rows = await listings.admin_search(tx, query=q.strip(), status=status, hidden=hidden,
-                                           workspace_id=workspace_id, ids=ids, before=decode(cursor), limit=limit + 1)
-    rows, next_cursor = cut(rows, limit, "sort_at")
-    return CursorPage(items=[domain.admin_view(r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(
+            lambda n, o: listings.admin_search(tx, query=q.strip(), status=status, hidden=hidden, ids=ids,
+                                               workspace_id=workspace_id, before=decode(cursor), limit=n, offset=o),
+            page, limit, "sort_at")
+    return CursorPage(items=[domain.admin_view(r) for r in rows], **rest)
 
 
 @internal.post("/admin/listings/{listing_id}/moderation", response_model=schemas.AdminListing)

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 import { cn } from "@hirevine/ui/lib/utils";
 
@@ -29,26 +30,46 @@ function Themed({ name, alt, sizes, priority, className, width, height }: Props 
   ));
 }
 
-/** A manager screen, 1440 by 900. */
+const WIDE = { width: 2880, height: 1800, className: "block" };
+
+/** A screen of the hiring teams' app, 1440 by 900. */
 export function Screen({ className, ...props }: Props) {
   return (
-    <div className={cn("overflow-hidden rounded-xl bg-card shadow-raised-lg", className)}>
-      <Themed {...props} width={2880} height={1800} className="block" />
+    <div className={cn("lifted overflow-hidden rounded-xl border bg-card", className)}>
+      <Themed {...props} {...WIDE} />
     </div>
   );
 }
 
-/** A candidate screen in a phone, 390 by 844. */
-export function Phone({ className, children, ...props }: Partial<Props> & { children?: React.ReactNode }) {
+type Device = Pick<Props, "name" | "alt" | "priority" | "className">;
+
+/** A candidate screen on a laptop, 1440 by 900. */
+export function Laptop({ className, ...props }: Device) {
   return (
-    <div className={cn("device w-50 shrink-0 rounded-4xl p-2 shadow-raised-lg sm:w-65 sm:p-2.5", className)}>
-      <div className="relative overflow-hidden rounded-3xl">
-        {children ?? <PhoneScreen name={props.name!} alt={props.alt!} />}
+    <div className={cn("laptop", className)}>
+      <div className="device">
+        <div className="overflow-hidden rounded-md"><Themed {...props} {...WIDE} sizes="(min-width: 1440px) 720px, (min-width: 1024px) 50vw, 90vw" /></div>
       </div>
     </div>
   );
 }
 
-export function PhoneScreen({ name, alt }: { name: string; alt: string }) {
-  return <Themed name={name} alt={alt} sizes="260px" width={780} height={1688} className="block" />;
+/** A candidate screen on a phone, 390 by 844. */
+export function Phone({ className, ...props }: Device) {
+  return (
+    <div className={cn("device phone", className)}>
+      <div className="overflow-hidden"><Themed {...props} width={780} height={1688} className="block" sizes="260px" /></div>
+    </div>
+  );
+}
+
+/** A laptop with a phone standing in front of it. `flip` puts the phone on the left. */
+export function LaptopAndPhone({ laptop, phone, flip, children }: { laptop: Device; phone: Device; flip?: boolean; children?: ReactNode }) {
+  return (
+    <div className={cn("duo", flip && "duo-flip")}>
+      <Laptop {...laptop} />
+      <Phone {...phone} />
+      {children}
+    </div>
+  );
 }

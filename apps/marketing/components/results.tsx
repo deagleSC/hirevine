@@ -5,7 +5,7 @@ import { RESULTS, type Result } from "@/lib/site";
 function Chart({ chart }: { chart: Result["chart"] }) {
   if (chart.kind === "meter") {
     return (
-      <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted shadow-well">
+      <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
         <div className="draw h-full rounded-full bg-primary" style={{ width: `${chart.share * 100}%` }} />
       </div>
     );

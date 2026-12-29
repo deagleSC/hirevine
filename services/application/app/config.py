@@ -21,7 +21,7 @@ class Settings(ServiceSettings):
 
     # The consent text version the candidate app shows. An older version is refused, so a candidate never
     # applies on a notice they weren't shown.
-    consent_version: str = "2026-12-ai-processing-v1"
+    consent_version: str = "2026-12-ai-processing-v2"
 
 
 @lru_cache(maxsize=1)

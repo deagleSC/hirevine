@@ -129,12 +129,12 @@ export const OneTapReasons: Story = {
 export const Pager: Story = {
   render: function Render() {
     const [page, setPage] = useState(1);
-    return <TablePager page={page} pages={3} onPage={setPage}>{(page - 1) * 25 + 1} to {Math.min(page * 25, 62)} of 62</TablePager>;
+    return <TablePager page={page} pageSize={25} total={62} onPage={setPage} label="Pages of candidates">, highest score first</TablePager>;
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByRole("button", { name: "Previous page" })).toBeDisabled();
     await userEvent.click(c.getByRole("button", { name: "Next page" }));
-    await expect(c.getByText("26 to 50 of 62")).toBeVisible();
+    await expect(c.getByText("26 to 50 of 62, highest score first")).toBeVisible();
   },
 };

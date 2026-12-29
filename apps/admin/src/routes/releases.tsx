@@ -1,6 +1,7 @@
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Section } from "@hirevine/ui/blocks/section";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 
@@ -20,7 +21,7 @@ function Deployments({ page }: { page: Page }) {
           Vercel is not connected. To view deployments, configure <code className="font-mono text-xs">ADMIN_VENDOR_VERCEL_TOKEN</code> on the admin service.
         </p>
       ) : page.deployments.length ? (
-        <Table>
+        <TableCard className="flex-none"><Table fill>
           <TableHeader>
             <TableRow>
               <TableHead>Project</TableHead>
@@ -42,7 +43,7 @@ function Deployments({ page }: { page: Page }) {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </Table></TableCard>
       ) : <Nothing title="No deployments yet" description="Deployments from Vercel appear here." />}
     </Section>
   );
@@ -53,7 +54,7 @@ function Workflows({ page }: { page: Page }) {
     <Section title="Checks and workflows" description="The latest run of each GitHub workflow on the main branch.">
       {page.workflows_error ? <Note tone="warning" title="GitHub could not be reached, so recent runs may be missing">{page.workflows_error}.</Note> : null}
       {page.workflows.length ? (
-        <Table>
+        <TableCard className="flex-none"><Table fill>
           <TableHeader>
             <TableRow>
               <TableHead>Workflow</TableHead>
@@ -70,7 +71,7 @@ function Workflows({ page }: { page: Page }) {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </Table></TableCard>
       ) : page.workflows_error ? null : <Nothing title="No workflow runs yet" description="Runs on the main branch appear here." />}
     </Section>
   );
