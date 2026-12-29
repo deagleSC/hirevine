@@ -19,7 +19,7 @@ const TABS: { id: ListingTab; title: string; path: string }[] = [
 
 function Status({ listing }: { listing: Schemas["Listing"] }) {
   if (listing.hidden) return <Badge variant="warning"><TriangleAlert aria-hidden /> Hidden by Hirevine</Badge>;
-  if (listing.status === "closed") return <Badge variant="secondary"><Lock aria-hidden /> Closed</Badge>;
+  if (listing.status === "closed") return <Badge variant="muted"><Lock aria-hidden /> Closed</Badge>;
   return <Badge variant="success"><CircleCheck aria-hidden /> Published v{listing.published_version}</Badge>;
 }
 

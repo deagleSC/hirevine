@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
 
-type Tone = "success" | "warning" | "destructive" | "secondary";
+type Tone = "success" | "warning" | "destructive" | "muted";
 type Look = [tone: Tone, icon: LucideIcon, label: string];
 
 const LOOKS = {

@@ -43,7 +43,7 @@ export function PageTabs({ label, tabs, end, Link }: {
             {t.count ? (
               <>
                 <span className="sr-only">, </span>
-                <span className="rounded-full bg-muted px-1.5 text-xs text-foreground tabular-nums">{t.count}</span>
+                <span className="rounded-full bg-quiet px-1.5 text-xs text-foreground tabular-nums">{t.count}</span>
                 {t.countLabel ? <span className="sr-only"> {t.countLabel}</span> : null}
               </>
             ) : null}

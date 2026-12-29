@@ -207,7 +207,7 @@ function PipelinePane({ listing, view }: { listing: Listing; view: PipelineView 
             onRemove={removable && !readOnly ? () => save.mutate(removeNode(def, node.type), { onSuccess: () => setSelected(null) }) : undefined}
             notice={
               save.error ? (
-                <Note tone="danger" title={errorMessage(save.error)}>
+                <Note tone="destructive" title={errorMessage(save.error)}>
                   {isProblem(save.error, "version_conflict") ? "The latest version has been loaded. Please make your change again." : (save.error as { detail?: string }).detail}
                 </Note>
               ) : save.isSuccess && !dirty ? (
@@ -230,7 +230,7 @@ function VersionsPane({ listingId }: { listingId: string }) {
   const SOURCE: Record<Schemas["VersionSummary"]["source"], string> = { draft: "Drafted by the assistant", chat: "Edited with the assistant", form: "Edited manually" };
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-      {versions.error ? <Note tone="danger" title={errorMessage(versions.error)} /> : null}
+      {versions.error ? <Note tone="destructive" title={errorMessage(versions.error)} /> : null}
       <ol className="flex flex-col gap-4">
         {(rows ?? []).map((v) => (
           <li key={v.version} className="flex flex-col gap-1">
@@ -334,7 +334,7 @@ function Assistant({ listing, onPoint, onShow, onFix, onPublished, onProposals }
     onSettled: refresh,
   });
 
-  if (thread.error) return <div className="p-4"><Note tone="danger" title={errorMessage(thread.error)} /></div>;
+  if (thread.error) return <div className="p-4"><Note tone="destructive" title={errorMessage(thread.error)} /></div>;
   if (!data) {
     return (
       <div className="flex flex-col gap-4 p-4" role="status" aria-label="Loading the conversation">
@@ -443,7 +443,7 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
     >
       {listing.error ? (
         <div className="p-4 md:p-8">
-          <Note tone="danger" title={errorMessage(listing.error)}>
+          <Note tone="destructive" title={errorMessage(listing.error)}>
             <Link to="/" className="text-link">Back to listings</Link>
           </Note>
         </div>

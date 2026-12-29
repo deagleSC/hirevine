@@ -182,8 +182,8 @@ export function ApplyPage({ listingId }: { listingId: string }) {
                 ) : null}
               </div>
             )}
-            {rejected ? <Note tone="danger" title="This file cannot be used">{rejected}</Note> : null}
-            {upload.error ? <Note tone="danger" title={errorMessage(upload.error)} /> : null}
+            {rejected ? <Note tone="destructive" title="This file cannot be used">{rejected}</Note> : null}
+            {upload.error ? <Note tone="destructive" title={errorMessage(upload.error)} /> : null}
           </CardContent>
         </Card>
 
@@ -253,7 +253,7 @@ export function ApplyPage({ listingId }: { listingId: string }) {
           </CardContent>
         </Card>
 
-        {submit.error ? <Note tone="danger" title={errorMessage(submit.error)}>{submit.error instanceof ApiError ? submit.error.detail : null}</Note> : null}
+        {submit.error ? <Note tone="destructive" title={errorMessage(submit.error)}>{submit.error instanceof ApiError ? submit.error.detail : null}</Note> : null}
         </AppPane>
       </form>
     </CandidateShell>

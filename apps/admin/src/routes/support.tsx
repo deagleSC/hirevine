@@ -64,7 +64,7 @@ export function SupportPage({ show, onShow }: { show: SupportFilter; onShow: (f:
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {FILTERS.map(([value, label]) => (
-              <Button key={value} size="sm" variant={show === value ? "selected" : "outline"} aria-pressed={show === value} onClick={() => onShow(value)}>
+              <Button key={value} size="sm" variant={show === value ? "secondary" : "outline"} aria-pressed={show === value} onClick={() => onShow(value)}>
                 {label}
               </Button>
             ))}

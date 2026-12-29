@@ -5,7 +5,7 @@ import { errorMessage } from "@hirevine/web-core";
 
 /** Loading rows, an error note, or nothing: the three states every admin list shares. */
 export function QueryState({ isPending, error, label }: { isPending: boolean; error: unknown; label: string }) {
-  if (error) return <Note tone="danger" title={errorMessage(error)} />;
+  if (error) return <Note tone="destructive" title={errorMessage(error)} />;
   if (!isPending) return null;
   return (
     <div className="flex flex-col gap-2" role="status" aria-label={`Loading ${label}`}>

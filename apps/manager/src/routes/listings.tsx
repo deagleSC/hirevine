@@ -19,10 +19,10 @@ import { api } from "../api";
 import { useOverview } from "../lib/overview";
 import { ManagerShell, NoteLink } from "./shell";
 
-const STATUS: Record<Schemas["ListingSummary"]["status"], { label: string; variant: "outline" | "success" | "secondary" }> = {
+const STATUS: Record<Schemas["ListingSummary"]["status"], { label: string; variant: "outline" | "success" | "muted" }> = {
   draft: { label: "Draft", variant: "outline" },
   published: { label: "Published", variant: "success" },
-  closed: { label: "Closed", variant: "secondary" },
+  closed: { label: "Closed", variant: "muted" },
 };
 
 const people = (n: number) => `${n} candidate${n === 1 ? "" : "s"}`;
@@ -95,7 +95,7 @@ export function ListingsPage() {
             {user?.workspace?.name}
           </p>
         </div>
-        {listings.error ? <Note tone="danger" title={errorMessage(listings.error)} /> : null}
+        {listings.error ? <Note tone="destructive" title={errorMessage(listings.error)} /> : null}
         {listings.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading listings">
             <Skeleton className="h-10" />
@@ -105,7 +105,7 @@ export function ListingsPage() {
         ) : null}
         {listings.isSuccess && items.length === 0 ? (
           <Empty>
-            <EmptyArt kind="pipeline" />
+            <EmptyArt kind="grow" />
             <EmptyHeader>
               <EmptyTitle>No listings yet</EmptyTitle>
               <EmptyDescription>
@@ -122,7 +122,7 @@ export function ListingsPage() {
             <h2 id="needs-you" className="type-section">Action required</h2>
             {overview.data ? <NeedsYou items={waiting} Link={NoteLink} /> : null}
             {overview.isPending ? <Skeleton className="h-18" /> : null}
-            {overview.error ? <Note tone="danger" title={errorMessage(overview.error)} /> : null}
+            {overview.error ? <Note tone="destructive" title={errorMessage(overview.error)} /> : null}
           </section>
         ) : null}
         {items.length ? (

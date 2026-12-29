@@ -180,7 +180,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
           <div className="flex flex-col gap-3">
             <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label="Filter candidates">
               {filters.map((f) => (
-                <Button key={f.id} size="sm" className="shrink-0" variant={show === f.id ? "selected" : "ghost"} aria-pressed={show === f.id} onClick={() => look({ show: f.id })}>
+                <Button key={f.id} size="sm" className="shrink-0" variant={show === f.id ? "secondary" : "ghost"} aria-pressed={show === f.id} onClick={() => look({ show: f.id })}>
                   {f.icon ? <f.icon aria-hidden /> : null}
                   {f.label} <span className="tabular-nums opacity-80">{f.n}</span>
                 </Button>
@@ -232,10 +232,10 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
             </ul>
           </Note>
         ) : null}
-        {error ? <Note tone="danger" title={errorMessage(error)} /> : null}
+        {error ? <Note tone="destructive" title={errorMessage(error)} /> : null}
 
         {picked.length ? (
-          <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 panel px-4 py-2 shadow-raised-lg" role="toolbar" aria-label="Selected candidates">
+          <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 panel px-4 py-2 shadow-lg" role="toolbar" aria-label="Selected candidates">
             <span className="text-sm font-medium tabular-nums">{picked.length} selected</span>
             <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
             <div className="ml-auto flex gap-2">
@@ -259,7 +259,7 @@ export function CandidatesPage({ listingId, select, q = "", show = "all", sort =
           </div>
         ) : summary.data?.total === 0 ? (
           <Empty>
-            <EmptyArt kind="list" />
+            <EmptyArt kind="candidates" />
             <EmptyHeader>
               <EmptyTitle>No applications yet</EmptyTitle>
               <EmptyDescription>

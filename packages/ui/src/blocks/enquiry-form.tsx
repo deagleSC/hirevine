@@ -80,7 +80,7 @@ export function EnquiryForm({ error, onSubmit }: { error?: string | null; onSubm
           <FieldDescription>For example, the roles you hire for, typical application volumes and your current challenges.</FieldDescription>
           <FieldError errors={[errors.message]} />
         </Field>
-        {error ? <Note tone="danger" title={error} /> : null}
+        {error ? <Note tone="destructive" title={error} /> : null}
         <Button type="submit" className="self-start max-md:h-11 max-md:w-full" disabled={isSubmitting}>
           {isSubmitting ? <Spinner /> : null}
           Contact us

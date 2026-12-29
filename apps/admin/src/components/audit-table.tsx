@@ -69,7 +69,7 @@ export function AuditTable({ items, compact }: { items: Entry[]; compact?: boole
             <TableCell className="whitespace-nowrap text-muted-foreground">{dateTime(e.at)}</TableCell>
             <TableCell className="font-medium">{actionLabel(e.action)}</TableCell>
             <TableCell className="hidden md:table-cell">
-              {e.actor_kind === "system" ? <Badge variant="secondary">System</Badge> : (e.actor_email ?? (e.actor_kind === "manager" ? "Hiring team" : "Admin"))}
+              {e.actor_kind === "system" ? <Badge variant="muted">System</Badge> : (e.actor_email ?? (e.actor_kind === "manager" ? "Hiring team" : "Admin"))}
             </TableCell>
             <TableCell className="hidden sm:table-cell">
               <Target e={e} />

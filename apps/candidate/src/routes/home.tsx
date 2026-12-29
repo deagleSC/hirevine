@@ -41,7 +41,7 @@ function Row({ a }: { a: Application }) {
               </span>
             </span>
             {a.status === "withdrawn" ? (
-              <Badge variant="secondary">Withdrawn</Badge>
+              <Badge variant="muted">Withdrawn</Badge>
             ) : a.outcome_released ? (
               <Badge variant="info">
                 <CircleCheck aria-hidden /> Decision available
@@ -99,12 +99,12 @@ export function HomePage() {
             <Skeleton className="h-36" />
           </div>
         ) : apps.isError ? (
-          <Note tone="danger" title="Unable to load your applications">
+          <Note tone="destructive" title="Unable to load your applications">
             {errorMessage(apps.error)}
           </Note>
         ) : apps.data.length === 0 ? (
           <Empty>
-            <EmptyArt kind="pipeline" />
+            <EmptyArt kind="grow" />
             <EmptyHeader>
               <EmptyTitle>No applications yet</EmptyTitle>
               <EmptyDescription>When you apply for a job, its stages and deadlines appear here.</EmptyDescription>

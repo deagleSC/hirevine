@@ -59,7 +59,7 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
           <Tooltip>
             <TooltipTrigger asChild>
               <Button size="icon-sm" variant="ghost" aria-label={`Open ${TITLE}`} onClick={() => fold(false)}>
-                <Sparkles className="text-violet-foreground" aria-hidden />
+                <Sparkles className="text-ai-ink dark:text-ai-2" aria-hidden />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">{TITLE}</TooltipContent>
@@ -96,7 +96,7 @@ export function AssistantDock({ listingId, owner, children }: { listingId: strin
           aria-label={`Open ${TITLE}`}
           onClick={() => setSheet(true)}
         >
-          <Sparkles className="text-violet-foreground" aria-hidden />
+          <Sparkles className="text-ai-ink dark:text-ai-2" aria-hidden />
           <span className="max-sm:hidden">{TITLE}</span>
         </Button>
       )}

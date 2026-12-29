@@ -397,7 +397,7 @@ function TypedAnswer({
         if (text.trim() && !send.isPending) send.mutate();
       }}
     >
-      {send.error && !isProblem(send.error, "stale_question") ? <Note tone="danger" title="Your answer was not sent">{errorMessage(send.error)}</Note> : null}
+      {send.error && !isProblem(send.error, "stale_question") ? <Note tone="destructive" title="Your answer was not sent">{errorMessage(send.error)}</Note> : null}
       <Field>
         <FieldLabel htmlFor={`${uid}-answer`} className="sr-only">
           Your answer
@@ -586,7 +586,7 @@ function Running({
             <DialogTitle>End the interview?</DialogTitle>
             <DialogDescription>Your answers so far will be submitted and scored. You cannot return to the interview.</DialogDescription>
           </DialogHeader>
-          {end.error ? <Note tone="danger" title={errorMessage(end.error)} /> : null}
+          {end.error ? <Note tone="destructive" title={errorMessage(end.error)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Continue interview</Button>
@@ -686,7 +686,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
     );
   }
   const startError = start.error ? (
-    <Note tone="danger" title={isProblem(start.error, "budget_exceeded") ? "Interviews are paused" : "Unable to start the interview"}>
+    <Note tone="destructive" title={isProblem(start.error, "budget_exceeded") ? "Interviews are paused" : "Unable to start the interview"}>
       {errorMessage(start.error)}
     </Note>
   ) : null;
@@ -701,7 +701,7 @@ export function InterviewPage({ applicationId }: { applicationId: string }) {
         ) : (q.error instanceof ApiError && q.error.status === 404) || s?.status === "preparing" ? (
           <Note tone="info" title="Your interview is being prepared">This takes a few seconds. This page updates automatically.</Note>
         ) : q.error ? (
-          <Note tone="danger" title="Unable to load your interview">{errorMessage(q.error)}</Note>
+          <Note tone="destructive" title="Unable to load your interview">{errorMessage(q.error)}</Note>
         ) : s ? (
           <>
             {s.status === "submitted" ? (

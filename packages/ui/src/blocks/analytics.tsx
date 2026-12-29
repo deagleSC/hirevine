@@ -84,7 +84,7 @@ export function Toggle<T extends string>({ label, value, options, onChange, clas
   return (
     <ButtonGroup aria-label={label} className={className}>
       {options.map((o) => (
-        <Button key={o.value} type="button" size="sm" variant={o.value === value ? "selected" : "outline"}
+        <Button key={o.value} type="button" size="sm" variant={o.value === value ? "secondary" : "outline"}
           aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}
         </Button>

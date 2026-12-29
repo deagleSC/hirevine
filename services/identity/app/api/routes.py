@@ -14,7 +14,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from hirevine_core.auth import CurrentPrincipal, Principal, require_role, require_service
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, PageNumber, decode, turn
 
 from app.api import schemas
 from app.api.schemas import PasswordReset, SignIn, SignUp, TokenResponse, User, Workspace, WorkspaceUpdate
@@ -289,12 +289,12 @@ class StatusChange(BaseModel):
 
 @internal.get("/admin/users", response_model=CursorPage[AdminUser])
 async def admin_users(request: Request, q: str = Query("", max_length=120), role: str | None = None,
-                      cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+                      cursor: str | None = None, page: PageNumber | None = None, limit: PageLimit = DEFAULT_LIMIT,
                       caller: str = require_service("admin")) -> CursorPage[AdminUser]:
     async with request.app.state.db.transaction() as tx:
-        rows = await accounts.search_users(tx, q.strip(), role, decode(cursor), limit + 1)
-    rows, next_cursor = cut(rows, limit, "created_at")
-    return CursorPage(items=[AdminUser(**r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(lambda n, o: accounts.search_users(tx, q.strip(), role, decode(cursor), n, o),
+                                page, limit, "created_at")
+    return CursorPage(items=[AdminUser(**r) for r in rows], **rest)
 
 
 @internal.get("/admin/users/{user_id}", response_model=AdminUser)
@@ -346,12 +346,12 @@ async def admin_sign_ups(request: Request, first: date, last: date,
 
 @internal.get("/admin/workspaces", response_model=CursorPage[AdminWorkspace])
 async def admin_workspaces(request: Request, q: str = Query("", max_length=120), cursor: str | None = None,
-                           limit: PageLimit = DEFAULT_LIMIT,
+                           page: PageNumber | None = None, limit: PageLimit = DEFAULT_LIMIT,
                            caller: str = require_service("admin")) -> CursorPage[AdminWorkspace]:
     async with request.app.state.db.transaction() as tx:
-        rows = await accounts.search_workspaces(tx, q.strip(), decode(cursor), limit + 1)
-    rows, next_cursor = cut(rows, limit, "created_at")
-    return CursorPage(items=[AdminWorkspace(**r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(lambda n, o: accounts.search_workspaces(tx, q.strip(), decode(cursor), n, o),
+                                page, limit, "created_at")
+    return CursorPage(items=[AdminWorkspace(**r) for r in rows], **rest)
 
 
 @internal.get("/admin/workspaces/{workspace_id}", response_model=AdminWorkspace)
@@ -397,12 +397,13 @@ def _organisation_invite(row: dict[str, Any]) -> OrganisationInvite:
 
 
 @internal.get("/admin/invites", response_model=CursorPage[OrganisationInvite])
-async def admin_invites(request: Request, cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+async def admin_invites(request: Request, cursor: str | None = None, page: PageNumber | None = None,
+                        limit: PageLimit = DEFAULT_LIMIT,
                         caller: str = require_service("admin")) -> CursorPage[OrganisationInvite]:
     async with request.app.state.db.transaction() as tx:
-        rows = await teams.organisation_invites(tx, decode(cursor), limit + 1)
-    rows, next_cursor = cut(rows, limit, "created_at")
-    return CursorPage(items=[_organisation_invite(r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(lambda n, o: teams.organisation_invites(tx, decode(cursor), n, o),
+                                page, limit, "created_at")
+    return CursorPage(items=[_organisation_invite(r) for r in rows], **rest)
 
 
 @internal.post("/admin/invites", response_model=NewOrganisationInvite, status_code=201)

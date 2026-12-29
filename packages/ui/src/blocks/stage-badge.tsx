@@ -30,7 +30,7 @@ export type StageStatus =
   | "stopped"
   | "withdrawn";
 
-type Variant = "secondary" | "info" | "success" | "warning" | "outline";
+type Variant = "muted" | "info" | "success" | "warning" | "outline";
 
 /** Each stage's name and icon. Stages have no colour: colour is for live status, so people who need
  *  attention stand out. */
@@ -50,8 +50,8 @@ const STATUSES: Record<StageStatus, { label: string; variant: Variant; icon: Luc
   failed: { label: "Scoring failed", variant: "warning", icon: TriangleAlert },
   missed: { label: "Missed", variant: "warning", icon: TriangleAlert },
   advanced: { label: "Advanced", variant: "success", icon: CircleCheck },
-  stopped: { label: "Stopped", variant: "secondary", icon: Ban },
-  withdrawn: { label: "Withdrawn", variant: "secondary", icon: LogOut },
+  stopped: { label: "Stopped", variant: "muted", icon: Ban },
+  withdrawn: { label: "Withdrawn", variant: "muted", icon: LogOut },
 };
 
 /** The stage a candidate is at. When they move on, the new stage arrives in its place. */

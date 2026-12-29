@@ -280,10 +280,10 @@ export function NotificationsScreen({ baseUrl, fetch: fetcher, Link, emptyText }
           <Skeleton className="h-16" />
         </div>
       ) : null}
-      {pages.status === "error" ? <Note tone="danger" title="Unable to load your notifications">Please try again in a minute.</Note> : null}
+      {pages.status === "error" ? <Note tone="destructive" title="Unable to load your notifications">Please try again in a minute.</Note> : null}
       {pages.status === "ready" && !pages.items.length ? (
         <Empty>
-          <EmptyArt kind="list" />
+          <EmptyArt kind="inbox" />
           <EmptyHeader>
             <EmptyTitle>No notifications yet</EmptyTitle>
             <EmptyDescription>{emptyText}</EmptyDescription>

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query, Request
 
 from hirevine_core.auth import Principal
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, PageNumber, decode, turn
 from hirevine_core.ratelimit import Limit, hit
 
 from app.api import schemas
@@ -64,20 +64,22 @@ async def summary(request: Request, principal: Principal = Admin) -> schemas.Adm
 
 
 @desk.get("", response_model=schemas.AdminEnquiryPage, operation_id="admin_enquiries")
-async def page(
+async def enquiry_page(
     request: Request,
     status: schemas.EnquiryStatus | None = None,
     q: str = Query("", max_length=120),
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminEnquiryPage:
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await enquiries.page(tx, status=status, q=q.strip(), before=decode(cursor), limit=limit + 1)
-    rows, next_cursor = cut(rows, limit, "created_at")
+        rows, rest = await turn(
+            lambda n, o: enquiries.page(tx, status=status, q=q.strip(), before=decode(cursor), limit=n, offset=o),
+            page, limit, "created_at")
     return schemas.AdminEnquiryPage(
         items=[schemas.AdminEnquiry(**_row(r)) for r in rows],
-        next_cursor=next_cursor,
+        **rest,
     )
 
 

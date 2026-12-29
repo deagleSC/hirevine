@@ -2,22 +2,21 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@hirevine/ui/lib/utils"
 
-// Hirevine edit (design system section 6): note variants, and the icon sits inside AlertTitle.
-const note = "border-current/15 [&_[data-slot=alert-description]]:text-current"
+// Hirevine edit (design system section 6): one variant per type of note, each on a solid background in its own colour,
+// and the icon sits inside AlertTitle.
+const note = "text-foreground *:data-[slot=alert-description]:text-foreground/75"
 
 const alertVariants = cva(
-  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-xl border px-4 py-3 shadow-raised-sm text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
   {
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
-        destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
-        warning: cn("bg-warning text-warning-foreground", note),
-        success: cn("bg-success text-success-foreground", note),
-        info: cn("bg-info text-info-foreground", note),
-        violet: cn("bg-violet text-violet-foreground", note),
-        danger: cn("bg-danger text-danger-foreground", note),
+        info: cn("border-note-info-border bg-note-info [&_[data-slot=alert-title]>svg]:text-info-foreground", note),
+        warning: cn("border-note-warning-border bg-note-warning [&_[data-slot=alert-title]>svg]:text-note-warning-ink", note),
+        success: cn("border-note-success-border bg-note-success [&_[data-slot=alert-title]>svg]:text-success-foreground", note),
+        destructive: cn("border-note-destructive-border bg-note-destructive [&_[data-slot=alert-title]>svg]:text-destructive", note),
+        ai: cn("border-note-ai-border bg-note-ai [&_[data-slot=alert-title]>svg]:text-ai-ink dark:[&_[data-slot=alert-title]>svg]:text-ai-2", note),
       },
     },
     defaultVariants: {

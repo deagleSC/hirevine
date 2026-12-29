@@ -85,7 +85,7 @@ export function ReplyDate({ listingId, replyBy }: { listingId: string; replyBy: 
             <FieldDescription>You can change this date later. Candidates are informed if it passes without a decision.</FieldDescription>
           </Field>
         </form>
-        {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
+        {save.error ? <Note tone="destructive" title={errorMessage(save.error)} /> : null}
         <DialogFooter>
           {replyBy ? (
             <Button variant="ghost" className="sm:mr-auto" disabled={save.isPending} onClick={() => save.mutate(null)}>Remove date</Button>

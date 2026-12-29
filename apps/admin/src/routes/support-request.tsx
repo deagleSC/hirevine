@@ -124,7 +124,7 @@ export function SupportRequestPage({ requestId }: { requestId: string }) {
               <h2 className="type-section">{SUPPORT_TOPICS[r.topic]}</h2>
               <SupportStatusBadge ours status={r.status} />
             </div>
-            {status.error ? <Note tone="danger" title={errorMessage(status.error)} /> : null}
+            {status.error ? <Note tone="destructive" title={errorMessage(status.error)} /> : null}
             <SupportThread
               messages={d.messages.map((m) => ({
                 id: m.id,

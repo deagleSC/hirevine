@@ -42,7 +42,7 @@ function Integration({ vendor: v, open, onOpen, linked }: { vendor: Vendor; open
           <ChevronDown aria-hidden className={cn("size-4 text-muted-foreground transition-transform max-md:hidden", open && "rotate-180")} />
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex flex-col gap-4 border-t bg-muted px-4 py-4 md:px-6">
+          <div className="flex flex-col gap-4 border-t px-4 py-4 md:px-6">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
               <p className="text-muted-foreground">{v.health_text}</p>
               <p className="flex flex-wrap gap-x-4">

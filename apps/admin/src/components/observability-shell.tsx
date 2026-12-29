@@ -75,7 +75,7 @@ export function ObservabilityShell({ intro, children }: { intro: string; childre
         <PageIntro aside={page.data?.checked_at ? <span className="text-sm text-muted-foreground">Last checked <TimeAgo at={page.data.checked_at} /></span> : null}>
           {intro}
         </PageIntro>
-        {again.error ? <Note tone="danger" title={errorMessage(again.error)} /> : null}
+        {again.error ? <Note tone="destructive" title={errorMessage(again.error)} /> : null}
         {children}
       </div>
     </AdminShell>

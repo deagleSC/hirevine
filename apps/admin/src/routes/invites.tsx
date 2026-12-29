@@ -17,10 +17,10 @@ import { shortDate } from "../lib/format";
 
 type Invite = Schemas["AdminInvite"];
 
-const STATUS: Record<Invite["status"], { label: string; variant: "info" | "success" | "secondary" | "warning" }> = {
+const STATUS: Record<Invite["status"], { label: string; variant: "info" | "success" | "muted" | "warning" }> = {
   open: { label: "Pending", variant: "info" },
   accepted: { label: "Joined", variant: "success" },
-  cancelled: { label: "Cancelled", variant: "secondary" },
+  cancelled: { label: "Cancelled", variant: "muted" },
   expired: { label: "Expired", variant: "warning" },
 };
 

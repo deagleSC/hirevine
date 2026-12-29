@@ -16,7 +16,7 @@ from fastapi import APIRouter, Query, Request
 
 from hirevine_core.auth import Principal, require_role
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, PageNumber, decode, turn
 from hirevine_core.ratelimit import Limit, hit
 
 from app.api import schemas
@@ -93,13 +93,14 @@ async def create_request(body: schemas.SupportNewRequest, request: Request,
 
 
 @public.get("/requests", response_model=schemas.SupportRequestPage, operation_id="support_requests")
-async def my_requests(request: Request, cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+async def my_requests(request: Request, cursor: str | None = None, page: PageNumber | None = None,
+                      limit: PageLimit = DEFAULT_LIMIT,
                       principal: Principal = Requester) -> schemas.SupportRequestPage:
     """The person's own requests, latest activity first."""
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await support.mine(tx, principal.user_id, decode(cursor), limit + 1)
-    rows, next_cursor = cut(rows, limit, "updated_at")
-    return schemas.SupportRequestPage(items=[schemas.SupportRequest(**_mine(r)) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(lambda n, o: support.mine(tx, principal.user_id, decode(cursor), n, o),
+                                page, limit, "updated_at")
+    return schemas.SupportRequestPage(items=[schemas.SupportRequest(**_mine(r)) for r in rows], **rest)
 
 
 @public.get("/requests/{request_id}", response_model=schemas.SupportRequestDetail, operation_id="support_request")
@@ -176,16 +177,18 @@ async def requests(
     topic: schemas.SupportTopic | None = None,
     q: str = Query("", max_length=120),
     cursor: str | None = None,
+    page: PageNumber | None = None,
     limit: PageLimit = DEFAULT_LIMIT,
     principal: Principal = Admin,
 ) -> schemas.AdminSupportPage:
     async with _db(request).transaction(principal.claims()) as tx:
-        rows = await support.page(tx, status=status, source=source, topic=topic, q=q.strip(), after=decode(cursor),
-                                  limit=limit + 1)
-    rows, next_cursor = cut(rows, limit, "sort_at")
+        rows, rest = await turn(
+            lambda n, o: support.page(tx, status=status, source=source, topic=topic, q=q.strip(), after=decode(cursor),
+                                      limit=n, offset=o),
+            page, limit, "sort_at")
     return schemas.AdminSupportPage(
         items=[schemas.AdminSupportRequest(**_row(r)) for r in rows],
-        next_cursor=next_cursor,
+        **rest,
     )
 
 

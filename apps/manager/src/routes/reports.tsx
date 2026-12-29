@@ -53,7 +53,7 @@ function ListingPicker({ value, onChange }: { value: string[] | null; onChange: 
         </SelectContent>
       </Select>
       {value ? (
-        <fieldset className="max-h-56 overflow-y-auto well p-1">
+        <fieldset className="max-h-56 overflow-y-auto rounded-lg border p-1">
           <legend className="sr-only">Listings to include</legend>
           {listings.isPending ? <Skeleton className="m-2 h-6" /> : null}
           {listings.error ? <p className="p-2 text-sm">{errorMessage(listings.error)}</p> : null}
@@ -98,7 +98,7 @@ function NewReport() {
         <legend className="mb-3 type-section">Report type</legend>
         <RadioGroup value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-0 rows">
           {KIND_IDS.map((k) => (
-            <label key={k} className="flex cursor-pointer items-start gap-3 px-5 py-4 transition-shadow hover:bg-muted/60 has-data-[state=checked]:bg-muted has-data-[state=checked]:shadow-well">
+            <label key={k} className="flex cursor-pointer items-start gap-3 px-5 py-4 transition-shadow hover:bg-muted/60 has-data-[state=checked]:bg-muted">
               <RadioGroupItem value={k} aria-labelledby={`${id}-${k}`} aria-describedby={`${id}-${k}-about`} className="mt-0.5" />
               <span className="flex flex-col gap-0.5 text-sm">
                 <span id={`${id}-${k}`} className="font-medium">{KINDS[k].title}</span>
@@ -136,7 +136,7 @@ function NewReport() {
           </div>
         ) : null}
         <ListingPicker value={listings} onChange={setListings} />
-        {generate.error ? <Note tone="danger" title={problem(generate.error)} /> : null}
+        {generate.error ? <Note tone="destructive" title={problem(generate.error)} /> : null}
         <Button type="submit" disabled={generate.isPending || !!wrong || listings?.length === 0}>
           {generate.isPending ? <Spinner /> : null}
           Generate report
@@ -153,11 +153,11 @@ function SavedReports() {
   return (
     <section aria-labelledby="saved-reports" className="flex flex-col gap-4">
       <h2 id="saved-reports" className="type-section">Saved reports</h2>
-      {list.error ? <Note tone="danger" title={errorMessage(list.error)} /> : null}
+      {list.error ? <Note tone="destructive" title={errorMessage(list.error)} /> : null}
       {list.isPending ? <Skeleton className="h-32" /> : null}
       {rows?.length === 0 ? (
         <Empty>
-          <EmptyArt kind="list" />
+          <EmptyArt kind="grow" />
           <EmptyHeader>
             <EmptyTitle>No saved reports</EmptyTitle>
             <EmptyDescription>Generated reports are saved here and available to everyone in your organisation.</EmptyDescription>
@@ -245,7 +245,7 @@ function DeleteReport({ report }: { report: SavedReport }) {
           <DialogTitle>Delete this report?</DialogTitle>
           <DialogDescription>This removes the report for everyone in your organisation. A new report for the same period may show different figures.</DialogDescription>
         </DialogHeader>
-        {remove.error ? <Note tone="danger" title={errorMessage(remove.error)} /> : null}
+        {remove.error ? <Note tone="destructive" title={errorMessage(remove.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <HoldButton action="Delete report" onConfirm={() => remove.mutate()} busy={remove.isPending} />
@@ -283,7 +283,7 @@ function DecisionLog({ report }: { report: SavedReport }) {
         Download log
       </Button>
       <div role="status" className={empty ? "text-sm" : "sr-only"}>{empty ? "No decisions were made in this period." : null}</div>
-      {download.error ? <Note tone="danger" title={errorMessage(download.error)} /> : null}
+      {download.error ? <Note tone="destructive" title={errorMessage(download.error)} /> : null}
     </div>
   );
 }
@@ -320,7 +320,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         ) : undefined
       }
     >
-      {query.error ? <Note tone="danger" title={errorMessage(query.error)} /> : null}
+      {query.error ? <Note tone="destructive" title={errorMessage(query.error)} /> : null}
       {query.isPending ? (
         <div className="flex flex-col gap-6" role="status" aria-label="Loading the report">
           <Skeleton className="h-12 w-72" />

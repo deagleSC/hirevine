@@ -71,7 +71,7 @@ export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
                 {e.status === "closed" ? "Reopen" : "Close"}
               </Button>
             </div>
-            {status.error ? <Note tone="danger" title={errorMessage(status.error)} /> : null}
+            {status.error ? <Note tone="destructive" title={errorMessage(status.error)} /> : null}
             <SupportThread
               messages={[
                 { id: e.id, author: e.name, body: e.message, created_at: e.created_at },

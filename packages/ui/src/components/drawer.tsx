@@ -149,7 +149,7 @@ function useDiscardGuard({ onFocusCapture, onEscapeKeyDown, onInteractOutside }:
           <DialogPrimitive.Content
             role="alertdialog"
             data-drawer
-            className="fixed top-1/2 left-1/2 z-50 flex w-full max-w-sm -translate-1/2 flex-col gap-4 rounded-xl bg-background p-6 shadow-2xl outline-none max-md:pt-6!"
+            className="fixed top-1/2 left-1/2 z-50 flex w-full max-w-sm -translate-1/2 flex-col gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none max-md:pt-6!"
           >
             <div className="flex flex-col gap-2">
               <DialogPrimitive.Title className="type-section">Discard your changes?</DialogPrimitive.Title>

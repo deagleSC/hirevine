@@ -167,7 +167,7 @@ export function AssessmentReport(props: AssessmentReportProps) {
           {override ? (
             <Badge variant="outline">Adjusted by your team</Badge>
           ) : score !== null ? (
-            <Badge variant="violet">
+            <Badge variant="ai">
               <Sparkles aria-hidden /> AI graded
             </Badge>
           ) : null}

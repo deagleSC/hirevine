@@ -1,5 +1,7 @@
-"""Cursor pages: `?cursor=&limit=` in, `{"items": [...], "next_cursor": "..."}` out. Numbered pages, for a table whose
-order changes while people read it: `?page=&page_size=` in, `{"items": [...], "page", "page_size", "total"}` out.
+"""Cursor pages: `?cursor=&limit=` in, `{"items": [...], "next_cursor": "..."}` out. A list people
+turn the pages of also takes `?page=`: the answer then has `page` and `total`, and no cursor (see `turn`). Numbered
+pages, for a table whose order changes while people read it: `?page=&page_size=` in, `{"items": [...], "page",
+"page_size", "total"}` out.
 
 A cursor names the last row of a page by its sort time and its ID, so two rows with the same time can't fall between
 pages. The query has to order by both, compare both (`(created_at, id) < (:at, :id)`) and fetch one row more than the
@@ -9,7 +11,7 @@ limit, which is how `cut` knows there is another page.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Self
 
@@ -32,6 +34,10 @@ Position = tuple[datetime, uuid.UUID]
 class CursorPage[T](BaseModel):
     items: list[T]
     next_cursor: str | None
+    page: int | None = None
+    """The page shown, when one was asked for by number: the last one, if the list got shorter."""
+    total: int | None = None
+    """How many there are on every page together, when a page was asked for by number."""
 
     @classmethod
     def whole(cls, items: list[T]) -> Self:
@@ -79,3 +85,17 @@ def cut(rows: Sequence[dict[str, Any]], limit: int, at: str) -> tuple[list[dict[
     """The page's rows and the cursor for the next one, from up to `limit + 1` rows sorted by `at` and `id`."""
     page = list(rows[:limit])
     return page, encode(page[-1][at], page[-1]["id"]) if len(rows) > limit else None
+
+
+async def turn(fetch: Callable[[int, int], Awaitable[Sequence[dict[str, Any]]]], page: int | None, limit: int,
+               at: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """A page's rows, and the rest of its `CursorPage`. `fetch(limit, offset)` runs the query, whose rows each carry
+    `total`, the count of every match (`count(*) over ()`). Without a page number it is a cursor page, as in `cut`."""
+    if page is None:
+        rows, next_cursor = cut(await fetch(limit + 1, 0), limit, at)
+        return rows, {"next_cursor": next_cursor}
+    found = await fetch(limit, (page - 1) * limit)
+    if not found and page > 1 and (first := await fetch(1, 0)):
+        page = within(page, limit, first[0]["total"])
+        found = await fetch(limit, (page - 1) * limit)
+    return list(found), {"next_cursor": None, "page": page if found else 1, "total": found[0]["total"] if found else 0}

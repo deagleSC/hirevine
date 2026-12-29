@@ -90,7 +90,7 @@ function HoldButton({
           }
         : {})}
     >
-      {held ? <span aria-hidden className="hold-fill absolute inset-0 bg-danger-foreground/30" /> : null}
+      {held ? <span aria-hidden className="hold-fill absolute inset-0 bg-black/30" /> : null}
       <span className="relative inline-flex items-center gap-2">
         {busy ? <Spinner /> : icon}
         {holds ? `Hold to ${lower(action)}` : action}

@@ -71,7 +71,7 @@ export function QuestionPool({ listingId, published }: { listingId: string; publ
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       <div className="flex flex-col gap-4">
         {pool.isPending ? <Skeleton className="h-40" /> : null}
-        {pool.error ? <Note tone="danger" title={errorMessage(pool.error)} /> : null}
+        {pool.error ? <Note tone="destructive" title={errorMessage(pool.error)} /> : null}
         {p?.status === "none" ? (
           <Note tone="info" title="Questions are generated when you publish">
             Hirevine generates a question pool from the job description and resume criteria, validates every answer key, and gives each candidate a different selection.
@@ -93,7 +93,7 @@ export function QuestionPool({ listingId, published }: { listingId: string; publ
             <div className="flex flex-col gap-1">
               <h3 className="flex items-center gap-2 font-heading text-base font-semibold">
                 <ListChecks className="size-4" aria-hidden /> {p.questions.length} questions in the pool
-                <Badge variant="violet">
+                <Badge variant="ai">
                   <Sparkles aria-hidden /> AI generated
                 </Badge>
               </h3>

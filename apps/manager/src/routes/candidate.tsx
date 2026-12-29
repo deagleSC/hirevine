@@ -100,10 +100,10 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           {detail.isPending ? <Skeleton className="h-16 w-80" /> : null}
-          {detail.error ? <Note tone="danger" title={errorMessage(detail.error)} /> : null}
+          {detail.error ? <Note tone="destructive" title={errorMessage(detail.error)} /> : null}
           {d ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+              <span className="flex size-12 items-center justify-center rounded-full bg-quiet text-foreground" aria-hidden>
                 <UserRound className="size-6" />
               </span>
               <div className="flex min-w-0 flex-col">

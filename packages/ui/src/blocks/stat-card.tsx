@@ -39,7 +39,7 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
         aria-valuemax={meter.limit}
         aria-valuenow={Math.min(meter.used, meter.limit)}
         aria-valuetext={text}
-        className="relative h-2 w-full overflow-hidden rounded-full bg-muted shadow-well"
+        className="relative h-2 w-full overflow-hidden rounded-full bg-foreground/15"
       >
         <div className={cn("h-full rounded-full motion-fill transition-all", BAR[tone])} style={{ width: `${pct}%` }} />
       </div>

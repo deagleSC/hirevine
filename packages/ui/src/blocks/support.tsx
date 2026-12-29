@@ -36,7 +36,7 @@ export const SUPPORT_MESSAGE_MAX = 4000;
 const STATUS = {
   open: { label: "Open", variant: "info", icon: Clock },
   answered: { label: "Answered", variant: "success", icon: Reply },
-  resolved: { label: "Resolved", variant: "secondary", icon: CircleCheck },
+  resolved: { label: "Resolved", variant: "muted", icon: CircleCheck },
 } as const;
 
 /** Where a support request stands: open waits on Hirevine, answered waits on the person, resolved is closed. On
@@ -128,7 +128,7 @@ export function SupportForm({ topics = Object.keys(SUPPORT_TOPICS) as SupportTop
           <FieldDescription>Describe the issue and the steps that led to it. Do not include passwords.</FieldDescription>
           <FieldError errors={[errors.message]} />
         </Field>
-        {error ? <Note tone="danger" title={error} /> : null}
+        {error ? <Note tone="destructive" title={error} /> : null}
         <Button type="submit" className="self-start max-md:h-11 max-md:w-full" disabled={isSubmitting}>
           {isSubmitting ? <Spinner /> : null}
           Send message
@@ -159,9 +159,9 @@ export function SupportThread({ messages, now }: { messages: SupportThreadMessag
           key={m.id}
           className={cn(
             "w-11/12 rounded-xl p-4",
-            m.mine && !m.note && "ml-auto bg-secondary text-secondary-foreground shadow-raised-sm",
+            m.mine && !m.note && "ml-auto bg-secondary text-secondary-foreground",
             m.note && "ml-auto border border-dashed",
-            !m.mine && !m.note && "bg-card shadow-raised-sm",
+            !m.mine && !m.note && "border bg-card",
           )}
         >
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -217,7 +217,7 @@ export function SupportComposer({ label, hint, actions, error, extra }: {
         <Textarea id={id} rows={5} className="min-h-28" maxLength={SUPPORT_MESSAGE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
         {hint ? <FieldDescription>{hint}</FieldDescription> : null}
       </Field>
-      {error ? <Note tone="danger" title={error} /> : null}
+      {error ? <Note tone="destructive" title={error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {actions.map((a, i) => (
           <Button

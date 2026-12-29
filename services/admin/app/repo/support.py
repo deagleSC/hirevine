@@ -51,20 +51,22 @@ async def set_status(tx: Tx, request_id: uuid.UUID, status: str) -> None:
 
 
 async def mine(tx: Tx, user_id: uuid.UUID, before: tuple[datetime, uuid.UUID] | None,
-               limit: int) -> list[dict[str, Any]]:
-    where, params = "r.user_id = :u", {"u": user_id, "n": limit}
+               limit: int, offset: int = 0) -> list[dict[str, Any]]:
+    where, params = "r.user_id = :u", {"u": user_id, "n": limit, "o": offset}
     if before:
         where += " and (r.updated_at, r.id) < (:at, :id)"
         params |= {"at": before[0], "id": before[1]}
-    return await tx.fetch_all(f"select r.*, {_PREVIEW} from support_requests r where {where} "
-                              "order by r.updated_at desc, r.id desc limit :n", params)
+    return await tx.fetch_all(f"select r.*, {_PREVIEW}, count(*) over () as total "
+                              f"from support_requests r where {where} "
+                              "order by r.updated_at desc, r.id desc limit :n offset :o", params)
 
 
 async def page(tx: Tx, *, status: str | None, source: str | None, topic: str | None, q: str,
-               after: tuple[datetime, uuid.UUID] | None, limit: int) -> list[dict[str, Any]]:
+               after: tuple[datetime, uuid.UUID] | None, limit: int,
+               offset: int = 0) -> list[dict[str, Any]]:
     """Open requests come longest wait first; any other view, latest activity first."""
     column, way, beyond = ("waiting_since", "asc", ">") if status == "open" else ("updated_at", "desc", "<")
-    where, params = ["true"], {"n": limit}
+    where, params = ["true"], {"n": limit, "o": offset}
     for name, value in (("status", status), ("source", source), ("topic", topic)):
         if value:
             where.append(f"r.{name} = :{name}")
@@ -76,8 +78,9 @@ async def page(tx: Tx, *, status: str | None, source: str | None, topic: str | N
         where.append(f"(r.{column}, r.id) {beyond} (:at, :id)")
         params |= {"at": after[0], "id": after[1]}
     return await tx.fetch_all(
-        f"select r.*, r.{column} as sort_at, {_PREVIEW} from support_requests r where {' and '.join(where)} "
-        f"order by r.{column} {way}, r.id {way} limit :n", params)
+        f"select r.*, r.{column} as sort_at, {_PREVIEW}, count(*) over () as total "
+        f"from support_requests r where {' and '.join(where)} "
+        f"order by r.{column} {way}, r.id {way} limit :n offset :o", params)
 
 
 async def count_open(tx: Tx) -> int:

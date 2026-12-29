@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from hirevine_core.auth import require_service
 from hirevine_core.db import Database
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, cut, decode
+from hirevine_core.pagination import DEFAULT_LIMIT, CursorPage, PageLimit, PageNumber, decode, turn
 from hirevine_events.consumers import Consumer, handle
 from hirevine_events.envelope import Envelope
 
@@ -94,18 +94,19 @@ async def view(db: Database, service: str) -> JobsView:
                     outbox_oldest=box["oldest"], outbox_last_error=box["last_error"])
 
 
-async def failures(db: Database, *, cursor: str | None, limit: int) -> FailurePage:
+async def failures(db: Database, *, cursor: str | None, limit: int, page: int | None = None) -> FailurePage:
     """The service's open failures, newest first."""
     before = decode(cursor)
-    where, params = "resolved_at is null", {"n": limit + 1}
+    where, params = "resolved_at is null", {}
     if before:
         where += " and (failed_at, id) < (:at, :id)"
         params |= {"at": before[0], "id": before[1]}
     async with db.transaction() as tx:
-        rows = await tx.fetch_all(f"select * from consumer_failures where {where} "
-                                  "order by failed_at desc, id desc limit :n", params)
-    rows, next_cursor = cut(rows, limit, "failed_at")
-    return FailurePage(items=[_failure(r) for r in rows], next_cursor=next_cursor)
+        rows, rest = await turn(
+            lambda n, o: tx.fetch_all(f"select *, count(*) over () as total from consumer_failures where {where} "
+                                      "order by failed_at desc, id desc limit :n offset :o", params | {"n": n, "o": o}),
+            page, limit, "failed_at")
+    return FailurePage(items=[_failure(r) for r in rows], **rest)
 
 
 async def retry(bus: EventBus, failure_id: uuid.UUID) -> RetryResult:
@@ -139,9 +140,10 @@ def jobs_router(bus: EventBus) -> APIRouter:
         return await view(bus.db, bus.settings.service_name)
 
     @router.get("/failures", response_model=FailurePage)
-    async def open_failures(cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+    async def open_failures(cursor: str | None = None, page: PageNumber | None = None,
+                            limit: PageLimit = DEFAULT_LIMIT,
                             caller: str = require_service("admin")) -> FailurePage:
-        return await failures(bus.db, cursor=cursor, limit=limit)
+        return await failures(bus.db, cursor=cursor, limit=limit, page=page)
 
     @router.post("/{failure_id}/retry", response_model=RetryResult)
     async def retry_one(failure_id: uuid.UUID, caller: str = require_service("admin")) -> RetryResult:

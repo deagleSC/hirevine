@@ -150,14 +150,14 @@ export function InterviewCall(props: InterviewCallProps) {
               label="Hirevine interviewer · AI"
               badge={
                 <span className="flex items-center gap-1.5" role="status">
-                  {interviewer === "speaking" ? <Equalizer className="text-violet-foreground" /> : null}
+                  {interviewer === "speaking" ? <Equalizer className="text-ai-ink dark:text-ai-2" /> : null}
                   {INTERVIEWER_WORDS[interviewer]}
                 </span>
               }
             >
-              <span className="relative grid size-20 place-items-center rounded-full bg-violet text-violet-foreground md:size-28">
+              <span className="relative grid size-20 place-items-center rounded-full bg-note-ai text-ai-ink dark:text-ai-2 md:size-28">
                 {interviewer === "speaking" ? (
-                  <span className="absolute inset-0 animate-ping rounded-full bg-violet opacity-60" aria-hidden />
+                  <span className="absolute inset-0 animate-ping rounded-full bg-note-ai opacity-60" aria-hidden />
                 ) : null}
                 <Bot className="relative size-9 md:size-12" aria-hidden />
               </span>
@@ -170,7 +170,7 @@ export function InterviewCall(props: InterviewCallProps) {
                   <span className="truncate">{candidate.name} (you)</span>
                 </>
               }
-              badge={candidate.speaking ? <Equalizer className="text-violet-foreground" /> : null}
+              badge={candidate.speaking ? <Equalizer className="text-ai-ink dark:text-ai-2" /> : null}
             >
               {candidate.camera ? (
                 <SelfView stream={candidate.camera} />
@@ -245,7 +245,7 @@ function Bubble({ speaker, warning, children }: { speaker: "interviewer" | "cand
   const ai = speaker === "interviewer";
   return (
     <li className={cn("flex gap-2", !ai && "flex-row-reverse")}>
-      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", ai ? "bg-violet text-violet-foreground" : "bg-muted")}>
+      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", ai ? "bg-note-ai text-ai-ink dark:text-ai-2" : "bg-quiet")}>
         {ai ? <Bot className="size-3.5" aria-label="Interviewer" /> : <UserRound className="size-3.5" aria-label="You" />}
       </span>
       <p

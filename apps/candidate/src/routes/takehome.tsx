@@ -207,7 +207,7 @@ function Open({ t, onDone, onRefused }: { t: TakeHome; onDone: (t: TakeHome) => 
       {t.rubric.length ? <HowReviewed t={t} /> : null}
       <PaneSection title="Submit your work" id={`${uid}-hand-in`} className="scroll-mt-4">
         {send.error ? (
-          <Note tone="danger" title={isProblem(send.error, "late") ? "The deadline has passed" : "Submission unsuccessful"}>
+          <Note tone="destructive" title={isProblem(send.error, "late") ? "The deadline has passed" : "Submission unsuccessful"}>
             {errorMessage(send.error)}
           </Note>
         ) : null}
@@ -309,7 +309,7 @@ export function TakeHomePage({ applicationId }: { applicationId: string }) {
           ) : q.error instanceof ApiError && q.error.status === 404 ? (
             <Note tone="info" title="Your assignment is being prepared">This page updates automatically.</Note>
           ) : q.error ? (
-            <Note tone="danger" title="Unable to load your assignment">{errorMessage(q.error)}</Note>
+            <Note tone="destructive" title="Unable to load your assignment">{errorMessage(q.error)}</Note>
           ) : t ? (
             <>
               {t.status === "submitted" ? <Submitted t={t} /> : null}

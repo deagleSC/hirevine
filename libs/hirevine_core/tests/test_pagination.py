@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import cut, decode, encode, within
+from hirevine_core.pagination import cut, decode, encode, turn, within
 
 NOW = datetime(2026, 12, 26, 8, 0, 0, 123457, tzinfo=UTC)
 
@@ -39,3 +39,20 @@ def test_a_page_links_to_the_next_only_when_there_is_one():
 @pytest.mark.parametrize(("page", "total", "shown"), [(1, 0, 1), (1, 25, 1), (2, 25, 1), (2, 26, 2), (9, 51, 3)])
 def test_a_page_past_the_end_is_the_last_one(page, total, shown):
     assert within(page, 25, total) == shown
+
+
+async def test_a_list_is_turned_by_page_number_or_by_cursor():
+    rows = [{"id": uuid.uuid4(), "at": NOW, "n": n, "total": 5} for n in range(5)]
+
+    async def fetch(limit, offset):
+        return rows[offset:offset + limit]
+
+    assert await turn(fetch, 2, 2, "at") == (rows[2:4], {"next_cursor": None, "page": 2, "total": 5})
+    # The list got shorter while someone was on its last page.
+    assert await turn(fetch, 9, 2, "at") == (rows[4:], {"next_cursor": None, "page": 3, "total": 5})
+    assert await turn(fetch, None, 2, "at") == (rows[:2], {"next_cursor": encode(NOW, rows[1]["id"])})
+
+    async def nothing(limit, offset):
+        return []
+
+    assert await turn(nothing, 4, 2, "at") == ([], {"next_cursor": None, "page": 1, "total": 0})

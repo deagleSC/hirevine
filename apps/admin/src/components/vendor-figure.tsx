@@ -86,7 +86,7 @@ function FigureDialog({ vendor, figure }: { vendor: Vendor; figure: Figure }) {
               <FieldDescription>Leave empty to use the free plan&apos;s limit.</FieldDescription>
             </Field>
           </FieldGroup>
-          {save.error ? <Note tone="danger" title={errorMessage(save.error)} /> : null}
+          {save.error ? <Note tone="destructive" title={errorMessage(save.error)} /> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" disabled={save.isPending}>Save</Button>

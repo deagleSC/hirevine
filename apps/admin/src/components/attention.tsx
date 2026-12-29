@@ -23,7 +23,7 @@ export function Attention({ items, clear }: { items: AttentionItem[]; clear: str
   const ordered = [...items].sort((a, b) => Number(b.severe ?? false) - Number(a.severe ?? false));
   if (!items.length) {
     return (
-      <p className="flex items-center gap-3 rounded-xl bg-success px-5 py-4 text-sm text-success-foreground shadow-raised-sm">
+      <p className="flex items-center gap-3 rounded-xl bg-success px-5 py-4 text-sm text-success-foreground">
         <CircleCheck className="size-5 shrink-0" aria-hidden />
         {clear}
       </p>
@@ -37,7 +37,7 @@ export function Attention({ items, clear }: { items: AttentionItem[]; clear: str
             key={i.id}
             className={cn(
               "flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4",
-              i.severe ? "rounded-xl bg-danger text-danger-foreground shadow-raised-sm" : n === 0 ? "surface-attention" : "surface-warning",
+              i.severe ? "rounded-xl bg-danger text-danger-foreground" : n === 0 ? "surface-attention" : "surface-warning",
             )}
           >
             <i.icon className="size-6 shrink-0" aria-hidden />
@@ -45,7 +45,7 @@ export function Attention({ items, clear }: { items: AttentionItem[]; clear: str
               <p className="font-semibold tabular-nums">{i.title}</p>
               <p className="text-sm">{i.detail}</p>
             </div>
-            <Button asChild size="sm" variant={!i.severe && n === 0 ? "attention" : "outline"} className={cn("max-sm:w-full", i.severe && "text-foreground")}>
+            <Button asChild size="sm" variant={!i.severe && n === 0 ? "default" : "outline"} className={cn("max-sm:w-full", i.severe && "text-foreground")}>
               <AppLink href={i.href}>
                 {i.action}
                 <span className="sr-only"> for {i.title}</span>

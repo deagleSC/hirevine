@@ -48,7 +48,7 @@ function Loading({ label }: { label: string }) {
 }
 
 function status(t: { published_at?: string | null; closed_at?: string | null; released_at?: string | null }) {
-  if (t.released_at) return <Badge variant="secondary">Released {shortDate(t.released_at)}</Badge>;
+  if (t.released_at) return <Badge variant="muted">Released {shortDate(t.released_at)}</Badge>;
   if (t.closed_at) return <Badge variant="outline">Closed {shortDate(t.closed_at)}</Badge>;
   if (t.published_at) return <Badge variant="success">Live since {shortDate(t.published_at)}</Badge>;
   return <Badge variant="outline">Draft</Badge>;
@@ -74,11 +74,11 @@ export function AnalyticsPage() {
           <Toggle label="Period" value={String(days) as "7" | "30" | "90"} onChange={(v) => setDays(Number(v))}
             options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
         </div>
-        {overview.error ? <Note tone="danger" title={errorMessage(overview.error)} /> : null}
+        {overview.error ? <Note tone="destructive" title={errorMessage(overview.error)} /> : null}
         {overview.isPending ? <Loading label="Loading analytics" /> : null}
         {o && o.listings === 0 ? (
           <Empty>
-            <EmptyArt kind="chart" />
+            <EmptyArt kind="grow" />
             <EmptyHeader>
               <EmptyTitle>No analytics available</EmptyTitle>
               <EmptyDescription>Publish a listing to begin. Data appears here as candidates apply and progress.</EmptyDescription>
@@ -164,11 +164,11 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
           {r ? <div>{status(r.times)}</div> : null}
           <p className="text-muted-foreground">Candidate drop-off, stage duration and score distribution.</p>
         </div>
-        {report.error ? <Note tone="danger" title={errorMessage(report.error)} /> : null}
+        {report.error ? <Note tone="destructive" title={errorMessage(report.error)} /> : null}
         {report.isPending ? <Loading label="Loading analytics" /> : null}
         {r && r.applicants === 0 ? (
           <Empty>
-            <EmptyArt kind="chart" />
+            <EmptyArt kind="grow" />
             <EmptyHeader>
               <EmptyTitle>No applications yet</EmptyTitle>
               <EmptyDescription>Share the listing to attract applicants. Funnel, stage duration and score data appear as candidates apply.</EmptyDescription>

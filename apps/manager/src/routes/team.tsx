@@ -78,7 +78,7 @@ function ActionDialog({ open, title, description, action, destructive, disabled,
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           {children}
-          {error ? <Note tone="danger" title={error} /> : null}
+          {error ? <Note tone="destructive" title={error} /> : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={close}>
               {children ? "Cancel" : "Keep invitation"}
@@ -292,7 +292,7 @@ export function TeamPage() {
             </Button>
           ) : null}
         </div>
-        {team.error ? <Note tone="danger" title={errorMessage(team.error)}>{team.error instanceof ApiError && team.error.detail ? <p>{team.error.detail}</p> : null}</Note> : null}
+        {team.error ? <Note tone="destructive" title={errorMessage(team.error)}>{team.error instanceof ApiError && team.error.detail ? <p>{team.error.detail}</p> : null}</Note> : null}
         {team.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading your team">
             <Skeleton className="h-10" />

@@ -63,7 +63,7 @@ export function JobBoardPage() {
             className="pl-9"
           />
         </div>
-        {jobs.error ? <Note tone="danger" title={errorMessage(jobs.error)} /> : null}
+        {jobs.error ? <Note tone="destructive" title={errorMessage(jobs.error)} /> : null}
         {jobs.isPending ? (
           <div className="flex flex-col gap-4" role="status" aria-label="Loading jobs">
             <Skeleton className="h-40" />
@@ -89,7 +89,7 @@ export function JobBoardPage() {
                 params={{ listingId: j.id }}
                 className="group block h-full rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <Card className="lift h-full">
+                <Card className="h-full transition-colors group-hover:border-foreground/30">
                   <CardHeader>
                     <CardTitle>{j.title}</CardTitle>
                     <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -138,7 +138,7 @@ function HiringSteps({ steps }: { steps: { type: string; detail: string }[] }) {
             {i < steps.length - 1 ? (
               <span aria-hidden className="absolute top-10 bottom-0 left-5 w-px bg-border lg:top-5 lg:right-[-1.5rem] lg:bottom-auto lg:left-10 lg:h-px lg:w-auto" />
             ) : null}
-            <span aria-hidden className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-card shadow-raised-sm">
+            <span aria-hidden className="relative flex size-10 shrink-0 items-center justify-center rounded-full border bg-card">
               <stage.icon className="size-4" />
             </span>
             <div className="flex min-w-0 flex-col gap-1">
@@ -177,7 +177,7 @@ export function JobPage({ listingId }: { listingId: string }) {
   return (
     <PublicShell title="Job" tabTitle={j?.title} crumbs={[{ title: "Find jobs", href: "/jobs" }]}>
       <div className="flex flex-col gap-6">
-        {job.error ? <Note tone="danger" title={errorMessage(job.error)} /> : null}
+        {job.error ? <Note tone="destructive" title={errorMessage(job.error)} /> : null}
         {job.isPending ? <Skeleton className="h-60" /> : null}
         {j ? (
           <>

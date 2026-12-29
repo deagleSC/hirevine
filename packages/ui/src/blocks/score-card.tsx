@@ -60,7 +60,7 @@ export function ScoreCard({ title, score, threshold, recommendation, decided, cr
           {override ? (
             <Badge variant="outline">Adjusted by your team</Badge>
           ) : (
-            <Badge variant="violet">
+            <Badge variant="ai">
               <Sparkles aria-hidden /> AI scored
             </Badge>
           )}

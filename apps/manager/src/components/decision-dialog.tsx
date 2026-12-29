@@ -131,7 +131,7 @@ function DecisionForm({ listingId, decision, onDone }: {
         value={note}
         onChange={setNote}
       />
-      {decide.error ? <Note tone="danger" title={errorMessage(decide.error)} /> : null}
+      {decide.error ? <Note tone="destructive" title={errorMessage(decide.error)} /> : null}
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost">Cancel</Button>

@@ -39,16 +39,16 @@ async def by_candidate_and_job(tx: Tx, candidate_id: uuid.UUID, job_id: uuid.UUI
 
 
 async def for_candidate(tx: Tx, candidate_id: uuid.UUID, *, job_id: uuid.UUID | None, before: Position | None,
-                        limit: int) -> list[dict[str, Any]]:
-    where, params = ["candidate_id = :c"], {"c": candidate_id, "n": limit}
+                        limit: int, offset: int = 0) -> list[dict[str, Any]]:
+    where, params = ["candidate_id = :c"], {"c": candidate_id, "n": limit, "o": offset}
     if job_id:
         where.append("job_id = :j")
         params["j"] = job_id
     if before:
         where.append("(created_at, id) < (:at, :id)")
         params |= {"at": before[0], "id": before[1]}
-    return await tx.fetch_all(f"select {_APP} from applications where {' and '.join(where)} "
-                              "order by created_at desc, id desc limit :n", params)
+    return await tx.fetch_all(f"select {_APP}, count(*) over () as total from applications where {' and '.join(where)} "
+                              "order by created_at desc, id desc limit :n offset :o", params)
 
 
 async def for_job(tx: Tx, job_id: uuid.UUID) -> list[dict[str, Any]]:

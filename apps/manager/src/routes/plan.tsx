@@ -44,7 +44,7 @@ export function PlanPage() {
         <div>
           <p className="text-muted-foreground">Your organisation's listing quota and applicant limits.</p>
         </div>
-        {usage.error ? <Note tone="danger" title={errorMessage(usage.error)} /> : null}
+        {usage.error ? <Note tone="destructive" title={errorMessage(usage.error)} /> : null}
         {usage.isPending ? (
           <div className="grid gap-6 md:grid-cols-2" role="status" aria-label="Loading your plan">
             <Skeleton className="h-40" />

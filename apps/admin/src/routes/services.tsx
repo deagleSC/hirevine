@@ -105,7 +105,7 @@ function BackgroundJobs() {
       <QueryState isPending={jobs.isPending} error={jobs.data ? null : jobs.error} label="failed jobs" />
       {unread.length ? <Note tone="warning" title={`Not included, because they did not respond: ${unread.join(", ")}`} /> : null}
       {jobs.data && !stuck.length ? (
-        <p className="rounded-xl bg-success px-5 py-4 text-sm text-success-foreground shadow-raised-sm">No failed jobs. Background work is completing normally.</p>
+        <p className="rounded-xl bg-success px-5 py-4 text-sm text-success-foreground">No failed jobs. Background work is completing normally.</p>
       ) : null}
       {stuck.map((s) => (
         <section key={s.service} aria-label={`Failed jobs in ${s.service}`} className="flex flex-col gap-3 panel p-4 md:p-6">

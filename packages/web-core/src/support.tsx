@@ -64,10 +64,10 @@ export function SupportScreen({ api, topics, topic, Link, onSent }: {
       <section aria-labelledby="support-past" className="flex min-w-0 flex-col gap-6">
         <h2 id="support-past" className="type-section">Your requests</h2>
         {requests.isPending ? <Loading label="Loading your requests" /> : null}
-        {requests.error ? <Note tone="danger" title="Unable to load your requests">{errorMessage(requests.error)}</Note> : null}
+        {requests.error ? <Note tone="destructive" title="Unable to load your requests">{errorMessage(requests.error)}</Note> : null}
         {rows?.length === 0 ? (
           <Empty>
-            <EmptyArt kind="chat" />
+            <EmptyArt kind="inbox" />
             <EmptyHeader>
               <EmptyTitle>No requests yet</EmptyTitle>
               <EmptyDescription>Your support requests and our replies appear here.</EmptyDescription>
@@ -127,7 +127,7 @@ export function SupportRequestScreen({ api, requestId }: { api: ApiClient; reque
   });
   const r = request.data;
   if (!r) {
-    return request.error ? <Note tone="danger" title={errorMessage(request.error)} /> : <Loading label="Loading the request" />;
+    return request.error ? <Note tone="destructive" title={errorMessage(request.error)} /> : <Loading label="Loading the request" />;
   }
   return (
     <div className="flex max-w-2xl flex-col gap-6">

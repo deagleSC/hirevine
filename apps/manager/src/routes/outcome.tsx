@@ -174,7 +174,7 @@ function ReleaseDialog({ report }: { report: Report }) {
             people={told.map((c) => ({ id: c.application_id, name: c.candidate_name, detail: <DecisionBadge decision={c.decision ?? null} /> }))}
           />
         ) : everyone.error ? (
-          <Note tone="danger" title={errorMessage(everyone.error)} />
+          <Note tone="destructive" title={errorMessage(everyone.error)} />
         ) : (
           <Skeleton className="h-24" />
         )}
@@ -183,7 +183,7 @@ function ReleaseDialog({ report }: { report: Report }) {
           <Input id={`${id}-title`} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={report.listing_title} autoComplete="off" />
           <FieldDescription>{report.listing_title}</FieldDescription>
         </Field>
-        {release.error ? <Note tone="danger" title={errorMessage(release.error)} /> : null}
+        {release.error ? <Note tone="destructive" title={errorMessage(release.error)} /> : null}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
@@ -236,7 +236,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
             </p>
           ) : null}
         </div>
-        {report.error ?? table.error ? <Note tone="danger" title={errorMessage(report.error ?? table.error)} /> : null}
+        {report.error ?? table.error ? <Note tone="destructive" title={errorMessage(report.error ?? table.error)} /> : null}
         {r ? <StatusNote report={r} listing={l} /> : null}
         {report.isPending || table.isPending ? (
           <div className="flex flex-col gap-2" role="status" aria-label="Loading outcomes">
@@ -309,7 +309,7 @@ export function OutcomePage({ listingId }: { listingId: string }) {
   );
 }
 
-const STRENGTH: Record<string, "success" | "outline" | "warning" | "secondary"> = {
+const STRENGTH: Record<string, "success" | "outline" | "warning" | "muted"> = {
   strong: "success",
   adequate: "outline",
   weak: "warning",
@@ -389,10 +389,10 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           {q.isPending ? <Skeleton className="h-16 w-80" /> : null}
-          {q.error ? <Note tone="danger" title={errorMessage(q.error)} /> : null}
+          {q.error ? <Note tone="destructive" title={errorMessage(q.error)} /> : null}
           {c ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+              <span className="flex size-12 items-center justify-center rounded-full bg-quiet text-foreground" aria-hidden>
                 <UserRound className="size-6" />
               </span>
               <div className="flex min-w-0 flex-col">
@@ -495,7 +495,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                 </CardDescription>
                 {m && m.status === "drafted" ? (
                   <CardAction>
-                    <Badge variant="violet">
+                    <Badge variant="ai">
                       <Sparkles aria-hidden /> AI draft
                     </Badge>
                   </CardAction>
@@ -525,7 +525,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         <span className="text-sm font-medium">Decision</span>
                         <Button
                           size="sm"
-                          variant={m.decision === "shortlist" ? "selected" : "ghost"}
+                          variant={m.decision === "shortlist" ? "secondary" : "ghost"}
                           aria-pressed={m.decision === "shortlist"}
                           disabled={edit.isPending}
                           onClick={() => m.decision !== "shortlist" && edit.mutate({ decision: "shortlist" })}
@@ -534,7 +534,7 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         </Button>
                         <Button
                           size="sm"
-                          variant={m.decision === "not_selected" ? "selected" : "ghost"}
+                          variant={m.decision === "not_selected" ? "secondary" : "ghost"}
                           aria-pressed={m.decision === "not_selected"}
                           disabled={edit.isPending}
                           onClick={() => m.decision !== "not_selected" && edit.mutate({ decision: "not_selected" })}
@@ -550,9 +550,9 @@ export function OutcomeCandidatePage({ listingId, applicationId }: { listingId: 
                         <FieldDescription>Plain text. Lines starting with "- " appear as a list.</FieldDescription>
                       </Field>
                     ) : (
-                      <LetterBody body={m.body} className="well p-4" />
+                      <LetterBody body={m.body} className="rounded-lg border bg-muted p-4" />
                     )}
-                    {edit.error || redraft.error ? <Note tone="danger" title={errorMessage(edit.error ?? redraft.error)} /> : null}
+                    {edit.error || redraft.error ? <Note tone="destructive" title={errorMessage(edit.error ?? redraft.error)} /> : null}
                     {editable ? (
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" disabled={edit.isPending || body.trim() === m.body.trim() || !body.trim()} onClick={() => edit.mutate({ body })}>

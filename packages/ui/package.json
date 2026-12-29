@@ -11,7 +11,8 @@
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts",
     "./blocks/*": "./src/blocks/*.tsx",
-    "./ai-elements/*": "./src/ai-elements/*.tsx"
+    "./ai-elements/*": "./src/ai-elements/*.tsx",
+    "./assets/*": "./src/assets/*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

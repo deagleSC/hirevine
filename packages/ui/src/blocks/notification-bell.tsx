@@ -47,7 +47,7 @@ export function NotificationItem({ n, Link = PlainLink, onOpen, now, className }
         className,
       )}
     >
-      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "shadow-well" : "bg-primary")} aria-hidden />
+      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-primary")} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn("text-sm", n.read ? "font-normal" : "font-semibold")}>
           {n.title}
@@ -57,7 +57,7 @@ export function NotificationItem({ n, Link = PlainLink, onOpen, now, className }
         <TimeAgo at={n.updated_at ?? n.created_at} now={now} className="text-xs text-muted-foreground" />
       </span>
       {n.count && n.count > 1 ? (
-        <Badge variant="secondary" className="shrink-0 self-start tabular-nums" aria-label={`${n.count} updates`}>
+        <Badge variant="muted" className="shrink-0 self-start tabular-nums" aria-label={`${n.count} updates`}>
           {n.count}
         </Badge>
       ) : null}

@@ -46,7 +46,7 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
         <div className="flex flex-wrap items-center gap-3">
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
-              <Button key={f} size="sm" variant={show === f ? "selected" : "outline"} aria-pressed={show === f} onClick={() => onShow(f)}>
+              <Button key={f} size="sm" variant={show === f ? "secondary" : "outline"} aria-pressed={show === f} onClick={() => onShow(f)}>
                 {f === "all" ? "All" : ENQUIRY_STATUS[f].label}
               </Button>
             ))}

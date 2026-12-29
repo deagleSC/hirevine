@@ -2,28 +2,31 @@ import { CircleAlert, CircleCheck, Info, Sparkles, TriangleAlert, type LucideIco
 import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@hirevine/ui/components/alert";
+import { cn } from "@hirevine/ui/lib/utils";
 
-export type NoteTone = "warning" | "success" | "info" | "ai" | "danger";
+export type NoteTone = "info" | "warning" | "success" | "destructive" | "ai";
 
-const TONES: Record<NoteTone, { variant: "warning" | "success" | "info" | "violet" | "danger"; icon: LucideIcon }> = {
-  warning: { variant: "warning", icon: TriangleAlert },
-  success: { variant: "success", icon: CircleCheck },
-  info: { variant: "info", icon: Info },
-  ai: { variant: "violet", icon: Sparkles },
-  danger: { variant: "danger", icon: CircleAlert },
+const ICONS: Record<NoteTone, LucideIcon> = {
+  info: Info,
+  warning: TriangleAlert,
+  success: CircleCheck,
+  destructive: CircleAlert,
+  ai: Sparkles,
 };
 
-/** A colour-coded callout: amber warns, green is good news, blue explains, violet is an AI notice,
- *  red is a blocker. The icon sits in the heading, so colour is never the only signal. */
-export function Note({ tone = "info", title, children }: { tone?: NoteTone; title: string; children?: ReactNode }) {
-  const { variant, icon: Icon } = TONES[tone];
+/** A callout on a solid background in its type's colour: blue explains, yellow needs attention, green is good news, red
+ *  stops progress, indigo is about how AI is used. The icon sits in the heading, so colour is never the only signal.
+ *  Say only what is known. `action` is one outline button; on a phone it goes under the text. */
+export function Note({ tone = "info", title, action, className, children }: { tone?: NoteTone; title: string; action?: ReactNode; className?: string; children?: ReactNode }) {
+  const Icon = ICONS[tone];
   return (
-    <Alert variant={variant}>
+    <Alert variant={tone} className={cn(action && "sm:grid-cols-[0_1fr_auto]", className)}>
       <AlertTitle>
         <Icon aria-hidden />
         {title}
       </AlertTitle>
       {children ? <AlertDescription>{children}</AlertDescription> : null}
+      {action ? <div className="col-start-2 mt-2 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:ml-4 sm:self-center">{action}</div> : null}
     </Alert>
   );
 }

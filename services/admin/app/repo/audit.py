@@ -30,8 +30,8 @@ async def add_moderation(tx: Tx, *, listing_id: uuid.UUID, workspace_id: uuid.UU
 
 
 async def page(tx: Tx, *, action: str | None, target_id: str | None, workspace_id: uuid.UUID | None,
-               before: tuple[datetime, uuid.UUID] | None, limit: int) -> list[dict[str, Any]]:
-    where, params = ["true"], {"n": limit}
+               before: tuple[datetime, uuid.UUID] | None, limit: int, offset: int = 0) -> list[dict[str, Any]]:
+    where, params = ["true"], {"n": limit, "o": offset}
     if action:
         where.append("action = :action")
         params["action"] = action
@@ -44,5 +44,5 @@ async def page(tx: Tx, *, action: str | None, target_id: str | None, workspace_i
     if before:
         where.append("(at, id) < (:b_at, :b_id)")
         params |= {"b_at": before[0], "b_id": before[1]}
-    return await tx.fetch_all(f"select * from audit_log where {' and '.join(where)} order by at desc, id desc "
-                              "limit :n", params)
+    return await tx.fetch_all(f"select *, count(*) over () as total from audit_log where {' and '.join(where)} "
+                              "order by at desc, id desc limit :n offset :o", params)

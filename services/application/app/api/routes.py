@@ -15,7 +15,7 @@ from hirevine_core import ratelimit
 from hirevine_core.auth import Principal, require_role, require_service
 from hirevine_core.db import SYSTEM_CLAIMS, Database, Tx
 from hirevine_core.errors import Problem
-from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, PageNumber, cut, decode, within
+from hirevine_core.pagination import DEFAULT_LIMIT, Ids, PageLimit, PageNumber, decode, turn, within
 from hirevine_core.ratelimit import Limit
 from hirevine_events import EventBus
 
@@ -148,17 +148,19 @@ async def apply(body: schemas.NewApplication, request: Request, response: Respon
 @public.get("/applications/mine", response_model=schemas.CandidateApplicationPage,
             operation_id="application_mine")
 async def mine(request: Request, listing_id: uuid.UUID | None = None, cursor: str | None = None,
-               limit: PageLimit = DEFAULT_LIMIT, principal: Principal = Candidate) -> schemas.CandidateApplicationPage:
+               page: PageNumber | None = None, limit: PageLimit = DEFAULT_LIMIT,
+               principal: Principal = Candidate) -> schemas.CandidateApplicationPage:
     """The candidate's applications, newest first. `listing_id` finds the one for a job, if they applied."""
     async with _db(request).transaction(principal.claims()) as tx:
-        apps = await repo.for_candidate(tx, principal.user_id, job_id=listing_id, before=decode(cursor),
-                                        limit=limit + 1)
-        apps, next_cursor = cut(apps, limit, "created_at")
+        apps, rest = await turn(
+            lambda n, o: repo.for_candidate(tx, principal.user_id, job_id=listing_id, before=decode(cursor),
+                                            limit=n, offset=o),
+            page, limit, "created_at")
         runs = await repo.runs_by_application(tx, [a["id"] for a in apps])
         dates = await repo.reply_dates(tx, [(a["workspace_id"], a["job_id"]) for a in apps])
     return schemas.CandidateApplicationPage(
         items=[domain.candidate_view(a, runs[a["id"]], reply_by=dates.get(a["job_id"])) for a in apps],
-        next_cursor=next_cursor)
+        **rest)
 
 
 @public.get("/applications/mine/{application_id}", response_model=schemas.CandidateApplication,

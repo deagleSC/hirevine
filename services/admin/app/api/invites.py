@@ -8,7 +8,7 @@ import uuid
 from fastapi import APIRouter, Request, Response
 
 from hirevine_core.auth import Principal
-from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit
+from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, PageNumber
 
 from app.api import schemas
 from app.api.enquiries import missing
@@ -19,10 +19,11 @@ desk = APIRouter(prefix="/v1/admin/invites", tags=["admin"])
 
 
 @desk.get("", response_model=schemas.AdminInvitePage, operation_id="admin_invites")
-async def invites(request: Request, cursor: str | None = None, limit: PageLimit = DEFAULT_LIMIT,
+async def invites(request: Request, cursor: str | None = None, page: PageNumber | None = None,
+                  limit: PageLimit = DEFAULT_LIMIT,
                   principal: Principal = Admin) -> schemas.AdminInvitePage:
     """Newest first."""
-    path = f"/internal/admin/invites{_qs(cursor=cursor, limit=limit)}"
+    path = f"/internal/admin/invites{_qs(cursor=cursor, page=page, limit=limit)}"
     return await _down(request).call("identity", "GET", path)
 
 

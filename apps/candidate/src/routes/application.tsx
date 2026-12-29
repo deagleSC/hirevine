@@ -32,14 +32,14 @@ import { CandidateShell } from "./shell";
 
 type StageState = Stage["state"];
 
-const STATE: Record<StageState, { variant: "info" | "success" | "warning" | "secondary" | "outline"; icon: LucideIcon }> = {
+const STATE: Record<StageState, { variant: "info" | "success" | "warning" | "muted" | "outline"; icon: LucideIcon }> = {
   action: { variant: "warning", icon: CircleDot },
   review: { variant: "outline", icon: Hourglass },
   waiting: { variant: "outline", icon: CircleDashed },
   done: { variant: "success", icon: CircleCheck },
   missed: { variant: "warning", icon: TriangleAlert },
-  upcoming: { variant: "secondary", icon: CircleDashed },
-  withdrawn: { variant: "secondary", icon: LogOut },
+  upcoming: { variant: "muted", icon: CircleDashed },
+  withdrawn: { variant: "muted", icon: LogOut },
 };
 
 /** Where the candidate stands on a stage, in their words ("Under review", "Action required"). Stops are never
@@ -64,7 +64,7 @@ function Step({ stage, last }: { stage: Stage; last: boolean }) {
         aria-hidden
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-full",
-          upcoming ? "bg-muted text-muted-foreground shadow-well" : stage.state === "action" ? "bg-attention text-attention-foreground shadow-raised-sm" : "bg-card shadow-raised-sm",
+          upcoming ? "bg-quiet text-muted-foreground" : stage.state === "action" ? "border-2 border-primary text-link" : "bg-primary text-primary-foreground",
         )}
       >
         <meta.icon className="size-4" />
@@ -88,7 +88,7 @@ function WhatNow({ a }: { a: Application }) {
   const act = s.state === "action" && task;
   const look = !act && s.node_type === "take_home" && ["missed", "review"].includes(s.state);
   return (
-    <Card className={act ? "surface-attention" : undefined}>
+    <Card>
       <CardHeader>
         <CardDescription className="flex flex-wrap items-center gap-2">
           <StageBadge type={s.node_type} />
@@ -106,7 +106,7 @@ function WhatNow({ a }: { a: Application }) {
           ))}
         </div>
         {act ? (
-          <Button asChild variant="attention" size="lg" className="max-sm:w-full">
+          <Button asChild size="lg" className="max-sm:w-full">
             <Link to={task.to} params={{ applicationId: a.id }}>
               {running(s) ? <Play aria-hidden /> : null}
               {running(s) ? task.resume : task.open}
@@ -132,7 +132,7 @@ function Outcome({ applicationId }: { applicationId: string }) {
     queryFn: () => unwrap(api.GET("/v1/outcome/applications/{application_id}/mine", { params: { path: { application_id: applicationId } } })),
   });
   if (q.isPending) return <Skeleton className="h-48" />;
-  if (q.isError) return <Note tone="danger" title="Unable to load your decision">{errorMessage(q.error)}</Note>;
+  if (q.isError) return <Note tone="destructive" title="Unable to load your decision">{errorMessage(q.error)}</Note>;
   const o = q.data;
   return (
     <OutcomeLetter
@@ -172,7 +172,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
         {app.isPending ? (
           <Skeleton className="h-72" />
         ) : app.isError ? (
-          <Note tone="danger" title="Unable to load this application">
+          <Note tone="destructive" title="Unable to load this application">
             {errorMessage(app.error)}
           </Note>
         ) : a ? (
@@ -233,7 +233,7 @@ export function ApplicationPage({ applicationId }: { applicationId: string }) {
               All open steps will close and the hiring team will be informed. This cannot be undone, and you will not be able to apply for this job again.
             </DialogDescription>
           </DialogHeader>
-          {withdraw.error ? <Note tone="danger" title={errorMessage(withdraw.error)} /> : null}
+          {withdraw.error ? <Note tone="destructive" title={errorMessage(withdraw.error)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Keep application</Button>

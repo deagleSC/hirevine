@@ -170,8 +170,9 @@ _ADMIN_USER = (
 )
 
 
-async def search_users(tx: Tx, q: str, role: str | None, before: Position | None, limit: int) -> list[dict[str, Any]]:
-    where, params = ["true"], {"n": limit}
+async def search_users(tx: Tx, q: str, role: str | None, before: Position | None, limit: int,
+                       offset: int = 0) -> list[dict[str, Any]]:
+    where, params = ["true"], {"n": limit, "o": offset}
     if q:
         where.append("(u.email::text ilike :q or p.display_name ilike :q or w.name ilike :q)")
         params["q"] = f"%{q}%"
@@ -181,8 +182,9 @@ async def search_users(tx: Tx, q: str, role: str | None, before: Position | None
     if before:
         where.append("(u.created_at, u.id) < (:at, :id)")
         params |= {"at": before[0], "id": before[1]}
-    return await tx.fetch_all(f"{_ADMIN_USER} where {' and '.join(where)} "
-                              "order by u.created_at desc, u.id desc limit :n", params)
+    return await tx.fetch_all("select *, count(*) over () as total "
+                              f"from ({_ADMIN_USER} where {' and '.join(where)}) found "
+                              "order by created_at desc, id desc limit :n offset :o", params)
 
 
 async def sign_ups(tx: Tx, first: date, last: date) -> list[dict[str, Any]]:
@@ -213,8 +215,9 @@ _ADMIN_WORKSPACE = (
 )
 
 
-async def search_workspaces(tx: Tx, q: str, before: Position | None, limit: int) -> list[dict[str, Any]]:
-    where, params = ["true"], {"n": limit}
+async def search_workspaces(tx: Tx, q: str, before: Position | None, limit: int,
+                            offset: int = 0) -> list[dict[str, Any]]:
+    where, params = ["true"], {"n": limit, "o": offset}
     if q:
         where.append("(w.name ilike :q or exists (select 1 from workspace_members m "
                      "join users u on u.id = m.profile_id where m.workspace_id = w.id and u.email::text ilike :q))")
@@ -222,8 +225,9 @@ async def search_workspaces(tx: Tx, q: str, before: Position | None, limit: int)
     if before:
         where.append("(w.created_at, w.id) < (:at, :id)")
         params |= {"at": before[0], "id": before[1]}
-    return await tx.fetch_all(f"{_ADMIN_WORKSPACE} where {' and '.join(where)} "
-                              "order by w.created_at desc, w.id desc limit :n", params)
+    return await tx.fetch_all("select *, count(*) over () as total "
+                              f"from ({_ADMIN_WORKSPACE} where {' and '.join(where)}) found "
+                              "order by created_at desc, id desc limit :n offset :o", params)
 
 
 async def admin_workspace(tx: Tx, workspace_id: uuid.UUID) -> dict[str, Any] | None:

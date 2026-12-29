@@ -36,7 +36,7 @@ export const EmptyState: Story = {
     <div className="flex max-w-4xl flex-col gap-8 bg-background p-8">
       <h2 className="font-heading text-3xl font-semibold tracking-tight">Applicants</h2>
       <Empty>
-        <EmptyArt kind="list" />
+        <EmptyArt kind="candidates" />
         <EmptyHeader>
           <EmptyTitle>No applicants yet</EmptyTitle>
           <EmptyDescription>Share the listing link to start receiving applications. Each one is scored as it arrives.</EmptyDescription>

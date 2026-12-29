@@ -30,10 +30,10 @@ export const Status: Story = {
 export const Quiet: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
-      <Badge variant="violet">
+      <Badge variant="ai">
         <Sparkles aria-hidden /> AI scored
       </Badge>
-      <Badge variant="secondary">Stopped</Badge>
+      <Badge variant="muted">Stopped</Badge>
       <Badge variant="outline">Must-have</Badge>
     </div>
   ),

@@ -177,7 +177,7 @@ function Running({ s }: { s: ReturnType<typeof useAttempt> }) {
                 : "All questions are answered. Answers cannot be changed after submission."}
             </DialogDescription>
           </DialogHeader>
-          {submitError ? <Note tone="danger" title={errorMessage(submitError)} /> : null}
+          {submitError ? <Note tone="destructive" title={errorMessage(submitError)} /> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Return to assessment</Button>
@@ -226,7 +226,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
     if (s.error) {
       return (
         <AppPane>
-          <Note tone={isProblem(s.error, "not_found") ? "info" : "danger"} title={isProblem(s.error, "not_found") ? "Your assessment is not ready yet" : "Unable to load your assessment"}>
+          <Note tone={isProblem(s.error, "not_found") ? "info" : "destructive"} title={isProblem(s.error, "not_found") ? "Your assessment is not ready yet" : "Unable to load your assessment"}>
             {isProblem(s.error, "not_found") ? "It becomes available shortly after you are invited. This page updates automatically." : errorMessage(s.error)}
           </Note>
         </AppPane>
@@ -291,7 +291,7 @@ export function AssessmentPage({ applicationId }: { applicationId: string }) {
             </Note>
           ) : null}
           <HowItWorks a={attempt} />
-          {startError ? <Note tone="danger" title={errorMessage(startError)} /> : null}
+          {startError ? <Note tone="destructive" title={errorMessage(startError)} /> : null}
         </AppPane>
       ) : (
         <AppPane>
