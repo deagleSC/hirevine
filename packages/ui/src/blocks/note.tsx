@@ -25,7 +25,7 @@ export function Note({ tone = "info", icon, title, action, className, children }
         <Icon aria-hidden />
         {title}
       </AlertTitle>
-      {children ? <AlertDescription>{children}</AlertDescription> : null}
+      {children ? <AlertDescription><div className="space-y-1">{children}</div></AlertDescription> : null}
       {action ? <div className="col-start-2 mt-2 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:ml-4 sm:self-center">{action}</div> : null}
     </Alert>
   );

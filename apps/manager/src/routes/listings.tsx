@@ -169,7 +169,7 @@ export function ListingsPage() {
           </FigureStrip>
           <Toggle grow label="Show" className="md:hidden" value={tab} onChange={setTab}
             options={[{ value: "listings", label: "Your listings" }, { value: "attention", label: "Needs attention", count: items.length }]} />
-          <div className="flex min-h-0 flex-1 gap-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 xl:flex-row">
             <TableCard role="region" aria-labelledby="your-listings" className={cn("flex-[5]", tab !== "listings" && "max-md:hidden")}
               head={<TableCardHead id="your-listings" title="Your listings" description={u ? `Up to ${u.applicant_cap} applicants for each listing.` : null} />}
               foot={<TablePager {...pager} label="Pages of listings" />}>
@@ -186,7 +186,7 @@ export function ListingsPage() {
                       <TableHead>Role</TableHead>
                       <TableHead className="max-md:hidden">Status</TableHead>
                       <TableHead>Applicants</TableHead>
-                      <TableHead className="hidden xl:table-cell">Awaiting your decision</TableHead>
+                      <TableHead className="hidden md:table-cell">Awaiting your decision</TableHead>
                       <TableHead className="hidden 2xl:table-cell">Last updated</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -228,7 +228,7 @@ export function ListingsPage() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="hidden tabular-nums xl:table-cell">
+                    <TableCell className="hidden tabular-nums md:table-cell">
                       {o?.waiting ? <Badge variant="warning">{o.waiting} awaiting decision</Badge> : o?.to_release ? <Badge variant="warning">Outcomes ready</Badge> : <span className="text-muted-foreground">–</span>}
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground 2xl:table-cell"><TimeAgo at={l.updated_at} /></TableCell>

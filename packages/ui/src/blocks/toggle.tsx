@@ -26,7 +26,7 @@ export function Toggle<T extends string>({ value, options, onChange, label, grow
       className={cn("flex max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-quiet p-0.5 [scrollbar-width:none]", grow ? "w-full" : "w-fit", className)}>
       {options.map((o) => (
         <Button key={o.value} type="button" size="sm" variant="ghost" aria-pressed={o.value === value} onClick={() => onChange(o.value)}
-          className={cn("h-7 shrink-0 px-2.5", grow && "grow", o.value === value ? "bg-background text-foreground shadow-xs hover:bg-background" : "text-muted-foreground")}>
+          className={cn("h-7 shrink-0 px-2.5", grow && "grow", o.value === value ? "bg-card text-foreground shadow-xs hover:bg-card dark:bg-background dark:hover:bg-background" : "text-muted-foreground")}>
           {o.icon}
           {o.label}
           {o.count != null ? <span className="tabular-nums opacity-80">{o.count.toLocaleString("en-IN")}</span> : null}

@@ -42,7 +42,7 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
       >
         <div className={cn("h-full rounded-full motion-fill transition-all", BAR[tone])} style={{ width: `${pct}%` }} />
       </div>
-      <p className="flex justify-between text-xs text-muted-foreground">
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
         <span>{text}</span>
         {LABEL[tone] ? <span className="font-medium text-foreground">{LABEL[tone]}</span> : null}
       </p>
@@ -55,7 +55,7 @@ export function FigureStrip({ compact = false, className, ...props }: ComponentP
   return (
     <div
       className={cn(
-        "motion-list grid shrink-0 grid-cols-2 gap-3 md:gap-4 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none",
+        "motion-list grid shrink-0 grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] md:gap-4 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none",
         compact &&
           "group/strip is-compact max-md:auto-cols-fr max-md:grid-flow-col max-md:grid-cols-none max-md:gap-0 max-md:divide-x max-md:overflow-hidden max-md:rounded-xl max-md:border max-md:bg-card max-md:*:rounded-none max-md:*:border-y-0 max-md:*:border-r-0 max-md:*:shadow-none max-md:*:first:border-l-0",
         className,

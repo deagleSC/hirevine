@@ -36,7 +36,7 @@ export function PageTabs({ label, tabs, end, inPage = false, Link }: {
             aria-current={t.active ? "page" : undefined}
             className={cn(
               "relative flex shrink-0 items-center gap-1.5 px-3 text-sm font-medium outline-none",
-              inPage ? cn("h-8 rounded-md", t.active && "bg-background shadow-xs") : "h-11",
+              inPage ? cn("h-8 rounded-md", t.active && "bg-card shadow-xs dark:bg-background") : "h-11",
               "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
               t.active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}

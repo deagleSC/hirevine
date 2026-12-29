@@ -37,7 +37,7 @@ export function WorkspacesPage() {
                 <TableHead>Organisation</TableHead>
                 <TableHead className="hidden md:table-cell">Admin</TableHead>
                 <TableHead className="w-48">Listings</TableHead>
-                <TableHead className="hidden sm:table-cell">Applicant limit</TableHead>
+                <TableHead className="hidden lg:table-cell">Applicant limit</TableHead>
                 <TableHead className="hidden lg:table-cell">AI today</TableHead>
                 <TableHead className="hidden lg:table-cell">Created</TableHead>
               </TableRow>
@@ -73,7 +73,7 @@ export function WorkspacesPage() {
                       <span className="text-muted-foreground">Not available</span>
                     )}
                   </TableCell>
-                  <TableCell className="hidden tabular-nums sm:table-cell">{w.applicant_cap ?? "–"}</TableCell>
+                  <TableCell className="hidden tabular-nums lg:table-cell">{w.applicant_cap ?? "–"}</TableCell>
                   <TableCell className="hidden tabular-nums lg:table-cell">{inr(w.ai_spent_today_inr)}</TableCell>
                   <TableCell className="hidden text-muted-foreground lg:table-cell">{shortDate(w.created_at)}</TableCell>
                 </TableRow>

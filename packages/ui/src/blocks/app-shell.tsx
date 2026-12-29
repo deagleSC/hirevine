@@ -267,11 +267,11 @@ export function PageBody({ label, full = false, className, children }: { label: 
   );
 }
 
-/** The app shell from shadcn's sidebar-07 block: a collapsible sidebar with the user menu (preferences
+/** The app shell from shadcn's sidebar-07 block: a collapsible sidebar (folded to icons on a tablet) with the user menu (preferences
  *  and sign-out) in its footer, a fixed top bar, and a main area that scrolls on its own. */
 export function AppShell({ product, nav, user, onSignOut, preferencesHref = "/preferences", support, title, tabTitle, crumbs = [], actions, subheader, children, Link = PlainLink, defaultOpen = true, onOpenChange, head, create, aside, beside = (page) => page, full = false, fill = false, phoneNav = "menu" }: AppShellProps) {
   useTabTitle(tabTitle ?? title);
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(() => defaultOpen && window.innerWidth >= 1024);
   const pinned = useIsMobile() && !fill && !!head?.actions;
   const hideMenu = phoneNav === "menu" ? "" : "max-md:hidden";
   return (

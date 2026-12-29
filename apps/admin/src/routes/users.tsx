@@ -68,7 +68,7 @@ export function UsersPage() {
                 <TableHead className="hidden sm:table-cell">Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="hidden lg:table-cell">Organisation</TableHead>
-                <TableHead className="hidden md:table-cell">Joined</TableHead>
+                <TableHead className="hidden lg:table-cell">Joined</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -96,7 +96,7 @@ export function UsersPage() {
                       <span className="text-muted-foreground">None</span>
                     )}
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">{shortDate(u.created_at)}</TableCell>
+                  <TableCell className="hidden text-muted-foreground lg:table-cell">{shortDate(u.created_at)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2 max-sm:flex-col max-sm:items-end">
                       <ResetPassword user={u} />
