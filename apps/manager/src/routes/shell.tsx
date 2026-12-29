@@ -1,20 +1,19 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate, useRouterState } from "@tanstack/react-router";
-import { BriefcaseBusiness, ChartColumn, FileText, Gauge, Users } from "lucide-react";
+import { Bell, ChartColumn, FileText, Gauge, LayoutDashboard, Plus, Users } from "lucide-react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { useEffect } from "react";
 
-import { AppShell, type Crumb, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
+import { AppShell, type AppShellProps, type LinkComponent } from "@hirevine/ui/blocks/app-shell";
 import { NotificationBell, type NotificationLink } from "@hirevine/ui/blocks/notification-bell";
-import { useIsMobile } from "@hirevine/ui/hooks/use-mobile";
-import { cn } from "@hirevine/ui/lib/utils";
-import { authFetch } from "@hirevine/web-core";
+import { Progress } from "@hirevine/ui/components/progress";
+import { authFetch, unwrap } from "@hirevine/web-core";
 import { refreshSoon, useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
 
-import { auth } from "../api";
+import { api, auth } from "../api";
 import { FoldSidebar, forgetSidebar, sidebarFor } from "../components/fold-sidebar";
-import { AssistantDock } from "../components/pipeline-assistant";
+import { AssistantButton, AssistantDock, useAssistant } from "../components/pipeline-assistant";
 import { API_URL } from "../env";
 import { forgetChats } from "../lib/chats";
 
@@ -36,7 +35,7 @@ const Link: LinkComponent = NoteLink;
 
 /** New applications and scores arrive live: the bell updates and whatever is on screen refetches (the board,
  *  a candidate's page and reports, listings, analytics). */
-function Bell() {
+function Alerts() {
   const queryClient = useQueryClient();
   const n = useNotifications({
     baseUrl: API_URL || window.location.origin,
@@ -57,51 +56,77 @@ function Bell() {
   );
 }
 
-/** The manager app's shell: sidebar with Listings, Analytics, Reports, Plan and an admin's Team, the user menu and a top bar.
+/** How much of the plan's listings are used, always in view. */
+function PlanMeter() {
+  const u = useQuery({ queryKey: ["plan"], queryFn: () => unwrap(api.GET("/v1/plan/usage")) }).data;
+  if (!u) return null;
+  return (
+    <RouterLink to="/plan" className="block rounded-lg border bg-background p-3 text-xs outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <span className="mb-2 flex justify-between gap-2">
+        <span className="font-medium">{u.plan_name} plan</span>
+        <span className="text-muted-foreground tabular-nums">{u.listings_used} of {u.listings_quota} listings</span>
+      </span>
+      <Progress className="h-1.5" value={u.listings_quota ? Math.min(100, (u.listings_used / u.listings_quota) * 100) : 100} aria-label={`${u.listings_used} of ${u.listings_quota} listings used`} />
+    </RouterLink>
+  );
+}
+
+/** The manager app's shell: a sidebar with the app's pages and how much of the plan is used, the user menu and a top bar.
  *  On a listing's pages the sidebar folds to icons when the listing opens.
- *  `assistant` is a listing: its candidate chat sits on the left of the page, or opens from the corner.
- *  `pinActions` moves the actions to a bar at the bottom of the screen on phones, where the top bar has no room. */
-export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinActions, fill, assistant, children }: {
-  title: string; tabTitle?: string; crumbs?: Crumb[]; actions?: ReactNode; subheader?: ReactNode; pinActions?: boolean; fill?: boolean; assistant?: string; children: ReactNode;
+ *  `assistant` is a listing: its candidate chat sits on the left of the page, or opens from the top bar. */
+export function ManagerShell({ title, tabTitle, crumbs, actions, head, subheader, full, fill, assistant, foot, children }: Pick<AppShellProps, "title" | "tabTitle" | "crumbs" | "actions" | "head" | "subheader" | "full" | "fill" | "children"> & {
+  assistant?: string;
+  /** Pinned under the page, on every screen size. */
+  foot?: ReactNode;
 }) {
   const state = useAuth();
+  const chat = useAssistant();
   const path = useRouterState({ select: (s) => s.location.pathname });
   // From the address, so the loading screen between a listing's pages counts as one of them.
   const listing = path.match(/^\/listings\/([0-9a-f-]{36})/)?.[1];
   const navigate = useNavigate();
-  const pinned = useIsMobile() && !!pinActions && !!actions;
   // Any other page ends the visit: the listing folds the sidebar again next time.
   useEffect(() => { if (!listing) forgetSidebar(); }, [listing]);
   if (state.status !== "signed-in") return null;
   const { user } = state;
-  const whole = fill || !!assistant || pinned;
-  // The shell stops padding and scrolling the page once something sits beside or below it.
-  const page = whole && !fill ? <div className={cn("min-h-0 flex-1 overflow-y-auto p-4 md:p-8", assistant && "pb-20 md:pb-20")}>{children}</div> : children;
   return (
     <AppShell
-      product="Hiring"
+      product={user.workspace?.name ?? "Hiring"}
       title={title}
       tabTitle={tabTitle}
       crumbs={crumbs}
+      head={head}
       actions={
         <>
-          {pinned ? null : actions}
-          <Bell />
+          {assistant ? <AssistantButton assistant={chat} /> : null}
+          {actions}
+          <Alerts />
         </>
       }
       subheader={subheader}
-      fill={whole}
+      full={full}
+      fill={fill}
+      beside={(page) => (
+        <>
+          {listing ? <FoldSidebar key={listing} listingId={listing} /> : null}
+          {assistant ? <AssistantDock listingId={assistant} owner={user.id} assistant={chat}>{page}</AssistantDock> : page}
+          {foot}
+        </>
+      )}
       defaultOpen={sidebarFor(listing).open}
       onOpenChange={(open) => { if (listing) sidebarFor(listing).open = open; }}
       Link={Link}
+      create={{ title: "New listing", href: "/listings/new", icon: Plus }}
+      aside={<PlanMeter />}
       nav={[
-        { title: "Listings", href: "/", icon: BriefcaseBusiness, active: path === "/" || path.startsWith("/listings") },
-        { title: "Analytics", href: "/analytics", icon: ChartColumn, active: path === "/analytics" },
-        { title: "Reports", href: "/reports", icon: FileText, active: path.startsWith("/reports") },
-        { title: "Plan", href: "/plan", icon: Gauge, active: path === "/plan" },
-        ...(user.workspace?.role === "admin" ? [{ title: "Team", href: "/team", icon: Users, active: path === "/team" }] : []),
+        { title: "Home", href: "/", icon: LayoutDashboard, group: "Hiring", active: path === "/" || path.startsWith("/listings") },
+        { title: "Analytics", href: "/analytics", icon: ChartColumn, group: "Hiring", active: path === "/analytics" },
+        { title: "Reports", href: "/reports", icon: FileText, group: "Hiring", active: path.startsWith("/reports") },
+        { title: "Notifications", href: "/notifications", icon: Bell, group: "Workspace", active: path === "/notifications" },
+        { title: "Plan", href: "/plan", icon: Gauge, group: "Workspace", active: path === "/plan" },
+        ...(user.workspace?.role === "admin" ? [{ title: "Team", href: "/team", icon: Users, group: "Workspace", active: path === "/team" }] : []),
       ]}
-      user={{ name: user.display_name, email: user.email, subtitle: user.workspace?.name }}
+      user={{ name: user.display_name, email: user.email }}
       support={{ href: "/support", active: path.startsWith("/support") }}
       onSignOut={() => {
         forgetChats();
@@ -109,18 +134,7 @@ export function ManagerShell({ title, tabTitle, crumbs, actions, subheader, pinA
         void navigate({ to: "/sign-in" }).then(() => auth.signOut());
       }}
     >
-      {listing ? <FoldSidebar key={listing} listingId={listing} /> : null}
-      {assistant ? (
-        <AssistantDock listingId={assistant} owner={user.id}>
-          {page}
-        </AssistantDock>
-      ) : (
-        page
-      )}
-      {pinned ? (
-        // The candidate chat's round button floats over the bar's right end, so leave it room.
-        <div className={cn("flex min-h-20 shrink-0 flex-wrap items-center gap-2 border-t bg-background px-4 py-3 [&>a]:grow [&>button]:grow", assistant && "pr-20")}>{actions}</div>
-      ) : null}
+      {children}
     </AppShell>
   );
 }

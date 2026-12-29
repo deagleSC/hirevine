@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleCheck, Clock, Reply, StickyNote } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { ArrowDown, CircleCheck, Clock, Reply, StickyNote } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -158,13 +158,13 @@ export function SupportThread({ messages, now }: { messages: SupportThreadMessag
         <li
           key={m.id}
           className={cn(
-            "w-11/12 rounded-xl p-4",
-            m.mine && !m.note && "ml-auto bg-secondary text-secondary-foreground",
-            m.note && "ml-auto border border-dashed",
-            !m.mine && !m.note && "border bg-card",
+            "max-w-[min(90%,40rem)] rounded-xl px-4 py-3",
+            m.mine && !m.note && "self-end bg-secondary text-secondary-foreground",
+            m.note && "w-full max-w-full border border-dashed",
+            !m.mine && !m.note && "self-start bg-quiet",
           )}
         >
-          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="min-w-0 font-medium break-words">{m.author}</span>
             {m.note ? (
               <Badge variant="outline">
@@ -177,6 +177,49 @@ export function SupportThread({ messages, now }: { messages: SupportThreadMessag
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A conversation that takes the height it is given: the messages scroll, and what is under them stays. It opens at the
+ *  latest message and follows new ones, unless the reader has scrolled up: then a button says one came. */
+export function SupportConversation({ messages, now, children, className }: {
+  messages: SupportThreadMessage[];
+  now?: number;
+  /** The composer. */
+  children: ReactNode;
+  className?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const last = messages.at(-1);
+  const [below, setBelow] = useState(false);
+  const atEnd = useRef(true);
+  const toEnd = (smooth = false) => box.current?.scrollTo({ top: box.current.scrollHeight, behavior: smooth ? "smooth" : "instant" });
+  useLayoutEffect(() => {
+    if (atEnd.current || last?.mine) toEnd();
+    else setBelow(true);
+  }, [last?.id, last?.mine]);
+  return (
+    <section aria-label="Conversation" className={cn("flex min-h-0 flex-1 flex-col overflow-hidden panel", className)}>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={box} tabIndex={0} role="group" aria-label="Messages, scrolls"
+          onScroll={(e) => {
+            const b = e.currentTarget;
+            atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 40;
+            if (atEnd.current) setBelow(false);
+          }}
+          className="min-h-0 flex-1 overflow-y-auto p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset">
+          <SupportThread messages={messages} now={now} />
+        </div>
+        <div role="status" className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+          {below ? (
+            <Button size="sm" className="pointer-events-auto rounded-full shadow-lg" onClick={() => toEnd(true)}>
+              <ArrowDown aria-hidden /> New message
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      <div className="shrink-0 border-t p-4">{children}</div>
+    </section>
   );
 }
 
@@ -206,7 +249,7 @@ export function SupportComposer({ label, hint, actions, error, extra }: {
   };
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (actions[0] && !empty && !busy) void send(actions[0]);
@@ -214,11 +257,12 @@ export function SupportComposer({ label, hint, actions, error, extra }: {
     >
       <Field>
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Textarea id={id} rows={5} className="min-h-28" maxLength={SUPPORT_MESSAGE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
+        <Textarea id={id} rows={3} className="max-h-40 min-h-20" maxLength={SUPPORT_MESSAGE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
         {hint ? <FieldDescription>{hint}</FieldDescription> : null}
       </Field>
       {error ? <Note tone="destructive" title={error} /> : null}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {extra ? <span className="mr-auto">{extra(text.trim())}</span> : null}
         {actions.map((a, i) => (
           <Button
             key={a.label}
@@ -232,7 +276,6 @@ export function SupportComposer({ label, hint, actions, error, extra }: {
             {a.label}
           </Button>
         ))}
-        {extra?.(text.trim())}
       </div>
     </form>
   );

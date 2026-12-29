@@ -14,14 +14,14 @@ import {
   FairnessTable,
   FunnelChart,
   pct,
-  ScoreHistogram,
+  ScoreLine,
   StageTimeChart,
-  Toggle,
   VolumeChart,
 } from "@hirevine/ui/blocks/analytics";
 import { Note } from "@hirevine/ui/blocks/note";
-import { Section } from "@hirevine/ui/blocks/section";
 import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
+import { TableCard, TableCardHead } from "@hirevine/ui/blocks/table-card";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
@@ -39,7 +39,7 @@ const inSentence = (label: string) => (/^[A-Z]{2}/.test(label) ? label : label.c
 
 function Loading({ label }: { label: string }) {
   return (
-    <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4" role="status" aria-label={label}>
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" role="status" aria-label={label}>
       {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}
       <Skeleton className="h-72 md:col-span-2" />
       <Skeleton className="h-72 md:col-span-2" />
@@ -65,15 +65,14 @@ export function AnalyticsPage() {
   const titles = useListingTitles(o?.rows.map((r) => r.listing_id));
 
   return (
-    <ManagerShell title="Analytics">
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-muted-foreground">Candidate progression across your listings, and agreement between your team and the AI.</p>
-          </div>
-          <Toggle label="Period" value={String(days) as "7" | "30" | "90"} onChange={(v) => setDays(Number(v))}
-            options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
-        </div>
+    <ManagerShell
+      title="Analytics"
+      head={{
+        description: "How candidates move through your listings, and how often your team agrees with the AI.",
+        end: <Toggle label="Period" value={String(days) as "7" | "30" | "90"} onChange={(v) => setDays(Number(v))}
+          options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />,
+      }}
+    >
         {overview.error ? <Note tone="destructive" title={errorMessage(overview.error)} /> : null}
         {overview.isPending ? <Loading label="Loading analytics" /> : null}
         {o && o.listings === 0 ? (
@@ -96,16 +95,16 @@ export function AnalyticsPage() {
                 value={o.median_days_to_release == null ? "–" : `${o.median_days_to_release} days`}
                 hint={`Median over ${o.listings} listing${o.listings === 1 ? "" : "s"}, ${o.live} live`} />
             </FigureStrip>
-            <div className="motion-list grid gap-6 xl:grid-cols-2">
+            <div className="motion-list grid gap-4 xl:grid-cols-2">
               <ChartCard title="Applications" description={`All listings, last ${o.days} days (IST).`}>
                 <VolumeChart days={o.applications_per_day} />
               </ChartCard>
-              <ChartCard title="Funnel" description="All listings combined, in stage order.">
+              <ChartCard title="Pipeline funnel" description="Where everyone who applied got to, across all listings.">
                 <FunnelChart steps={o.funnel} />
               </ChartCard>
             </div>
-            <Section title="Listings">
-              <Table>
+            <TableCard head={<TableCardHead title="Listings" />}>
+              <Table fill>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Listing</TableHead>
@@ -140,10 +139,9 @@ export function AnalyticsPage() {
                   ))}
                 </TableBody>
               </Table>
-            </Section>
+            </TableCard>
           </>
         ) : null}
-      </div>
     </ManagerShell>
   );
 }
@@ -158,12 +156,8 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
   const r = report.data;
 
   return (
-    <ListingShell listingId={listingId} tab="analytics">
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-2">
-          {r ? <div>{status(r.times)}</div> : null}
-          <p className="text-muted-foreground">Candidate drop-off, stage duration and score distribution.</p>
-        </div>
+    <ListingShell listingId={listingId} tab="analytics"
+      about={["Candidate drop-off, stage duration and score distribution", r?.times.closed_at ? `closed ${shortDate(r.times.closed_at)}` : r?.times.published_at ? `published ${shortDate(r.times.published_at)}` : ""].filter(Boolean).join(" · ")}>
         {report.error ? <Note tone="destructive" title={errorMessage(report.error)} /> : null}
         {report.isPending ? <Loading label="Loading analytics" /> : null}
         {r && r.applicants === 0 ? (
@@ -189,15 +183,15 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
               <StatCard label="Time to decide" icon={Clock} value={duration(r.nodes[0]?.median_hours_in_node)}
                 hint="Median time from application to resume decision" />
             </FigureStrip>
-            <div className="motion-list grid gap-6 xl:grid-cols-3">
-              <ChartCard title="Funnel" className="xl:col-span-2" description="Applied, then reached and completed each stage, then shortlisted.">
+            <div className="motion-list grid gap-4 xl:grid-cols-3">
+              <ChartCard title="Pipeline funnel" className="xl:col-span-2" description="Where everyone who applied got to, and how many reached each stage.">
                 <FunnelChart steps={r.funnel} />
               </ChartCard>
               <ChartCard title="AI agreement" description="Your team's decisions compared with AI recommendations. Automatic advances are excluded.">
                 <AgreementRadial rate={r.agreement.rate} agreed={r.agreement.agreed} decisions={r.agreement.team_decisions} />
               </ChartCard>
             </div>
-            <div className="motion-list grid gap-6 xl:grid-cols-2">
+            <div className="motion-list grid gap-4 xl:grid-cols-2">
               <ChartCard title="Applications" description="Per day since publishing (IST).">
                 <VolumeChart days={r.applications_per_day} />
               </ChartCard>
@@ -206,17 +200,17 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
               </ChartCard>
             </div>
             <section aria-labelledby="scores" className="flex flex-col gap-4">
-              <h2 id="scores" className="font-heading text-xl font-semibold">Score distributions</h2>
-              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <h2 id="scores" className="type-section">Score distributions</h2>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {r.nodes.map((n) => (
                   <ChartCard key={n.node_type} title={n.label}
                     description={n.scored ? `${n.scored} scored, median ${n.median_score}; ${n.at_or_above_threshold} at or above the threshold` : "No scores yet"}>
-                    <ScoreHistogram bins={n.histogram} threshold={n.threshold} label={`${n.label} score`} />
+                    <ScoreLine bins={n.histogram} threshold={n.threshold} label={`${n.label} score`} />
                   </ChartCard>
                 ))}
                 {r.outcome ? (
                   <ChartCard title="Final score" description={`Weighted across the stages each candidate completed. Median ${r.outcome.median_absolute ?? "–"}.`}>
-                    <ScoreHistogram bins={r.outcome.histogram} label="Final score" />
+                    <ScoreLine bins={r.outcome.histogram} label="Final score" />
                   </ChartCard>
                 ) : null}
               </div>
@@ -227,7 +221,6 @@ export function ListingAnalyticsPage({ listingId }: { listingId: string }) {
             </ChartCard>
           </>
         ) : null}
-      </div>
     </ListingShell>
   );
 }

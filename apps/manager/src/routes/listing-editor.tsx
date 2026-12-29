@@ -7,6 +7,7 @@ import type { Schemas } from "@hirevine/api-client";
 import { Checklist } from "@hirevine/ui/blocks/chat";
 import { PipelineCanvas, PipelineStageConfig } from "@hirevine/ui/blocks/pipeline-canvas";
 import { Note } from "@hirevine/ui/blocks/note";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@hirevine/ui/components/resizable";
@@ -30,7 +31,7 @@ import {
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
 import { errorMessage, isProblem, unwrap } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { BuilderChat } from "../components/builder-chat";
@@ -224,8 +225,9 @@ function PipelinePane({ listing, view }: { listing: Listing; view: PipelineView 
 }
 
 function VersionsPane({ listingId }: { listingId: string }) {
-  const { list: versions, rows } = usePages(["versions", listingId], (query) =>
+  const { list: versions, rows, pager } = usePages(["versions", listingId], (query) =>
     unwrap(api.GET("/v1/listing/listings/{listing_id}/versions", { params: { path: { listing_id: listingId }, query } })),
+    { param: "version" },
   );
   const SOURCE: Record<Schemas["VersionSummary"]["source"], string> = { draft: "Drafted by the assistant", chat: "Edited with the assistant", form: "Edited manually" };
   return (
@@ -250,7 +252,7 @@ function VersionsPane({ listingId }: { listingId: string }) {
           </li>
         ))}
       </ol>
-      <ShowMore list={versions} />
+      <TablePager {...pager} label="Pages of versions" className="mt-auto" />
     </div>
   );
 }
@@ -437,14 +439,13 @@ export function ListingEditorPage({ listingId }: { listingId: string }) {
       listingId={listingId}
       tab="listing"
       fill
-      assistant={!!data && !chat}
-      pinActions={!chat}
+      assistant={data && !chat ? listingId : undefined}
       actions={data ? <PublishButton listing={data} open={publishing} setOpen={setPublishing} onPublished={() => setJustPublished(true)} onFix={fix} /> : null}
     >
       {listing.error ? (
         <div className="p-4 md:p-8">
           <Note tone="destructive" title={errorMessage(listing.error)}>
-            <Link to="/" className="text-link">Back to listings</Link>
+            <Link to="/" className="text-link">Go to Home</Link>
           </Note>
         </div>
       ) : null}

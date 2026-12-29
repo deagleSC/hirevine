@@ -100,7 +100,11 @@
 
 /* Type roles for app screens. Pick a role, not a size. */
 @utility type-page {
-  @apply font-heading text-lg font-semibold tracking-tight md:text-xl;
+  @apply font-heading text-2xl font-semibold tracking-tight;
+}
+/* The page's name in the top bar. */
+@utility type-bar {
+  @apply text-sm font-medium;
 }
 @utility type-section {
   @apply font-heading text-base font-semibold;

@@ -1,19 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Ban, ChevronsRight, UserRound } from "lucide-react";
+import { Ban, ChevronsRight, Download } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
+import { PersonAvatar } from "@hirevine/ui/blocks/person-avatar";
 import { QueueNav } from "@hirevine/ui/blocks/queue-nav";
 import { StageBadge, StageStatusBadge, STAGES, type StageType } from "@hirevine/ui/blocks/stage-badge";
 import { Button } from "@hirevine/ui/components/button";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
+import { useIsMobile } from "@hirevine/ui/hooks/use-mobile";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { AssessmentStage, DetailsStage, InterviewStage, ResumeStage, TakeHomeStage, type Detail } from "../components/candidate-report";
 import { DecisionDialog, type Decision } from "../components/decision-dialog";
+import { ExportDialog, type ExportScope } from "../components/export-dialog";
 import { dateTime } from "../lib/format";
 import { useQueue, useSummary } from "../lib/candidates";
 import { decidable } from "../lib/decisions";
@@ -39,6 +42,8 @@ export type CandidateTab = StageType | "details";
 export function CandidatePage({ listingId, applicationId, tab }: { listingId: string; applicationId: string; tab?: CandidateTab }) {
   const navigate = useNavigate();
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [exporting, setExporting] = useState<ExportScope | null>(null);
+  const phone = useIsMobile();
   const detail = useQuery(applicationQuery(applicationId));
   const d = detail.data;
   const reached = new Set(d?.stages.map((s) => s.node_type));
@@ -64,16 +69,46 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
   const stop = (r: (typeof queue)[number] | undefined) =>
     r ? { name: r.candidate_name, href: `/listings/${listingId}/candidates/${r.application_id}` } : undefined;
   const can = d ? decidable(d) : { advance: false, stop: false };
+  const exportButton = d ? (
+    <Button variant={phone ? "ghost" : "outline"} size={phone ? "icon" : "default"}
+      onClick={() => setExporting({ about: `${d.candidate_name}, ${d.listing_title}`, count: 1, one: true, ids: async () => [applicationId] })}>
+      <Download aria-hidden /> <span className="max-md:sr-only">Export</span>
+    </Button>
+  ) : null;
 
   return (
     <ManagerShell
       title={d?.candidate_name ?? "Candidate"}
       crumbs={[
-        { title: "Listings", href: "/" },
+        { title: "Home", href: "/" },
         { title: d?.listing_title || "Listing", href: `/listings/${listingId}` },
         { title: "Candidates", href: `/listings/${listingId}/candidates` },
       ]}
       assistant={listingId}
+      head={{
+        media: d ? <PersonAvatar name={d.candidate_name} className="size-12 max-sm:hidden" /> : null,
+        badge: d?.current ? (
+          <>
+            <StageBadge type={d.current.node_type} />
+            <StageStatusBadge status={d.status === "withdrawn" ? "withdrawn" : d.current.status} />
+          </>
+        ) : null,
+        description: d ? `${d.candidate_email} · applied ${dateTime(d.applied_at)}` : null,
+        actions: d && can.stop ? (
+          <>
+            {phone ? null : exportButton}
+            <Button variant="outline" onClick={() => setDecision({ action: "stop", people: [d] })}>
+              <Ban aria-hidden /> Stop
+            </Button>
+            {can.advance ? (
+              <Button onClick={() => setDecision({ action: "advance", people: [d] })}>
+                <ChevronsRight aria-hidden /> Advance
+              </Button>
+            ) : null}
+          </>
+        ) : phone ? null : exportButton,
+      }}
+      actions={phone ? exportButton : null}
       subheader={
         loadedQueue && summary && !summary.closure ? (
           <QueueNav previous={stop(before)} next={stop(after)} Link={NoteLink}>
@@ -81,46 +116,9 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
           </QueueNav>
         ) : null
       }
-      pinActions
-      actions={
-        d && can.stop ? (
-          <>
-            <Button size="sm" variant="outline" onClick={() => setDecision({ action: "stop", people: [d] })}>
-              <Ban aria-hidden /> Stop
-            </Button>
-            {can.advance ? (
-              <Button size="sm" onClick={() => setDecision({ action: "advance", people: [d] })}>
-                <ChevronsRight aria-hidden /> Advance
-              </Button>
-            ) : null}
-          </>
-        ) : null
-      }
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          {detail.isPending ? <Skeleton className="h-16 w-80" /> : null}
-          {detail.error ? <Note tone="destructive" title={errorMessage(detail.error)} /> : null}
-          {d ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="flex size-12 items-center justify-center rounded-full bg-quiet text-foreground" aria-hidden>
-                <UserRound className="size-6" />
-              </span>
-              <div className="flex min-w-0 flex-col">
-                <p className="text-muted-foreground">
-                  {d.candidate_email} · applied {dateTime(d.applied_at)}
-                </p>
-              </div>
-              {d.current ? (
-                <div className="flex flex-wrap gap-2 sm:ml-auto">
-                  <StageBadge type={d.current.node_type} />
-                  <StageStatusBadge status={d.status === "withdrawn" ? "withdrawn" : d.current.status} />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
+      {detail.isPending ? <Skeleton className="h-16 w-80" /> : null}
+      {detail.error ? <Note tone="destructive" title={errorMessage(detail.error)} /> : null}
         {d ? (
           <Tabs
             value={active}
@@ -157,7 +155,7 @@ export function CandidatePage({ listingId, applicationId, tab }: { listingId: st
             </TabsContent>
           </Tabs>
         ) : null}
-      </div>
+      <ExportDialog listingId={listingId} scope={exporting} onClose={() => setExporting(null)} />
       <DecisionDialog
         listingId={listingId}
         decision={decision}

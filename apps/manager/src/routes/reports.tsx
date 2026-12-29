@@ -4,6 +4,8 @@ import { Download, ListChecks, Printer, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { ReportBody } from "@hirevine/ui/blocks/report";
 import { Button } from "@hirevine/ui/components/button";
 import { Checkbox } from "@hirevine/ui/components/checkbox";
@@ -18,7 +20,7 @@ import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { Spinner } from "@hirevine/ui/components/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { ApiError, done, downloadCsv, errorMessage, unwrap, unwrapAll } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { usePages } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
@@ -147,7 +149,7 @@ function NewReport() {
 }
 
 function SavedReports() {
-  const { list, rows } = usePages(["reports"], (query) => unwrap(api.GET("/v1/analytics/reports", { params: { query } })));
+  const { list, rows, pager } = usePages(["reports"], (query) => unwrap(api.GET("/v1/analytics/reports", { params: { query } })), { pageSize: 10 });
   const auth = useAuth();
   const me = auth.status === "signed-in" ? auth.user.id : null;
   return (
@@ -165,7 +167,8 @@ function SavedReports() {
         </Empty>
       ) : null}
       {rows?.length ? (
-        <Table>
+        <TableCard foot={<TablePager {...pager} label="Pages of reports" />}>
+        <Table fill>
           <TableHeader>
             <TableRow>
               <TableHead>Report</TableHead>
@@ -187,16 +190,16 @@ function SavedReports() {
             ))}
           </TableBody>
         </Table>
+        </TableCard>
       ) : null}
-      <ShowMore list={list} />
     </section>
   );
 }
 
 export function ReportsPage() {
   return (
-    <ManagerShell title="Reports">
-      <div className="flex max-w-6xl flex-col gap-12">
+    <ManagerShell title="Reports" head={{ description: "Generate a report for a period, and reopen the ones your team saved." }}>
+      <div className="flex flex-col gap-8">
         <NewReport />
         <SavedReports />
       </div>
@@ -238,7 +241,7 @@ function DeleteReport({ report }: { report: SavedReport }) {
   return (
     <Dialog onOpenChange={() => remove.reset()}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm"><Trash2 aria-hidden /> Delete</Button>
+        <Button variant="ghost"><Trash2 aria-hidden /> Delete</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -305,20 +308,19 @@ export function ReportPage({ reportId }: { reportId: string }) {
       title={r ? KINDS[r.kind].title : "Report"}
       tabTitle={r ? `${KINDS[r.kind].title}, ${periodLabel(r)}` : undefined}
       crumbs={[{ title: "Reports", href: "/reports" }]}
-      pinActions
-      actions={
+      head={{ description: r ? [organisation, periodLabel(r)].filter(Boolean).join(", ") : null, actions:
         r ? (
           <>
             <DeleteReport report={r} />
-            <Button variant="outline" size="sm" onClick={() => downloadCsv(fileName(r), reportRows(r, titles, organisation))}>
+            <Button variant="outline" onClick={() => downloadCsv(fileName(r), reportRows(r, titles, organisation))}>
               <Download aria-hidden /> CSV
             </Button>
-            <Button size="sm" onClick={() => window.print()}>
+            <Button onClick={() => window.print()}>
               <Printer aria-hidden /> Print or save PDF
             </Button>
           </>
-        ) : undefined
-      }
+        ) : undefined,
+      }}
     >
       {query.error ? <Note tone="destructive" title={errorMessage(query.error)} /> : null}
       {query.isPending ? (
@@ -332,7 +334,7 @@ export function ReportPage({ reportId }: { reportId: string }) {
         <article className="mx-auto flex max-w-5xl flex-col gap-8">
           <header className="flex flex-col gap-1">
             <p className="hidden font-heading text-2xl font-semibold print:block">{KINDS[r.kind].title}</p>
-            <p className="text-lg font-medium">{[organisation, periodLabel(r)].filter(Boolean).join(", ")}</p>
+            <p className="hidden text-lg font-medium print:block">{[organisation, periodLabel(r)].filter(Boolean).join(", ")}</p>
             <p className="text-sm text-muted-foreground">
               {r.listing_ids ? r.listing_ids.map((l) => titles[l] ?? "Listing").join(", ") : "All listings"}. Generated {dateTime(r.created_at)}.
             </p>

@@ -3,14 +3,21 @@
 import * as React from "react"
 import { cn } from "@hirevine/ui/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  fill = false,
+  ...props
+}: React.ComponentProps<"table"> & {
+  /** In a table card: take its height and scroll the rows under a head that stays. */
+  fill?: boolean
+}) {
   const container = React.useRef<HTMLDivElement>(null)
   // A table too wide for its place is a tab stop, so the keyboard can scroll it. One that fits isn't.
   const [scrolls, setScrolls] = React.useState(false)
   const measure = React.useCallback(() => {
     const box = container.current
-    if (box) setScrolls(box.scrollWidth > box.clientWidth)
-  }, [])
+    if (box) setScrolls(box.scrollWidth > box.clientWidth || (fill && box.scrollHeight > box.clientHeight))
+  }, [fill])
   // Measured before the paint, so new rows are never on screen without their tab stop. The observer covers the rest:
   // the window's width, and fonts arriving.
   React.useLayoutEffect(measure)
@@ -26,8 +33,12 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     <div
       ref={container}
       data-slot="table-container"
-      {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Table, scrolls horizontally" } : null)}
-      className="relative w-full overflow-x-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+      {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Table, scrolls" } : null)}
+      className={cn(
+        "relative w-full overflow-x-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset",
+        fill &&
+          "min-h-0 flex-1 overflow-y-auto px-2 [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-10 [&_thead]:bg-card [&_thead]:shadow-[inset_0_-1px_0_var(--border)] [&_thead_tr]:border-0"
+      )}
     >
       <table
         data-slot="table"
