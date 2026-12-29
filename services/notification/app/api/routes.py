@@ -38,10 +38,11 @@ def _view(row: dict[str, Any]) -> schemas.Notification:
 
 @public.get("/notifications", response_model=schemas.NotificationPage, operation_id="notification_list")
 async def list_notifications(request: Request, principal: CurrentPrincipal, limit: PageLimit = DEFAULT_LIMIT,
-                             cursor: str | None = None,
-                             page: PageNumber | None = None) -> schemas.NotificationPage:
+                             cursor: str | None = None, page: PageNumber | None = None,
+                             unread_only: bool = False) -> schemas.NotificationPage:
     async with _db(request).transaction(principal.claims()) as tx:
-        rows, rest = await turn(lambda n, o: repo.page(tx, n, decode(cursor), o), page, limit, "updated_at")
+        rows, rest = await turn(
+            lambda n, o: repo.page(tx, n, decode(cursor), o, unread_only=unread_only), page, limit, "updated_at")
         unread = await repo.unread(tx)
     return schemas.NotificationPage(items=[_view(r) for r in rows], unread=unread, **rest)
 

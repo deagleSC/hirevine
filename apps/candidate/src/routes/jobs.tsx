@@ -1,18 +1,21 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { MapPin, Search } from "lucide-react";
+import { MapPin, Search, Share2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Note } from "@hirevine/ui/blocks/note";
 import { STAGES, type StageType } from "@hirevine/ui/blocks/stage-badge";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
+import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@hirevine/ui/components/card";
-import { Empty, EmptyArt, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
-import { Input } from "@hirevine/ui/components/input";
+import { Empty, EmptyArt, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@hirevine/ui/components/empty";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
+import { toast } from "@hirevine/ui/components/sonner";
 import { cn } from "@hirevine/ui/lib/utils";
 import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
+import { useDebounced, usePages } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 
 import { api } from "../api";
@@ -24,107 +27,101 @@ import { PublicShell } from "./shell";
 const loadMarkdown = () => import("@hirevine/ui/blocks/markdown");
 const Markdown = lazy(() => loadMarkdown().then((m) => ({ default: m.Markdown })));
 
-function useDebounced<T>(value: T, ms = 300) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
+export type JobSearch = { q?: string; city?: string };
 
-/** The public job board: published listings, newest first, with search. No sign-in needed. */
-export function JobBoardPage() {
-  const [q, setQ] = useState("");
-  const query = useDebounced(q.trim());
-  const jobs = useInfiniteQuery({
-    queryKey: ["board", query],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
-      unwrap(api.GET("/v1/listing/public/listings", { params: { query: { q: query, limit: 20, ...(pageParam ? { cursor: pageParam } : {}) } } })),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const items = jobs.data?.pages.flatMap((p) => p.items) ?? [];
+/** The public job board: published listings, newest first. It searches as people type, and the search is in the
+ *  address. No sign-in needed. */
+export function JobBoardPage({ q = "", city = "" }: JobSearch) {
+  const navigate = useNavigate();
+  const [role, setRole] = useState(q);
+  const [place, setPlace] = useState(city);
+  const words = useDebounced(`${role.trim()}\n${place.trim()}`);
+  const query = words.replace("\n", " ").trim();
+  useEffect(() => {
+    const [r = "", p = ""] = words.split("\n");
+    // The page number goes too: a new search starts at the first.
+    if (r !== q || p !== city) void navigate({ to: "/jobs", replace: true, search: { ...(r ? { q: r } : {}), ...(p ? { city: p } : {}) } });
+  }, [words]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { list: jobs, rows, pager } = usePages(["board", query], (page) =>
+    unwrap(api.GET("/v1/listing/public/listings", { params: { query: { q: query, ...page } } })), { pageSize: 12 });
   return (
-    <PublicShell title="Find jobs">
-      <div className="flex flex-col gap-6">
+    <PublicShell title="Find jobs" head={null}>
+      <div className="-mx-4 -mt-4 flex shrink-0 flex-col gap-4 border-b px-4 py-6 md:-mx-6 md:-mt-6 md:px-6 md:py-8">
         <div className="flex flex-col gap-2">
-          <h2 className="font-heading text-3xl font-semibold tracking-tight">Find your next role</h2>
-          <p className="text-muted-foreground">Every application receives a decision and feedback based on your own work.</p>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">Find a role with a fair, clear process</h1>
+          <p className="text-muted-foreground">Every candidate is reviewed the same way and hears back with reasons.</p>
         </div>
-        <div className="relative max-w-xl">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Role, company or city"
-            aria-label="Search jobs"
-            className="pl-9"
-          />
+        <div role="search" className="flex max-w-3xl flex-col gap-2 sm:flex-row">
+          <InputGroup className="sm:flex-[5]">
+            <InputGroupAddon><Search aria-hidden /></InputGroupAddon>
+            <InputGroupInput type="search" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role, skill or company" aria-label="Search jobs" maxLength={60} />
+          </InputGroup>
+          <InputGroup className="sm:flex-[3]">
+            <InputGroupAddon><MapPin aria-hidden /></InputGroupAddon>
+            <InputGroupInput type="search" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="City" aria-label="City" maxLength={36} />
+          </InputGroup>
         </div>
-        {jobs.error ? <Note tone="destructive" title={errorMessage(jobs.error)} /> : null}
-        {jobs.isPending ? (
-          <div className="flex flex-col gap-4" role="status" aria-label="Loading jobs">
-            <Skeleton className="h-40" />
-            <Skeleton className="h-40" />
-          </div>
-        ) : null}
-        {jobs.isSuccess && !items.length ? (
-          <Empty>
-            <EmptyArt kind="search" />
-            <EmptyHeader>
-              <EmptyTitle>{query ? "No matching jobs" : "No open jobs"}</EmptyTitle>
-              <EmptyDescription>
-                {query ? "Try fewer keywords, or search by city or company." : "New roles appear here as soon as they are published."}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : null}
-        <ul className="motion-list flex flex-col gap-4">
-          {items.map((j) => (
-            <li key={j.id}>
-              <Link
-                to="/jobs/$listingId"
-                params={{ listingId: j.id }}
-                className="group block h-full rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                <Card className="h-full transition-colors group-hover:border-foreground/30">
-                  <CardHeader>
-                    <CardTitle>{j.title}</CardTitle>
-                    <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      {j.company ? <span>{j.company}</span> : null}
-                      {j.location ? (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="size-3.5" aria-hidden /> {j.location}
-                        </span>
-                      ) : null}
-                      {j.seniority ? <Badge variant="outline">{SENIORITY[j.seniority]}</Badge> : null}
-                    </CardDescription>
-                  </CardHeader>
-                  {j.summary ? (
-                    <CardContent>
-                      <p className="line-clamp-3 text-sm text-muted-foreground">{j.summary}</p>
-                    </CardContent>
-                  ) : null}
-                  <CardFooter className="mt-auto text-xs text-muted-foreground">
-                    <span>Posted {date(j.published_at)}</span>
-                  </CardFooter>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {jobs.hasNextPage ? (
-          <div>
-            <Button variant="outline" size="sm" onClick={() => void jobs.fetchNextPage()} disabled={jobs.isFetchingNextPage}>
-              Load more
-            </Button>
-          </div>
-        ) : null}
       </div>
+      {jobs.error ? <Note tone="destructive" title={errorMessage(jobs.error)} /> : null}
+      {jobs.isPending ? (
+        <div className="grid gap-4 md:grid-cols-2" role="status" aria-label="Loading jobs">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+        </div>
+      ) : null}
+      {jobs.isSuccess && !rows?.length ? (
+        <Empty>
+          <EmptyArt kind="search" />
+          <EmptyHeader>
+            <EmptyTitle>{query ? "No matching jobs" : "No open jobs"}</EmptyTitle>
+            <EmptyDescription>
+              {query ? "Try fewer keywords, or search by city or company." : "New roles appear here as soon as they are published."}
+            </EmptyDescription>
+          </EmptyHeader>
+          {query ? (
+            <EmptyContent><Button variant="outline" onClick={() => { setRole(""); setPlace(""); }}>Show all jobs</Button></EmptyContent>
+          ) : null}
+        </Empty>
+      ) : null}
+      {rows?.length ? (
+        <>
+          <p className="flex justify-between gap-4 text-sm text-muted-foreground">
+            <span role="status">{pager.total.toLocaleString("en-IN")} role{pager.total === 1 ? "" : "s"}</span>
+            <span>Most recent first</span>
+          </p>
+          <ul className={cn("motion-list grid gap-4", rows.length > 1 && "md:grid-cols-2")}>
+            {rows.map((j) => (
+              <li key={j.id}>
+                <Link
+                  to="/jobs/$listingId"
+                  params={{ listingId: j.id }}
+                  className="flex h-full flex-col gap-3 panel p-5 transition-colors outline-none hover:border-foreground/30 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  <span className="flex items-start justify-between gap-4">
+                    <span className="flex min-w-0 flex-col">
+                      <h2 className="type-section">{j.title}</h2>
+                      <span className="text-sm text-muted-foreground">{[j.company, j.location].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    {j.published_at ? <TimeAgo at={j.published_at} className="shrink-0 text-xs text-muted-foreground" /> : null}
+                  </span>
+                  {j.summary ? <span className="line-clamp-2 text-sm text-muted-foreground">{j.summary}</span> : null}
+                  {j.seniority ? <span><Badge variant="info">{SENIORITY[j.seniority]}</Badge></span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <TablePager {...pager} label="Pages of jobs"> roles</TablePager>
+        </>
+      ) : null}
     </PublicShell>
   );
+}
+
+/** Hands the page's address to the phone's share sheet, or copies it. */
+async function share(title: string) {
+  const url = window.location.href;
+  if (navigator.share) await navigator.share({ title, url }).catch(() => undefined);
+  else await navigator.clipboard.writeText(url).then(() => toast.success("Link copied"), () => toast.error("Unable to copy the link"));
 }
 
 /** The whole process as one line of steps: across the page when there is room, down it on a phone. */
@@ -175,64 +172,54 @@ export function JobPage({ listingId }: { listingId: string }) {
   };
   const j = job.data;
   return (
-    <PublicShell title="Job" tabTitle={j?.title} crumbs={[{ title: "Find jobs", href: "/jobs" }]}>
-      <div className="flex flex-col gap-6">
-        {job.error ? <Note tone="destructive" title={errorMessage(job.error)} /> : null}
-        {job.isPending ? <Skeleton className="h-60" /> : null}
-        {j ? (
+    <PublicShell
+      title={j?.title ?? "Job"}
+      back={{ title: "All roles", href: "/jobs" }}
+      head={{
+        badge: j?.seniority ? <Badge variant="info">{SENIORITY[j.seniority]}</Badge> : null,
+        description: j ? [j.company, j.location, `posted ${date(j.published_at)}`].filter(Boolean).join(" · ") : null,
+      }}
+      foot={
+        j ? (
           <>
-            <div
-              data-testid="job-header"
-              className="z-10 -mx-4 flex flex-col gap-3 border-b bg-background/95 px-4 pb-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:sticky sm:-top-4 sm:flex-row sm:items-center sm:justify-between sm:py-4 md:-top-8 md:-mx-8 md:px-8"
-            >
-              <div className="flex min-w-0 flex-col gap-2">
-                <h2 className="font-heading text-2xl font-semibold tracking-tight md:text-3xl">{j.title}</h2>
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-                  {j.company ? <span>{j.company}</span> : null}
-                  {j.location ? (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="size-4" aria-hidden /> {j.location}
-                    </span>
-                  ) : null}
-                  {j.seniority ? <Badge variant="outline">{SENIORITY[j.seniority]}</Badge> : null}
-                  <span className="text-sm">Posted {date(j.published_at)}</span>
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-2 max-sm:hidden">
-                {existing ? (
-                  <Button asChild>
-                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
-                  </Button>
-                ) : j.open ? (
-                  <Button onClick={apply} data-testid="apply">Apply</Button>
-                ) : null}
-              </div>
+            <span className="text-sm text-muted-foreground max-sm:hidden">
+              {existing ? "You have applied for this role." : j.open ? "About 3 minutes with your resume" : "Not accepting applications"}
+            </span>
+            <div className="flex gap-2 max-sm:w-full">
+              <Button variant="ghost" onClick={() => void share(j.title)}><Share2 aria-hidden /> Share</Button>
+              {existing ? (
+                <Button asChild className="max-sm:flex-1">
+                  <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
+                </Button>
+              ) : j.open ? (
+                <Button className="max-sm:flex-1" onClick={apply} data-testid="apply">Apply</Button>
+              ) : null}
             </div>
-            {!j.open ? <Note tone="warning" title="This job is no longer accepting applications" /> : null}
-            {j.summary ? <p className="text-lg">{j.summary}</p> : null}
-            <section className="flex flex-col gap-3">
-              <h3 className="font-heading text-xl font-semibold">Hiring process</h3>
-              <HiringSteps steps={j.steps} />
-            </section>
-            <section className="flex flex-col gap-3">
-              <h3 className="font-heading text-xl font-semibold">About the role</h3>
-              <Suspense fallback={<Skeleton className="h-60" />}><Markdown>{j.description}</Markdown></Suspense>
-            </section>
-            {/* On a phone the title scrolls away and the action stays by the thumb. */}
-            {existing || j.open ? (
-              <div className={cn("sticky z-10 -mx-4 border-t bg-background px-4 py-3 sm:hidden", signedIn ? "-bottom-4 -mb-4" : "bottom-0")}>
-                {existing ? (
-                  <Button asChild className="w-full">
-                    <Link to="/applications/$applicationId" params={{ applicationId: existing.id }}>View your application</Link>
-                  </Button>
-                ) : (
-                  <Button className="w-full" onClick={apply}>Apply</Button>
-                )}
-              </div>
-            ) : null}
           </>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
+      {job.error ? <Note tone="destructive" title={errorMessage(job.error)} /> : null}
+      {job.isPending ? <Skeleton className="h-60" /> : null}
+      {j ? (
+        <>
+          {!j.open ? <Note tone="warning" title="This job is no longer accepting applications" /> : null}
+          {j.summary ? <p className="max-w-prose text-base">{j.summary}</p> : null}
+          <section className="flex flex-col gap-3">
+            <h2 className="type-section">Hiring process</h2>
+            <HiringSteps steps={j.steps} />
+          </section>
+          <section className="flex flex-col gap-3">
+            <h2 className="type-section">About the role</h2>
+            <Suspense fallback={<Skeleton className="h-60" />}><Markdown>{j.description}</Markdown></Suspense>
+          </section>
+          {j.open && !existing ? (
+            <Note tone="info" title="How applying works">
+              It takes about 3 minutes with your resume. After you apply, you see each stage of this role and where you stand.
+            </Note>
+          ) : null}
+        </>
+      ) : null}
     </PublicShell>
   );
 }

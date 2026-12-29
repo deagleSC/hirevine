@@ -4,12 +4,13 @@ import { lazy, Suspense, useCallback, type ReactNode } from "react";
 import { Skeleton } from "@hirevine/ui/components/skeleton";
 import { supportTopic, type SupportTopic } from "@hirevine/ui/blocks/support";
 import { safeRedirect, validateAuthSearch } from "@hirevine/web-core";
+import { pageSearch } from "@hirevine/web-core/pages";
 import { AuthPage, CrashScreen, NotFoundScreen, ResetPasswordPage, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
 import { ApplicationPage } from "./routes/application";
 import { HomePage } from "./routes/home";
-import { JobBoardPage, JobPage } from "./routes/jobs";
+import { JobBoardPage, JobPage, type JobSearch } from "./routes/jobs";
 import { NotificationsPage } from "./routes/notifications";
 import { PreferencesPage } from "./routes/preferences";
 import { CandidateShell } from "./routes/shell";
@@ -101,6 +102,20 @@ function Protected({ children }: { children: ReactNode }) {
 const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-in", component: SignIn, validateSearch: validateAuthSearch });
 const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sign-up", component: SignUp, validateSearch: validateAuthSearch });
 
+const jobsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/jobs",
+  validateSearch: (s: Record<string, unknown>): JobSearch & { page?: number } => ({
+    ...(typeof s.q === "string" && s.q ? { q: s.q } : {}),
+    ...(typeof s.city === "string" && s.city ? { city: s.city } : {}),
+    ...pageSearch(s),
+  }),
+  component: function Jobs() {
+    const { q, city } = jobsRoute.useSearch();
+    return <JobBoardPage q={q} city={city} />;
+  },
+});
+
 const jobRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/jobs/$listingId",
@@ -130,7 +145,7 @@ const applicationRoute = createRoute({
     const { applicationId } = applicationRoute.useParams();
     return (
       <Protected>
-        <ApplicationPage applicationId={applicationId} />
+        <ApplicationPage key={applicationId} applicationId={applicationId} />
       </Protected>
     );
   },
@@ -221,7 +236,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: "/reset-password", component: () => <ResetPasswordPage tagline={TAGLINE} marketingUrl={APP_URLS.marketing} /> }),
   signInRoute,
   signUpRoute,
-  createRoute({ getParentRoute: () => rootRoute, path: "/jobs", component: JobBoardPage }),
+  jobsRoute,
   jobRoute,
   applyRoute,
   applicationRoute,

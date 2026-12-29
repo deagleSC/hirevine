@@ -89,7 +89,8 @@ export function TopShell({ title, tabTitle, back, head, nav, homeHref = "/", acc
         ) : (
           <PageBody label={title} full={full}>
             {head === null ? null : (
-              <div className="flex flex-col gap-2">
+              // A page under another has its head in a band of its own, across the whole width.
+              <div className={cn("flex flex-col gap-2", back && "-mx-4 -mt-4 shrink-0 border-b bg-card/60 px-4 py-4 md:-mx-6 md:-mt-6 md:px-6")}>
                 {back ? <BackLink {...back} Link={Link} /> : null}
                 <PageHead title={title} {...head} />
               </div>

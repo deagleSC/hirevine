@@ -19273,6 +19273,16 @@
               ],
               "title": "Page"
             }
+          },
+          {
+            "in": "query",
+            "name": "unread_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unread Only",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {

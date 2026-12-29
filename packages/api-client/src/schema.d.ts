@@ -11377,6 +11377,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 page?: number | null;
+                unread_only?: boolean;
             };
             header?: never;
             path?: never;

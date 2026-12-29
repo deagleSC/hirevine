@@ -234,7 +234,6 @@ OPEN = [
     ("Saanvi Kulkarni", STRONG, "assessment_scored"),
     ("Arjun Bose", STRONG, "interview_invited"),
     ("Meera Pillai", STRONG, "interview_scored"),
-    ("Rohan Das", MEDIUM, "withdrawn"),
 ]
 # The closed listing: resume, AI interview, outcome. Released.
 CLOSED = [
@@ -306,10 +305,6 @@ async def walk(http: httpx.AsyncClient, m: api.Session, listing_id: str, pipelin
     c = await api.sign_up(http, "candidate", name, email=email_for(name, tag))
     app = await api.apply(c, listing_id, resume(name, lines))
     app_id = app["id"]
-    if target == "withdrawn":
-        await api.wait_for_stage(m, listing_id, app_id, "resume_analysis", timeout=STAGE_TIMEOUT)
-        await c.call("POST", f"/v1/application/applications/mine/{app_id}/withdraw", "withdraw")
-        return target
     if target == "resume_waiting":
         await api.wait_for_stage(m, listing_id, app_id, "resume_analysis", timeout=STAGE_TIMEOUT)
         return target

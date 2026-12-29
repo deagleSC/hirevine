@@ -9,6 +9,6 @@ export const NOTICE = {
     "Use of AI: your resume is analysed now, followed by any take-home assignment, assessment or AI interview you are invited to. Each score cites the part of your work it is based on.",
     "Why: to give the hiring team an evidence-backed summary. People make every decision; the AI never rejects anyone.",
     "Your current and expected CTC, notice period and city are shared only with the hiring team and are never used in scoring.",
-    "You can withdraw this application, together with your consent, at any time from My applications.",
+    "To take back your consent or have your data deleted, contact support from the app at any time.",
   ],
 };
