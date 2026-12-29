@@ -230,7 +230,7 @@ export function AiUsagePage() {
                 label="Cost"
                 days={costByDay(u.rows, u.today.day, days)}
                 format={inr}
-                limit={{ value: u.today.platform_limit_inr, label: `Daily budget ${inr(u.today.platform_limit_inr)}` }}
+                limit={{ value: u.today.platform_limit_inr, label: "Daily budget" }}
               />
             </section>
           ) : null}

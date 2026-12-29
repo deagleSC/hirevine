@@ -265,7 +265,7 @@ export function SupportComposer({ label, hint, actions, error, extra }: {
       </Field>
       {error ? <Note tone="destructive" title={error} /> : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {hint ? <p id={`${id}-hint`} className="mr-auto min-w-0 text-xs text-muted-foreground sm:max-w-sm">{hint}</p> : null}
+        {hint ? <p id={`${id}-hint`} className="mr-auto min-w-0 text-xs text-muted-foreground max-sm:w-full sm:max-w-sm">{hint}</p> : null}
         {extra ? <span className={cn(!hint && "mr-auto")}>{extra(text.trim())}</span> : null}
         {actions.map((a, i) => (
           <Button

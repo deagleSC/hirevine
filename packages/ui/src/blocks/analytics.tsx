@@ -388,6 +388,17 @@ export interface CostRow {
   previous: number;
 }
 
+/** A radar's label, a word to a line, so a long one fits beside the chart on a phone. */
+function SpokeLabel({ x, y, payload, textAnchor }: { x?: number | string; y?: number | string; payload?: { value?: string }; textAnchor?: "start" | "middle" | "end" | "inherit" }) {
+  const words = payload?.value?.split(" ") ?? [];
+  const lines = words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)] : words;
+  return (
+    <text x={x} y={Number(y) - (lines.length - 1) * 7} textAnchor={textAnchor} fontSize={12} fill="var(--foreground)">
+      {lines.map((line, i) => <tspan key={i} x={x} dy={i ? 14 : 4}>{line}</tspan>)}
+    </text>
+  );
+}
+
 /** One period's spread over a few things against the period before, as a radar. The table beside it has the numbers. */
 export function SpreadRadar({ rows, now, before, format, className }: {
   rows: CostRow[];
@@ -407,7 +418,7 @@ export function SpreadRadar({ rows, now, before, format, className }: {
             <span className="flex w-full justify-between gap-4"><span className="text-muted-foreground">{config[name as keyof typeof config]?.label}</span><span className="font-medium tabular-nums">{format(Number(v))}</span></span>
           )} />} />
           <PolarGrid gridType="polygon" />
-          <PolarAngleAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--foreground)" }} />
+          <PolarAngleAxis dataKey="label" tick={SpokeLabel} />
           <Radar {...draw} dataKey="value" stroke="var(--color-value)" strokeWidth={2} fill="var(--color-value)" fillOpacity={0.25} dot={{ r: 3, fillOpacity: 1 }} />
           <Radar {...draw} dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 4" fill="none" />
         </RadarChart>

@@ -254,7 +254,7 @@ function navGroups(nav: NavItem[], product: string) {
 
 /** A page's main action, at the foot of a phone's screen. */
 export function PinnedActions({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("flex shrink-0 items-center gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] *:grow", className)}>{children}</div>;
+  return <div className={cn("flex shrink-0 flex-wrap items-center gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] *:grow", className)}>{children}</div>;
 }
 
 /** The part of a shell the page scrolls in. */
