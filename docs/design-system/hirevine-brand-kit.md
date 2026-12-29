@@ -12,7 +12,7 @@ Hirevine helps Indian companies hire for the work, not the résumé: a job descr
 
 ### Files
 
-- `hirevine-mark.svg`: app icon and favicon. White sprout on brand orange (#DF6035), not the darker button orange. The tile is the same orange in both themes, so the mark doesn't shift between light and dark.
+- `hirevine-mark.svg`: app icon and favicon. White sprout on brand orange (#DF6035). The tile is the same orange in both themes, so the mark doesn't shift between light and dark.
 - `hirevine-mark-ink.svg`: single-colour version, light sprout on near-black (#1A1A1A).
 - `hirevine-sprout.svg`: the sprout alone in orange. For loaders and the AI avatar only, never as the logo.
 - `hirevine-lockup.svg`: mark + wordmark with near-black text (#1A1A1A), for light backgrounds.
@@ -26,7 +26,7 @@ Every app has the same set in its `public` folder, drawn from `hirevine-mark.svg
 - `favicon.svg` and `favicon.ico` (16, 32 and 48px): the browser tab.
 - `apple-touch-icon.png` (180px): an iPhone's home screen. The orange fills the square, because the phone rounds the corners.
 - `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`: Android and installed apps, through the web manifest. The maskable one has a smaller sprout, so a round cut never touches it.
-- The manifest's colours are the dark page background, #222325.
+- The manifest's colours are the dark page background, #1A1A1A.
 
 Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that matches the background.
 
@@ -34,12 +34,12 @@ Fills are fixed (an `<img>` can't inherit `currentColor`), so pick the file that
 
 Hirevine uses the **Astro Vista** theme from tweakcn.
 
-- **Hirevine orange** comes in two shades. **#C94C1F** is the primary colour for everything that carries text or acts: main buttons, badges, links, progress. White text on it is 4.6:1 and passes WCAG AA. **#DF6035** (the original Astro Vista orange) is the brand colour for the logo tile, illustration and the orange chart series, and never sits behind text (white on it is only 3.6:1). Both are the same in light and dark. #E05D38 is used for focus rings.
-- Text on orange is white, and only on #C94C1F.
-- **Navy** #2F4B79 marks what is selected, such as a filter or a period, and nothing else. Quiet buttons and people's own chat bubbles are neutral grey.
-- **Neutrals.** Hirevine is **dark first**: graphite #222325 with panels raised out of it and light grey text, with a light theme (cool grey #E8EBED, charcoal text) one click away: under User preferences, or the button in the header on the marketing site, sign-in screens and public job board. People's own choice always wins.
-- **Yellow means your attention is needed**, and only that: solid #F8CF57 for the first thing waiting on the reader, a tint for the rest.
-- **Secondary palette** (soft background + darker text pairs): success emerald, warning amber, info sky, violet for AI-generated items, teal for take-homes, rose for interviews. Notes use the same colours by meaning. Hex values are in the design system's colour table.
+- **Hirevine orange** is #DF6035, in the logo, on main buttons and for progress, with white text, the same in light and dark. Text links use a shade of it that reads as text: darker in light, lighter in dark. #E05D38 is used for focus rings. White on #DF6035 is 3.6:1, so keep it to buttons, badges and other short labels.
+- **Navy** #2F4B79 marks what is selected, such as a filter or a period.
+- **Neutrals.** Hirevine is **dark first**: near-black #1A1A1A with cards a step lighter and light grey text, with a light theme (cool grey #E8EBED, white cards, charcoal text) one click away: under User preferences, or the button in the header on the marketing site, sign-in screens and public job board. People's own choice always wins.
+- **Yellow means your attention is needed**, and only that.
+- **The AI gradient** (orange #DF6035, indigo #7C9CFF, sky #38BDF8) marks what AI made or suggests, and nothing else.
+- **Notes** have a solid colour by type: blue explains, yellow needs attention, green is good news, red stops progress, indigo is about how AI is used. Hex values are in the design system's colour table.
 - Charts use slate blue, orange, red-orange, amber and navy, in that order. The series in focus is orange.
 
 ## 3. Typography
@@ -51,14 +51,13 @@ Hirevine uses the **Astro Vista** theme from tweakcn.
 
 ## 4. Look and motion
 
-- **Soft neumorphism.** The page is one material lit from the top left. Things that act are raised, things that hold content are set in, and what is chosen is pressed. Depth carries the structure, so not everything is a card.
-- **Calm, without losing function.** Remove panels and decoration before removing information. The candidate site should feel like an application: one full-height, edge-to-edge pane per screen with no padding around it, and the main action pinned at the bottom.
-- **Tagline:** "Hiring that shows its work." with the line "AI does the screening. People make every decision. Every applicant hears back with reasons."
+- **Flat and quiet.** Cards have a thin border and a soft shadow, on a plain page. Not everything is a card.
+- **Calm, without losing function.** Remove panels and decoration before removing information. The candidate site should feel like an application: a few pages in a top bar, and the main action always in reach at the foot.
+- **Tagline:** "Every applicant assessed. Every decision explained." Sign-in and sign-up have their own two lines for each app.
 - **Grounded in known data.** A core message, especially for hiring teams: every AI-driven stage works only from what is already known, the job description and rubric the team wrote and the applicant's own resume, work and answers. No web lookups, no guesses about the person, and every score cites its source. Never used: names, photos, gender, age, college tier, social profiles.
-- **Marketing pages.** The landing page is a two-column hero: tagline and two row links on the left, an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button, an "outcomes sent" toast). The hiring teams page leads with a "Grounded in known data" section that follows one resume line from application to outcome. The hiring teams and jobseekers pages show real product screenshots in device frames, alternating text-and-image feature rows, still chips and phone mockups. No gradients behind text, glows or icon tiles.
+- **Marketing pages.** The home page says what Hirevine does beside a candidate card, its evidence and a "You decide" button. The hiring teams page has an animated diagram of how a listing, its applicants and the evidence connect. Both it and the jobseekers page show real product screenshots in laptop and phone frames with a few lines each. Copy says what the reader gets, in words anyone hiring or applying would use, and never claims what the product doesn't do. Links shared elsewhere show the logo with the product, without words.
 - Motion is smooth and has a reason: content rises as it enters, product frames settle into place, score bars fill, the AI interviewer's orb pulses while it speaks. Each person can reduce it or switch it off.
 - What is hard to reverse is **held, not clicked**: "Hold to remove member".
-- Surfaces have no borders; use space, a heading or one panel to group things.
 - Text links are orange with no underline, anywhere in the product or on the marketing site.
 
 ## 5. Iconography

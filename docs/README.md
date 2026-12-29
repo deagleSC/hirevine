@@ -58,7 +58,7 @@ when something fails.
 | [Demo readiness](engineering/demo-readiness.md) | What to do before a demo, and the script to follow |
 
 Screenshots are in `screenshots/phase-2/` to `screenshots/phase-9/`. They record each phase as it was built, so they show the
-look before the neumorphic design system; `screenshots/neumorphic/` has the current one.
+look they had then; `screenshots/current/` has the design of today.
 
 ## Words the docs share
 

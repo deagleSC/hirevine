@@ -1,6 +1,6 @@
 # Hirevine design system
 
-Hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn: an orange primary, neutral greys, navy for what is selected, Outfit for all text and a small secondary palette, drawn as **soft neumorphic surfaces**: one material, lit from the top left, where things are raised, set in or pressed. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
+Hirevine is **shadcn/ui** (new-york style) with the **Astro Vista** theme from tweakcn at its defaults: an orange primary, neutral greys, navy for what is selected, Outfit for all text, and flat cards with a thin border and a soft shadow. Dark mode is the default. Use shadcn components, shadcn blocks, shadcn charts and Vercel AI Elements as they ship, and change only what this document lists. Anything not covered here follows shadcn defaults.
 
 The design aim is a minimal, clean product that doesn't give up any function: fewer panels, fewer decorations, everything a person needs still one step away.
 
@@ -10,97 +10,92 @@ Brand matters (logo, voice, India-first copy) are in the companion *Hirevine bra
 
 ## 1. What differs from shadcn
 
-1. **Astro Vista colours.** `primary` is orange #C94C1F (`oklch(0.5794 0.1687 38.5023)`) with white text in both themes, a darkened Astro Vista orange so white text passes WCAG AA (4.6:1); the original Astro Vista orange #DF6035 stays as `brand` for the logo and charts; `selected` is navy #2F4B79 and `secondary` is a neutral grey; `ring` is #E05D38. The page and what sits on it are nearly the same colour, a cool grey (#E8EBED) in light and graphite (#222325) in dark, and depth separates them. Full values for both themes are in `packages/ui/src/styles/globals.css`.
+1. **Astro Vista colours at their defaults.** `primary` is orange #DF6035 with white text in both themes, `secondary` is navy #2F4B79, `ring` is #E05D38. The page is a cool grey (#E8EBED) in light and near-black (#1A1A1A) in dark, with cards a step lighter. Full values are in `packages/ui/src/styles/globals.css`.
 2. **Dark is the default theme** in every app and on the marketing site, whatever the computer prefers. It stays dark until someone chooses otherwise: Light, Dark or System under User preferences, or the light and dark button where nobody is signed in (section 7, Theme options).
-3. **Secondary palette.** Soft colour pairs: `success` (emerald), `warning` (amber), `info` (sky) for live status, and `violet` for AI. `teal` and `rose` remain for charts and marketing only. Each is a background token plus a `-foreground` token for text on it.
-4. **Depth instead of borders** (section 4, Surfaces). `attention`, a solid yellow, marks the one thing on a screen that waits on this person.
-5. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
-6. **Radius is 0.75rem**, so buttons and inputs are 10px, panels 16px.
-7. **Note cards** for callouts, colour-coded by meaning (section 7, Note), and **full-height app panes** for candidate screens (section 7, AppPane). **Empty states** show the shape of what will appear, beside one sentence and the next action (section 7, Empty).
-8. **Logo and voice** are Hirevine's own (see the Hirevine brand kit).
+3. **Status colours.** Soft pairs for badges: `success` (emerald), `warning` (amber), `info` (sky), `danger` (red), and `quiet` (grey) for finished states. `teal` and `rose` are for charts and marketing only.
+4. **Note colours.** Notes have their own solid backgrounds, one for each type (section 7, Note).
+5. **The AI gradient** marks what the AI made or suggests: orange to indigo to sky. `ai-edge` is a faint tint with the gradient as its border, for badges, notes and cards; `bg-ai-deep` is the filled version for a button, dark enough for white text.
+6. **Links have their own orange** (`link`), darker in light and lighter in dark than `primary`, so they can be read as text.
+7. **Fonts are Outfit and Fira Code.** Outfit for headings, body and controls; Fira Code for code, IDs and assessment answers.
+8. **Radius is 0.5rem**: 6px on buttons and inputs, 12px on cards.
+9. **Pages that are one list fill the screen** and scroll inside their card (section 4).
+10. **Logo and voice** are Hirevine's own (see the Hirevine brand kit).
 
 ## 2. Colour
 
 - Use the shadcn tokens through Tailwind classes: `bg-background`, `text-foreground`, `text-muted-foreground`, `bg-primary`, `border`, `bg-muted`. Never hard-code colours: ESLint rejects raw colours (`text-red-600`, `bg-[#fff]`) and one-off text sizes (`text-[10px]`) in the apps and shared blocks. The marketing site follows the same rules.
-- **Navy (`selected`) means selected, and nothing else:** the chosen filter, period or decision. Quiet buttons, finished states and your own chat messages are neutral (`secondary`).
 - Orange means "act here": the main button, links, the selected checkbox, focus rings, progress. Keep one `default` (orange) button per screen. Links are orange text with no underline.
+- **Navy (`secondary`) means selected:** the chosen filter, period or decision.
 - Sidebar nav items stay in `sidebar-foreground`; the active item gets the `sidebar-accent` background, never orange text.
-- **Status** uses the secondary palette on badges: `success` for good outcomes, `warning` for things that need attention soon, `info` for scheduled or in-progress, `destructive` for errors and final rejections. Always add a Lucide icon and a word, so colour is never the only signal.
-- **Colour marks state wherever it applies.** What waits on this person is yellow: `attention` (solid) for the first item, `warning` (tint) for the ones behind it and for "Awaiting your decision" in tables. Nothing waiting is green. A limit reached is red. Inside a yellow surface all text takes `attention-foreground`, quiet text included.
-- **Notes follow the same colours.** A note that warns is amber, good news is green, an explanation is blue, an AI notice is violet, a blocker is red. The icon sits in the note's heading.
-- **Violet means AI** and nothing else. **Stages have no colour:** an icon and a word. **Finished states** (Stopped, Withdrawn, Closed, Not selected) are grey `secondary`, so the people who need attention stand out.
-- Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes). Don't use the palette for large areas or buttons.
+- **Status** goes on badges: `success` for good outcomes, `warning` for what needs attention soon, `info` for scheduled or in progress, `destructive` for errors. Always add a Lucide icon and a word, so colour is never the only signal.
+- **What needs attention is yellow**, on notes and on "Awaiting your decision" in tables.
+- **The AI gradient means AI** and nothing else. **Finished states** (Stopped, Withdrawn, Closed, Not selected) are grey (`muted` badge), so the people who need attention stand out.
+- Put text in `{name}-foreground` on its `{name}` background (4.5:1 or better in both themes).
 - **Charts** use `chart-1` to `chart-5`: slate blue, orange, red-orange, amber, navy. The series in focus is orange (`chart-2`); comparison series are slate blue.
-- Contrast: white on `primary` (#C94C1F) is 4.6:1, which passes WCAG AA for normal-size text, so buttons, badges and filled chips can carry white labels. Never put text on `brand` (#DF6035): white on it is only 3.6:1. Use `brand` for the logo tile and illustration, `ring` (#E05D38) for focus, and `chart-2` for the orange chart series.
+- **One contrast exception.** White on `primary` is 3.6:1, under the 4.5:1 that WCAG AA asks of normal-size text. The design keeps Astro Vista's orange, so the accessibility checks (Storybook and `e2e/tests/accessibility.spec.ts`) leave out text on `bg-primary` and nothing else. Darkening `--primary` to #C94C1F (4.6:1) would end the exception.
 - Dark mode is the default, and a person's own choice always wins (section 7, Theme options). Check every new screen in dark first, then in light.
 
 ### Colour tokens
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--background` | `oklch(0.9383 0.0042 236.4993)` | `oklch(0.255 0.004 260)` | Page background: cool grey #E8EBED in light, graphite #222325 in dark. |
-| `--foreground` | `oklch(0.29 0.01 260)` | `oklch(0.93 0.002 260)` | Default text on background, card and popover. |
-| `--card` | `oklch(0.957 0.004 236)` | `oklch(0.278 0.005 260)` | Panel and app pane surface, a shade lighter than the page. |
-| `--card-foreground` | `oklch(0.29 0.01 260)` | `oklch(0.93 0.002 260)` | Text on card. |
-| `--popover` | `oklch(0.968 0.003 236)` | `oklch(0.292 0.005 260)` | Menus, popovers, command palette. |
-| `--popover-foreground` | `oklch(0.29 0.01 260)` | `oklch(0.93 0.002 260)` | Text on popover. |
-| `--primary` | `oklch(0.58 0.1691 38.5815)` | `oklch(0.58 0.1691 38.5815)` | Hirevine orange #C94C1F. Default buttons, badges and fills with white text, links, active states, progress. White on it is 4.6:1, which passes WCAG AA for normal text. Darker than the Astro Vista #DF6035, which stays for the logo, focus ring and charts. |
-| `--brand` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | Brand orange #DF6035 (Astro Vista). Logo tile and illustration only. Never behind text: white on it is only 3.6:1. |
-| `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary (4.6:1, WCAG AA). |
-| `--secondary` | `oklch(0.885 0.007 245)` | `oklch(0.335 0.006 260)` | Neutral. Quiet buttons, finished states, user chat bubbles, loading placeholders (`Skeleton`). |
-| `--secondary-foreground` | `oklch(0.29 0.01 260)` | `oklch(0.93 0.002 260)` | Text on secondary. |
-| `--selected` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79. The selected filter or option only. |
-| `--selected-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on selected. |
-| `--muted` | `oklch(0.912 0.006 240)` | `oklch(0.228 0.004 260)` | Wells: fields, table headings, tab lists, meter tracks, code. |
-| `--muted-foreground` | `oklch(0.465 0.02 262)` | `oklch(0.72 0.008 260)` | Secondary text. |
-| `--accent` | `oklch(0.895 0.022 245)` | `oklch(0.345 0.045 262)` | Hover state of ghost buttons, menu items, rows (blue-grey). |
-| `--accent-foreground` | `oklch(0.36 0.12 265)` | `oklch(0.89 0.05 255)` | Text on accent. |
-| `--destructive` | `oklch(0.53 0.2 25.3313)` | `oklch(0.72 0.17 25.3313)` | Destructive buttons, errors, invalid fields. |
-| `--border` | `oklch(0.868 0.006 240)` | `oklch(0.335 0.005 260)` | Borders and dividers. |
-| `--input` | `oklch(0.8 0.01 245)` | `oklch(0.4 0.008 260)` | Input borders. |
-| `--ring` | `oklch(0.6397 0.172 36.4421)` | `oklch(0.6397 0.172 36.4421)` | Focus ring #E05D38, used as ring-ring/50 at 3px. |
-| `--chart-1` | `oklch(0.6693 0.0706 248.923)` | `oklch(0.7124 0.0606 248.6896)` | Chart series 1: slate blue. Comparison or baseline series. |
-| `--chart-2` | `oklch(0.6678 0.1546 41.62)` | `oklch(0.6678 0.1546 41.62)` | Chart series 2: orange. The series in focus. |
-| `--chart-3` | `oklch(0.5957 0.1807 19.9763)` | `oklch(0.5957 0.1807 19.9763)` | Chart series 3: red-orange. |
-| `--chart-4` | `oklch(0.7859 0.1342 83.6986)` | `oklch(0.7859 0.1342 83.6986)` | Chart series 4: amber. |
-| `--chart-5` | `oklch(0.4227 0.0732 267.3899)` | `oklch(0.4227 0.0732 267.3899)` | Chart series 5: navy. |
-| `--success` | `#c9f2dd` | `#0f3a2c` | Positive status: Advanced, Offer accepted, Passed. Background of the badge, chip or avatar. |
-| `--success-foreground` | `#04603f` | `#7ce8bd` | Text and icons on success (4.5:1 or better). |
-| `--warning` | `#ffe7a6` | `#4a3508` | Needs attention: Due soon, SLA at risk, Low confidence. Background of the badge, chip or avatar. |
-| `--warning-foreground` | `#7a4100` | `#ffd666` | Text and icons on warning (4.5:1 or better). |
-| `--attention` | `#f8cf57` | `#f3c14b` | The one thing that waits on this person. Solid, never a tint. |
-| `--attention-foreground` | `#3a2500` | `#2b1c00` | All text and icons on attention. |
-| `--info` | `#d3eafc` | `#113850` | Neutral information: Scheduled, In progress, Invited. Background of the badge, chip or avatar. |
-| `--info-foreground` | `#075985` | `#8ad4ff` | Text and icons on info (4.5:1 or better). |
-| `--violet` | `#e6e0fd` | `#352a5e` | AI-generated items (AI scored, AI summary) only. Background of the badge, chip or avatar. |
-| `--violet-foreground` | `#5b21b6` | `#cbbcff` | Text and icons on violet (4.5:1 or better). |
-| `--teal` | `#ccfbf1` | `#042f2e` | Charts and marketing. Background of the badge, chip or avatar. |
-| `--teal-foreground` | `#0f766e` | `#5eead4` | Text and icons on teal (4.5:1 or better). |
-| `--rose` | `#ffe4e6` | `#4c0519` | Charts and marketing. Not for errors (use destructive). Background of the badge, chip or avatar. |
-| `--rose-foreground` | `#be123c` | `#fda4af` | Text and icons on rose (4.5:1 or better). |
-| `--sidebar` | `oklch(0.9383 0.0042 236.4993)` | `oklch(0.255 0.004 260)` | Sidebar background. |
-| `--sidebar-foreground` | `oklch(0.29 0.01 260)` | `oklch(0.93 0.002 260)` | Sidebar text, including nav items. Active item uses sidebar-accent, never orange text. |
-| `--sidebar-primary` | `oklch(0.56 0.16 38)` | `oklch(0.58 0.1691 38.5815)` | New listing button and plan meter in the sidebar (#C94C1F, same as primary). |
-| `--sidebar-primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | Text on sidebar-primary. |
-| `--sidebar-accent` | `oklch(0.912 0.006 240)` | `oklch(0.228 0.004 260)` | Hovered and active nav item. |
-| `--sidebar-accent-foreground` | `oklch(0.29 0.01 260)` | `oklch(0.93 0.002 260)` | Text on sidebar-accent. |
-| `--sidebar-border` | `oklch(0.868 0.006 240)` | `oklch(0.335 0.005 260)` | Sidebar border. |
-| `--sidebar-ring` | `oklch(0.6397 0.172 36.4421)` | `oklch(0.6397 0.172 36.4421)` | Focus ring in the sidebar. |
+| `--background` | `oklch(0.9383 0.0042 236.4993)` | `oklch(0.2178 0 0)` | Page background. |
+| `--foreground` | `oklch(0.3211 0 0)` | `oklch(0.9219 0 0)` | Default text. |
+| `--card` | `oklch(1 0 0)` | `oklch(0.2435 0 0)` | Cards, tables, panes. |
+| `--popover` | `oklch(1 0 0)` | `oklch(0.2435 0 0)` | Menus, popovers, command palette. |
+| `--primary` | `oklch(0.642 0.1691 38.5815)` | `oklch(0.642 0.1691 38.5815)` | Hirevine orange #DF6035: the main button, progress, active states. White text on it is 3.6:1 (see below). |
+| `--primary-foreground` | `oklch(1 0 0)` | `oklch(1 0 0)` | White text on primary. |
+| `--link` | `oklch(0.51 0.155 38.5)` | `oklch(0.72 0.15 42)` | Orange for text links. |
+| `--secondary` | `oklch(0.4138 0.0846 259.8759)` | `oklch(0.3743 0.0726 258.5213)` | Navy #2F4B79: the chosen filter or option, secondary buttons, the reader's own chat bubbles. |
+| `--secondary-foreground` | `oklch(1 0 0)` | `oklch(0.9219 0 0)` | Text on secondary. |
+| `--muted` | `oklch(0.9846 0.0017 247.8389)` | `oklch(0.285 0 0)` | Quoted evidence, table headings, tracks. |
+| `--muted-foreground` | `oklch(0.49 0.0234 264.3637)` | `oklch(0.685 0 0)` | Secondary text. |
+| `--accent` | `oklch(0.9119 0.0222 243.8174)` | `oklch(0.338 0.0589 267.5867)` | Hover on ghost buttons, menu items and rows. |
+| `--accent-foreground` | `oklch(0.3791 0.1378 265.5222)` | `oklch(0.8823 0.0571 254.1284)` | Text on accent. |
+| `--destructive` | `oklch(0.54 0.2078 25.3313)` | `oklch(0.67 0.2 25.3313)` | Destructive buttons, errors, invalid fields. |
+| `--border` | `oklch(0.8452 0 0)` | `oklch(0.329 0 0)` | Borders and dividers. |
+| `--input` | `oklch(0.85 0.0029 264.542)` | `oklch(0.34 0 0)` | Input borders. |
+| `--ring` | `oklch(0.6397 0.172 36.4421)` | `oklch(0.6397 0.172 36.4421)` | Focus ring, used as ring-ring/50 at 3px. |
+| `--chart-1` | `oklch(0.6693 0.0706 248.923)` | `oklch(0.7124 0.0606 248.6896)` | Slate blue. Comparison series. |
+| `--chart-2` | `oklch(0.6678 0.1546 41.62)` | `oklch(0.6678 0.1546 41.62)` | Orange. The series in focus. |
+| `--chart-3` | `oklch(0.5957 0.1807 19.9763)` | `oklch(0.5957 0.1807 19.9763)` | Red-orange. |
+| `--chart-4` | `oklch(0.7859 0.1342 83.6986)` | `oklch(0.7859 0.1342 83.6986)` | Amber. |
+| `--chart-5` | `oklch(0.4227 0.0732 267.3899)` | `oklch(0.4227 0.0732 267.3899)` | Navy. |
+| `--success` | `#d1fae5` | `#022c22` | Good outcomes. |
+| `--success-foreground` | `#047857` | `#6ee7b7` | Text on success. |
+| `--warning` | `#fef3c7` | `#451a03` | Needs attention soon. |
+| `--warning-foreground` | `#b45309` | `#fcd34d` | Text on warning. |
+| `--info` | `#e0f2fe` | `#082f49` | Scheduled, in progress, invited. |
+| `--info-foreground` | `#0369a1` | `#7dd3fc` | Text on info. |
+| `--danger-foreground` | `#a11616` | `#ffb0aa` | Text on danger, which shares the red note's background. |
+| `--note-info` | `#E6F2FB` | `#12263A` | Note that explains. |
+| `--note-warning` | `#FFF5CC` | `#33290C` | Note that needs attention. |
+| `--note-success` | `#E3F6EC` | `#10291F` | Note with good news. |
+| `--note-destructive` | `#FDEAEA` | `#371A1C` | Note that stops progress. |
+| `--note-ai` | `#EEEFFC` | `#22223B` | Note about how AI is used. |
+| `--ai-1` | `#DF6035` | `#DF6035` | AI gradient, start. |
+| `--ai-2` | `#7C9CFF` | `#7C9CFF` | AI gradient, middle. |
+| `--ai-3` | `#38BDF8` | `#38BDF8` | AI gradient, end. |
+| `--teal` | `#ccfbf1` | `#042f2e` | Charts and marketing. |
+| `--rose` | `#ffe4e6` | `#4c0519` | Charts and marketing. |
+| `--sidebar` | `oklch(0.903 0.0046 258.3257)` | `oklch(0.2393 0 0)` | Sidebar background. |
+| `--sidebar-accent` | `oklch(0.845 0.025 250)` | `oklch(0.321 0.045 267.5867)` | Hovered and active nav item. |
 
 ## 3. Typography
 
 - Outfit (`--font-heading` and `--font-sans`) for everything: headings, body, buttons, tabs, labels, nav and big numbers. Fira Code (`--font-mono`) for code, IDs and assessment answers. Use `tabular-nums` for columns of numbers.
-- **App screens use five roles**, defined in `globals.css`. Pick a role, not a size:
+- **App screens use these roles**, defined in `globals.css`. Pick a role, not a size:
 
 | Role | Size | Use |
 | --- | --- | --- |
-| `type-page` | 18px, 20px from `md`; semibold | The page's title, in the top bar. One per page |
+| `type-page` | 24px semibold | The page's name, at the top of its content. One per page |
+| `type-bar` | 14px medium | The page's name in the top bar, beside the breadcrumb |
 | `type-section` | 16px semibold | Section and drawer titles |
 | `type-body` | 14px, relaxed | Text |
 | `type-label` | 12px medium, muted | Labels and captions |
 | `type-figure` | 30px bold, tabular | A number that is the point of its card |
 
-  Quoted evidence has its own style (see *EvidenceLine*). New and changed screens use these; older screens move over as they are rebuilt.
+  Quoted evidence has its own style (see *EvidenceLine*).
 - Marketing and long-form pages use shadcn's typography recipes: `h1` text-4xl bold, `h2` text-3xl semibold, `h3` text-2xl semibold, `h4` text-xl semibold, `lead` text-xl muted, `p` leading-7, `small` text-sm medium. Component text is `text-sm`. Marketing headlines go up to 80px bold with tight tracking.
 - Sentence case for titles, buttons, tabs and menu items.
 
@@ -121,14 +116,14 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 
 ## 4. Layout, spacing, radius, shadows
 
-- Tailwind spacing scale; panels use shadcn's `p-6`/`gap-6`.
-- **No max-width on recruiter pages.** Content fills the space next to the sidebar, with `p-8` (32px) on desktop and tablet and `p-4` (16px) on mobile.
-- **The page never scrolls; sections do.** App screens are a fixed viewport (`h-svh`): the sidebar and the top bar stay put and only the main area, a table, a chat or a config panel scrolls. Footers with the main action stay pinned.
-- **Candidate screens are full-height panes.** Listing, apply, take-home, assessment, interview check and outcome screens each use one `AppPane` that fills the whole area under the top bar, edge to edge with no horizontal padding around it: head, scrolling body and pinned footer with the main action. Content uses the full width with 32px gutters (24px on tablet, 16px on mobile), with no centred column. No side cards; the time left and the time a task takes go at the top (see *Candidate tasks*). The online assessment keeps its question grid as a second pane on desktop.
-- **Three breakpoints.** Desktop (1100px and up): full `sidebar-07`. Tablet (641 to 1099px): the sidebar collapses to its icon rail. Phone (below 768px): the sidebar and every other overlay open as a drawer from the bottom (see *Overlays on phones*), candidate pages get a bottom tab bar (`AppShell`'s `phoneNav="tabs"`; `"none"` on a task, which keeps only the way back), panes go edge to edge, and toolbar buttons with an icon drop their label.
-- **Lists:** search sits on the left of the toolbar, filters and export on the right; stage tabs above a list stretch to full width.
-- The candidate job board has no filter side panel in the MVP (it is out of scope for now): search, location and sort only.
-- Start every screen from a shadcn block: `sidebar-07` for the app shell, `dashboard-01` for the recruiter home, `login-02` for sign-in. See section 6, Setup.
+- Tailwind spacing scale. Pages have 16px of padding on phones and 24px from `md`.
+- **No max-width on recruiter pages.** Content fills the space next to the sidebar.
+- **Two shells.** The hiring team and admin apps use the sidebar (`AppShell`). The candidate app has only a few pages, so they are links in a top bar (`TopShell`) and tabs at the foot of a phone. A timed task (`TaskShell`) has no navigation: its name, the time left and the way back.
+- **The page's own head** (`PageHead`) is at the top of the content: name, badge, one line of context, and what you can do there.
+- **Pages that are one list don't scroll; the list does.** With `full`, the page fits the screen, the card takes the height that is left, the table scrolls under a head that stays, and the pages of the list are under it (`TableCard`, `Table fill`, `TablePager`). `full="tall"` does this from `lg` up only, for pages with two cards side by side.
+- **Actions stay in reach.** On a phone the page's main action is in a bar at the foot (`foot`, or `PageHead`'s actions). A candidate's page with one main action has the bar at every size.
+- **Three breakpoints.** Desktop: full sidebar. Tablet: the sidebar collapses to its icon rail. Phone (below 768px): the sidebar and every other overlay open as a drawer from the bottom (see *Overlays on phones*).
+- **Lists:** search sits on the left of the toolbar, filters and export on the right. Search waits until typing stops. Every list that can grow is paged, 25 rows at most.
 - Candidate-facing pages must work at 360px wide on a mid-range Android phone over 4G, and every control there is at least 44px tall (set once in `apps/candidate/src/styles.css`).
 
 | Spacing | Value | Use |
@@ -145,38 +140,33 @@ Font stacks: `--font-heading: "Outfit", ui-sans-serif, system-ui, sans-serif`; `
 
 | Radius | Value | Use |
 | --- | --- | --- |
-| `radius` | 0.75rem | Base --radius (12px). |
-| `radius-sm` | 8px | Badges, checkboxes, menu items. |
-| `radius-md` | 10px | Buttons, inputs. |
-| `radius-lg` | 12px | Tab lists, popovers. |
-| `radius-xl` | 16px | Panels, wells, dialogs, prompt input. |
+| `radius` | 0.5rem | Base --radius (8px). |
+| `radius-sm` | 4px | Checkboxes, menu items. |
+| `radius-md` | 6px | Buttons, inputs, badges. |
+| `radius-lg` | 8px | Popovers, notes. |
+| `radius-xl` | 12px | Cards, dialogs, prompt input. |
 
 ### Surfaces
 
-Light comes from the top left. Pick what a thing *is*; the shadow follows. All of it is in `packages/ui/src/styles/globals.css`, and Storybook's Foundations/Depth shows each one.
+All in `packages/ui/src/styles/globals.css`.
 
 | Class | What it is | Use |
 | --- | --- | --- |
-| `panel` | Raised off the page | One thing worth a surface: a chart, a report, a form. `Card` is a panel |
-| `well` | Set into the page | What holds something: a letter, a transcript, a list to pick from, an empty state |
-| `rows` | One panel divided by hairlines | A list of links or records: applications, notifications, requests |
-| `lift` | Rises to meet the pointer, gives under it | A whole panel that opens something, such as a job |
-| `surface-attention`, `surface-warning` | Solid and tinted yellow | What waits on this person, first and next (`NeedsYou`, a candidate's current step) |
-| `shadow-raised-sm`, `-raised`, `-raised-lg` | Three heights | Small controls; panels; what floats over the page |
-| `shadow-well`, `shadow-pressed`, `shadow-key` | In, held in, a key | Fields and tracks; the selected option; coloured buttons |
+| `panel` | A card: 1px border, card background, soft shadow | One thing worth a surface: a chart, a report, a form. `Card` is a panel |
+| `rows` | One card divided by hairlines | A list of links or records: applications, notifications, requests |
+| `ai-edge` | A faint tint with the AI gradient as its border | Something the AI made or suggests |
 
-- **Not every part of a page is a card.** A titled part of a page is a `Section` (`blocks/section.tsx`) and sits on the page itself. A table sits on the page too. Related figures share one `FigureStrip`, divided by hairlines.
-- Never put a panel in a panel. A well in a panel is fine.
-- Depth is never the only signal: what is selected also has its colour or marker, and controls keep an outline in forced-colours mode.
+- **Not every part of a page is a card.** A titled part of a page is a `Section` or a `PaneSection` and sits on the page itself. Related figures share one `FigureStrip`.
+- Never put a card in a card.
 
 ## 5. Icons, look and motion
 
 - Lucide (`lucide-react`), shadcn's default, at its default 16px in controls.
 - AI-generated things are marked with `Sparkles` and a word ("AI summary", "AI screened"). No emoji in product text.
 
-- Calm, tactile and direct. Remove panels and decoration before removing information.
-- **Marketing.** The landing page is a two-column hero: the tagline "Hiring that shows its work." with two row links on the left, and an animated product moment on the right (a candidate card whose scores fill in, quoted evidence chips, a "You decide" button). It fits the window without scrolling on a desktop. The hiring teams page opens with the headline beside a job description that turns into a five-stage pipeline (`apps/marketing/components/pipeline-scene.tsx`), then the product screenshot. It leads, right after that, with a "Grounded in known data" section that follows one resume line through six steps, from application to outcome, plus a violet note listing what is removed before a model reads a resume. The hiring teams and jobseekers pages use real product screenshots in device frames, alternating text-and-image feature rows, still chips and phone mockups.
-- **Charts** are shadcn charts (Recharts): area with a tooltip for volume over time, radial for a single percentage, horizontal bars for a funnel, a histogram with a reference line for score distributions, radar for rubric averages, line for time in stage, donut for sources. One idea per chart, legends under the plot, tooltips on hover.
+- Calm and direct. Remove panels and decoration before removing information.
+- **Marketing.** The home page says what Hirevine does ("Every applicant assessed. Every decision explained.") beside a candidate card with its scores, the evidence circling it and a "You decide" button. The hiring teams page has an animated diagram of how a listing, its applicants and the evidence connect: picking a stage stops it and shows that stage, and with reduced motion it is a still picture. The hiring teams and jobseekers pages show real product screenshots in laptop and phone frames.
+- **Charts** are shadcn charts (Recharts): lines and areas for anything over time or spread over a range, a donut for the funnel, a radar for one period against another, a radial for a single percentage. Bars only where neither fits. One idea per chart, legends under the plot, tooltips on hover, and the numbers in a table beside it or for screen readers.
 - **App motion has three durations:** 140 ms (hover, press), 240 ms (open, close, arrive), 380 ms (drawers, things that travel), eased with `cubic-bezier(0.2, 0, 0, 1)`; what rises or slides into place uses `--motion-spring`. It only shows what changed. Between pages the browser cross-fades the content while the nav marker slides to its new place (view transitions).
 - **One file sets all of it:** `packages/ui/src/styles/motion.css` holds the durations, the easing, the distance, and one line for each transition. Set a transition to `0ms` to switch it off everywhere. A script that draws movement asks `motionDuration()` instead of writing a number.
 
@@ -192,9 +182,8 @@ Light comes from the top left. Pick what a thing *is*; the shadow follows. All o
   Pipeline stages also travel to their new places on the canvas. Storybook's Foundations/Motion shows each one.
 - **Each person picks how much moves** under User preferences, and starts from their device's setting. **Full** is everything. **Reduced** moves nothing: things fade. **Off** makes every change instant. The choice is `data-motion` on `<html>`, set before the first paint; `motion-full:` in a class list applies only at Full.
 - **The first page is simply there.** Pages start to arrive after the first click or key press, so motion never delays what someone came to read.
-- Marketing motion plays once or follows the scroll, and nothing loops. It uses the same settings file and follows the device. On load, headlines, words and pictures rise into place without starting hidden (`arrive`, `arrive-each`); sections further down fade in as they are reached (`apps/marketing/components/arrive.tsx`). The landing card fills its scores and rests, the hiring teams scene draws its pipeline once, eval charts draw once, and each audience page has one scroll scene: a resume line travelling from application to outcome, and a phone that changes with the four steps. On phones, with reduced motion, or in a browser without scroll-driven animation, every step is a still panel (`apps/marketing/app/globals.css`).
-- Marketing type has its own roles: `type-tagline`, `type-display`, `type-headline`, `type-feature`, `type-closing`, `type-lead` and `type-number`. They scale with the window.
-- Surfaces have no borders; use space, a `Section` heading or one panel to group things.
+- Marketing motion uses the same settings file and follows the device. Sections fade in once as they are reached (`apps/marketing/components/arrive.tsx`). Only the hiring teams page's diagram and the home page's evidence repeat. The diagram runs while it is on screen and stops when someone picks a stage.
+- Marketing type has its own roles: `type-hero`, `type-display`, `type-headline`, `type-feature`, `type-closing`, `type-lead` and `type-number`. They scale with the window.
 
 ## 6. Setup
 
@@ -209,17 +198,18 @@ Put `components/ui`, `components/ai-elements` and `globals.css` in a shared pack
 
 ### globals.css
 
-`packages/ui/src/styles/globals.css` is the source of every token, for both themes; the table in section 2 lists them. It started from the tweakcn **Astro Vista** theme and adds the state colours, the depth tokens and the surface classes. `packages/ui/src/lib/utils.ts` tells `cn()` about the surfaces and shadows, so a later one replaces an earlier one.
+`packages/ui/src/styles/globals.css` is the source of every token, for both themes; the table in section 2 lists them. It started from the tweakcn **Astro Vista** theme and adds the status, note and AI colours and the surface classes.
 
 Every app wraps itself in `UiProvider` (`packages/ui/src/blocks/theme-provider.tsx`), which sets `defaultTheme="dark"` on next-themes and keeps `enableSystem` on so System works. Every page's head also runs the script in `packages/config/theme.js`, so the right theme is there before the first paint: the Vite apps get it from the `themeBeforePaint()` plugin, the marketing site from its root layout.
 
 ### Component edits
 
-The shadcn components keep their props and behaviour; their surfaces come from the depth tokens. Beyond that:
+The shadcn components keep their props, behaviour and look. Beyond that:
 
-- `button.tsx`: an `attention` variant for the button on a yellow surface; the `link` variant dims on hover and is never underlined.
-- `badge.tsx`: `success`, `warning`, `info`, `violet`, `teal`, `rose` variants.
-- `alert.tsx`: `warning`, `success`, `info`, `violet` and `danger` variants for notes, with the icon inside `AlertTitle`.
+- `button.tsx`: an `ai` variant with the AI gradient, for asking the AI; the `link` variant dims on hover and is never underlined.
+- `badge.tsx`: `success`, `warning`, `info`, `muted`, `ai`, `teal`, `rose` variants.
+- `alert.tsx`: `info`, `warning`, `success`, `destructive` and `ai` variants for notes, with the icon inside `AlertTitle`.
+- `table.tsx`: `fill` makes the rows scroll under a head that stays.
 - `hold-button.tsx` is Hirevine's own (section 7, HoldButton).
 
 ### Fonts
@@ -229,28 +219,28 @@ The shadcn components keep their props and behaviour; their surfaces come from t
 
 ### Components and blocks
 
-Install stock components, give them the depth tokens and don't restyle them further. If a component needs a change, change its props or composition, not its classes.
+Install stock components and don't restyle them. If a component needs a change, change its props or composition, not its classes.
 
 | Surface | Start from |
 | --- | --- |
 | App shell | `sidebar-07` |
-| Recruiter home | "Action required" (see *Reviewing people*) above the listings table: applicants against the cap, and how many wait on a decision |
+| Recruiter home | "Your listings" and "Needs your attention" side by side, both the height of the screen and scrolling inside |
 | A listing's pages | `PageTabs` under the top bar: Listing, Candidates, Analytics, Outcome, in that order on every page, with the status badge at the end |
-| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only at MVP: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset waits for a sending domain. "Can't sign in? Contact support" sits under the form instead |
-| Marketing landing | Two-column hero: tagline and two row links on the left, an animated product moment on the right |
-| Hiring teams and jobseekers pages | Hero with an animated scene (hiring teams) and a product screenshot or phone mockups, alternating feature rows with screenshots, labelled rows (how it works, results, pricing, FAQ), closing line |
+| Sign-in / sign-up | `login-02` (full screen: logo panel left, form right; form only on tablet and mobile). Email and password only: remove the block's social sign-in buttons and the "Forgot your password?" link, since password reset waits for a sending domain. "Can't sign in? Contact support" sits under the form instead |
+| Marketing landing | What Hirevine does, two ways in (hiring teams, jobseekers), and a candidate card with its evidence |
+| Hiring teams and jobseekers pages | Hero, then product screenshots in laptop and phone frames with a few lines each, FAQ, closing line |
 | Pipeline editor | React Flow (`@xyflow/react`) canvas with shadcn `Card` nodes |
 | New listing | A centred composer under "Create a listing", with file attachment and three examples. Sending moves the composer to the bottom left, and the pipeline takes shape on the right while it's drafted |
 | Listing editor | Chat on the left (2fr), `Tabs` for Pipeline, Details, Question pool and History on the right (3fr), Publish in the top bar. Below `lg` the chat fills the screen and "Pipeline and details" opens the tabs over it (a drawer on phones). The app sidebar folds to icons when any page of a listing opens; reopened, it stays open across that listing's pages. Once published, the chat goes away and the page shows the listing's tabs alone, read-only: no Add stage, no Remove or Apply, details as text, and a stage's settings open beside the canvas instead of below |
-| Pagination | `TablePager`: "1 to 25 of 48" on the left, page number and two arrow buttons on the right; hidden when everything fits |
+| Pagination | `TablePager`: "1 to 25 of 48" on the left, page number and two arrow buttons on the right. It stays when everything fits, so the total is always there |
 | Candidate list | `table` with filter buttons above, then search and a sort select (see *Candidate board*) |
-| Candidate screens | One full-height pane per screen (`Card` parts, see *AppPane*) with a pinned footer |
-| Candidate home (My applications) | One application `Card` per row at full width, never a multi-column grid |
+| Candidate screens | `TopShell`, with the main action in a bar at the foot (see *TopShell*) |
+| Candidate home (Applications) | What needs the candidate first, then every application as rows |
 | Cards that open something (jobs, applications) | The whole `Card` is the link: wrap it in one `Link` with a focus ring and a hover lift (background tint, larger shadow and a 2px rise, off under reduced motion). No separate "View" button or linked title inside it. Table rows that open a page work the same way |
 | Apply: resume | `Upload resume` (outline, upload icon) and, when a resume is on file, `Use <file> (<date>)` (secondary, file icon) side by side, so both read as buttons |
 | Callouts | `alert` with the note variants (see *Note*) |
 | Empty states | `empty` with an `align` option (see *Empty*) |
-| Analytics | shadcn charts (`chart`): area, radial, bar (horizontal and histogram with a reference line), radar, line, pie (donut) |
+| Analytics | shadcn charts (`chart`): area, radial, radar, line, pie (donut) |
 | Forms and settings | `form`, `input`, `select`, `textarea`, `switch` |
 | Confirmations | `alert-dialog` |
 | Notifications | `sonner` |
@@ -274,7 +264,7 @@ Use the components' default styles. Install only what each surface needs: `npx a
 
 ### Button
 
-shadcn `Button` with one extra variant, `attention`.
+shadcn `Button` with one extra variant, `ai`.
 
 **Install:** `npx shadcn@latest add button`
 
@@ -298,12 +288,12 @@ The last step of anything that is hard to reverse: remove a member, hide a listi
 
 ### Badge
 
-shadcn `Badge` with its four variants plus six Hirevine colour variants from the secondary palette.
+shadcn `Badge` with its own variants plus Hirevine's status and AI variants.
 
-**Install:** `npx shadcn@latest add badge`, then add `success`, `warning`, `info`, `violet`, `teal`, `rose` to `badgeVariants` as `bg-{name} text-{name}-foreground`.
+**Install:** `npx shadcn@latest add badge`, then add `success`, `warning`, `info`, `teal`, `rose` to `badgeVariants` as `bg-{name} text-{name}-foreground`, `muted` on `quiet`, and `ai` on `ai-edge`.
 
 - **Status:** `success` (Advanced, Offer accepted), `warning` (Due soon, SLA at risk), `info` (Scheduled, Invited), `destructive` (errors, final rejection). Always with an icon and a word, so colour is never the only signal.
-- `violet` marks AI. `secondary` (grey) is for finished states. Stages and skills carry no colour.
+- `ai` marks AI. `muted` (grey) is for finished states.
 - `default` (orange) only for "New" and counts that need attention; `outline` and `secondary` for plain labels.
 - Candidate-facing copy says "Not moving forward", never "Rejected".
 - Consumer provides: `variant`, optional icon, 1–3 words.
@@ -325,8 +315,8 @@ Stock shadcn `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardAction`,
 
 **Install:** `npx shadcn@latest add card`
 
-- It is a `panel` with 24px padding. Status goes in `CardAction` as a `Badge`; actions in `CardFooter`, main action last.
-- AI-generated content uses the same card with a `violet` "AI" badge and a "Show evidence" action. No special colours or backgrounds.
+- It is a `panel`. Status goes in `CardAction` as a `Badge`; actions in `CardFooter`, main action last.
+- AI-generated content uses the same card with an `ai` badge and a "Show evidence" action.
 - Don't nest cards.
 - Consumer provides: title, description, content, optional footer actions.
 
@@ -360,19 +350,10 @@ The app shell for every platform microfrontend: the shadcn `sidebar-07` block, u
 
 - Header: workspace switcher with the Hirevine mark, then the New listing button. Groups: Hiring (Home, Listings, Candidates, Analytics) and Workspace (Notifications, Plan and usage, Settings). Footer: plan meter and the user menu (User preferences, Contact support, Sign out).
 - Nav items use `sidebar-foreground`; the active one gets the `sidebar-accent` background. On tablet the sidebar is an icon rail; on a phone it is a drawer from the bottom.
-- **One page header.** The top bar holds the breadcrumb (`crumbs`), the title (the page's only `h1`) and its actions. The page doesn't print its title again; it opens with a line of context if it needs one. On phones the breadcrumb is a back arrow to the page above, and long action rows move to a bar at the foot. The browser tab is named after the page (`title`, or `tabTitle` when the title alone is too general).
+- **One page name.** The top bar holds the breadcrumb and the page's place in it; the page's own head (`PageHead`, the only `h1`) is at the top of the content with its badge, a line of context and its actions. On phones the breadcrumb is a back arrow to the page above, and the actions move to a bar at the foot. The browser tab is named after the page (`title`, or `tabTitle` when the title alone is too general).
 - Each MFE renders inside `SidebarInset`. For the recruiter home page, start from `dashboard-01`.
 - Screens whose panels scroll on their own (New listing, the listing editor) pass `fill`: the inset becomes a full-height flex column with no page padding or page scroll.
 - Consumer provides: nav items with Lucide icons and routes, active route, user, workspace, `fill`.
-
-### PipelineBoard
-
-The role pipeline as a kanban board. Built only from shadcn parts (`Card`, `Badge`, `ScrollArea`, `DropdownMenu`) and `@dnd-kit/core`; check the shadcn registry directory for a kanban block before building it yourself.
-
-- Columns on `muted`, each headed by a dot in its stage colour (`violet` AI screen, `teal` take-home, `rose` interview). Raised cards: name, city · notice period, score, and at most one badge.
-- A dragged card lifts to `shadow-lg`. Moving a card into a stage that emails the candidate opens a confirmation dialog first.
-- Keyboard support through dnd-kit's keyboard sensor, with moves announced in a live region.
-- Consumer provides: stages, candidates per stage, `onMove(candidateId, toStage)`.
 
 ### ScoreCard
 
@@ -381,17 +362,17 @@ Rubric score for one stage: resume analysis now, then take-home, assessment and 
 - Overall score out of 100 at the top, the stage's threshold under it.
 - The `Recommendation` banner comes first (`packages/ui/src/blocks/recommendation.tsx`, in all four stage reports): "Advance this candidate" on `success` or "Do not advance this candidate" on `warning`, how far the score is from the threshold, and "The decision is yours" (or what was decided).
 - One row per criterion: a check or open circle, the name, a "Must-have" badge where it applies, `score / max`, a thin `Progress` bar, then the verified quote as an `EvidenceLine` with its location ("Line 12"). No verified quote reads "No evidence found". The model's one-line rationale sits below in small muted text.
-- AI scores carry a `violet` "AI scored" badge. When a person changes the score the badge becomes "Adjusted by your team" and the AI's score and the reason stay visible on the card.
+- AI scores carry an `ai` "AI scored" badge. When a person changes the score the badge becomes "Adjusted by your team" and the AI's score and the reason stay visible on the card.
 - Flags (possible prompt injection, a missing must-have, a non-English resume) are `warning` badges with an icon above the criteria.
-- Choosing a criterion calls `onSelectCriterion`, which the manager's candidate page uses to scroll the redacted resume to the quoted line and highlight it in violet.
+- Choosing a criterion calls `onSelectCriterion`, which the manager's candidate page uses to scroll the redacted resume to the quoted line and highlight it.
 - Consumer provides: title, score (or null while scoring), threshold, recommendation, criteria, flags, override, an optional footer (the "Change score" button).
 
 ### StageBadge and StageStatusBadge
 
 The stage a candidate is at and where it stands, wherever stages appear (job page, tracker, board, history). `packages/ui/src/blocks/stage-badge.tsx`.
 
-- **Stages have no colour:** the stage's Lucide icon (`FileText`, `NotebookPen`, `Clock`, `MessagesSquare`, `Flag`) and its name. `short` gives "Resume", "Take-home", "Assessment", "Interview".
-- **Status:** Invited and In progress (`info`), Scoring and Scored (`outline`), Scoring failed and Missed (`warning`), Advanced (`success`), Stopped and Withdrawn (`secondary`), each with an icon.
+- **Stage:** the stage's Lucide icon (`FileText`, `NotebookPen`, `Clock`, `MessagesSquare`, `Flag`) and its name. `short` gives "Resume", "Take-home", "Assessment", "Interview".
+- **Status:** Invited and In progress (`info`), Scoring and Scored (`outline`), Scoring failed and Missed (`warning`), Advanced (`success`), Stopped and Withdrawn (`muted`), each with an icon.
 - Candidates never see "Stopped": their tracker uses its own wording ("Action required", "Under review", "Completed", "Not started"), because a stop stays private until outcomes are released.
 
 ### EvidenceLine
@@ -399,7 +380,7 @@ The stage a candidate is at and where it stands, wherever stages appear (job pag
 The one memorable element: a quoted line from someone's real work, tied to the claim it supports (`packages/ui/src/blocks/evidence-line.tsx`).
 
 - Orange rule on the left, muted surface, the quote, then its source ("Line 5"). With `href` or `onOpen` the source is a link to that line.
-- It looks the same wherever a claim is made. Score cards and chat answers use it now; the outcome letter and the marketing site follow as they are rebuilt.
+- It looks the same wherever a claim is made.
 
 ### Overlays on phones
 
@@ -449,7 +430,7 @@ The manager's table of everyone who applied to a listing (`apps/manager/src/rout
 - Filters as ghost buttons with counts: All, Awaiting your decision, then each stage. Below them, search (name, email, city) and a sort select. The default order is "Awaiting your decision first": furthest stage first, then the highest score at that stage. 25 rows a page. Search, filter and sort live in the address, so going back keeps them.
 - The primary action in the top bar is "Advance N recommended"; it goes away while rows are selected, so there is one orange button.
 - The whole row is clickable and opens the candidate's page; the checkbox cell doesn't. Rows have a trailing chevron. No hover underlines in tables anywhere, and no Actions column: a row does one thing, open.
-- Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`violet` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. A row that waits says "Awaiting your decision" and since when, in amber, under its status. CTC, notice and date hide on smaller screens; on phones the stage moves under the name.
+- Columns: checkbox, candidate (name, email below), stage, status, resume score, AI suggestion (`ai` with `Sparkles`), CTC in LPA (current → expected), notice period, applied date. A row that waits says "Awaiting your decision" and since when, in amber, under its status. CTC, notice and date hide on smaller screens; on phones the stage moves under the name.
 - Selecting rows shows a toolbar with Stop (outline) and Advance (primary). Both confirm in a dialog that names everyone (see *Reviewing people*), says it can't be undone and requires a note for the audit trail. A toast then says who moved, where to and what they were told. Only candidates waiting on a decision can be selected: Advance shows for scored stages, Stop for scored, failed or missed ones, and neither at the outcome. Candidates who can't be moved are listed in a `warning` note with the reason.
 - The candidate page (`/listings/$listingId/candidates/$applicationId?tab=`): a tab per stage the candidate reached plus "Answers and history", Advance and Stop in the header, and "2 of 5 awaiting your decision" with Previous and Next under it. A decision opens the next person who waits. The resume tab puts the score card beside the line-numbered resume as the AI saw it, with "N emails hidden" badges.
 - "Ask about candidates" sits on the left of a published listing, its candidates and each candidate's page, with a draggable border like the listing editor's (28% to start, 24% to 45%). Closed, it leaves a slim strip on that edge with a `Sparkles` button. Whether it's open and how wide it is are remembered; it starts open from 1400px. Below 1280px a button in the bottom right corner (an icon on phones) opens it over the page, and it closes when a link in it is followed. It is one conversation across those pages.
@@ -459,7 +440,7 @@ The manager's table of everyone who applied to a listing (`apps/manager/src/rout
 
 The parts that take a manager from "someone is waiting" to a decision and on to the next person, in `packages/ui/src/blocks`. Stories: *Blocks/Reviewing people*.
 
-- **`NeedsYou`** (home): what only the manager can move on, longest wait first: candidates to decide on, then finished listings to release. The first is solid yellow, the ones behind it are tinted, and with nothing waiting the panel is green.
+- **`NeedsYou`** (home): what only the manager can move on, longest wait first: candidates to decide on, then finished listings to release. Rows in a card called "Needs your attention", each with a yellow icon and one button.
 - **`PageTabs`** (`AppShell`'s `subheader`): links between the pages of one thing. They have addresses, so they are links with `aria-current`, not ARIA tabs. A count is always people waiting.
 - **`QueueNav`** (`subheader`): where you are in a list of people, and who is before and after, by name.
 - **`PeopleList`**: everyone an action touches, by name, with their stage and score. In a bulk decision each has a checkbox to leave them out; when closing or releasing a listing it is read-only. Never confirm an irreversible action with a number alone.
@@ -470,12 +451,12 @@ The parts that take a manager from "someone is waiting" to a decision and on to 
 Every state of an application answers "what now, and by when?". Parts in `packages/ui/src/blocks/task.tsx`; the words in `apps/candidate/src/lib/next.ts`. Stories: *Blocks/Candidate tasks*.
 
 - **`TaskTime`:** the time left, then how long the work takes, then the exact time: "3 days left · about 4 hours of work, Due 26 Dec, 7:21 pm IST". Timed work says "30 minutes, timed", and its date is "Start by". Time left rounds down. The clock icon turns amber in the last 24 hours. A stage with no known length shows no length: never guess one.
-- **`TaskSteps`:** what happens in a task before it starts, in three steps. Rules that can end the task go in one `warning` *Note* below them, never inside the steps.
+- **`TaskSteps`:** what happens in a task before it starts, in three steps. Rules that can end the task go in one `warning` *Note* below them.
 - **`StepBar`:** how far along an application is ("Step 2 of 5"). Gone once the decision is out.
-- **My applications** opens with *NeedsYou*: the tasks waiting on the candidate, nearest deadline first, then "In progress" and "Completed".
-- **An application** says whose turn it is, what happens next, and when to expect a decision: the date the hiring team set, that it is running late once the date passes, or plainly that they haven't given one. Withdraw sits under the steps, away from the main action.
+- **Applications** opens with a yellow note for each task waiting on the candidate, nearest deadline first, then every application with a filter and pages.
+- **An application** says whose turn it is, what happens next, and when to expect a decision: the date the hiring team set, that it is running late once the date passes, or plainly that they haven't given one. Its steps go away once the application is closed. Candidates can't withdraw from the app; someone who wants out writes to support.
 - **The decision date** is set by the manager above the candidate table ("Set date"). It shows to everyone who applied until outcomes are released.
-- **The take-home** reads top to bottom: time, brief, evaluation criteria, submit. "Submit" stays at the foot; pressed too early it goes to the missing link or file and says what is needed.
+- **The take-home** reads top to bottom: when it is due (a yellow note), the brief, how it is scored, your work. "Send take-home" stays at the foot; pressed too early it goes to the missing link or file and says what is needed.
 
 ### StatCard and UsageMeter
 
@@ -498,13 +479,13 @@ The confirm dialog for every admin action that is written to the audit log: susp
 
 ### Admin app
 
-Operations for Hirevine staff (`apps/admin`), inside `SidebarShell` with Overview, Support, Enquiries, Users, Organisations, Invites, Listings, AI usage, Jobs and Audit log.
+Operations for Hirevine staff (`apps/admin`), in the sidebar shell: Overview, Support, Enquiries, Site visits, Users, Organisations, Invites, Listings, AI usage, Observability and Audit log.
 
-- Lists are shadcn tables with a search `InputGroup` above them (debounced; the rows stay while a new search loads, so an open dialog isn't lost). Loading is three `Skeleton` rows; nothing found is an `Empty` with its drawing.
-- An organisation page: three *StatCard*s (listings, applicant cap, AI spend today), the actions as buttons on the right of the heading, a quota history table (`info` "Granted by Hirevine" badges) its people with their roles, and the organisation's listings with applicants against the cap and Hide or Restore.
-- Hidden listings carry a `warning` "Hidden" badge with the reason under the title. Jobs show one card per service: `success` "Healthy", `warning` "Needs a look" or `destructive` "Down", failures in a table with Retry, whose result shows beside the button.
-- **Docs** start from shadcn's `sidebar-05`: a tree of documents (`Sidebar` with `Collapsible` groups) beside the page, on `background` rather than `sidebar` so the app's own sidebar stays the stronger one. Below `xl` the tree opens in a `Sheet`. ⌘K or Ctrl+K opens the search, a `Dialog` with a `Command` list over every document's text. The library is outline `Item`s with an icon for each group. A document has its headings beside it (folded above it when narrow), with the one being read marked by a `primary` line, and the documents before and after it at its foot.
-- The audit log is read-only: when, action, by (an email, or a `secondary` "System" badge), on what, and the reason.
+- Lists fill the screen: a search above the card, the table scrolling inside it, pages under it. The rows stay while a new search loads, so an open dialog isn't lost. Nothing found is an `Empty`.
+- An organisation page: figures (listings, applicant cap, AI spend today), the actions in the page's head, its quota history, its people with their roles, and its listings with applicants against the cap and Hide or Restore.
+- **Integrations** are a grid of cards, one for each service. Opening one slides a panel in from the right with its metrics, its links and a way to correct a figure. The address holds which one is open.
+- **A support request** is a conversation the height of the screen: messages scroll, the reply stays at the foot, and who wrote is beside it (a sheet on smaller screens). New messages arrive without a refresh.
+- The audit log is read-only: when, action, by (an email, or "System"), on what, and the reason.
 
 ### Support
 
@@ -512,8 +493,9 @@ One set of parts for asking and answering (`packages/ui/src/blocks/support.tsx`)
 
 - **`SupportForm`**: topic and message; `withContact` adds name and email on the public site. What was typed stays when sending fails.
 - **`SupportStatusBadge`**: Open (`info`, or `warning` on Hirevine's own side, where it is work waiting), Answered (`success`), Resolved (`secondary`), each with an icon.
-- **`SupportThread`**: the reader's side is neutral and sits right; an admin's note is dashed and labelled "Internal note". **`SupportComposer`** sits under it.
-- **Where:** `AppShell`'s `support` puts "Contact support" at the foot of the sidebar and in the phone's Account tab. The admin inbox uses `selected` filter buttons, and the sidebar counts what waits.
+- **`SupportConversation`** is the thread and the composer in one card, for a page the height of the screen.
+- **`SupportThread`**: the reader's side sits right; an admin's note is dashed and labelled "Internal note". **`SupportComposer`** sits under it.
+- **Where:** `AppShell`'s `support` puts "Contact support" at the foot of the sidebar and in the phone's Account tab. The sidebar counts what waits.
 
 ### One-time links
 
@@ -541,23 +523,23 @@ The manager's view of their plan (`/plan`, in the sidebar under Listings).
 The candidate's timed assessment (`/applications/:id/assessment`) and the manager's view of it. Blocks in `packages/ui/src/blocks/assessment.tsx` and `assessment-report.tsx`.
 
 - **AssessmentTimer:** `mm:ss` (or `h:mm:ss`) in `font-heading` tabular figures with a clock icon, from the server's deadline and clock offset, never the device clock alone. `info` with time to spare, `warning` from 5 minutes, `danger` from 1 minute. It is a `timer` named "Time remaining: 12 minutes remaining", and a polite live region announces only "5 minutes remaining" and "Less than one minute remaining", so screen readers aren't read every second.
-- **SaveStatus:** a `status` line: "All answers saved", "Saving…" (spinning icon), and, as a `warning` pill, "Offline: answers are kept on this device and saved when you reconnect" or "Unable to save. Retrying…". The words carry the state, not the colour.
-- **QuestionGrid:** a `nav` named "Questions" with "N of M answered" and one numbered button per question: answered ones filled `primary`-tinted, the open one ringed with `aria-current="step"`, each named "Question 6, not answered". Beside the question on desktop, above it on mobile.
-- **The page:** a fixed head (save status, timer; the way back is in the top bar), the question and its answer (a radio group of bordered rows for multiple choice; a monospaced `Textarea` with a character count for open answers), and a foot with Previous, Next, "6 of 20" and Submit assessment. Submitting asks first and counts the blank answers. Before starting: the time (`TaskTime`) and three steps (`TaskSteps`); after: a `success` note, or a `warning` note when time ran out. Works at 360px.
-- **AssessmentReport:** a `Card` with the score of 100, threshold and recommendation, a `violet` "AI graded" badge (or "Adjusted by your team" after an override), how it was handed in ("Submitted after 12 min of 30 min" or a `warning` "Time limit reached: saved answers submitted"), "Reconnected N times", `warning` flag badges in words, answered / multiple choice / open points figures, a `Progress` per skill, then every question in a collapsible row: multiple choice shows the key and the candidate's choice; open answers show the answer, each rubric point with its 0 to 2 and the quote that earned it.
+- **SaveStatus:** a `status` line: "Saved", "Saving…" (spinning icon), and, as a `warning` pill, "Offline: answers are kept on this device and saved when you reconnect" or "Unable to save. Retrying…". The words carry the state, not the colour.
+- **QuestionGrid:** a `nav` named "Questions" with one numbered button per question: answered ones tinted, the open one ringed with `aria-current="step"`, a flag on the ones to come back to, each named "Question 6, not answered". Beside the question on desktop, in a drawer on phones.
+- **The page:** a `TaskShell` with the save status and timer, the question and its answer (a radio group of bordered rows for multiple choice; a monospaced `Textarea` with a character count for open answers), Flag, Previous and Next under it, and Finish assessment beside the question grid. Finishing asks first and counts the blank and flagged answers. Before starting: the time (`TaskTime`) and three steps (`TaskSteps`); after: a `success` note, or a `warning` note when time ran out. Works at 360px.
+- **AssessmentReport:** a `Card` with the score of 100, threshold and recommendation, an `ai` "AI graded" badge (or "Adjusted by your team" after an override), how it was handed in ("Submitted after 12 min of 30 min" or a `warning` "Time limit reached: saved answers submitted"), "Reconnected N times", `warning` flag badges in words, answered / multiple choice / open points figures, a `Progress` per skill, then every question in a collapsible row: multiple choice shows the key and the candidate's choice; open answers show the answer, each rubric point with its 0 to 2 and the quote that earned it.
 - **Question pool:** a "Question pool" tab on listings with an assessment: notes for writing, waiting for budget or failed, counts by kind, questions dropped by the checks, attempt stats, then each question with skill, difficulty and kind badges and its key (check icon named "Answer key") or rubric.
 
 ### InterviewCall
 
-The candidate's AI interview, laid out like a web call (`packages/ui/src/blocks/interview-call.tsx`).
+The candidate's AI interview, laid out like a video call that fills the screen (`packages/ui/src/blocks/interview-call.tsx`).
 
-- Before the call: three steps, a `warning` note "Conditions that end the interview early", the device check, consent, and a foot that names what is still missing before Start.
-- Two tiles: the AI interviewer (a `violet` orb, always labelled as AI) and the candidate (their camera, seen only by them, or their initials). Whoever is speaking gets a ring and moving level bars.
-- The transcript runs beside the tiles on desktop and below them on smaller screens, with warnings and their count ("Off topic 1 of 3") above it. Where there's no voice, the answer box sits under the transcript.
-- The call bar holds mute, camera and End interview (which asks first). The header shows the time left. A note says audio and video aren't stored.
-- Before starting: device check, the rules, consent.
-- Works at 360px wide on a 4G connection. With reduced motion the orb and bars stay still.
-- Consumer provides: title, `secondsLeft`, interviewer and candidate state, `transcript`, `warnings`, and slots for `notice`, `controls` and `composer`.
+- **Before the call:** the setup, one row for each thing to have ready (browser, microphone, speakers, connection, camera, full screen), what to expect, a yellow note on what ends the interview early, consent, and a foot that names what is still missing before Start.
+- Two tiles: the AI interviewer (always labelled as AI) and the candidate (their camera, seen only by them, or their initials). Whoever is speaking has the orange edge.
+- **The transcript** is a panel beside the tiles that can be closed, and a drawer on phones. Each turn shows how far into the interview it came. It says who will see it, and that audio and video aren't stored.
+- Warnings and their count ("Off topic 1 of 3") stay above the tiles for the whole interview.
+- The call bar holds mute, camera, transcript and End interview (which asks first). The header shows the time left.
+- **Voice only.** When voice is unavailable the page says so and Start stays off; nothing is lost, and the candidate can come back. The service still accepts written answers through its API, which the end-to-end tests use.
+- With reduced motion the bars stay still.
 
 ### PipelineCanvas
 
@@ -565,7 +547,7 @@ The pipeline editor and the canvas panel in New listing. React Flow (`@xyflow/re
 
 - Vertical flow from "Applications open" through each stage to the outcome branches (shortlist message, not-selected message). Default React Flow `Controls` and `MiniMap`.
 - Selecting a node centres it, shrinks the canvas to the top half and opens that stage's config in the bottom half (not an overlay). The config footer (Remove stage or Discard, then Apply) stays pinned while fields scroll.
-- Nodes the AI changed carry a `violet` "Changed" badge until the recruiter applies or discards them.
+- Nodes the AI changed carry an `ai` "Changed" badge until the recruiter applies or discards them.
 - Consumer provides: stages, selected stage, change set, apply and discard handlers.
 
 ### Chat
@@ -584,12 +566,12 @@ Every Hirevine chat is AI Elements' `Conversation`, `Message` and `PromptInput` 
 
 The card an AI edit arrives in, inside the assistant's message (`ChangeCard`). Nothing changes until the recruiter presses Apply.
 
-- Heading: `Sparkles` (16px, `violet` foreground) and "Suggested change". Body: one group per stage, each line with the old value struck through beside the new one ("Time limit ~~30 min~~ 45 min").
-- Pointing at a stage in the card rings it in `violet` on the canvas; pressing its name selects it there.
+- Heading: `Sparkles` (16px) and "Suggested change". Body: one group per stage, each line with the old value struck through beside the new one ("Time limit ~~30 min~~ 45 min").
+- Pointing at a stage in the card rings it on the canvas; pressing its name selects it there.
 - While pending: `Apply`, or `Apply 3 changes`, and `Discard` (ghost). Apply shows a spinner while it runs.
 - Once decided, a badge sits on the right of the heading: "Applied" (`success`), "Undone", "Discarded" or "Replaced by a newer suggestion" (`outline`), "Couldn't apply" (`warning`).
 - `Undo` stays on an applied change until something else changes the pipeline. It saves the earlier pipeline as a new version, so History keeps both.
-- The nodes it touches carry the `violet` "Changed" badge on the canvas (see *PipelineCanvas*).
+- The nodes it touches carry the `ai` "Changed" badge on the canvas (see *PipelineCanvas*).
 
 ### AssistantSteps
 
@@ -603,7 +585,7 @@ The two-pane screen for one listing (`/listings/$id`), inside `SidebarShell` wit
 - Right: `Tabs` for Pipeline (*PipelineCanvas*), Details (the listing fields and policy flags) and History (one row per version with what changed). The Details tab shows a `warning` count badge while flags are open.
 - Top bar action: Publish (`Send` icon), or a `success` "Published v3" badge once live.
 - A listing that was just drafted draws its stages one after another, once.
-- Loading: two `Skeleton` blocks in the same 2:3 split. Errors: a `danger` *Note* at the top of the pane they belong to.
+- Loading: two `Skeleton` blocks in the same 2:3 split. Errors: a `destructive` *Note* at the top of the pane they belong to.
 
 ### PolicyFlag
 
@@ -619,7 +601,7 @@ A JD line that can screen people out on a protected trait (age, gender, national
 Publishing works from the top bar (a `Dialog`) and from the chat (a card, when the recruiter says "looks good"). Both show the same `Checklist`: title, description, flagged lines and pipeline, with a button on each open item that goes to its fix.
 
 - Title "Publish this listing?" or "Not ready to publish"; in the chat, "Ready to publish" or "Before you publish".
-- At the plan limit: a `danger` *Note* "Your plan allows 2 listings" with links to the plan and to contact us. The draft is saved. Success: a `success` *Note* "Listing published" and "Candidates can apply now."
+- At the plan limit: a `destructive` *Note* "Your plan allows 2 listings" with links to the plan and to contact us. The draft is saved. Success: a `success` *Note* "Listing published" and "Candidates can apply now."
 
 ### Chat errors
 
@@ -683,52 +665,56 @@ AI Elements `Reasoning` and `Tool` (plus `Task` for step lists), with their defa
 
 ### Note
 
-A colour-coded callout for information that sits above or inside a screen: deadlines, warnings, confirmations, AI notices. Built on shadcn `Alert` (`AlertTitle`, `AlertDescription`) with Hirevine's status colours.
+A callout on a solid background in its type's colour (`packages/ui/src/blocks/note.tsx`, on shadcn `Alert`).
 
-**Install:** `npx shadcn@latest add alert`, then add `warning`, `success`, `info`, `violet` and `danger` variants (`bg-{name} text-{name}-foreground border-current/20`).
+| Tone | Colour | Use |
+| --- | --- | --- |
+| `info` | Blue | Explains something |
+| `warning` | Yellow | Needs attention, or is due |
+| `success` | Green | Good news |
+| `destructive` | Red | Stops progress |
+| `ai` | Indigo | How AI is used |
 
-- **The colour says what kind of note it is.** `warning` (amber) for anything that needs attention or is due, `success` (emerald) for good news, `info` (sky) for neutral explanations, `violet` for AI notices, `danger` for something that blocks progress. Never pick a colour for decoration.
-- **The icon is part of the heading,** on the same line as the title, not in a separate column. Lucide at 16px: `TriangleAlert`, `Check`, `Info`, `Sparkles`, `CircleX`.
-- One optional action on the right, as an outline button in the note's own colour. On mobile the action wraps below the text.
-- Use a note instead of a side card for things like due dates and next steps: put it at the top of the screen it belongs to.
-- Consumer provides: variant, icon, title, optional description, optional action.
+- **The colour says what kind of note it is.** Never pick a colour for decoration, and use yellow whenever the reader has to do something.
+- **The icon is part of the heading,** on the same line as the title.
+- One optional action on the right, as an outline button. On a phone it goes under the text.
+- Use a note instead of a side card for things like due dates, at the top of the page it belongs to. Say only what is known.
+- Consumer provides: tone, title, optional text and action.
 
 ### Empty
 
-What a screen or region shows when it has nothing in it yet. Built on shadcn `Empty` with an `align` option and Hirevine's own drawings (`EmptyArt`).
+What a screen or region shows when it has nothing in it yet. Built on shadcn `Empty` with Hirevine's own animated drawings (`EmptyArt`).
 
-- **It shows the shape of what will appear:** a small drawing built from the same raised and set-in surfaces as the page, such as rows for a list, a chart for analytics or a conversation for support. No icon in a tile.
-- **It starts where the content would start.** The default `start` layout is a well that fills the content column, left-aligned under the heading. Use `align="center"` only inside a region that already has edges: a table body, a pane, a dialog or a popover.
+- **A small animated drawing** says what will appear: a list, a chart, a conversation, a search. It is still for someone who asked for less motion.
+- **It is centred** in the space the content would fill.
 - **Words:** a title that says what is missing ("No applications yet"), then one sentence on what will appear and how.
 - **Actions:** at most one primary action and one ghost action, and none when there is nothing useful to do. Filtered views get an outline "Clear filters".
-- Not for errors (use a `danger` `Note`) or loading (use `Skeleton`).
-- Consumer provides: drawing, title, description, optional actions, align.
+- Not for errors (use a `destructive` `Note`) or loading (use `Skeleton`).
+- Consumer provides: drawing, title, description, optional actions.
 
-### AppPane
+### TopShell
 
-The full-height screen frame for the candidate app, so the site feels like an application rather than a page. Composed from shadcn `Card` parts; no new component.
+The candidate app's shell (`packages/ui/src/blocks/top-shell.tsx`): the mark, the pages as links in the top bar, notifications and the account.
 
-- **Head:** back link, title and one line of meta, plus any step indicator.
-- **Body:** scrolls on its own. Content spans the full width with 32px gutters (24px tablet, 16px mobile); no centred max-width column.
-- **Foot:** pinned at the bottom with the main action last (Apply, Submit, Start interview), and a short hint on the left.
-- The pane fills the height and width below the top bar on every screen size, edge to edge with no outer padding, radius or shadow. The content inside spans the full width too, with only the standard gutters.
-- No side cards next to the pane. Supporting information goes in a `Note` at the top of the body. The one exception is the online assessment, which keeps a question grid beside the question pane on desktop, separated by a border instead of a gap.
-- Used by: listing detail, apply, take-home, online assessment, interview check, outcomes and notifications.
+- `head` is the page's name and a line of context; `back` puts the page above it over the name, in a band of its own.
+- `foot` is a bar at the foot with the page's main action, which stays while the page scrolls. A page with a bar has no tabs on phones.
+- **`TaskShell`** is for a task with a clock, such as the online assessment: the task's name, what it is for, the time left and the way back, and nothing else to wander off to.
+- Parts of a page are `PaneSection`s: a heading, a line, and content on the page itself.
 
 ### Charts
 
-shadcn charts (`chart`, built on Recharts 3) with their default styles and the `chart-1` to `chart-5` colours, in
-`packages/ui/blocks/analytics.tsx` (Phase 8). Each sits in a `ChartCard` (title, one-line description, an optional
-action such as the period toggle) and has a screen-reader table with the same numbers.
+shadcn charts (`chart`, built on Recharts 3) with the `chart-1` to `chart-5` colours, in `packages/ui/src/blocks/analytics.tsx`.
+Each sits in a `ChartCard` (title, one-line description, an optional action such as the period toggle), and its numbers
+are in a table beside it or for screen readers.
 
-- **`VolumeChart`** (area) for volume over time: applications per day, with a Daily/Weekly `Toggle`.
-- **`AgreementRadial`** (radial) for a single percentage (AI agreement), with "N of M decisions matched" below.
-- **`FunnelChart`** (horizontal bar) for the pipeline funnel: applied, then reached and completed each stage, then shortlisted.
-- **`ScoreHistogram`** (bar) for score spreads, with the threshold as a reference line; bars at or above it in orange (`chart-2`), below in slate blue (`chart-1`).
-- **`StageTimeChart`** (bar) for median days in each stage and to submit.
-- **`FairnessTable`** (a table, not a chart) for pass rates per stage, marking a stage "Worth a review" when its rate is under half the others'.
-- Radar (rubric averages) and donut (applicant sources) are specified but not built: no source tracking yet, and rubric averages live on the candidate report.
-- One idea per chart. Legends under the plot, tooltips on hover.
+- **`VolumeChart`** (area): applications a day, with a Daily/Weekly `Toggle`.
+- **`FunnelChart`** (donut): the furthest step each applicant reached, beside a table of how many are there now and how many reached it.
+- **`ScoreLine`** (line): how scores spread in 10-point bands, blue below the threshold and orange from it.
+- **`AgreementRadial`** (radial): AI agreement, with how many decisions followed the recommendation and how many didn't.
+- **`StageTimeChart`** (lines): median days in each stage, and the candidates' own time to submit.
+- **`SpreadRadar`** (radar): what each feature cost, this period against the one before. The table beside it has the numbers.
+- **`DayLine`** (line): a daily figure, such as AI spend, with its limit dashed.
+- **`FairnessTable`** (a table, not a chart): pass rates per stage, marking a stage "Review suggested" when its rate is under half the others'.
 
 ### Toggle
 
@@ -738,15 +724,18 @@ and axe flags them otherwise.
 
 ### Reports
 
-`packages/ui/blocks/report.tsx`: `ReportBody` draws a saved report as one page without cards, so it prints as it reads:
-figures under a hairline, then charts, tables and notes under section headings. Manager sidebar: **Reports**
-(`FileText`) after Analytics. Print styles are in the manager app's `styles.css`.
+`packages/ui/src/blocks/report.tsx`: `ReportBody` draws a saved report as one page, so it prints as it reads: figures,
+then charts, tables and notes under section headings. Manager sidebar: **Reports** (`FileText`) after Analytics. Print
+styles are in the manager app's `styles.css`.
+
+**One candidate's report** exports as a PDF from their page: choose the sections (scores and evidence, answers, notes)
+and whether to leave the name out. Each export is written to the history.
 
 ### Analytics pages
 
-Manager sidebar: **Analytics** (`ChartColumn` icon) between Listings and Plan. The overview has stat cards
-(applicants, in progress, shortlisted, listings), applications per day, a workspace funnel and a listings table;
-each listing's page (from **Analytics** on the candidates board) has stat cards with the cap meter, the funnel and
-AI agreement side by side, then applications per day and time in each stage, score spreads per stage, the final
-score spread after release, and the fairness table. The admin app's **AI usage** adds "Cost per candidate": three
-stat cards (AI, voice, per candidate) and a table per listing.
+Manager sidebar: **Analytics** (`ChartColumn` icon). The overview has figures (applicants, in progress, shortlisted,
+listings), applications per day, a funnel across listings and a listings table; each listing's page has its cap meter,
+the funnel and AI agreement side by side, then applications per day and time in each stage, score spreads per stage, the
+final score spread after release, and the fairness table. The admin app's **AI usage** has cost by feature as a radar,
+spend a day against the limit as a line, and cost per candidate by listing.
+

@@ -24,8 +24,8 @@ otherwise, this section wins.
 
 - **A call, not a form.** The interviewer and the candidate side by side, the transcript on the right with who is
   speaking, thinking or typing, and a red **End interview** (`InterviewCall` in `packages/ui`). The sidebar folds.
-- **Voice only.** Candidates no longer choose typing or switch to it. The answer box shows only when the server has
-  no LiveKit keys (local development, e2e). A way in for people who can't use voice comes back later as its own work.
+- **Voice only.** Candidates no longer choose typing or switch to it. The page has no answer box: without LiveKit
+  keys (local development, e2e) it says interviews can't start, and the e2e journeys answer through the API. A way in for people who can't use voice comes back later as its own work.
 - **Checks before the start:** microphone, speakers, connection, an optional camera preview, full screen, and a
   consent box. The camera is a mirror: video never leaves the page. Browsers without full screen (iPhone) skip it.
 - **It talks back.** The model says what each turn was (`intent`): an answer, conversation ("am I audible?", "say that

@@ -292,6 +292,11 @@ async def test_notifications_are_read_a_numbered_page_at_a_time(client: AsyncCli
     assert (len(first["items"]), first["page"], first["total"]) == (2, 1, 3)
     assert (len(last["items"]), last["page"], last["total"]) == (1, 2, 3)
 
+    # Only the unread ones: what the bell counts, and what "Unread" shows.
+    await client.post("/v1/notification/notifications/read", headers=me, json={"ids": [first["items"][0]["id"]]})
+    unread = (await client.get(f"{url}1&unread_only=true", headers=me)).json()
+    assert unread["total"] == 2 and first["items"][0]["id"] not in [n["id"] for n in unread["items"]]
+
 
 async def test_an_export_tells_only_the_person_who_asked(client: AsyncClient, db: Database) -> None:
     ws, manager, listing, export = (uuid.uuid4() for _ in range(4))

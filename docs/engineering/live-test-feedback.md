@@ -25,7 +25,7 @@ The rules and how they work are in [Phase 6](phase-6-ai-interview.md#changed-aft
 | 7 | "Am I audible?" | Answered, then the question again. It isn't scored as an answer |
 | 9 | Silence | Mentioned after 30 seconds; the interview closes after 30 more |
 | 10, 11, 17 | Language, stalling, leaving the page | A spoken warning. The third of the same kind ends the interview, and the hiring team sees them all |
-| 12, 14, 16 | Around the call | The sidebar folds, full screen ends with the interview, and **End interview** is red |
+| 12, 14, 16 | Around the call | The interview fills the screen, full screen ends with the interview, and **End interview** is red |
 | 13 | Checks before the start | Now include full screen and a camera preview, which only the candidate sees |
 | 15 | Typing | Gone for candidates. It remains only on servers without voice |
 | 18 | Warnings so far | Listed above the transcript for the whole interview |

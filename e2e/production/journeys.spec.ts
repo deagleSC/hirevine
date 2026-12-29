@@ -328,7 +328,7 @@ test("analytics: the listing's funnel shows both candidates and every completed 
   await expect(async () => {
     await manager.goto(`${listingUrl}/analytics`);
     const funnel = manager.getByRole("table", { name: "Pipeline funnel" });
-    for (const row of [/^Applied 2/, /Completed take-home 1/, /Completed online assessment 1/, /Completed AI interview 1/, /Shortlisted 1/]) {
+    for (const row of [/^Applied \d+ 2 /, /Completed take-home \d+ 1 /, /Completed online assessment \d+ 1 /, /Completed AI interview \d+ 1 /, /Shortlisted \d+ 1 /]) {
       await expect(funnel.getByRole("row", { name: row })).toBeAttached({ timeout: 10_000 });
     }
   }).toPass({ timeout: 120_000, intervals: [3_000] });

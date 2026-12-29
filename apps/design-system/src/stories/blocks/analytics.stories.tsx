@@ -127,7 +127,7 @@ export const CostByFeature: Story = {
 
 /** One figure a day against its limit. */
 export const DailyLine: Story = {
-  args: { title: "AI spend per day", children: <DayLine label="Spend" limit={6} days={DAYS.map((d) => ({ day: d.day, value: d.count / 2 }))} /> },
+  args: { title: "AI spend per day", children: <DayLine label="Spend" limit={{ value: 6, label: "Daily limit" }} days={DAYS.map((d) => ({ day: d.day, value: d.count / 2 }))} /> },
 };
 
 /** The fairness view: pass rates per stage, a stage that passes far fewer people marked for review. */
