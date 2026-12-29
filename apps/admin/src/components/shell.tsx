@@ -1,14 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { Activity, BriefcaseBusiness, Building2, ChartNoAxesColumn, Gauge, Inbox, LifeBuoy, ScrollText, Sparkles, Ticket, Users } from "lucide-react";
-import type { ReactNode } from "react";
 
-import { AppShell, type Crumb } from "@hirevine/ui/blocks/app-shell";
+import { AppShell, type AppShellProps, type NavItem } from "@hirevine/ui/blocks/app-shell";
+import { authFetch, unwrap } from "@hirevine/web-core";
+import { useNotifications } from "@hirevine/web-core/notifications";
 import { useAuth } from "@hirevine/web-core/react";
-import { unwrap } from "@hirevine/web-core";
 
 import { api, auth } from "../api";
+import { API_URL } from "../env";
 import { AppLink } from "./link";
+
+const fetcher = authFetch(auth);
 
 const CUSTOMERS = "Customers";
 const PLATFORM = "Platform";
@@ -63,40 +66,35 @@ export function useObservability() {
   });
 }
 
-/** The admin app's shell: one sidebar entry per area, the user menu and a top bar. */
-export function AdminShell({ title, crumbs, actions, subheader, children }: { title: string; crumbs?: Crumb[]; actions?: ReactNode; subheader?: ReactNode; children: ReactNode }) {
+/** The admin app's shell: one sidebar entry per area, the user menu and a top bar. A new message in Support arrives live. */
+export function AdminShell(props: Pick<AppShellProps, "title" | "tabTitle" | "crumbs" | "actions" | "head" | "full" | "fill" | "children">) {
   const state = useAuth();
+  const queryClient = useQueryClient();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const counts: Record<string, { count: number; countLabel: string }> = {
-    "/support": { count: useSupportWaiting(), countLabel: "awaiting a reply" },
-    "/enquiries": { count: useNewEnquiries(), countLabel: "new" },
-    "/observability": { count: useObservability().data?.attention.length ?? 0, countLabel: "requiring action" },
+  const waiting = useSupportWaiting();
+  const enquiries = useNewEnquiries();
+  const alerts = useObservability().data?.attention.length ?? 0;
+  useNotifications({
+    baseUrl: API_URL || window.location.origin,
+    fetch: fetcher,
+    enabled: state.status === "signed-in",
+    onNotification: () => void queryClient.invalidateQueries({ queryKey: ["support"] }),
+  });
+  const counts: Record<string, Pick<NavItem, "count" | "countLabel">> = {
+    "/support": { count: waiting, countLabel: "awaiting a reply" },
+    "/enquiries": { count: enquiries, countLabel: "new" },
+    "/observability": { count: alerts, countLabel: "requiring action" },
   };
   if (state.status !== "signed-in") return null;
   const { user } = state;
   return (
     <AppShell
       product="Admin"
-      title={title}
-      crumbs={crumbs}
-      actions={actions}
-      subheader={subheader}
       Link={AppLink}
       nav={NAV.map((n) => ({ ...n, active: n.href === "/" ? path === "/" : path.startsWith(n.href), ...counts[n.href] }))}
       user={{ name: user.display_name, email: user.email, subtitle: "Admin" }}
       onSignOut={() => void auth.signOut()}
-    >
-      {children}
-    </AppShell>
-  );
-}
-
-/** A line of context under the page's title, with the page's filters beside it. */
-export function PageIntro({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <p className="text-muted-foreground">{children}</p>
-      {aside}
-    </div>
+      {...props}
+    />
   );
 }

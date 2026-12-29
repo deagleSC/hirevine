@@ -4,11 +4,13 @@ import { RotateCw } from "lucide-react";
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
 import { Section } from "@hirevine/ui/blocks/section";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
+import { TablePager } from "@hirevine/ui/blocks/table-pager";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Button } from "@hirevine/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { errorMessage, unwrap, unwrapList } from "@hirevine/web-core";
-import { ShowMore, usePages } from "@hirevine/web-core/pages";
+import { usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { ObservabilityShell, useServices } from "../components/observability-shell";
@@ -51,10 +53,10 @@ function RetryButton({ service, failure }: { service: string; failure: Failure }
 
 function Failures({ service, failed }: { service: string; failed: number }) {
   // The count is in the key, so a job that fails or clears while the page is open refreshes the rows.
-  const { list, rows } = usePages(
+  const { list, rows, pager } = usePages(
     ["jobs", service, failed],
     (query) => unwrap(api.GET("/v1/admin/jobs/{service}/failures", { params: { path: { service }, query } })),
-    { keepPrevious: true },
+    { pageSize: 10, param: `${service}_page` },
   );
   if (!rows) return <QueryState isPending={list.isPending} error={list.error} label="failed jobs" />;
   return (
@@ -90,7 +92,7 @@ function Failures({ service, failed }: { service: string; failed: number }) {
           ))}
         </TableBody>
       </Table>
-      <ShowMore list={list} />
+      {pager.total > pager.pageSize ? <TablePager {...pager} label={`Pages of failed jobs in ${service}`} /> : null}
     </>
   );
 }
@@ -105,7 +107,7 @@ function BackgroundJobs() {
       <QueryState isPending={jobs.isPending} error={jobs.data ? null : jobs.error} label="failed jobs" />
       {unread.length ? <Note tone="warning" title={`Not included, because they did not respond: ${unread.join(", ")}`} /> : null}
       {jobs.data && !stuck.length ? (
-        <p className="rounded-xl bg-success px-5 py-4 text-sm text-success-foreground">No failed jobs. Background work is completing normally.</p>
+        <Note tone="success" title="No failed jobs. Background work is completing normally." />
       ) : null}
       {stuck.map((s) => (
         <section key={s.service} aria-label={`Failed jobs in ${s.service}`} className="flex flex-col gap-3 panel p-4 md:p-6">
@@ -130,7 +132,7 @@ function Services() {
     <Section title="Service health" description="Response times include the database. A service that has been idle takes a few seconds to start.">
       <QueryState isPending={services.isPending} error={services.data ? null : services.error} label="services" />
       {services.data ? (
-        <Table>
+        <TableCard className="flex-none"><Table fill>
           <TableHeader>
             <TableRow>
               <TableHead>Service</TableHead>
@@ -142,7 +144,7 @@ function Services() {
           </TableHeader>
           <TableBody>
             {services.data.map((s) => (
-              <TableRow key={s.service} className={s.state === "down" || s.failures ? "bg-warning/40" : undefined}>
+              <TableRow key={s.service} className={s.state === "down" || s.failures ? "bg-note-warning" : undefined}>
                 <TableCell className="font-medium capitalize">{s.service}</TableCell>
                 <TableCell><StatusBadge status={s.state} /></TableCell>
                 <TableCell className="text-right tabular-nums">{s.ms === null ? "–" : seconds(s.ms)}</TableCell>
@@ -154,7 +156,7 @@ function Services() {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </Table></TableCard>
       ) : null}
     </Section>
   );

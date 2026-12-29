@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useCallback, type ReactNode } from "react";
 
+import { pageSearch } from "@hirevine/web-core/pages";
 import { AuthPage, CrashScreen, NotFoundScreen, RoleGate } from "@hirevine/web-core/screens";
 
 import { APP_URLS } from "./env";
@@ -67,7 +68,7 @@ const workspaceRoute = createRoute({
 const auditRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/audit",
-  validateSearch: (s: Record<string, unknown>): { action?: string } => (typeof s.action === "string" ? { action: s.action } : {}),
+  validateSearch: (s: Record<string, unknown>): { action?: string; page?: number } => ({ ...(typeof s.action === "string" ? { action: s.action } : {}), ...pageSearch(s) }),
   component: function AuditRoute() {
     const { action } = auditRoute.useSearch();
     const navigate = useNavigate();
@@ -84,8 +85,10 @@ const SUPPORT_FILTERS: SupportFilter[] = ["answered", "resolved", "all"];
 const supportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/support",
-  validateSearch: (s: Record<string, unknown>): { show?: SupportFilter } =>
-    SUPPORT_FILTERS.includes(s.show as never) ? { show: s.show as SupportFilter } : {},
+  validateSearch: (s: Record<string, unknown>): { show?: SupportFilter; page?: number } => ({
+    ...(SUPPORT_FILTERS.includes(s.show as never) ? { show: s.show as SupportFilter } : {}),
+    ...pageSearch(s),
+  }),
   component: function SupportRoute() {
     const { show } = supportRoute.useSearch();
     const navigate = useNavigate();
@@ -111,8 +114,10 @@ const ENQUIRY_FILTERS: EnquiryFilter[] = ["contacted", "invited", "closed", "all
 const enquiriesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/enquiries",
-  validateSearch: (s: Record<string, unknown>): { show?: EnquiryFilter } =>
-    ENQUIRY_FILTERS.includes(s.show as never) ? { show: s.show as EnquiryFilter } : {},
+  validateSearch: (s: Record<string, unknown>): { show?: EnquiryFilter; page?: number } => ({
+    ...(ENQUIRY_FILTERS.includes(s.show as never) ? { show: s.show as EnquiryFilter } : {}),
+    ...pageSearch(s),
+  }),
   component: function EnquiriesRoute() {
     const { show } = enquiriesRoute.useSearch();
     const navigate = useNavigate();

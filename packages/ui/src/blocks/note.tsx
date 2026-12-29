@@ -17,8 +17,8 @@ const ICONS: Record<NoteTone, LucideIcon> = {
 /** A callout on a solid background in its type's colour: blue explains, yellow needs attention, green is good news, red
  *  stops progress, indigo is about how AI is used. The icon sits in the heading, so colour is never the only signal.
  *  Say only what is known. `action` is one outline button; on a phone it goes under the text. */
-export function Note({ tone = "info", title, action, className, children }: { tone?: NoteTone; title: string; action?: ReactNode; className?: string; children?: ReactNode }) {
-  const Icon = ICONS[tone];
+export function Note({ tone = "info", icon, title, action, className, children }: { tone?: NoteTone; icon?: LucideIcon; title: string; action?: ReactNode; className?: string; children?: ReactNode }) {
+  const Icon = icon ?? ICONS[tone];
   return (
     <Alert variant={tone} className={cn(action && "sm:grid-cols-[0_1fr_auto]", className)}>
       <AlertTitle>

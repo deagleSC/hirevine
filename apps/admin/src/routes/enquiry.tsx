@@ -1,30 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail } from "lucide-react";
-import type { ReactNode } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Note } from "@hirevine/ui/blocks/note";
-import { SupportComposer, SupportThread } from "@hirevine/ui/blocks/support";
+import { SupportComposer, SupportConversation } from "@hirevine/ui/blocks/support";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@hirevine/ui/components/card";
 import { errorMessage, unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
+import { ContactCard, ContactSheet, Fact } from "../components/contact-details";
 import { InviteOrganisation } from "../components/invite-organisation";
 import { AdminShell } from "../components/shell";
 import { QueryState } from "../components/states";
 import { ENQUIRY_STATUS } from "../lib/enquiries";
 import { dateTime } from "../lib/format";
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </div>
-  );
-}
 
 /** One enquiry: what they wrote, our notes, where it stands, and the invite that brings them on. */
 export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
@@ -46,67 +36,74 @@ export function EnquiryPage({ enquiryId }: { enquiryId: string }) {
     onSuccess,
   });
   const e = enquiry.data;
+  const contact = e ? (
+    <>
+      <dl className="flex flex-col gap-4">
+        <Fact label="Name">{e.name}</Fact>
+        <Fact label="Work email">{e.email}</Fact>
+        <Fact label="Company">{e.company}</Fact>
+        <Fact label="Team size">{e.team_size} people</Fact>
+        <Fact label="Sent">{dateTime(e.created_at)}</Fact>
+      </dl>
+      <Button asChild variant="outline">
+        <a href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent("Hirevine for " + e.company)}`}>
+          <Mail aria-hidden /> Send an email
+        </a>
+      </Button>
+      <p className="text-muted-foreground">These details have not been verified.</p>
+    </>
+  ) : null;
   return (
     <AdminShell
       title={e?.company ?? "Enquiry"}
       crumbs={[{ title: "Enquiries", href: "/enquiries" }]}
+      fill
       actions={
         e ? (
-          <InviteOrganisation enquiry={e} trigger={<Button size="sm">{e.status === "invited" ? "Send another invitation" : "Invite to Hirevine"}</Button>} />
+          <>
+            <Button variant="ghost" size="sm" disabled={status.isPending} onClick={() => status.mutate(e.status === "closed" ? "new" : "closed")}>
+              {e.status === "closed" ? "Reopen" : "Close"}
+            </Button>
+            <InviteOrganisation enquiry={e} trigger={<Button size="sm">{e.status === "invited" ? "Invite again" : "Invite"}<span className="max-sm:sr-only">{e.status === "invited" ? "" : " to Hirevine"}</span></Button>} />
+            <ContactSheet>{contact}</ContactSheet>
+          </>
         ) : null
       }
     >
-      <QueryState isPending={enquiry.isPending} error={e ? null : enquiry.error} label="enquiry" />
       {e ? (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="flex max-w-2xl min-w-0 flex-col gap-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge variant={ENQUIRY_STATUS[e.status].variant}>{ENQUIRY_STATUS[e.status].label}</Badge>
-              {e.status === "new" ? (
-                <Button variant="outline" size="sm" disabled={status.isPending} onClick={() => status.mutate("contacted")}>
-                  Mark as contacted
-                </Button>
-              ) : null}
-              <Button variant="ghost" size="sm" disabled={status.isPending} onClick={() => status.mutate(e.status === "closed" ? "new" : "closed")}>
-                {e.status === "closed" ? "Reopen" : "Close"}
-              </Button>
-            </div>
+        <div className="flex min-h-0 flex-1 gap-5 p-4 md:p-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
             {status.error ? <Note tone="destructive" title={errorMessage(status.error)} /> : null}
-            <SupportThread
+            <SupportConversation
+              head={
+                <>
+                  <h2 className="type-section">{e.company}</h2>
+                  <Badge variant={ENQUIRY_STATUS[e.status].variant}>{ENQUIRY_STATUS[e.status].label}</Badge>
+                  {e.status === "new" ? (
+                    <Button variant="outline" size="sm" className="ml-auto" disabled={status.isPending} onClick={() => status.mutate("contacted")}>
+                      Mark as contacted
+                    </Button>
+                  ) : null}
+                </>
+              }
               messages={[
                 { id: e.id, author: e.name, body: e.message, created_at: e.created_at },
                 ...e.notes.map((n) => ({ id: n.id, author: n.author_email ?? "Admin", body: n.body, created_at: n.created_at, mine: true, note: true })),
               ]}
-            />
-            <SupportComposer
-              label="Internal note"
-              hint="Record what was discussed or the next step. Visible to Hirevine administrators only."
-              error={note.error ? errorMessage(note.error) : null}
-              actions={[{ label: "Add note", onSend: (text) => note.mutateAsync(text).then(() => true, () => false) }]}
-            />
+            >
+              <SupportComposer
+                label="Internal note"
+                hint="What was discussed, or the next step. Visible to Hirevine administrators only."
+                error={note.error ? errorMessage(note.error) : null}
+                actions={[{ label: "Add note", onSend: (text) => note.mutateAsync(text).then(() => true, () => false) }]}
+              />
+            </SupportConversation>
           </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Contact details</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 text-sm">
-              <dl className="flex flex-col gap-4">
-                <Fact label="Name">{e.name}</Fact>
-                <Fact label="Work email">{e.email}</Fact>
-                <Fact label="Company">{e.company}</Fact>
-                <Fact label="Team size">{e.team_size} people</Fact>
-                <Fact label="Sent">{dateTime(e.created_at)}</Fact>
-              </dl>
-              <Button asChild variant="outline">
-                <a href={`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent("Hirevine for " + e.company)}`}>
-                  <Mail aria-hidden /> Send an email
-                </a>
-              </Button>
-              <p className="text-muted-foreground">These details have not been verified.</p>
-            </CardContent>
-          </Card>
+          <ContactCard>{contact}</ContactCard>
         </div>
-      ) : null}
+      ) : (
+        <div className="p-4 md:p-6"><QueryState isPending={enquiry.isPending} error={enquiry.error} label="enquiry" /></div>
+      )}
     </AdminShell>
   );
 }

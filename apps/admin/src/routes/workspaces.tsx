@@ -1,41 +1,37 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { Button } from "@hirevine/ui/components/button";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { UsageMeter } from "@hirevine/ui/blocks/stat-card";
 import { unwrap } from "@hirevine/web-core";
-import { ShowMore, useDebounced, usePages } from "@hirevine/web-core/pages";
+import { useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { InviteOrganisation } from "../components/invite-organisation";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing, SearchBox } from "../components/states";
 import { inr, shortDate } from "../lib/format";
 
 export function WorkspacesPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const query = useDebounced(q);
-  const { list, rows } = usePages(
-    ["workspaces", query],
-    (page) => unwrap(api.GET("/v1/admin/workspaces", { params: { query: { q: query, ...page } } })),
-    { keepPrevious: true },
-  );
+  const workspaces = usePages(["workspaces", query], (page) => unwrap(api.GET("/v1/admin/workspaces", { params: { query: { q: query, ...page } } })));
   return (
-    <AdminShell title="Organisations">
-      <div className="flex flex-col gap-6">
-        <PageIntro>Plan usage for each organisation: listings, applicant limit and AI spend today.</PageIntro>
-        <InputGroup className="max-w-md">
-          <InputGroupInput aria-label="Search organisations" placeholder="Name or a member's email address" value={q} onChange={(e) => setQ(e.target.value)} />
-          <InputGroupAddon>
-            <Search aria-hidden />
-          </InputGroupAddon>
-        </InputGroup>
-        <QueryState isPending={list.isPending} error={list.error} label="organisations" />
-        {rows?.length === 0 ? <Nothing title="No matching organisations" description="Search by organisation name or a member's email address." /> : null}
-        {rows?.length ? (
-          <Table>
+    <AdminShell
+      title="Organisations"
+      full
+      head={{
+        description: "Plan usage for each organisation: listings, applicant limit and AI spend today.",
+        actions: <InviteOrganisation trigger={<Button><Plus aria-hidden /> Invite an organisation</Button>} />,
+      }}
+    >
+      <SearchBox label="Search organisations" placeholder="Name or a member's email address" value={q} onChange={setQ} />
+      <ListCard {...workspaces} label="organisations" empty={<Nothing art="search" title="No matching organisations" description="Search by organisation name or a member's email address." />}>
+        {(rows) => (
+          <>
             <TableHeader>
               <TableRow>
                 <TableHead>Organisation</TableHead>
@@ -83,10 +79,9 @@ export function WorkspacesPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        ) : null}
-        <ShowMore list={list} />
-      </div>
+          </>
+        )}
+      </ListCard>
     </AdminShell>
   );
 }

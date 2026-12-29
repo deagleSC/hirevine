@@ -3,39 +3,15 @@ import { CircleX, Plug, Rocket, Server, Workflow } from "lucide-react";
 import { Section } from "@hirevine/ui/blocks/section";
 import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
+import { Button } from "@hirevine/ui/components/button";
 
 import { Attention, type AttentionItem } from "../components/attention";
 import { AppLink } from "../components/link";
 import { attentionItem, ObservabilityShell, useServices } from "../components/observability-shell";
 import { useObservability } from "../components/shell";
 import { QueryState } from "../components/states";
-import { StatusBadge } from "../components/status";
-import { FigureLine } from "../components/vendor-figure";
-import { headline, inTrouble, type Vendor } from "../lib/integrations";
-
-/** Each integration in one tile: how it is and the figure closest to its limit. The details are a click away. */
-function AtAGlance({ vendors }: { vendors: Vendor[] }) {
-  return (
-    <Section title="Integrations" action={<AppLink href="/observability/integrations" className="text-sm text-link hover:opacity-80">View all details</AppLink>}>
-      <ul className="motion-list grid overflow-hidden panel *:-mt-px *:-ml-px *:border-t *:border-l sm:grid-cols-2 xl:grid-cols-3">
-        {vendors.map((v) => {
-          const figure = headline(v);
-          return (
-            <li key={v.key}>
-              <AppLink href={`/observability/integrations#${v.key}`} className="flex h-full flex-col gap-3 px-6 py-5 outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="font-medium">{v.name}</span>
-                  <StatusBadge status={v.health} />
-                </span>
-                {figure ? <FigureLine vendor={v} figure={figure} /> : null}
-              </AppLink>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
-  );
-}
+import { VendorGrid } from "../components/vendor-grid";
+import { inTrouble } from "../lib/integrations";
 
 export function ObservabilityPage() {
   const page = useObservability();
@@ -61,7 +37,9 @@ export function ObservabilityPage() {
             <StatCard label="Failed jobs" icon={Workflow} value={services.data ? failures : "–"} hint={services.data ? `${services.data.reduce((n, s) => n + s.outbox_unsent, 0)} events waiting to send` : "Waiting for the services"} />
             <StatCard label="Latest release" icon={Rocket} value={latest ? <TimeAgo at={latest.at} /> : "–"} hint={latest ? latest.project : "Vercel is not connected"} />
           </FigureStrip>
-          <AtAGlance vendors={data.vendors} />
+          <Section title="Integrations" action={<Button asChild variant="outline" size="sm"><AppLink href="/observability/integrations">View all details</AppLink></Button>}>
+            <VendorGrid vendors={data.vendors} />
+          </Section>
         </>
       ) : null}
     </ObservabilityShell>

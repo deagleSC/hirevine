@@ -182,9 +182,11 @@ export function SupportThread({ messages, now }: { messages: SupportThreadMessag
 
 /** A conversation that takes the height it is given: the messages scroll, and what is under them stays. It opens at the
  *  latest message and follows new ones, unless the reader has scrolled up: then a button says one came. */
-export function SupportConversation({ messages, now, children, className }: {
+export function SupportConversation({ messages, now, head, children, className }: {
   messages: SupportThreadMessage[];
   now?: number;
+  /** Above the messages, and it stays: what this is about and where it stands. */
+  head?: ReactNode;
   /** The composer. */
   children: ReactNode;
   className?: string;
@@ -200,6 +202,7 @@ export function SupportConversation({ messages, now, children, className }: {
   }, [last?.id, last?.mine]);
   return (
     <section aria-label="Conversation" className={cn("flex min-h-0 flex-1 flex-col overflow-hidden panel", className)}>
+      {head ? <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b px-4 py-2">{head}</div> : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={box} tabIndex={0} role="group" aria-label="Messages, scrolls"
           onScroll={(e) => {
@@ -229,7 +232,7 @@ export interface SupportSend {
   onSend: (text: string) => Promise<boolean>;
 }
 
-/** The box under a support conversation. The first action is the main one. */
+/** The box under a support conversation. The last action is the main one. */
 export function SupportComposer({ label, hint, actions, error, extra }: {
   label: string;
   hint?: string;
@@ -252,25 +255,26 @@ export function SupportComposer({ label, hint, actions, error, extra }: {
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (actions[0] && !empty && !busy) void send(actions[0]);
+        const main = actions.at(-1);
+        if (main && !empty && !busy) void send(main);
       }}
     >
       <Field>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Textarea id={id} rows={3} className="max-h-40 min-h-20" maxLength={SUPPORT_MESSAGE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
-        {hint ? <FieldDescription>{hint}</FieldDescription> : null}
+        <FieldLabel htmlFor={id} className="sr-only">{label}</FieldLabel>
+        <Textarea id={id} rows={3} className="max-h-40 min-h-20" placeholder={label} aria-describedby={hint ? `${id}-hint` : undefined} maxLength={SUPPORT_MESSAGE_MAX} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       {error ? <Note tone="destructive" title={error} /> : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {extra ? <span className="mr-auto">{extra(text.trim())}</span> : null}
+        {hint ? <p id={`${id}-hint`} className="mr-auto min-w-0 text-xs text-muted-foreground sm:max-w-sm">{hint}</p> : null}
+        {extra ? <span className={cn(!hint && "mr-auto")}>{extra(text.trim())}</span> : null}
         {actions.map((a, i) => (
           <Button
             key={a.label}
-            type={i ? "button" : "submit"}
-            variant={i ? "outline" : "default"}
+            type={i === actions.length - 1 ? "submit" : "button"}
+            variant={i === actions.length - 1 ? "default" : "outline"}
             className="max-md:h-11"
             disabled={empty || !!busy}
-            onClick={i ? () => void send(a) : undefined}
+            onClick={i === actions.length - 1 ? undefined : () => void send(a)}
           >
             {busy === a.label ? <Spinner /> : null}
             {a.label}

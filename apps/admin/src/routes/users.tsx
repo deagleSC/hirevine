@@ -1,22 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
 import { useState } from "react";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
 import { Button } from "@hirevine/ui/components/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { ReasonDialog } from "@hirevine/ui/blocks/reason-dialog";
-import { ShowMore, usePages, useDebounced } from "@hirevine/web-core/pages";
+import { useDebounced, usePages } from "@hirevine/web-core/pages";
 import { useAuth } from "@hirevine/web-core/react";
 import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { ResetPassword } from "../components/reset-password";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing, SearchBox } from "../components/states";
 import { shortDate } from "../lib/format";
 
 type User = Schemas["AdminUser"];
@@ -57,25 +55,13 @@ function StatusAction({ user }: { user: User }) {
 export function UsersPage() {
   const [q, setQ] = useState("");
   const query = useDebounced(q);
-  const { list: users, rows } = usePages(
-    ["users", query],
-    (page) => unwrap(api.GET("/v1/admin/users", { params: { query: { q: query, ...page } } })),
-    { keepPrevious: true },
-  );
+  const users = usePages(["users", query], (page) => unwrap(api.GET("/v1/admin/users", { params: { query: { q: query, ...page } } })));
   return (
-    <AdminShell title="Users">
-      <div className="flex flex-col gap-6">
-        <PageIntro>Search for an account by name or email address, reset a password or suspend access.</PageIntro>
-        <InputGroup className="max-w-md">
-          <InputGroupInput aria-label="Search users" placeholder="Name or email" value={q} onChange={(e) => setQ(e.target.value)} />
-          <InputGroupAddon>
-            <Search aria-hidden />
-          </InputGroupAddon>
-        </InputGroup>
-        <QueryState isPending={users.isPending} error={users.error} label="users" />
-        {rows?.length === 0 ? <Nothing title="No matching users" description="Try part of the email address." /> : null}
-        {rows?.length ? (
-          <Table>
+    <AdminShell title="Users" full head={{ description: "Search for an account by name or email address, reset a password or suspend access." }}>
+      <SearchBox label="Search users" placeholder="Name or email" value={q} onChange={setQ} />
+      <ListCard {...users} label="users" empty={<Nothing art="search" title="No matching users" description="Try part of the email address." />}>
+        {(rows) => (
+          <>
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -120,10 +106,9 @@ export function UsersPage() {
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        ) : null}
-        <ShowMore list={users} />
-      </div>
+          </>
+        )}
+      </ListCard>
     </AdminShell>
   );
 }

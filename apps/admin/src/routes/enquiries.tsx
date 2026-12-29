@@ -1,20 +1,18 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 
+import { Toggle } from "@hirevine/ui/blocks/toggle";
 import { TimeAgo } from "@hirevine/ui/blocks/time-ago";
 import { Badge } from "@hirevine/ui/components/badge";
-import { Button } from "@hirevine/ui/components/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { unwrap } from "@hirevine/web-core";
+import { useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing, SearchBox } from "../components/states";
 import { ENQUIRY_STATUS, type EnquiryStatus } from "../lib/enquiries";
-import { useDebounced } from "@hirevine/web-core/pages";
 
 export type EnquiryFilter = EnquiryStatus | "all";
 
@@ -25,48 +23,30 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const search = useDebounced(q);
-  const list = useInfiniteQuery({
-    queryKey: ["enquiries", "list", show, search],
-    initialPageParam: undefined as string | undefined,
-    placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET("/v1/admin/enquiries", {
-          params: { query: { q: search, ...(show !== "all" ? { status: show } : {}), ...(pageParam ? { cursor: pageParam } : {}) } },
-        }),
-      ),
-    getNextPageParam: (last) => last.next_cursor ?? undefined,
-  });
-  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const enquiries = usePages(
+    ["enquiries", "list", show, search],
+    (page) => unwrap(api.GET("/v1/admin/enquiries", { params: { query: { q: search, ...(show !== "all" ? { status: show } : {}), ...page } } })),
+    { refetchInterval: 60_000 },
+  );
   return (
-    <AdminShell title="Enquiries">
-      <div className="flex flex-col gap-6">
-        <PageIntro>Access requests from hiring teams, submitted through the public website. Most recent first.</PageIntro>
-        <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <Button key={f} size="sm" variant={show === f ? "secondary" : "outline"} aria-pressed={show === f} onClick={() => onShow(f)}>
-                {f === "all" ? "All" : ENQUIRY_STATUS[f].label}
-              </Button>
-            ))}
-          </div>
-          <InputGroup className="max-w-xs">
-            <InputGroupInput aria-label="Search enquiries" placeholder="Company, name or email" value={q} onChange={(e) => setQ(e.target.value)} />
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
-        <QueryState isPending={list.isPending} error={list.error} label="enquiries" />
-        {list.isSuccess && !items.length ? (
+    <AdminShell title="Enquiries" full head={{ description: "Access requests from hiring teams, submitted through the public website. Most recent first." }}>
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <Toggle label="Show" value={show} onChange={onShow} options={FILTERS.map((f) => ({ value: f, label: f === "all" ? "All" : ENQUIRY_STATUS[f].label }))} />
+        <SearchBox label="Search enquiries" placeholder="Company, name or email" value={q} onChange={setQ} />
+      </div>
+      <ListCard
+        {...enquiries}
+        label="enquiries"
+        empty={
           <Nothing
+            art={search ? "search" : "inbox"}
             title={search ? "No matching enquiries" : show === "new" ? "No new enquiries" : "No enquiries"}
             description={search ? "Try a different name or email address." : "New enquiries appear here and are counted next to Enquiries in the sidebar."}
           />
-        ) : null}
-        {items.length ? (
-          <Table>
+        }
+      >
+        {(rows) => (
+          <>
             <TableHeader>
               <TableRow>
                 <TableHead>Company</TableHead>
@@ -80,7 +60,7 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((e) => (
+              {rows.map((e) => (
                 <TableRow key={e.id} className="cursor-pointer" onClick={() => void navigate({ to: "/enquiries/$enquiryId", params: { enquiryId: e.id } })}>
                   <TableCell className="w-1/2 max-w-0">
                     <Link
@@ -110,16 +90,9 @@ export function EnquiriesPage({ show, onShow }: { show: EnquiryFilter; onShow: (
                 </TableRow>
               ))}
             </TableBody>
-          </Table>
-        ) : null}
-        {list.hasNextPage ? (
-          <div>
-            <Button variant="outline" size="sm" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-              Load more
-            </Button>
-          </div>
-        ) : null}
-      </div>
+          </>
+        )}
+      </ListCard>
     </AdminShell>
   );
 }

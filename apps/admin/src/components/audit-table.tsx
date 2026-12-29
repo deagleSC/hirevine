@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import type { Schemas } from "@hirevine/api-client";
 import { Badge } from "@hirevine/ui/components/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 
 import { actionLabel, dateTime } from "../lib/format";
 
@@ -50,10 +50,10 @@ function Target({ e }: { e: Entry }) {
   return <span className="capitalize">{e.target_type}</span>;
 }
 
-/** Audit entries, newest first: when, who, what, on which record and why. Read-only. */
-export function AuditTable({ items, compact }: { items: Entry[]; compact?: boolean }) {
+/** The head and rows of a table of audit entries, newest first: when, who, what, on which record and why. Read-only. */
+export function AuditRows({ items, compact }: { items: Entry[]; compact?: boolean }) {
   return (
-    <Table>
+    <>
       <TableHeader>
         <TableRow>
           <TableHead>When</TableHead>
@@ -78,6 +78,6 @@ export function AuditTable({ items, compact }: { items: Entry[]; compact?: boole
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </>
   );
 }

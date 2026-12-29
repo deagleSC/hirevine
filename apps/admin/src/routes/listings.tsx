@@ -1,17 +1,15 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
 import { useState } from "react";
 
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@hirevine/ui/components/input-group";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@hirevine/ui/components/tabs";
+import { Toggle } from "@hirevine/ui/blocks/toggle";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hirevine/ui/components/table";
 import { unwrap } from "@hirevine/web-core";
-import { ShowMore, useDebounced, usePages } from "@hirevine/web-core/pages";
+import { useDebounced, usePages } from "@hirevine/web-core/pages";
 
 import { api } from "../api";
 import { ListingStatus, ModerateButton } from "../components/moderate";
-import { AdminShell, PageIntro } from "../components/shell";
-import { Nothing, QueryState } from "../components/states";
+import { AdminShell } from "../components/shell";
+import { ListCard, Nothing, SearchBox } from "../components/states";
 import { shortDate } from "../lib/format";
 
 type Show = "all" | "hidden";
@@ -21,35 +19,26 @@ export function ListingsPage() {
   const [q, setQ] = useState("");
   const [show, setShow] = useState<Show>("all");
   const query = useDebounced(q);
-  const { list: listings, rows } = usePages(
-    ["listings", query, show],
-    (page) => unwrap(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}), ...page } } })),
-    { keepPrevious: true },
-  );
+  const listings = usePages(["listings", query, show], (page) =>
+    unwrap(api.GET("/v1/admin/listings", { params: { query: { q: query, ...(show === "hidden" ? { hidden: true } : {}), ...page } } })));
   return (
-    <AdminShell title="Listings">
-      <Tabs value={show} onValueChange={(v) => setShow(v as Show)} className="gap-6">
-        <PageIntro>Hide listings that breach Hirevine's policies. The hiring team is notified of the reason, and the listing can be restored.</PageIntro>
-        <div className="flex flex-wrap items-center gap-4">
-          <InputGroup className="max-w-md">
-            <InputGroupInput aria-label="Search listings" placeholder="Role or company" value={q} onChange={(e) => setQ(e.target.value)} />
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-          </InputGroup>
-          <TabsList aria-label="Filter listings">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="hidden">Hidden</TabsTrigger>
-          </TabsList>
-        </div>
-        <TabsContent value={show} className="flex flex-col gap-6">
-          <QueryState isPending={listings.isPending} error={listings.error} label="listings" />
-          {rows?.length === 0 ? (
-            <Nothing title={show === "hidden" ? "No hidden listings" : "No matching listings"} description="Only published and closed listings can be moderated." />
-          ) : null}
-          {rows?.length ? (
-            <Table>
-              <TableHeader>
+    <AdminShell
+      title="Listings"
+      full
+      head={{ description: "Hide listings that breach Hirevine's policies. The hiring team is notified of the reason, and the listing can be restored." }}
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <Toggle label="Filter listings" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "hidden", label: "Hidden" }]} />
+        <SearchBox label="Search listings" placeholder="Role or company" value={q} onChange={setQ} />
+      </div>
+      <ListCard
+        {...listings}
+        label="listings"
+        empty={<Nothing art={query ? "search" : "inbox"} title={show === "hidden" ? "No hidden listings" : "No matching listings"} description="Only published and closed listings can be moderated." />}
+      >
+        {(rows) => (
+          <>
+            <TableHeader>
                 <TableRow>
                   <TableHead>Role</TableHead>
                   <TableHead className="hidden md:table-cell">Company</TableHead>
@@ -89,11 +78,9 @@ export function ListingsPage() {
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
-          ) : null}
-          <ShowMore list={listings} />
-        </TabsContent>
-      </Tabs>
+          </>
+        )}
+      </ListCard>
     </AdminShell>
   );
 }

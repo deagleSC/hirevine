@@ -4,13 +4,15 @@ import { Activity, CircleAlert, Inbox, LifeBuoy, Plug, Server, Sparkles } from "
 
 import { Section } from "@hirevine/ui/blocks/section";
 import { FigureStrip, StatCard } from "@hirevine/ui/blocks/stat-card";
+import { TableCard } from "@hirevine/ui/blocks/table-card";
 import { Button } from "@hirevine/ui/components/button";
+import { Table } from "@hirevine/ui/components/table";
 import { unwrap } from "@hirevine/web-core";
 
 import { api } from "../api";
 import { Attention, type AttentionItem } from "../components/attention";
-import { AuditTable } from "../components/audit-table";
-import { AdminShell, PageIntro, useNewEnquiries, useObservability, useSupportWaiting } from "../components/shell";
+import { AuditRows } from "../components/audit-table";
+import { AdminShell, useNewEnquiries, useObservability, useSupportWaiting } from "../components/shell";
 import { Nothing, QueryState } from "../components/states";
 import { inr } from "../lib/format";
 import { inTrouble } from "../lib/integrations";
@@ -33,9 +35,7 @@ export function HomePage() {
   if (o?.open_failures) items.push({ id: "jobs", icon: CircleAlert, title: `${o.open_failures} failed ${o.open_failures === 1 ? "job" : "jobs"}`, detail: "Background work that stopped after its automatic retries", action: "Review and retry", href: "/observability/services" });
   if (health?.attention.length) items.push({ id: "platform", icon: Activity, title: `${health.attention.length} platform ${health.attention.length === 1 ? "alert" : "alerts"}`, detail: [...new Set(health.attention.map((a) => a.title))].join(", "), action: "View observability", href: "/observability", severe: health.attention.some((a) => a.severe) });
   return (
-    <AdminShell title="Admin overview">
-      <div className="flex flex-col gap-8">
-        <PageIntro>Platform status, spend and recent admin activity.</PageIntro>
+    <AdminShell title="Overview" head={{ title: "Admin overview", description: "Platform status, spend and recent admin activity." }}>
         <QueryState isPending={overview.isPending} error={overview.error} label="overview" />
         {o ? (
           <>
@@ -76,14 +76,13 @@ export function HomePage() {
               }
             >
               {o.recent.length ? (
-                <AuditTable items={o.recent} compact />
+                <TableCard className="flex-none"><Table fill><AuditRows items={o.recent} compact /></Table></TableCard>
               ) : (
                 <Nothing title="No admin activity yet" description="Quota and limit changes, suspensions and moderation appear here." />
               )}
             </Section>
           </>
         ) : null}
-      </div>
     </AdminShell>
   );
 }
