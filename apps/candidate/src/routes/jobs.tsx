@@ -110,7 +110,7 @@ export function JobBoardPage({ q = "", city = "" }: JobSearch) {
               </li>
             ))}
           </ul>
-          <TablePager {...pager} label="Pages of jobs"> roles</TablePager>
+          {pager.total > pager.pageSize ? <TablePager {...pager} label="Pages of jobs"> roles</TablePager> : null}
         </>
       ) : null}
     </PublicShell>

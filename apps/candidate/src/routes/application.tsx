@@ -165,7 +165,7 @@ function DecisionPage({ a }: { a: Application }) {
             <h2 id="feedback" className="type-section">Feedback from {team}</h2>
             <LetterBody body={o.message} className="max-w-prose border-l-2 pl-4 text-base/relaxed" />
           </section>
-          <Journey stages={a.stages} />
+          {yes ? <Journey stages={a.stages} /> : null}
         </>
       ) : null}
     </CandidateShell>

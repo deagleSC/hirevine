@@ -326,3 +326,7 @@
     padding-block: 1rem;
   }
 }
+/* The AI interviewer on a call: a lit sphere in the brand's orange. */
+@utility orb {
+  background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--primary) 55%, white), var(--primary) 58%, color-mix(in oklab, var(--primary) 72%, black));
+}

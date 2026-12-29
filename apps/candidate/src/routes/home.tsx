@@ -60,15 +60,14 @@ function Row({ a }: { a: Application }) {
   );
 }
 
-/** A task that waits on the candidate, by when, and the way to it. It is yellow only inside its last three days. */
+/** A task that waits on the candidate, by when, and the way to it. */
 function Todo({ a }: { a: Application }) {
   const s = a.current_stage!;
   const task = TASKS[s.node_type]!;
   const now = running(s);
-  const soon = now || (s.deadline != null && new Date(s.deadline).getTime() - Date.now() < 3 * 86_400_000);
   return (
     <Note
-      tone={soon ? "warning" : "info"}
+      tone="warning"
       title={now ? `${task.title} in progress` : s.deadline ? `${task.title}: ${task.verb.toLowerCase()} ${dateTime(s.deadline)}` : task.title}
       action={
         <Button asChild size="sm" variant="outline">
@@ -155,7 +154,7 @@ export function HomePage() {
             ) : (
               <p className="text-sm text-muted-foreground">{show === "active" ? "No active applications." : "No closed applications."}</p>
             )}
-            <TablePager page={page} pageSize={SIZE} total={shown.length} onPage={go} label="Pages of applications"> applications</TablePager>
+            {shown.length > SIZE ? <TablePager page={page} pageSize={SIZE} total={shown.length} onPage={go} label="Pages of applications"> applications</TablePager> : null}
           </section>
         </>
       )}

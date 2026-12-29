@@ -19,6 +19,8 @@ const POLL_MS = 3000;
 
 const storeKey = (attemptId: string) => `hv-oa-${attemptId}`;
 
+const flagKey = (attemptId: string) => `hv-oa-flags-${attemptId}`;
+
 /** Answers kept on this device, so a lost connection or a closed tab loses nothing that wasn't saved yet. */
 function loadLocal(attemptId: string): Answers {
   try {
@@ -78,6 +80,7 @@ export function useAttempt(applicationId: string) {
       setAnswers(merged);
     } else if (a.status === "submitted") {
       localStorage.removeItem(storeKey(a.id));
+      localStorage.removeItem(flagKey(a.id));
     }
   }, []);
 
@@ -232,4 +235,25 @@ export function useAttempt(applicationId: string) {
   }, [accept, flush]);
 
   return { attempt, error, answers, saveState, secondsLeft, timeUp, change, start, submit };
+}
+
+/** The questions a candidate marked to come back to. A note to themselves: it stays on this device. */
+export function useFlags(attemptId: string): [string[], (questionId: string) => void] {
+  const [flags, setFlags] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(flagKey(attemptId)) ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
+  const toggle = (questionId: string) => {
+    const next = flags.includes(questionId) ? flags.filter((f) => f !== questionId) : [...flags, questionId];
+    setFlags(next);
+    try {
+      localStorage.setItem(flagKey(attemptId), JSON.stringify(next));
+    } catch {
+      /* storage full or blocked: the flags last as long as the page */
+    }
+  };
+  return [flags, toggle];
 }
