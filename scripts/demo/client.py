@@ -260,7 +260,7 @@ async def apply(c: Session, listing_id: str, resume_lines: list[str]) -> dict[st
         await poll(ready, lambda r: r["status"] == "ready", timeout=60, every=0.5, what="resume ready")
     return await c.call("POST", "/v1/application/applications", "apply", json={
         "listing_id": listing_id, "resume_id": resume["id"],
-        "consent": {"ai_processing": True, "version": "2026-12-ai-processing-v1"},
+        "consent": {"ai_processing": True, "version": "2026-12-ai-processing-v2"},
         "current_ctc_lpa": 24, "expected_ctc_lpa": 32, "notice_period_days": 30, "current_city": "Bengaluru",
         "willing_to_relocate": True})
 

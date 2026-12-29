@@ -12,11 +12,13 @@ from hirevine_core.app import create_service_app
 from hirevine_core.db import Database
 from hirevine_events import Cron, EventBus
 
+from app.api.exports import exports
 from app.api.routes import internal, public
 from app.config import Settings, get_settings
 from app.domain import reports
 from app.domain.clients import HttpServices, Services
 from app.events.consumers import CONSUMERS, DEPS
+from app.repo import exports as export_repo
 
 
 def build_app(settings: Settings | None = None, db: Database | None = None, bus: EventBus | None = None,
@@ -30,19 +32,25 @@ def build_app(settings: Settings | None = None, db: Database | None = None, bus:
         return await reports.draft_waiting(db, DEPS["bus"], services, budget, batch=settings.draft_batch,
                                            concurrency=settings.draft_concurrency)
 
-    bus = bus or EventBus(settings, db, CONSUMERS, crons=[Cron("draft-waiting-outcomes", "*/30 * * * *",
-                                                               draft_waiting)])
+    async def tidy_exports() -> dict[str, int]:
+        async with db.transaction() as tx:
+            return {"files_dropped": await export_repo.tidy(tx)}
+
+    bus = bus or EventBus(settings, db, CONSUMERS, crons=[
+        Cron("draft-waiting-outcomes", "*/30 * * * *", draft_waiting),
+        Cron("tidy-exports", "15 * * * *", tidy_exports)])
     DEPS.update(bus=bus, services=services, budget=budget, db=db, settings=settings)
     if ai_settings().model_provider == "fake":
         from app.graphs import offline
 
         offline.install()
-    app = create_service_app(settings, routers=[public, internal], db=db, mount_events=bus.mount,
+    app = create_service_app(settings, routers=[public, exports, internal], db=db, mount_events=bus.mount,
                              description="Outcomes: frozen scores, feedback drafts, edits and the release")
     app.state.bus = bus
     app.state.budget = budget
     app.state.services = services
     app.state.draft_waiting = draft_waiting
+    app.state.tidy_exports = tidy_exports
     return app
 
 

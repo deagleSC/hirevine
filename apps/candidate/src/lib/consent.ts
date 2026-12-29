@@ -1,6 +1,6 @@
 // The notice a candidate reads before applying. Its version is stored with the consent; the application
 // service refuses a version it doesn't know, so change both together.
-export const CONSENT_VERSION = "2026-12-ai-processing-v1";
+export const CONSENT_VERSION = "2026-12-ai-processing-v2";
 
 export const NOTICE = {
   title: "How Hirevine uses AI on your application",

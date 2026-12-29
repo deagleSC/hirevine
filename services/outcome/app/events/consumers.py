@@ -8,7 +8,9 @@ from typing import Any
 from hirevine_core.db import Tx
 from hirevine_events import Envelope, consumer
 
+from app.domain import exports
 from app.domain import reports as domain
+from app.repo import exports as export_repo
 from app.repo import outcome as repo
 
 #: Set by main.build_app: the bus, the internal services, the budget gate, the database and the settings.
@@ -32,9 +34,16 @@ async def draft_outcome_messages(tx: Tx, event: Envelope) -> None:
                              concurrency=s.draft_concurrency)
 
 
+@consumer("candidates.exported", name="prepare-export")
+async def prepare_export(tx: Tx, event: Envelope) -> None:
+    """Several reports take a while: gather and lay them out here, then tell the person who asked."""
+    await exports.prepare(DEPS["db"], DEPS["bus"], DEPS["services"], uuid.UUID(str(event.data["export_id"])))
+
+
 @consumer("user.deleted", name="erase-outcomes")
 async def erase_outcomes(tx: Tx, event: Envelope) -> None:
     await repo.erase_candidate(tx, uuid.UUID(event.data["user_id"]))
+    await export_repo.erase_candidate(tx, uuid.UUID(event.data["user_id"]))
 
 
-CONSUMERS = [freeze_outcomes, draft_outcome_messages, erase_outcomes]
+CONSUMERS = [freeze_outcomes, draft_outcome_messages, prepare_export, erase_outcomes]

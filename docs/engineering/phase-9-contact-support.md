@@ -36,7 +36,7 @@ resolved request opens it again. Writing again on an open one doesn't lose its p
   transaction, and production needs no new Vercel project, database role or variables.
 - **Two tables in the `admin` schema:** `support_requests` and `support_messages`. Row-level security limits a manager
   or candidate to their own requests and hides notes from them. Messages can't be edited.
-- **One event:** `support.replied` carries the request and user IDs, never the words. Notification consumes it.
+- **Two events:** `support.replied` tells the person who asked, and `support.received` tells the admins who are signed in. Both carry IDs, never the words. Notification consumes them, and its stream refreshes an open conversation. The page still polls every 30 seconds in case the stream is down.
 - **Audit log:** replies, notes, resolving and opening again, with the reference but not the text, because the log
   outlives the conversation. These actions don't ask for a reason, unlike the other admin actions: the conversation is
   the reason.

@@ -291,6 +291,69 @@
         "title": "EditOutcome",
         "type": "object"
       },
+      "Export": {
+        "properties": {
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "format": {
+            "enum": [
+              "pdf",
+              "csv"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "listing_id": {
+            "format": "uuid",
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "preparing",
+              "ready",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "format",
+          "status",
+          "filename",
+          "candidates",
+          "expires_at"
+        ],
+        "title": "Export",
+        "type": "object"
+      },
       "Message": {
         "properties": {
           "ai_body": {
@@ -505,6 +568,56 @@
           "released_at"
         ],
         "title": "MyOutcome",
+        "type": "object"
+      },
+      "NewExport": {
+        "properties": {
+          "application_ids": {
+            "default": [],
+            "description": "Whom to export. Empty with a CSV: everyone on the listing",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Application Ids",
+            "type": "array"
+          },
+          "evidence": {
+            "default": true,
+            "description": "Each score with the evidence behind it",
+            "title": "Evidence",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "pdf",
+            "enum": [
+              "pdf",
+              "csv"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "hide_names": {
+            "default": false,
+            "description": "Show each candidate by number, without contact details",
+            "title": "Hide Names",
+            "type": "boolean"
+          },
+          "notes": {
+            "default": true,
+            "description": "The team's decision and notes",
+            "title": "Notes",
+            "type": "boolean"
+          },
+          "transcript": {
+            "default": false,
+            "description": "The whole interview, word for word",
+            "title": "Transcript",
+            "type": "boolean"
+          }
+        },
+        "title": "NewExport",
         "type": "object"
       },
       "NodeWeight": {
@@ -952,6 +1065,93 @@
         ]
       }
     },
+    "/v1/outcome/exports/{export_id}": {
+      "get": {
+        "operationId": "outcome_export_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Get",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/exports/{export_id}/file": {
+      "get": {
+        "operationId": "outcome_export_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
     "/v1/outcome/listings/{listing_id}/candidates": {
       "get": {
         "description": "A page of the listing's candidates, ranked with absolute and relative scores. Live while the listing is open\n(scores move with every new result); frozen once every stage on the closed listing has ended, with each\ncandidate's decision and message. A page past the end answers with the last one.",
@@ -1184,6 +1384,60 @@
           }
         },
         "summary": "Redraft",
+        "tags": [
+          "outcome"
+        ]
+      }
+    },
+    "/v1/outcome/listings/{listing_id}/exports": {
+      "post": {
+        "description": "Export the named candidates, or everyone on the listing for a CSV. Recorded in the audit log.",
+        "operationId": "outcome_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Listing Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "An error"
+          }
+        },
+        "summary": "Create",
         "tags": [
           "outcome"
         ]

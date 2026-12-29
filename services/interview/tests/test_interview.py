@@ -195,6 +195,10 @@ async def test_typed_interview_runs_to_the_wrap_up_and_is_scored_with_quotes(
     assert [i["ref"] for i in ev["items"]] == [f"ai:{t['id']}" for t in rep["themes"]]
     assert all(i["node_type"] == "ai_interview" and len(i["quotes"]) <= 2 for i in ev["items"])
     assert (await client.get(url, headers=auth("manager", workspace_id=ws))).status_code in (401, 403)
+    # And the transcript, for an exported report.
+    said = (await client.get(url.replace("evidence", "transcript"),
+                             headers=outcome_token(client.app.state.settings))).json()  # type: ignore[attr-defined]
+    assert [t["text"] for t in said["turns"]] == [t["text"] for t in rep["transcript"]]
 
 
 async def test_a_retried_answer_counts_once_and_a_stale_one_is_refused(client: AsyncClient, db: Database,

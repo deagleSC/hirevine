@@ -20,9 +20,10 @@ async def _notify(tx: Tx, event: Envelope) -> None:
     listing = event.data.get("listing_id")
     title = await DEPS["listings"].title(uuid.UUID(str(listing))) if listing else ""
     for n in compose(event.type, event.data, event.workspace_id, title):
-        if n.rollup and n.workspace_id:
-            await repo.add_grouped(tx, workspace_id=n.workspace_id, kind=n.kind, group_key=n.rollup.group,
-                                   source_event_id=event.id, single=(n.title, n.body, n.link),
+        if n.rollup:
+            await repo.add_grouped(tx, audience=n.audience, workspace_id=n.workspace_id, kind=n.kind,
+                                   group_key=n.rollup.group, source_event_id=event.id,
+                                   single=(n.title, n.body, n.link),
                                    rolled=(n.rollup.title, n.rollup.body, n.rollup.link))
             continue
         await repo.add(tx, audience=n.audience, user_id=n.user_id, workspace_id=n.workspace_id, kind=n.kind,
@@ -100,6 +101,16 @@ async def on_support_replied(tx: Tx, event: Envelope) -> None:
     await _notify(tx, event)
 
 
+@consumer("export.ready", name="notify-export-ready")
+async def on_export_ready(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
+@consumer("support.received", name="notify-support-received")
+async def on_support_received(tx: Tx, event: Envelope) -> None:
+    await _notify(tx, event)
+
+
 @consumer("user.deleted", name="erase-notifications")
 async def on_user_deleted(tx: Tx, event: Envelope) -> None:
     await repo.delete_for_user(tx, uuid.UUID(event.data["user_id"]))
@@ -107,4 +118,5 @@ async def on_user_deleted(tx: Tx, event: Envelope) -> None:
 
 CONSUMERS = [on_submitted, on_withdrawn, on_scored, on_invited, on_cap_reached, on_moderated, on_quota_granted,
              on_budget_exceeded, on_user_deleted, on_stage_submitted, on_extended, on_listing_closed,
-             on_outcome_ready, on_outcome_released, on_support_replied]
+             on_outcome_ready, on_outcome_released, on_support_replied, on_support_received,
+             on_export_ready]

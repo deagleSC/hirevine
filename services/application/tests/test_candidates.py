@@ -190,7 +190,7 @@ async def test_people_by_id_a_page_past_the_end_and_other_workspaces(client: Asy
     them = auth("manager", workspace_id=uuid.uuid4())
     body = (await client.get(url, headers=them)).json()
     assert body == {"items": [], "page": 1, "page_size": 25, "total": 0, "waiting": 0}
-    assert (await client.get(f"{url}/queue", headers=them)).json() == {"items": [], "next_cursor": None}
+    assert (await client.get(f"{url}/queue", headers=them)).json()["items"] == []
     assert (await client.get(f"{url}/summary", headers=them)).json()["total"] == 0
 
 

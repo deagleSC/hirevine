@@ -37,6 +37,7 @@ from hirevine_core.db import Database  # noqa: E402
 from hirevine_events import Envelope, EventBus  # noqa: E402
 from hirevine_events.consumers import handle  # noqa: E402
 from hirevine_events.dispatcher import RecordingDispatcher  # noqa: E402
+from hirevine_pipeline.definition import NODE_LABELS  # noqa: E402
 
 from app.config import Settings  # noqa: E402
 from app.events.consumers import CONSUMERS  # noqa: E402
@@ -62,6 +63,7 @@ class FakeServices:
         self.listings: dict[uuid.UUID, dict[str, Any]] = {}
         self.rows: dict[uuid.UUID, list[dict[str, Any]]] = {}
         self.items: dict[str, list[dict[str, Any]]] = {}
+        self.turns: dict[str, list[dict[str, Any]]] = {}
         self.evidence_calls: list[tuple[str, list[str]]] = []
 
     def add_listing(self, workspace_id: uuid.UUID, nodes: tuple[str, ...] = ("resume_analysis", "online_assessment",
@@ -79,7 +81,9 @@ class FakeServices:
         stages = [{"node_type": n, "status": st, "score": sc} for n, (st, sc) in runs.items()]
         resume = runs.get("resume_analysis", ("", None))[1]
         self.rows[listing_id].append({"application_id": str(app_id), "candidate_id": str(uuid.uuid4()),
-                                      "candidate_name": name, "status": status, "pipeline_version": 1,
+                                      "candidate_name": name, "status": status,
+                                      "candidate_email": f"{name.split()[0].lower()}@example.com",
+                                      "applied_at": "2026-12-18T09:00:00+00:00", "pipeline_version": 1,
                                       "resume_score": resume, "stages": stages})
         self.items[str(app_id)] = [
             {"ref": "rs:py", "node_type": "resume_analysis", "name": "Python", "strength": "strong" if strong else
@@ -100,6 +104,22 @@ class FakeServices:
         if self.listings[listing_id]["workspace_id"] != str(workspace_id):
             return []
         return self.rows[listing_id]
+
+    async def record(self, application_id: uuid.UUID, workspace_id: uuid.UUID) -> dict[str, Any]:
+        listing_id, row = next((lid, r) for lid, rows in self.rows.items() for r in rows
+                               if r["application_id"] == str(application_id))
+        at = "2026-12-20T09:00:00+00:00"
+        stages = [{**s, "label": NODE_LABELS[s["node_type"]], "scored_at": at, "created_at": at,
+                   "recommendation": "advance"} for s in row["stages"]]
+        note = f"Ask {row['candidate_name'].split()[0]} about the March incident."
+        return {**row, "listing_title": self.listings[listing_id]["title"], "stages": stages, "current": stages[-1],
+                "fields": {"current_ctc_lpa": "28", "expected_ctc_lpa": "34", "notice_period_days": 30,
+                           "current_city": "Pune"},
+                "history": [{"node_type": "resume_analysis", "to_status": "advanced", "actor": "manager",
+                             "note": note, "at": at}]}
+
+    async def transcript(self, application_id: uuid.UUID) -> list[dict[str, Any]]:
+        return self.turns.get(str(application_id), [])
 
     async def evidence(self, application_id: uuid.UUID, node_types: list[str]) -> list[dict[str, Any]]:
         self.evidence_calls.append((str(application_id), node_types))

@@ -15,6 +15,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Query, Request
 
 from hirevine_core.auth import Principal, require_role
+from hirevine_core.db import Tx
 from hirevine_core.errors import Problem
 from hirevine_core.pagination import DEFAULT_LIMIT, PageLimit, PageNumber, decode, turn
 from hirevine_core.ratelimit import Limit, hit
@@ -38,6 +39,13 @@ PUBLIC_PER_EMAIL = Limit(5, DAY, TOO_MANY)
 
 def _reference(row: dict[str, Any]) -> str:
     return f"HV-{row['number']}"
+
+
+async def _tell_admins(request: Request, tx: Tx, row: dict[str, Any]) -> None:
+    """An open inbox or conversation in the admin app shows the message without waiting for its next poll."""
+    bus = request.app.state.bus
+    await bus.publish(tx, bus.event("support.received", subject=row["id"], workspace_id=row["workspace_id"],
+                                    data={"request_id": str(row["id"])}))
 
 
 def _missing() -> Problem:
@@ -73,6 +81,7 @@ async def contact(body: schemas.SupportContact, request: Request) -> schemas.Sup
     async with _db(request).transaction() as tx:
         row = await support.create(tx, source="public", topic=body.topic, message=body.message, name=body.name,
                                    email=body.email)
+        await _tell_admins(request, tx, row)
     return schemas.SupportContactReceipt(reference=_reference(row))
 
 
@@ -89,6 +98,7 @@ async def create_request(body: schemas.SupportNewRequest, request: Request,
         row = await support.create(tx, source=principal.role, topic=body.topic, message=body.message,
                                    name=user.get("display_name", ""), email=user.get("email", ""),
                                    user_id=principal.user_id, workspace_id=principal.workspace_id)
+        await _tell_admins(request, tx, row)
     return await _my_request(request, principal, row["id"])
 
 
@@ -116,11 +126,13 @@ async def add_message(request_id: uuid.UUID, body: schemas.SupportMessageBody, r
     """Write again on a request. An answered or resolved one opens again."""
     await hit(_db(request), f"support-message:{principal.user_id}", FOLLOW_UPS)
     async with _db(request).transaction(principal.claims()) as tx:
-        if await support.get(tx, request_id, lock=True) is None:
+        row = await support.get(tx, request_id, lock=True)
+        if row is None:
             raise _missing()
         await support.add_message(tx, request_id, author_kind="requester", author_id=principal.user_id,
                                   body=body.message)
         await support.set_status(tx, request_id, "open")
+        await _tell_admins(request, tx, row)
     return await _my_request(request, principal, request_id)
 
 

@@ -34,9 +34,18 @@ async def organisation_changed(tx: Tx, event: Envelope) -> None:
                       workspace_id=event.workspace_id, detail={"role": d["role"]} if d.get("role") else None)
 
 
+@consumer("candidates.exported", name="audit-export")
+async def candidates_exported(tx: Tx, event: Envelope) -> None:
+    d = event.data
+    await audit.write(tx, actor_kind="manager", actor_id=uuid.UUID(d["actor_id"]), actor_email=None,
+                      action="candidates.exported", target_type="listing", target_id=d["listing_id"],
+                      workspace_id=event.workspace_id,
+                      detail={k: d[k] for k in ("format", "candidates", "names_hidden")})
+
+
 @consumer("user.deleted", name="erase-support-requests")
 async def user_deleted(tx: Tx, event: Envelope) -> None:
     await support.erase_user(tx, uuid.UUID(event.data["user_id"]))
 
 
-CONSUMERS = [cap_reached, budget_exceeded, organisation_changed, user_deleted]
+CONSUMERS = [cap_reached, budget_exceeded, organisation_changed, candidates_exported, user_deleted]
