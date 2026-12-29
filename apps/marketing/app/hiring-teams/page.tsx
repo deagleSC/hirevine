@@ -87,19 +87,20 @@ export default function HiringTeamsPage() {
       </section>
 
       <Arrive as="section" id="grounded" className="scroll-mt-16 border-t py-14 lg:mt-16 lg:py-18">
-        <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
-          <div className="flex flex-col gap-4">
-            <h2 className="type-headline text-balance">Every score comes from something you can open and read</h2>
-            <p className="type-lead max-w-[42.5rem] text-muted-foreground">
-              The AI only sees your job description, your rubric and what the candidate gave you. It never searches the web
-              or guesses about the person. Choose a stage to see exactly what it reads.
-            </p>
+        <EvidenceFlow>
+          <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+            <div className="flex flex-col gap-4">
+              <h2 className="type-headline text-balance">Every score comes from something you can open and read</h2>
+              <p className="type-lead max-w-[42.5rem] text-muted-foreground">
+                The AI only sees your job description, your rubric and what the candidate gave you. It never searches the web
+                or guesses about the person. Scroll through the stages to see exactly what each one reads.
+              </p>
+            </div>
+            <Note tone="ai" icon={ShieldCheck} title="Never used for scoring">
+              Names, contact details, links, addresses and dates of birth are removed before the AI reads a resume.
+            </Note>
           </div>
-          <Note tone="ai" icon={ShieldCheck} title="Never used for scoring">
-            Names, contact details, links, addresses and dates of birth are removed before the AI reads a resume.
-          </Note>
-        </div>
-        <EvidenceFlow />
+        </EvidenceFlow>
       </Arrive>
 
       <div id="how" className="scroll-mt-16">

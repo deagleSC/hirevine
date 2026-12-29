@@ -62,3 +62,27 @@ test("the public site's sections arrive once, and are still for someone who aske
   await expect(page.locator("#contact").getByRole("button")).toBeEnabled();
   await expect(page.locator("[data-arrive]")).toHaveCount(0);
 });
+
+test("scrolling the hiring page walks through what each AI stage reads", async ({ page }) => {
+  const pressed = page.locator("#grounded button[aria-pressed=true]");
+  const extra = () => page.locator(".evidence").evaluate((el) => el.clientHeight - (el.firstElementChild as HTMLElement).offsetHeight);
+  await page.goto(`${MARKETING}/hiring-teams`);
+  const room = await extra();
+  expect(room).toBeGreaterThan(1000);
+  await page.locator(".evidence").evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: "instant" }));
+  await expect(pressed).toContainText("Resume review");
+  await page.evaluate((by) => window.scrollBy({ top: by, behavior: "instant" }), room * 0.5);
+  await expect(pressed).toContainText("Online assessment");
+  // The diagram is still on screen, and choosing a stage goes to it.
+  await expect(page.getByRole("button", { name: /AI interview/ })).toBeInViewport();
+  await page.getByRole("button", { name: /Take-home review/ }).click();
+  await expect(pressed).toContainText("Take-home review");
+  await expect(pressed.getByText("Cited")).toHaveCSS("opacity", "1");
+
+  // With less motion the page scrolls past as usual, and a stage is only ever chosen.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  expect(await extra()).toBe(0);
+  await page.getByRole("button", { name: /Outcome feedback/ }).click();
+  await expect(pressed).toContainText("Outcome feedback");
+});

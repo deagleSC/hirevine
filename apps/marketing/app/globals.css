@@ -151,8 +151,9 @@ html:not(.dark) .on-dark {
 }
 .wire { stroke: var(--border); stroke-width: 1.5; }
 .wire-on { stroke: url(#wire); stroke-width: 2.5; opacity: 0.9; }
-/* A dot of light along the wire: only while it moves. */
-.wire-run { stroke: url(#wire); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 36 1200; opacity: 0; }
+/* Drawn from the sources to the stage, as far as the page has moved. */
+.wires-on { clip-path: inset(-8px calc(100% - 100% * var(--draw, 1)) -8px 0); }
+.cited { opacity: calc(5 * var(--draw, 1) - 4); }
 .wire-down i {
   display: block;
   height: 100%;
@@ -176,14 +177,6 @@ html:not(.dark) .on-dark {
 @keyframes mk-tilt {
   from { transform: perspective(1600px) rotateX(18deg) translateY(40px); }
 }
-@keyframes mk-show {
-  from { opacity: 0; }
-}
-@keyframes mk-run {
-  from { stroke-dashoffset: 36; opacity: 1; }
-  90% { opacity: 1; }
-  to { stroke-dashoffset: -560; opacity: 0; }
-}
 @keyframes mk-down {
   from { transform: translateY(-100%); }
   to { transform: translateY(100%); }
@@ -202,10 +195,18 @@ html:not(.dark) .on-dark {
   .rise { animation: mk-rise 600ms var(--ease-out) var(--at, 0ms) both; }
   .fill { animation: mk-fill 1000ms var(--ease-out) var(--at, 0ms) both; }
   .orbit { animation: mk-turn 2400ms var(--ease-out) both; }
-  .wire-on { animation: mk-show 400ms 100ms both; }
-  .wire-run { animation: mk-run 1100ms 150ms cubic-bezier(0.5, 0, 0.4, 1) both; }
   .wire-down i { animation: mk-down 1400ms cubic-bezier(0.5, 0, 0.5, 1) infinite; }
-  .cited { animation: mk-settle 350ms 1000ms var(--ease-out) both; }
+
+  /* The hiring page's evidence diagram (components/evidence-flow.tsx) holds still while the page moves through its
+     five stages. Centred under the header, or with its foot in view when the heading and the diagram don't both fit. */
+  @media (min-width: 40rem) and (min-height: 36rem) and (scripting: enabled) {
+    html:not([data-motion="off"]) .evidence::after { content: ""; display: block; height: 170svh; }
+    html:not([data-motion="off"]) .evidence-held {
+      --tall: var(--height, 40rem);
+      position: sticky;
+      top: min((100svh + 4rem - var(--tall)) / 2, 100svh - var(--tall) - 1.5rem);
+    }
+  }
 
   /* What is in view when a page opens: one thing, or the things in a column one after another. */
   .arrive, .arrive-each > * { animation: mk-arrive var(--motion-arrive) var(--motion-ease) var(--at, 0ms) backwards; }
