@@ -3,6 +3,10 @@
 @source "../components";
 @source "../lib";
 
+/* The home page is one screen, so it also follows the height of the window. */
+@custom-variant short (@media (max-height: 44rem));
+@custom-variant tall (@media (min-height: 62rem));
+
 html {
   scroll-behavior: smooth;
 }
