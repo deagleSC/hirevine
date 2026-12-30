@@ -14,7 +14,7 @@ const app = (name: string, port: number, env: Record<string, string> = {}) => ({
 // CI runs each group on a machine of its own (E2E_GROUP); without one, everything runs. The groups take about as long
 // as each other. A spec that isn't named here is in "rest", so a new one always runs.
 const GROUPS: Record<string, string[]> = {
-  pages: ["accessibility", "motion", "theme"],
+  pages: ["accessibility", "marketing-home", "motion", "theme"],
   stages: ["assessment", "builder", "interview"],
   tools: ["apply", "metadata", "observability", "site-analytics", "takehome"],
 };
